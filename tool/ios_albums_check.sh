@@ -26,7 +26,13 @@ func albums() -> [String: Int] {
 }
 setbuf(stdout, nil)
 do {
-  let all = PHAsset.fetchAssets(with: nil)
+  print("사진 권한: \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue) (3이면 허용)")
+  var all = PHAsset.fetchAssets(with: nil)
+  // 넣은 사진이 보관함에 나타나기까지 시간이 걸린다.
+  for _ in 0..<60 where all.count < 4 {
+    Thread.sleep(forTimeInterval: 1)
+    all = PHAsset.fetchAssets(with: nil)
+  }
   let before = all.count
   check(before >= 4, "사진 \(before)장")
   let ids = (0..<4).map { all.object(at: $0).localIdentifier }
