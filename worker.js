@@ -75,7 +75,7 @@ async function films(q, id, key) {
   // 공식 문서의 주소가 http라서, https가 응답하지 않으면 문서대로 한 번 더 요청합니다
   let res, body = null;
   for (const scheme of ['https', 'http']) {
-    res = await fetch(`${scheme}://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/${path}&key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(8000), cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '300-599': 0 } } }).catch(() => null);
+    res = await fetch(`${scheme}://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/${path}&key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(8000), cf: { cacheTtl: 0 } }).catch(() => null); // 약관에 따라 결과를 보관하지 않습니다
     body = await res?.json().catch(() => null);
     if (body) break;
   }
