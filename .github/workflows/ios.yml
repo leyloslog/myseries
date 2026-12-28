@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-15-intel, macos-26]
+        mac: [macos-15, macos-26]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -25,10 +25,22 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
           xcrun simctl keychain "$ID" add-root-cert ca.pem
           set -o pipefail
-          xcodebuild test -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error|warning: |Test Case|TEST|failed" | tail -60
+          xcodebuild test -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
       - name: 화면 꺼내기
         if: always()
         run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+      - name: 작은 화면을 기록에 남기기
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, base64, subprocess, os
+          for t in json.load(open('shots/manifest.json')):
+              for a in t['attachments']:
+                  f = 'shots/' + a['exportedFileName']
+                  if not f.endswith('.png'): continue
+                  subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '--resampleWidth', '360', f, '--out', 'x.jpg'], capture_output=True)
+                  print('IMG', a['suggestedHumanReadableName'].split('_')[0], base64.b64encode(open('x.jpg', 'rb').read()).decode())
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

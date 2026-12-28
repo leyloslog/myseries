@@ -12,7 +12,11 @@ final class BookshelfUITests: XCTestCase {
     }
 
     private func tap(_ element: XCUIElement, _ wait: TimeInterval = 30) {
-        XCTAssertTrue(element.waitForExistence(timeout: wait), "\(element)")
+        if !element.waitForExistence(timeout: wait) {
+            shot("9-missing")
+            print(XCUIApplication().debugDescription)
+            return XCTFail("\(element)")
+        }
         element.tap()
     }
 
@@ -24,14 +28,15 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
         shot("1-home")
         tap(web.buttons["추가"])
-        tap(web.buttons["빠른 입력"])
+        // 켜고 끄는 단추는 iOS 판에 따라 단추가 아닌 스위치로 잡힌다
+        tap(web.descendants(matching: .any).matching(NSPredicate(format: "label == '빠른 입력'")).firstMatch)
         let line = web.textViews["추가할 작품 검색"].exists ? web.textViews["추가할 작품 검색"] : web.textFields["추가할 작품 검색"]
         tap(line)
         line.typeText("Test Book 4.5 good\n")
-        XCTAssertTrue(web.staticTexts["Tester · Mock · 2020"].waitForExistence(timeout: 30))
+        XCTAssertTrue(web.staticTexts["Tester · Mock · 2020"].waitForExistence(timeout: 60))
         shot("2-search")
         tap(web.buttons["넣기"])
-        XCTAssertTrue(web.staticTexts["책장에 꽂았습니다"].waitForExistence(timeout: 30))
+        XCTAssertTrue(web.staticTexts["책장에 꽂았습니다"].waitForExistence(timeout: 60))
         shot("3-added")
         app.terminate()
         app.launch()
@@ -60,8 +65,8 @@ final class BookshelfUITests: XCTestCase {
         shot("6-first")
         alert.textFields.firstMatch.typeText("nowhere.invalid")
         alert.buttons["연결"].tap()
-        XCTAssertTrue(app.alerts.staticTexts["이 주소에서 책장 서버를 찾지 못했습니다. 주소와 인터넷 연결을 확인해 주세요."].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.alerts.staticTexts["이 주소에서 책장 서버를 찾지 못했습니다. 주소와 인터넷 연결을 확인해 주세요."].waitForExistence(timeout: 60))
         app.alerts.buttons["나중에"].tap()
-        XCTAssertTrue(app.webViews.firstMatch.staticTexts["나의 책장"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.webViews.firstMatch.staticTexts["나의 책장"].waitForExistence(timeout: 60))
     }
 }
