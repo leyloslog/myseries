@@ -82,3 +82,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: ./tool/ios_albums_check.sh
+
+  mac-install:
+    # 사용자가 맥에서 돌리는 설치 명령을 서명 직전까지 그대로 돌려 본다.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          ls -d /Applications/Xcode*.app
+          export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer
+          for run in 처음 다시; do PREPARE_ONLY=1 /bin/bash ./tool/install_iphone.sh; done

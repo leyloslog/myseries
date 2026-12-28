@@ -44,7 +44,11 @@ flutter pub get
 flutter run --release
 ```
 
-아이폰은 맥에서 `open ios/Runner.xcworkspace` → Signing & Capabilities 에서 본인 팀을 고른 뒤 실행한다.
+아이폰은 Xcode가 있는 맥의 터미널에서 아래 한 줄이면 된다. 다시 실행하면 최신 버전으로 바꾼다.
+
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/soyellll/-/claude/eloquent-johnson-5i1g7f/tool/install_iphone.sh)"
+```
 
 ## 검증
 
