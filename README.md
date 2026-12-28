@@ -98,3 +98,20 @@ tool/build_demo.sh wheels/scikit_image-*.whl wheels/scikit_learn-*.whl fonts/
 ## 개인정보 처리방침
 
 - 개인정보 처리방침은 `docs/privacy.html`(5개 언어). 출시 전에 시행일과 문의 이메일을 채우고, 읽거나 저장하는 정보가 바뀌면 함께 고친다.
+
+## 스토어 자료
+
+소개 글(`store/listing.py`), 화면 사진 설명(`store/captions.json`), 쓰인 사진 번호(`store/photos.json`)를 고친 뒤 다시 만든다. 체험판(`build/web`)이 먼저 있어야 한다.
+
+```bash
+python3 store/listing.py out/listing.json                       # 글자 수도 검사한다
+python3 store/photos.py out/원본 wheels/scikit_image-*.whl fonts/ out/data
+for l in ko en ja hans hant; do dart run tool/demo_metrics.dart out/data/$l.json; done
+for x in hans:2 hant:3; do for w in Regular Bold; do python3 -m fontTools.subset fonts/NotoSansCJK-$w.ttc \
+  --font-number=${x#*:} --text-file=store/captions.json --output-file=out/data/${x%:*}-$w.otf; done; done
+node store/shots.js out/data out/shots ko,en,ja,hans,hant iphone,ipad,android
+node store/pack.js out/shots out/data out/listing.json out/올릴것
+```
+
+화면 속 사진은 PD12M(퍼블릭 도메인·CC0)과 scikit-image의 CC0 사진이다.
+애플 개인정보 답안에는 ML Kit이 앱 안의 신고 파일에 적은 항목(기기 ID, 제품 상호작용, 성능, 기타 진단, 기타 사용자 콘텐츠, 기타 데이터)을 반영한다. CI의 '신고' 줄에서 확인한다.
