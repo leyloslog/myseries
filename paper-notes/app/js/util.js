@@ -41,6 +41,7 @@ const ICONS = {
   sum: 'M9 5H6v16h12V5h-3M9 3.500h6v3.500H9zM9 11.500h6M9 15h6M9 18h3',
   flask: 'M9.500 3.500h5M10.500 3.500v6L5 19a1 1 0 00.9 1.500h12.200A1 1 0 0019 19l-5.500-9.500v-6M7.500 15h9', clip: 'M9 5H6v16h12V5h-3M9 3.500h6v3.500H9zM12 10.500v6M9 13.500h6', heart: 'M12 20l-7.500-7.500a4.500 4.500 0 016.400-6.400L12 7.200l1.100-1.100a4.500 4.500 0 016.400 6.400z', star: 'M12 4l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z', case: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16', folder: 'M4 6h6l2 2.500h8V19H4z', cal: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500V8M15.500 3.500V8',
   words: 'M5 8h14v12H5zM8 4.500h8M9 12h6M9 15.500h4', chev: 'M9 5l7 7-7 7', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', grip: 'M5 8h14M5 12h14M5 16h14',
+  check: 'M5 5h14v14H5zM8.500 12l2.500 2.500 4.500-5', li: 'M5 7h.01M5 12h.01M5 17h.01M9 7h11M9 12h11M9 17h11', num: 'M4 6l1.500-1V10M4 14.500c.5-1.200 2.500-1 2.500.3 0 1-2.500 1.700-2.500 3.200h2.700M10 7.500h10M10 16.500h10', quote: 'M5 5v14M9.500 8H20M9.500 12H20M9.500 16h6',
   menu: 'M4 7h16M4 12h16M4 17h16', go: 'M7 17L17 7M9 7h8v8', trash: 'M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10.500 10.500v6M13.500 10.500v6', page: 'M6 3h12v18H6zM12 9v6M9 12h6',
 };
 function icon(n) {
@@ -110,12 +111,13 @@ document.addEventListener('focusout', () => setTimeout(() => { if (!/^(TEXTAREA|
 // 글에 맞춰 칸 높이를 늘인다
 function grow(e) { if (!e) return; const k = +e.dataset.k || 1; e.style.height = 'auto'; if (e.scrollHeight) { e.style.height = e.scrollHeight + 'px'; if (k < 1) e.style.marginBottom = e.offsetHeight * (k - 1) + 'px'; } }
 // 아이폰은 16px보다 작은 칸을 누르면 화면을 확대한다. 쓰는 동안 16px로 두되 그만큼 줄여 그려, 보이는 크기와 자리는 그대로다
-document.addEventListener('focusin', ({ target: e }) => {
+document.addEventListener('focusin', e => fit16(e.target));
+function fit16(e) {
   const R = document.documentElement; if (!R.classList.contains('ios') || !e.matches('input,textarea') || e.dataset.k || e.closest('.memo')) return;
   const old = e.style.cssText, tall = e.tagName === 'TEXTAREA' && e.style.height; R.classList.remove('ios'); if (tall) grow(e); const c = getComputedStyle(e), k = parseFloat(c.fontSize) / 16, W = e.offsetWidth, H = e.offsetHeight, px = n => parseFloat(c[n]) || 0, s = { fontSize: '16px', transform: `scale(${k})`, transformOrigin: '0 0', maxWidth: 'none', width: W / k + 'px', height: H / k + 'px', marginRight: px('marginRight') + W - W / k + 'px', marginBottom: px('marginBottom') + H - H / k + 'px' };
   for (const n of ['minHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius']) s[n] = px(n) / k + 'px';
-  if (W) { Object.assign(e.style, k < 1 ? s : { fontSize: k * 16 + 'px' }); e.dataset.k = Math.min(k, 1); if (tall) grow(e); e.addEventListener('focusout', () => { e.style.cssText = old; delete e.dataset.k; if (tall) grow(e); }, { once: true }); } R.classList.add('ios');
-});
+  if (W) { Object.assign(e.style, k < 1 ? s : { fontSize: k * 16 + 'px' }); e.dataset.k = Math.min(k, 1); if (tall) grow(e); const un = () => { e.removeEventListener('focusout', un); delete e.refit; e.style.cssText = old; delete e.dataset.k; if (tall) grow(e); }; e.addEventListener('focusout', un); e.refit = () => { un(); fit16(e); }; } R.classList.add('ios');
+}
 
 if (self !== top && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) document.documentElement.classList.add('ios');
 

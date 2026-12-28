@@ -24,9 +24,22 @@ const step = async (t, f) => { try { await f(); n++; console.log('✓ ' + t); } 
     const t = p.locator('.dsec textarea').first(); await t.tap(); await p.keyboard.type('포셉을 준비하고 순서를 확인한다. '.repeat(6)); await p.keyboard.press('Enter'); await p.keyboard.type('둘째 줄');
     const r = await p.evaluate(() => { const l = [...document.querySelectorAll('.dsec')[0].querySelectorAll('textarea')].map(e => e.getBoundingClientRect()), h = document.querySelectorAll('.dsec h2')[1].getBoundingClientRect(); return [l[0].bottom - l[1].top, l[1].bottom - h.top, l[0].height]; }); assert(r[0] < 1 && r[1] < 1 && r[2] > 30, r.join()); if (OUT) await p.screenshot({ path: OUT + 'ios-doc.png' });
   });
+  // 아이폰처럼, 단추에 손이 닿으면 글 칸에서 커서가 빠지게 만든다. 단추가 그것을 막아야 한다
+  await p.evaluate(() => { window.__blur = 0; for (const n of ['touchstart', 'mousedown']) addEventListener(n, e => { if (!e.defaultPrevented && !e.target.closest('textarea')) { __blur++; document.activeElement.blur(); } }); });
+  const shapes = async (name, sec, get, pic) => step(name + ': 체크·글머리·번호·제목·인용·선이 바로 바뀌고 이어 쓸 수 있다', async () => {
+    const t = sec.locator('textarea').last(), hit = n => sec.locator('.btb >> text=' + n).tap(), v = () => p.evaluate(get), same = () => p.evaluate(() => document.activeElement === window.__ta); await t.tap(); await p.keyboard.type('준비한다'); await p.evaluate(() => { window.__ta = document.activeElement; window.__blur = 0; });
+    for (const [n, w] of [['체크', '- [ ] 준비한다'], ['글머리', '- 준비한다'], ['번호', '1. 준비한다'], ['인용', '> 준비한다'], ['제목', '# 준비한다'], ['제목', '준비한다'], ['번호', '1. 준비한다']]) { await hit(n); assert.equal(await v(), w); assert(await same(), n + ': 쓰던 칸이 바뀌어 키보드가 닫힌다'); assert.equal(await sec.locator('.btb [aria-pressed=true]').count(), w === '준비한다' ? 0 : 1); }
+    await p.keyboard.type(' 가'); await p.keyboard.press('Enter'); await p.keyboard.type('둘째'); assert.equal(await v(), '1. 준비한다 가\n2. 둘째'); if (OUT) await p.screenshot({ path: OUT + pic }); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await hit('선'); await p.keyboard.type('끝'); assert.equal(await v(), '1. 준비한다 가\n2. 둘째\n---\n끝'); assert.equal(await p.evaluate(() => __blur), 0);
+  });
+  await shapes('종이의 정리 페이지', p.locator('#doc .dsec').nth(1), () => V.it.f[fieldsOf(V.it)[1][0]], 'ios-bar1.png');
   await p.click('#bpanel'); await p.waitForSelector('#pbody textarea'); await p.waitForTimeout(300); await still('#panel', 5);
+  await shapes('정리 창', p.locator('#pbody .bks').nth(2), () => V.it.f[fieldsOf(V.it)[2][0]], 'ios-bar2.png');
   await p.locator('#pbody textarea').nth(1).tap(); if (OUT) await p.screenshot({ path: OUT + 'ios-panel.png' }); await p.click('#bpanel');
   const cut = () => p.evaluate(() => { __dbs.forEach(d => d.close()); __dbs.length = 0; });
+  await step('쓰자마자 정리 창을 여닫아도 양쪽 글이 같다', async () => {
+    await p.evaluate(() => { V.goto({ p: V.pages[0].key, y: -1 }, false); }); const f = () => p.evaluate(() => [$('#doc .dsec textarea').value, $('#pbody .bks textarea').value]); await p.locator('#doc .dsec textarea').first().focus(); await p.keyboard.type('가나'); await p.click('#bpanel'); let r = await f(); assert(r[0].includes('가나') && r[0] === r[1], r.join(' / '));
+    await p.locator('#pbody .bks textarea').first().focus(); await p.keyboard.type('다라'); await p.click('#bpanel'); r = await f(); assert(r[1].includes('다라') && r[0] === r[1], r.join(' / '));
+  });
   await step('저장소 연결이 끊겨도 자료를 열고, 쓴 것도 남는다', async () => {
     await p.click('#bback'); await p.waitForSelector('.it'); await cut(); await p.click('.it .cover'); await until(() => V.pages[0]); assert.doesNotMatch(await p.textContent('#vload'), /못했습니다/);
     await cut(); await p.evaluate(() => { V.memoAt(V.pages[0], 0, 60, { v: '끊긴 뒤 메모' }, false); V.it.f = { ...V.it.f, z: '끊긴 뒤 글' }; return Store.putItem(V.it); }); await p.waitForTimeout(1500); assert.equal(await p.evaluate(() => Store.state.error), '');

@@ -18,16 +18,28 @@ const Blocks = (() => {
 
   function edit({ value, on, ph = '', id, start }) {
     let l = parse(value); if (!value && start) l = [{ t: start, n: 0, v: '' }];
-    const box = h('div', { class: 'bks' }), list = h('div', { class: 'bkl' }), bar = h('div', { class: 'btb', role: 'toolbar', 'aria-label': '글 모양', onpointerdown: e => e.preventDefault() }, [['todo', '체크'], ['li', '글머리'], ['num', '번호'], ['h', '제목'], ['quote', '인용'], ['hr', '선']].map(([t, n]) => h('button', { type: 'button', data: { t }, tabIndex: -1, onclick: () => turn(cur, t) }, n)));
+    const box = h('div', { class: 'bks' }), list = h('div', { class: 'bkl' }), bar = h('div', { class: 'btb', role: 'toolbar', 'aria-label': '글 모양' }, [['todo', '체크', 'check'], ['li', '글머리', 'li'], ['num', '번호', 'num'], ['h', '제목', 'text'], ['quote', '인용', 'quote'], ['hr', '선', 'minus']].map(([t, n, ic]) => h('button', { type: 'button', data: { t }, tabIndex: -1, onclick: () => turn(cur, t) }, icon(ic), n)));
+    // 아이폰은 단추를 누르는 순간 글 칸에서 커서를 빼고, 그러면 이 줄이 먼저 사라져 누른 것이 취소된다. 그래서 커서를 붙잡아 두고 손을 뗄 때 바로 바꾼다
+    let hit = null; const under = e => { const t = e.changedTouches[0]; return document.elementFromPoint(t.clientX, t.clientY)?.closest('.btb button'); };
+    bar.addEventListener('mousedown', e => e.preventDefault()); bar.addEventListener('touchstart', e => { e.preventDefault(); hit = e.target.closest('button'); }, { passive: false }); bar.addEventListener('touchend', e => { e.preventDefault(); if (hit && under(e) === hit) turn(cur, hit.dataset.t); hit = null; }, { passive: false }); bar.addEventListener('touchcancel', () => { hit = null; });
+    let off; box.addEventListener('focusin', () => { clearTimeout(off); box.classList.add('on'); }); box.addEventListener('focusout', () => { clearTimeout(off); off = setTimeout(() => { if (!box.contains(document.activeElement)) box.classList.remove('on'); }, 300); });
     let cur = 0; const emit = () => on(text(l)), ta = i => list.children[i]?.querySelector('textarea');
     const focus = (i, at) => { const e = ta(i); if (!e) return; e.focus(); const p = at === 'end' ? e.value.length : at || 0; e.setSelectionRange(p, p); };
-    function draw(i, at) { const c = []; fill(list, l.map((b, j) => { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || b.t === 'h' ? 0 : Math.min(c.length, b.n + 1); return row(b, j, c[b.n]); })); if (i != null) focus(i, at); $$('textarea', list).forEach(grow); mark(); }
+    const nums = () => { const c = []; return l.map(b => { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || b.t === 'h' ? 0 : Math.min(c.length, b.n + 1); return c[b.n]; }); };
+    function draw(i, at) { const c = nums(); fill(list, l.map((b, j) => row(b, j, c[j]))); if (i != null) focus(i, at); $$('textarea', list).forEach(grow); mark(); }
     const mark = () => $$('button', bar).forEach(b => b.setAttribute('aria-pressed', l[cur]?.t === b.dataset.t));
     // 같은 단추를 다시 누르면 보통 글로 돌아간다
-    function turn(i, t) { const b = l[i] || l.at(-1), at = ta(i)?.selectionStart; if (t === 'hr') { l.splice(i + 1, 0, { t: 'hr', n: 0, v: '' }, { t: 'p', n: 0, v: '' }); if (!b.v && b.t === 'p') { l.splice(i, 1); i--; } draw(i + 2, 0); return emit(); } b.t = b.t === t ? 'p' : t; if (!LIST.includes(b.t)) b.n = 0; draw(i, at); emit(); }
+    function turn(i, t) { const b = l[i] || l.at(-1), at = ta(i)?.selectionStart; if (t === 'hr') { l.splice(i + 1, 0, { t: 'hr', n: 0, v: '' }, { t: 'p', n: 0, v: '' }); if (!b.v && b.t === 'p') { l.splice(i, 1); i--; } draw(i + 2, 0); return emit(); } b.t = b.t === t ? 'p' : t; if (!LIST.includes(b.t)) b.n = 0;
+      const c = nums(), e = ta(i); l.forEach((q, j) => { if (q.t !== 'hr') dress(list.children[j], q, c[j]); }); if (!e) return draw(i, at); // 쓰던 칸은 그대로 두고 앞의 표시만 바꿔야 키보드와 한글 조합이 끊기지 않는다
+      if (e.value !== b.v) e.value = b.v; if (document.activeElement !== e) focus(i, at ?? 'end'); e.refit?.(); grow(e); mark(); emit(); }
+    const hint = b => l.length === 1 ? ph || (b.t === 'todo' ? '할 일' : '글을 쓰세요') : b.t === 'todo' ? '할 일' : b.t === 'h' ? '제목' : '';
+    function dress(r, b, no) {
+      r.className = `bk ${b.t}${b.on ? ' on' : ''}`; r.style.setProperty('--n', b.n); const e = r.querySelector('textarea'); while (r.firstChild !== e) r.firstChild.remove(); e.placeholder = hint(b);
+      const m = b.t === 'todo' ? h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': !!b.on, 'aria-label': b.v || '할 일', onclick: ev => { b.on = !b.on; ev.currentTarget.setAttribute('aria-checked', b.on); r.classList.toggle('on', b.on); emit(); } }) : b.t === 'li' ? h('i', {}, '•') : b.t === 'num' ? h('i', {}, no + '.') : null; if (m) e.before(m); return r;
+    }
     function row(b, i, no) {
       if (b.t === 'hr') return h('div', { class: 'bk hr' }, h('hr'), h('button', { type: 'button', 'aria-label': '선 지우기', onclick: () => { l.splice(i, 1); if (!l.length) l = parse(''); draw(); emit(); } }, '×'));
-      const e = h('textarea', { rows: 1, value: b.v, placeholder: l.length === 1 ? ph || (b.t === 'todo' ? '할 일' : '글을 쓰세요') : b.t === 'todo' ? '할 일' : b.t === 'h' ? '제목' : '', id: i ? null : id, spellcheck: false, autocapitalize: 'off' });
+      const e = h('textarea', { rows: 1, value: b.v, placeholder: '', id: i ? null : id, spellcheck: false, autocapitalize: 'off' });
       const put = () => { b.v = e.value; grow(e); emit(); };
       e.addEventListener('focus', () => { cur = i; mark(); grow(e); }); e.addEventListener('blur', () => grow(e));
       e.addEventListener('input', () => {
@@ -47,7 +59,7 @@ const Blocks = (() => {
         else if (k.key === 'Tab' && LIST.includes(b.t)) { k.preventDefault(); b.n = clamp(b.n + (k.shiftKey ? -1 : 1), 0, 3); draw(i, a); emit(); }
         else if (k.key === 'ArrowUp' && !a && i) { k.preventDefault(); focus(l[i - 1].t === 'hr' ? i - 2 : i - 1, 'end'); } else if (k.key === 'ArrowDown' && a === e.value.length && l[i + 1]) { k.preventDefault(); focus(l[i + 1].t === 'hr' ? i + 2 : i + 1, 0); }
       });
-      return h('div', { class: `bk ${b.t}${b.on ? ' on' : ''}`, style: `--n:${b.n}` }, b.t === 'todo' ? h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': !!b.on, 'aria-label': b.v || '할 일', onclick: ev => { b.on = !b.on; const r = ev.currentTarget; r.setAttribute('aria-checked', b.on); r.parentNode.classList.toggle('on', b.on); emit(); } }) : b.t === 'li' ? h('i', {}, '•') : b.t === 'num' ? h('i', {}, no + '.') : null, e);
+      return dress(h('div', {}, e), b, no);
     }
     add(box, [bar, list]); draw(); let w = 0; new ResizeObserver(() => { if (w !== list.clientWidth) { w = list.clientWidth; $$('textarea', list).forEach(grow); } }).observe(list);
     // 빈 자리를 누르면 마지막 줄에서 이어 쓴다
@@ -119,10 +131,10 @@ const Doc = (() => {
   function place() { if (!el) return; const s = $('#sc'), w = Math.min(s.clientWidth - 16, 760), x = s.scrollLeft + (s.clientWidth - w) / 2; el.style.width = w + 'px'; el.style.left = x + 'px'; }
   function close() { flush(); ro?.disconnect(); el?.remove(); el = it = null; }
   const busy = () => !!el?.contains(document.activeElement) && document.activeElement.matches('textarea,input,select');
-  let t; const sync = () => { clearTimeout(t); t = setTimeout(() => { if (el && it && !busy()) draw(); }, 500); };
+  let t = 0; const redo = () => { t = 0; if (el && it && !busy()) draw(); }, sync = () => { clearTimeout(t); t = setTimeout(redo, 500); }, settle = () => { flush(); if (t) { clearTimeout(t); redo(); } }; // settle: 미뤄 둔 저장과 그리기를 바로 한다
   /** 종이의 메모가 바뀌면 아래 모음만 다시 그린다 */
   const changed = now => { if (!el || !it) return; const f = () => { if (!el || !it || !V.ann || got === sign()) return; got = sign(); fill($('.dfound', el), found()); }; clearTimeout(changed.t); if (now) f(); else changed.t = setTimeout(f, 400); };
   function toggle() { const i = V.it, y = !on(i); i.doc = y ? 1 : 0; Store.putItem(i); open(i); V.layout(); $('#sc').scrollTop = 0; }
-  return { on, open, close, toggle, sync, changed, flush, props, paint, place, get height() { return el?.offsetHeight || 0; } };
+  return { on, open, close, toggle, sync, settle, changed, flush, props, paint, place, get height() { return el?.offsetHeight || 0; } };
 })();
 if (typeof module !== 'undefined') module.exports = Blocks;
