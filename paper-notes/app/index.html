@@ -3,63 +3,54 @@
 <head>
 <meta charset="utf-8">
 <title>여백</title>
-<meta name="claude:search" content="PDF 논문·전공서적·악보·학습노트를 읽으며 필기하는 앱. PDF 좌우에 공책 여백을 펴고, 안 읽는 부분을 꼬집어 접고, 두 곳을 연결해 오간다. PubMed에서 서지를 채우고 EndNote RIS를 읽고 쓰며, 참고문헌을 뽑고 번역·요약한다. A PDF reader and annotation notebook, similar to LiquidText or GoodNotes, with a reference library.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<meta name="claude:search" content="PDF 논문·전공서적·악보·학습노트를 읽으며 필기하는 앱. PDF 좌우에 줄노트·도트노트·민노트를 펴고, 안 읽는 부분을 접고, 두 곳을 연결해 오간다. PubMed에서 서지를 채우고 EndNote RIS를 읽고 쓰며, 참고문헌을 뽑고 번역·요약한다. 흑백 화면에 Pretendard 글꼴. A PDF reader and annotation notebook, similar to LiquidText or GoodNotes, with a reference library.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="library">
-  <aside>
-    <h1>여백</h1>
-    <nav id="kinds" aria-label="종류"></nav>
-    <nav id="tlist" aria-label="주제"></nav>
-    <p id="sync" role="status"></p>
-  </aside>
   <div class="shelf">
     <header>
-      <h2 id="ltitle"></h2>
-      <div class="link">
-        <button type="button" class="btn primary" id="badd"><span>파일 불러오기</span></button>
-        <button type="button" class="btn" id="bpm" hidden><span>PubMed</span></button>
-        <button type="button" class="btn" id="bnb"><span>빈 공책</span></button>
-        <button type="button" class="btn" id="bmore"><span>더 보기</span></button>
-      </div>
-      <input type="search" id="q" placeholder="제목, 저자, 요약에서 찾기" aria-label="서재에서 찾기">
-      <div class="filters">
-        <div id="stf" class="seg scroll" role="group" aria-label="상태"></div>
-        <select id="sby" aria-label="묶는 방법"><option value="topic">주제별로 묶기</option><option value="st">상태별로 묶기</option><option value="year">연도별로 묶기</option><option value="kind">종류별로 묶기</option><option value="none">묶지 않기</option></select>
+      <div class="top"><div><h1 id="ltitle"></h1><p id="sync" role="status"></p></div><div class="tmenu" id="tmenu"></div></div>
+      <div class="tabs" id="tlist" role="group" aria-label="주제"></div>
+      <div class="tools">
+        <input type="search" id="q" placeholder="제목, 저자, 요약 검색" aria-label="서재에서 찾기">
+        <select id="stf" aria-label="상태"></select>
+        <select id="sby" aria-label="묶는 방법"><option value="none">묶지 않기</option><option value="topic">주제별</option><option value="st">상태별</option><option value="year">연도별</option></select>
         <select id="ssort" aria-label="순서"><option value="open">최근에 연 순</option><option value="add">최근에 넣은 순</option><option value="title">제목 순</option><option value="author">저자 순</option><option value="year">최근 연도 순</option></select>
       </div>
-      <div id="pickbar" class="link" hidden><b id="pickn"></b><button type="button" class="btn" id="ptopic"><span>주제 정하기</span></button><button type="button" class="btn" id="pexp"><span>EndNote로</span></button><button type="button" class="btn danger" id="pdel"><span>삭제</span></button><button type="button" class="btn" id="pend"><span>끝내기</span></button></div>
+      <div id="pickbar" hidden><b id="pickn"></b><button type="button" class="txt" id="ptopic">주제 정하기</button><button type="button" class="txt" id="pexp">EndNote로</button><button type="button" class="txt" id="pdel">삭제</button><button type="button" class="txt" id="pend">끝내기</button></div>
     </header>
     <div id="items"></div>
   </div>
+  <nav id="kinds" aria-label="메뉴"></nav>
 </main>
 
 <main id="reader" hidden>
   <header>
     <div class="bar">
       <button type="button" class="ib" id="bback" aria-label="서재로"></button>
-      <h1 id="rtitle"></h1>
-      <button type="button" class="btn small" id="bpage" title="쪽 이동과 찾기"></button>
+      <div class="rt"><h1 id="rtitle"></h1><button type="button" id="bpage" title="쪽 이동과 찾기"></button></div>
       <button type="button" class="ib" id="bundo" aria-label="되돌리기"></button><button type="button" class="ib" id="bredo" aria-label="다시 하기"></button>
-      <button type="button" class="ib" id="bml" aria-label="왼쪽 여백"></button><button type="button" class="ib" id="bmr" aria-label="오른쪽 여백"></button>
-      <button type="button" class="ib zoom" id="bzout" aria-label="작게"></button><button type="button" class="btn small zoom" id="bfit">맞춤</button><button type="button" class="ib zoom" id="bzin" aria-label="크게"></button>
-      <button type="button" class="ib" id="bpanel" aria-label="정리 칸"></button><button type="button" class="ib" id="bmoreR" aria-label="더 보기"></button>
+      <button type="button" class="ib" id="bnote" aria-label="노트" aria-haspopup="true"></button><button type="button" class="ib" id="bpanel" aria-label="정리 칸"></button><button type="button" class="ib" id="bmoreR" aria-label="더 보기" aria-haspopup="true"></button>
     </div>
-    <div class="bar two"><div id="tools" role="toolbar" aria-label="도구"></div><button type="button" class="ib" id="bfinger" aria-label="손가락으로도 쓰기"></button><div id="opts"></div></div>
+    <div class="bar two"><div id="tools" role="toolbar" aria-label="도구"></div></div>
   </header>
   <div class="work">
     <div id="vwrap">
       <div id="sc" tabindex="-1"><div id="content"></div></div>
       <canvas id="live"></canvas>
+      <div id="opts"></div>
       <div id="vload" role="status"></div>
-      <div id="linkbar" hidden><span>연결할 자리를 누르세요. 넘기거나 다른 자료를 열어도 됩니다.</span><button type="button" class="btn small" id="lcancel">취소</button></div>
-      <button type="button" class="btn" id="goback" hidden>보던 곳으로</button>
+      <div id="linkbar" hidden><span>연결할 자리를 누르세요</span><button type="button" id="lcancel">취소</button></div>
+      <button type="button" id="goback" hidden>보던 곳으로</button>
+      <div id="zoombar"><button type="button" class="ib" id="bzout" aria-label="작게"></button><button type="button" id="bfit"></button><button type="button" class="ib" id="bzin" aria-label="크게"></button></div>
       <div id="pop" hidden></div>
     </div>
-    <aside id="panel"><div id="ptabs" role="tablist"></div><div id="pbody"></div></aside>
+    <aside id="panel"><div class="ph"><div id="ptabs" class="tabs" role="tablist"></div><button type="button" class="ib" id="pclose" aria-label="정리 칸 닫기"></button></div><div id="pbody"></div></aside>
   </div>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -80,7 +71,7 @@
 <script src="js/sample.js"></script>
 <script src="js/main.js"></script>
 <script>
-for (const [i, n] of [['bback', 'back'], ['bundo', 'undo'], ['bredo', 'redo'], ['bml', 'left'], ['bmr', 'right'], ['bzout', 'minus'], ['bzin', 'plus'], ['bpanel', 'panel'], ['bmoreR', 'more'], ['bfinger', 'finger']]) $('#' + i).append(icon(n));
+for (const [i, n] of [['bback', 'back'], ['bundo', 'undo'], ['bredo', 'redo'], ['bnote', 'notes'], ['bzout', 'minus'], ['bzin', 'plus'], ['bpanel', 'panel'], ['bmoreR', 'more'], ['pclose', 'x']]) $('#' + i).append(icon(n));
 App.start();
 </script>
 </body>

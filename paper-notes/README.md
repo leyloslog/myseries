@@ -6,7 +6,8 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 
 | 파일 | 내용 |
 |---|---|
-| `app/js/types.js` | 자료 종류(논문·전공서적·악보·학습노트·기타)마다 다른 칸과 탭 |
+| `app/js/types.js` | 쓰임새(논문·공부·악보)와, 자료 종류마다 다른 칸·탭·도구 |
+| `app/style.css` | 흑백, Pretendard. 나의 책장·나의 단어장과 같은 색 이름과 알약 메뉴 |
 | `app/js/viewer.js` | PDF 그리기, 좌우 여백, 접기, 메모, 연결, 펜·손가락 입력 |
 | `app/js/ink.js` | 획 압축, 보정, 필압, 지우개·올가미 계산 |
 | `app/js/bib.js` | RIS·ENW·NBIB·EndNote XML·BibTeX 읽기, RIS·BibTeX 쓰기, 참고문헌 뽑기 |
