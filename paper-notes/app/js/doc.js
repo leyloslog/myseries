@@ -27,7 +27,7 @@ const Blocks = (() => {
     function turn(i, t) { const b = l[i] || l.at(-1), at = ta(i)?.selectionStart; if (t === 'hr') { l.splice(i + 1, 0, { t: 'hr', n: 0, v: '' }, { t: 'p', n: 0, v: '' }); if (!b.v && b.t === 'p') { l.splice(i, 1); i--; } draw(i + 2, 0); return emit(); } b.t = b.t === t ? 'p' : t; if (!LIST.includes(b.t)) b.n = 0; draw(i, at); emit(); }
     function row(b, i, no) {
       if (b.t === 'hr') return h('div', { class: 'bk hr' }, h('hr'), h('button', { type: 'button', 'aria-label': '선 지우기', onclick: () => { l.splice(i, 1); if (!l.length) l = parse(''); draw(); emit(); } }, '×'));
-      const e = h('textarea', { rows: 1, value: b.v, placeholder: l.length === 1 ? ph || (b.t === 'todo' ? '할 일' : '글을 쓰세요. - 나 [] 로 목록을 만듭니다') : b.t === 'todo' ? '할 일' : b.t === 'h' ? '제목' : '', id: i ? null : id, spellcheck: false, autocapitalize: 'off' });
+      const e = h('textarea', { rows: 1, value: b.v, placeholder: l.length === 1 ? ph || (b.t === 'todo' ? '할 일' : '글을 쓰세요') : b.t === 'todo' ? '할 일' : b.t === 'h' ? '제목' : '', id: i ? null : id, spellcheck: false, autocapitalize: 'off' });
       const put = () => { b.v = e.value; grow(e); emit(); };
       e.addEventListener('focus', () => { cur = i; mark(); grow(e); }); e.addEventListener('blur', () => grow(e));
       e.addEventListener('input', () => {

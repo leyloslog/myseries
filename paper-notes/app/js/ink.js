@@ -38,7 +38,6 @@ const Ink = (() => {
       this.p.push([l[0] + (x - l[0]) * s, l[1] + (y - l[1]) * s, l[2] + (pr - l[2]) * .35]);
     }
     end() { const l = this.p[this.p.length - 1], r = this.raw; if (r && l && Math.hypot(r[0] - l[0], r[1] - l[1]) > .1) this.p.push([r[0], r[1], l[2]]); return this; }
-    straight() { const a = this.p[0], b = this.raw, pr = this.p.reduce((s, q) => s + q[2], 0) / this.p.length; let [x, y] = b; const dx = Math.abs(x - a[0]), dy = Math.abs(y - a[1]); if (dy < dx * .05) y = a[1]; if (dx < dy * .05) x = a[0]; this.p = [[a[0], a[1], pr], [x, y, pr]]; this.raw = null; }
     draw(ctx, extra) { ctx.strokeStyle = ctx.fillStyle = this.c; path(ctx, extra?.length ? this.p.concat(extra) : this.raw && this.p.length ? this.p.concat([[this.raw[0], this.raw[1], this.p[this.p.length - 1][2]]]) : this.p, this.k, this.w); }
     toObj() { return { t: 's', k: this.k, c: this.c, w: this.w, d: encode(this.p) }; }
   }

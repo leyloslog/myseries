@@ -67,7 +67,13 @@ const Exp = (() => {
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
   async function annotated(src, pages, it) {
     const P = PDFLib, doc = src ? await P.PDFDocument.load(src.slice(0), { updateMetadata: false }) : await P.PDFDocument.create(), pj = src ? await V.loadPDF(src) : null;
-    if (src) { const orig = doc.getPages(); pages.forEach((p, i) => { p._pg = p.n ? orig[p.n - 1] : null; }); }
+    if (src) {
+      const orig = doc.getPages(); pages.forEach(p => { p._pg = p.n ? orig[p.n - 1] : null; });
+      if (it.order) { // 쪽 순서를 바꿨으면 원본 쪽을 모두 떼어 새 순서로 붙인다. 묶음에서 물려받던 값은 쪽에 직접 적어 둔다
+        for (const g of orig) for (const k of ['Resources', 'MediaBox', 'CropBox', 'Rotate']) { const n = P.PDFName.of(k), v = g.node.getInheritableAttribute(n); if (v) g.node.set(n, v); }
+        while (doc.getPageCount()) doc.removePage(doc.getPageCount() - 1); pages.filter(p => p.n).forEach(p => doc.addPage(p._pg));
+      }
+    }
     pages.forEach((p, i) => { if (!p.n) p._pg = doc.insertPage(i, [p.w, p.h]); });
     const N = P.PDFNumber.of, op = (n, ...a) => P.PDFOperator.of(n, a.map(v => typeof v === 'number' ? N(+v.toFixed(3)) : v)), O = P.PDFOperatorNames;
     const mul = doc.context.register(doc.context.obj({ Type: 'ExtGState', BM: 'Multiply' })), tm = new Map(), box = new Map();

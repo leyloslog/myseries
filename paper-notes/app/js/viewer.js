@@ -70,7 +70,10 @@ const VM = new Map(); // 메모 요소
     const mk = (key, w, h, n) => { const p = old.get(key) || { key, objs: new Map(), dead: new Map(), dirty: new Set(), big: 0 }; Object.assign(p, { w, h, n }); out.push(p); for (const b of V.it.blanks || []) if (b.after === key && !out.some(q => q.key === 'b' + b.id)) mk('b' + b.id, b.w, b.h, 0); };
     (V.it.blanks || []).filter(b => !b.after).forEach(b => mk('b' + b.id, b.w, b.h, 0));
     V.sizes = sizes; sizes.forEach((s, i) => mk('p' + (i + 1), s[0], s[1], i + 1));
-    V.pages.filter(p => !out.includes(p)).forEach(unmount);
+    V.pages.filter(p => !out.includes(p)).forEach(unmount); V.natural = out.map(p => p.key);
+    if (V.it.order?.length) { // 바꾼 순서. 거기 없는 쪽은 원래 앞에 있던 쪽 바로 뒤에 둔다
+      const by = new Map(out.map(p => [p.key, p])), l = V.it.order.filter(k => by.has(k)), has = new Set(l); V.natural.forEach((k, i) => { if (!has.has(k)) { l.splice(i ? l.indexOf(V.natural[i - 1]) + 1 : 0, 0, k); has.add(k); } }); out.splice(0, out.length, ...l.map(k => by.get(k)));
+    }
     V.pages = out; out.forEach((p, i) => { p.i = i; });
     for (const [k, d] of V.ann.docs) if (!old.size) break; else if (!old.has(k.split('~')[1])) absorb(k, d);
   }
@@ -482,14 +485,15 @@ const VM = new Map(); // 메모 요소
     const t = G.tool, co = e.getCoalescedEvents?.(), ev = co?.length ? co : [e];
     if (G.loop) return;
     if (t === 'pen' || (t === 'marker' && G.free)) {
-      for (const q of ev) { const a = locate(q.clientX, q.clientY, G.p); if (G.line) G.st.raw = [a.x, a.y, .5], G.st.p.length = 1, G.st.p.push([a.x, a.y, G.st.p[0][2]]); else G.st.add(a.x, a.y, press(q)); }
-      if (!G.line && Math.hypot(e.clientX - (G.hx ?? 1e9), e.clientY - (G.hy ?? 1e9)) > 4) { G.hx = e.clientX; G.hy = e.clientY; clearTimeout(G.hold); G.hold = setTimeout(straight, 550, G); }
-      const pr = !G.line && e.getPredictedEvents?.().slice(0, 2).map(q => { const a = locate(q.clientX, q.clientY, G.p); return [a.x, a.y, press(q)]; });
+      if (G.line) { // 직선이 된 뒤에는 떨림은 넘기고, 옮기면 끝점만 따라온다
+        if (Math.hypot(e.clientX - G.hx, e.clientY - G.hy) > 6) G.follow = true; if (G.follow) { G.st.p = ends(G, locate(e.clientX, e.clientY, G.p), G.st.p[0][2]); drawSt(); } return;
+      }
+      for (const q of ev) { const a = locate(q.clientX, q.clientY, G.p); G.st.add(a.x, a.y, press(q)); }
+      if (Math.hypot(e.clientX - (G.hx ?? 1e9), e.clientY - (G.hy ?? 1e9)) > (G.type === 'touch' ? 10 : 7)) { G.hx = e.clientX; G.hy = e.clientY; G.hn = G.st.p.length; clearTimeout(G.hold); G.hold = setTimeout(straight, 500, G); } // 멈춘 손의 떨림은 움직임으로 보지 않는다
+      const pr = e.getPredictedEvents?.().slice(0, 2).map(q => { const a = locate(q.clientX, q.clientY, G.p); return [a.x, a.y, press(q)]; });
       drawSt(pr || undefined);
-    } else if (t === 'marker') { // 직선: 시작과 끝을 곧게 잇는다. 거의 가로면 수평으로 맞추고, 글줄 위에서는 줄 가운데에 놓는다
-      if (!G.moved) return; const a = locate(e.clientX, e.clientY, G.p), dx = Math.abs(a.x - G.x), dy = Math.abs(a.y - G.y); let x0 = G.x, y0 = G.y, x = a.x, y = a.y;
-      if (dy < Math.max(dx * .12, 3)) { const r = (G.runs || []).find(r => !r.rot && r.s.trim() && y0 > r.y - 1 && y0 < r.y + r.h + 1 && x0 > r.x - 30 && x0 < r.x + r.w + 30); y = y0 = r ? r.y + r.h / 2 : y0; } else if (dx < dy * .08) x = x0;
-      G.line = true; G.st.raw = null; G.st.p = [[x0, y0, .5], [x, y, .5]]; drawSt();
+    } else if (t === 'marker') {
+      if (!G.moved) return; G.line = true; G.st.raw = null; G.st.p = ends(G, locate(e.clientX, e.clientY, G.p), .5); drawSt();
     } else if (t === 'text') {
       const a = locate(e.clientX, e.clientY, G.p); if (G.runs && !G.a) G.a = nearest(G.runs, G.x, G.y);
       if (G.a) { G.s = select(G.runs, G.a, nearest(G.runs, a.x, a.y)); showSel(G.p, G.s, '#d9d9de'); }
@@ -519,7 +523,19 @@ const VM = new Map(); // 메모 요소
     if (G !== g || !g.st) return; if (g.tool === 'pen' && V.gest.loop) { // 둘러싸고 멈추면 안의 필기를 고른다
       const q = g.st.p.map(a => [a[0], a[1]]), X = q.map(a => a[0]), Y = q.map(a => a[1]), w = Math.max(...X) - Math.min(...X), H = Math.max(...Y) - Math.min(...Y);
       if (q.length > 12 && Math.min(w, H) > 14 && Math.hypot(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < Math.max(w, H) * .3 && [...g.p.objs.values()].some(o => o.t === 's' && Ink.lassoed(o, q))) { g.loop = q; liveIn(g.p, g.y, c => { c.strokeStyle = '#000'; c.lineWidth = 1.2 / V.z; c.setLineDash([5 / V.z, 4 / V.z]); c.beginPath(); q.forEach(a => c.lineTo(...a)); c.closePath(); c.stroke(); }); return; }
-    } const p = g.st.p, a = p[0], b = p[p.length - 1], ch = Math.hypot(b[0] - a[0], b[1] - a[1]); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (ch > 24 && L < ch * 1.12) { g.st.straight(); g.line = true; drawSt(); } }
+    }
+    // 멈추기 전까지 그은 길만 본다. 시작과 끝을 이은 선에서 많이 벗어나지 않았으면(형광펜은 더 너그럽게) 직선으로 바꾼다
+    const p = g.st.p.slice(0, Math.max(2, g.hn)), a = p[0], b = p.at(-1), ch = Math.hypot(b[0] - a[0], b[1] - a[1]); if (ch * V.z < 24) return; let L = 0, D = 0;
+    p.forEach((q, i) => { if (i) L += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]); D = Math.max(D, Math.abs((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) / ch); });
+    if (L > ch * 1.6 || D > Math.max(7 / V.z, ch * (g.tool === 'marker' ? .3 : .16))) return;
+    g.line = true; g.st.raw = null; g.st.p = ends(g, locate(g.hx, g.hy, g.p), p.reduce((s, q) => s + q[2], 0) / p.length); drawSt();
+  }
+  // 직선의 두 끝. 거의 가로나 세로면 똑바로 맞추고, 형광펜은 글줄 위에서 줄 가운데에 놓는다
+  function ends(g, a, pr) {
+    const dx = Math.abs(a.x - g.x), dy = Math.abs(a.y - g.y), m = g.tool === 'marker'; let x = a.x, y = a.y, y0 = g.y;
+    if (dy < (m ? Math.max(dx * .12, 3) : dx * .06)) { const r = m && (g.runs || []).find(r => !r.rot && r.s.trim() && y0 > r.y - 1 && y0 < r.y + r.h + 1 && g.x > r.x - 30 && g.x < r.x + r.w + 30); y = y0 = r ? r.y + r.h / 2 : y0; } else if (dx < dy * .07) x = g.x;
+    return [[g.x, y0, pr], [x, y, pr]];
+  }
   function showSel(p, s, c) { liveIn(p, s.r[0]?.[1] ?? 0, g => { g.fillStyle = c; for (const q of s.r) g.fillRect(...q); }, true); }
   function erase(a) {
     const r = V.pen.eraser.r / V.z * 1.2, p = a.p; let hit = false;
@@ -665,14 +681,22 @@ const VM = new Map(); // 메모 요소
   V.addBlank = after => {
     const ref = V.page(after) || V.pages[V.pages.length - 1] || { w: 595, h: 842, key: '' }, id = uid(); (V.it.blanks ||= []).push({ id, after: ref.key, w: ref.w, h: ref.h }); // 같은 쪽 뒤에 여럿이면 최근 것이 바로 뒤에 오도록
     const b = V.it.blanks.pop(); const i = V.it.blanks.findIndex(x => x.after === ref.key); i < 0 ? V.it.blanks.push(b) : V.it.blanks.splice(i, 0, b);
+    if (V.it.order) V.it.order = V.pages.flatMap(p => p.key === ref.key ? [p.key, 'b' + id] : [p.key]);
     Store.putItem(V.it); buildPages(V.sizes || []); layout(); V.goto({ p: 'b' + id, y: 0 }, false);
   };
   V.addPage = p => V.addBlank(p?.key || '');
-  V.delBlank = key => { const p = V.page(key), b = V.it.blanks.find(x => 'b' + x.id === key), w = V.it.blanks.filter(x => x.after === key); w.forEach(x => { x.after = b.after; }); V.apply([...p.objs.values()].map(o => ({ p, id: o.id, b: o, a: null })), false); flush(); V.undoS = []; V.redoS = []; V.it.blanks = V.it.blanks.filter(x => x !== b); Store.putItem(V.it); buildPages(V.sizes || []); layout(); };
+  V.delBlank = key => { const p = V.page(key), b = V.it.blanks.find(x => 'b' + x.id === key), w = V.it.blanks.filter(x => x.after === key); w.forEach(x => { x.after = b.after; }); V.apply([...p.objs.values()].map(o => ({ p, id: o.id, b: o, a: null })), false); flush(); V.undoS = []; V.redoS = []; V.it.blanks = V.it.blanks.filter(x => x !== b); if (V.it.order) V.it.order = V.it.order.filter(k => k !== key); Store.putItem(V.it); buildPages(V.sizes || []); layout(); };
 
   async function thumb(it) {
     try { if (await Store.misc.get('misc', 'thumb|' + it.id)) return; await sleep(900); if (V.it !== it || !V.pdf) return; const pg = await V.pdf.getPage(1), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 460 / v.width }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; await Store.misc.set('misc', 'thumb|' + it.id, c.toDataURL('image/jpeg', .8)); } catch { /* 표지는 없어도 된다 */ }
   }
+  V.reorder = keys => { const at = where(); if (keys.join() === V.natural.join()) delete V.it.order; else V.it.order = keys; Store.putItem(V.it); buildPages(V.sizes || []); layout(); if (at) V.goto(at, false, true); V.onpage?.(); Doc.changed(); };
+  // 쪽 순서 창의 작은 그림: 본문과 필기
+  V.mini = async (p, w) => {
+    const c = document.createElement('canvas'), k = w / p.w; c.width = w; c.height = Math.round(p.h * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    if (p.n && V.pdf) { const pg = await V.pdf.getPage(p.n); await pg.render({ canvasContext: g, viewport: pg.getViewport({ scale: k }) }).promise; }
+    g.setTransform(k, 0, 0, k, 0, 0); for (const o of p.objs.values()) if (o.t === 's') { g.globalCompositeOperation = o.k === 'h' ? 'multiply' : 'source-over'; Ink.draw(g, o); } else if (o.t === 'n') { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#e5e5ea'; g.fillRect(o.x, o.y, o.w, 30); } return c;
+  };
   V.pageImage = async n => { const pg = await V.pdf.getPage(n), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1500 / Math.max(v.width, v.height) }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); c.width = 0; return b; };
   V.all = (...t) => V.pages.flatMap(p => [...p.objs.values()].filter(o => t.includes(o.t)).map(o => ({ p, o, y: o.r ? o.r[0][1] : o.a ? o.a[1] : o.y ?? o.y0 }))).sort((a, b) => a.p.i - b.p.i || a.y - b.y);
 
