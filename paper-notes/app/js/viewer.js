@@ -216,6 +216,7 @@ const VM = new Map(); // 메모 요소
         c.width = c.height = 0;
       }
       out.className = 'base'; const old = $('.base', p.sheet); p.sheet.prepend(out); if (old) { old.remove(); old.width = old.height = 0; }
+      if (!p.finep && Words.any(p)) V.fine(p);
     }).catch(e => console.warn(e));
   }
 
@@ -341,7 +342,7 @@ const VM = new Map(); // 메모 요소
     const page = await V.pdf.getPage(n), vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent(), runs = [];
     for (const i of tc.items) {
       if (i.str == null) continue; const m = pdfjsLib.Util.transform(vp.transform, i.transform), hh = Math.hypot(m[2], m[3]) || i.height;
-      runs.push({ s: i.str, x: m[4], y: m[5] - hh * .82, w: i.width, h: hh * 1.08, rot: Math.abs(m[1]) > .1 * Math.abs(m[0]), eol: i.hasEOL });
+      runs.push({ s: i.str, x: m[4], y: m[5] - hh * .82, w: i.width, h: hh * 1.08, by: m[5], rot: Math.abs(m[1]) > .1 * Math.abs(m[0]), eol: i.hasEOL });
     }
     if (p) p.text = runs; return runs;
   };
@@ -351,8 +352,42 @@ const VM = new Map(); // 메모 요소
     if (c) out.push(c); return out;
   };
   V.pageText = async n => Bib.joinLines((await V.lines(n)).map(l => l.s));
-  const offs = (r, x) => { mctx.font = '10px serif'; const full = mctx.measureText(r.s).width || 1, t = clamp((x - r.x) / r.w, 0, 1) * full; let i = 0; while (i < r.s.length && mctx.measureText(r.s.slice(0, i + 1)).width - mctx.measureText(r.s[i]).width / 2 < t) i++; return i; };
-  const xat = (r, i) => { mctx.font = '10px serif'; return r.x + r.w * (mctx.measureText(r.s.slice(0, i)).width / (mctx.measureText(r.s).width || 1)); };
+  // 글자마다 실제 놓인 자리. PDF를 그리는 명령을 따라가며 읽는다. 기본 글꼴로 어림하면 양쪽 맞춤이나 폭이 다른 글꼴에서 어긋난다
+  async function glyphs(page) {
+    const { fnArray: F, argsArray: A } = await page.getOperatorList(), O = pdfjsLib.OPS, X = pdfjsLib.Util.transform, out = [], st = [];
+    let g = { m: page.getViewport({ scale: 1 }).transform, fs: 1, tc: 0, tw: 0, hz: 1, ld: 0, rise: 0, u: .001 }, tm = [1, 0, 0, 1, 0, 0], x = 0, y = 0, lx = 0, ly = 0;
+    const unit = {}, need = new Set(); F.forEach((f, i) => { if (f === O.setFont) need.add(A[i][0]); else if (f === O.setGState) for (const [k, v] of A[i][0]) if (k === 'Font') need.add(v[0]); });
+    await Promise.all([...need].map(id => Promise.race([new Promise(ok => (String(id).startsWith('g_') ? page.commonObjs : page.objs).get(id, o => { unit[id] = o?.fontMatrix?.[0]; ok(); })), sleep(1200)]))); // 글꼴마다 폭의 단위가 다르다(1/1000, 1/2048 …)
+    const move = (a, b) => { x = lx += a; y = ly += b; };
+    for (let i = 0; i < F.length; i++) {
+      const a = A[i]; switch (F[i]) {
+        case O.save: st.push({ ...g }); break; case O.restore: if (st.length) g = st.pop(); break; case O.transform: g.m = X(g.m, a); break;
+        case O.paintFormXObjectBegin: st.push({ ...g }); if (a[0]) g.m = X(g.m, a[0]); break; case O.paintFormXObjectEnd: if (st.length) g = st.pop(); break;
+        case O.setGState: for (const [k, v] of a[0]) if (k === 'Font') { g.fs = v[1]; g.u = unit[v[0]] || .001; } break; case O.setFont: g.fs = a[1]; g.u = unit[a[0]] || .001; break;
+        case O.setCharSpacing: g.tc = a[0]; break; case O.setWordSpacing: g.tw = a[0]; break; case O.setHScale: g.hz = a[0] / 100; break; case O.setLeading: g.ld = -a[0]; break; case O.setTextRise: g.rise = a[0]; break;
+        case O.beginText: tm = [1, 0, 0, 1, 0, 0]; x = y = lx = ly = 0; break; case O.setTextMatrix: tm = a.length === 1 ? a[0] : a; x = y = lx = ly = 0; break;
+        case O.moveText: move(a[0], a[1]); break; case O.setLeadingMoveText: g.ld = a[1]; move(a[0], a[1]); break; case O.nextLine: move(0, g.ld); break;
+        case O.showText: { const t = X(g.m, tm); for (const q of a[0]) { if (typeof q === 'number') { x -= q * g.fs / 1000 * g.hz; continue; } if (!q) continue; const w = q.width * g.fs * g.u * g.hz, u = String(q.unicode || '').normalize('NFKC'), Y = y + g.rise; if (u.trim()) out.push({ u, x: t[0] * x + t[2] * Y + t[4], y: t[1] * x + t[3] * Y + t[5], e: t[0] * (x + w) + t[2] * Y + t[4] }); x += w + (g.tc + (q.isSpace ? g.tw : 0)) * Math.sign(g.fs || 1) * g.hz; } }
+      }
+    }
+    return out;
+  }
+  // 줄 조각의 글자와 하나씩 짝지어 cx(글자 경계)를 만든다. 짝이 안 맞으면 예전처럼 어림한다
+  function edges(r, G) {
+    const L = G.filter(q => Math.abs(q.y - r.by) < r.h * .2 && q.x > r.x - r.h * .15 && q.x < r.x + r.w + .5).sort((a, b) => a.x - b.x).filter((q, i, a) => !i || q.u !== a[i - 1].u || q.x - a[i - 1].x > .15 * (q.e - q.x)), cx = []; let k = 0, end = r.x;
+    for (let i = 0; i < r.s.length;) {
+      if (!r.s[i].trim()) { cx[i++] = end; continue; }
+      const q = L[k++]; if (!q) return null; let n = 1; while (i + n <= r.s.length && r.s.slice(i, i + n).normalize('NFKC').length < q.u.length) n++; if (r.s.slice(i, i + n).normalize('NFKC') !== q.u) return null;
+      for (let j = 0; j < n; j++) cx[i + j] = q.x + (q.e - q.x) * j / n; end = q.e; i += n;
+    }
+    cx.push(end); return cx;
+  }
+  V.fine = p => p.finep ||= (async () => {
+    if (!p.n || !V.pdf) return; const it = V.it, R = await V.text(p.n), G = await glyphs(await V.pdf.getPage(p.n)); if (V.it !== it) return;
+    for (const r of R) if (!r.rot && r.s.trim()) { const c = edges(r, G); if (c) r.cx = c; } Words.refit(p, R);
+  })().catch(e => console.warn(e));
+  const offs = (r, x) => { if (r.cx) { let i = 0; while (i < r.s.length && (r.cx[i] + r.cx[i + 1]) / 2 < x) i++; return i; } mctx.font = '10px serif'; const full = mctx.measureText(r.s).width || 1, t = clamp((x - r.x) / r.w, 0, 1) * full; let i = 0; while (i < r.s.length && mctx.measureText(r.s.slice(0, i + 1)).width - mctx.measureText(r.s[i]).width / 2 < t) i++; return i; };
+  const xat = (r, i) => { if (r.cx) return r.cx[i]; mctx.font = '10px serif'; return r.x + r.w * (mctx.measureText(r.s.slice(0, i)).width / (mctx.measureText(r.s).width || 1)); };
   function nearest(runs, x, y, strict) { let b = null, bd = 1e9; runs.forEach((r, i) => { if (r.rot || !r.s.trim()) return; const dy = y < r.y ? r.y - y : y > r.y + r.h ? y - r.y - r.h : 0, dx = x < r.x ? r.x - x : x > r.x + r.w ? x - r.x - r.w : 0, d = dy * 3 + dx; if (d < bd) { bd = d; b = i; } }); return b == null || (strict && bd > 6) ? null : { i: b, c: offs(runs[b], x) }; }
   function select(runs, a, b) {
     if (a.i > b.i || (a.i === b.i && a.c > b.c)) [a, b] = [b, a];
@@ -387,7 +422,7 @@ const VM = new Map(); // 메모 요소
     if (!act) return;
     sizeLive(); const t = G.tool;
     if (t === 'pen') { G.st = new Ink.Stroke(V.pen.pen.k, V.pen.pen.c, V.pen.pen.w); G.st.add(at.x, at.y, press(e)); drawSt(); }
-    else if (t === 'marker' || t === 'text') { G.runs = at.p.text; const g = G; if (at.p.n && !G.runs) V.text(at.p.n).then(() => { if (G === g) g.runs = at.p.text; }); if (t === 'marker') { G.st = new Ink.Stroke('h', V.pen.marker.c, V.pen.marker.w); G.st.add(at.x, at.y, .5); } }
+    else if (t === 'marker' || t === 'text') { G.runs = at.p.text; const g = G; if (at.p.n) V.fine(at.p); if (at.p.n && !G.runs) V.text(at.p.n).then(() => { if (G === g) g.runs = at.p.text; }); if (t === 'marker') { G.st = new Ink.Stroke('h', V.pen.marker.c, V.pen.marker.w); G.st.add(at.x, at.y, .5); } }
     else if (t === 'fold') { for (const q of V.pages) if (q.el && q.n) V.text(q.n); }
     else if (t === 'eraser') erase(at);
     else if (t === 'lasso') { const s = V.sel; if (s && s.p === at.p && at.x > s.box[0] - 6 && at.x < s.box[2] + 6 && at.y > s.box[1] - 6 && at.y < s.box[3] + 6) G.move = true; else { V.sel = null; clearLive(); G.poly = [[at.x, at.y]]; } }
@@ -462,7 +497,7 @@ const VM = new Map(); // 메모 요소
   function cancel() { if (G) { clearTimeout(G.hold); restoreErase(G); G = null; clearLive(); } }
   // 글자 도구로 톡 누르면 그 낱말을 고른다
   async function wordTap(g, e, mark) {
-    const p = g.p; if (!p.n) return mark?.(); const R = await V.text(p.n).catch(() => []), it = V.it, s = wordAt(R, g.x, g.y); if (V.it !== it || G) return; if (!s) return mark?.();
+    const p = g.p; if (!p.n) return mark?.(); const it = V.it, R = await V.text(p.n).catch(() => []); await Promise.race([V.fine(p), sleep(1500)]); const s = wordAt(R, g.x, g.y); if (V.it !== it || G) return; if (!s) return mark?.();
     showSel(p, s, '#d9d9de'); textPop(p, s, e.clientX, e.clientY, mark);
   }
   function wordAt(R, x, y) {
@@ -476,28 +511,31 @@ const VM = new Map(); // 메모 요소
     const s = select(R, a, b); return s.r.length && /\p{L}/u.test(s.x) ? s : null;
   }
   V.wordAt = wordAt;
+  // 담아 둔 자리(r)에 걸친 낱말들. 한 낱말이면 가운데, 여럿이면 양 끝에서 찾는다
+  V.wordSpan = (R, r) => { const y = r[1] + r[3] / 2, one = wordAt(R, r[0] + r[2] / 2, y); if (one && one.r.length === 1 && one.r[0][2] > r[2] * .75) return one; const a = wordAt(R, r[0] + r[3] * .4, y), z = wordAt(R, r[0] + r[2] - r[3] * .4, y); if (!a || !z || a.r.length > 1 || z.r.length > 1) return null; const n = nearest(R, a.r[0][0] + .1, y, true), m = nearest(R, z.r[0][0] + z.r[0][2] - .1, y, true); return n && m ? select(R, n, m) : null; };
   function tap(g, e) {
     const { p, x, y } = g;
-    const w = Words.at(p, x, y); if (w) return Words.pop(w, e.clientX, e.clientY);
+    const w = Words.at(p, x, y), saved = m => { const s = { r: w.r, x: w.x }; showSel(p, s, '#d9d9de'); textPop(p, s, e.clientX, e.clientY, m, w); }; // 담은 단어도 처음과 같은 창을 연다
     const pick = g.tool === 'text' && p.n && hasWords(); // 형광펜을 칠한 문장 안의 낱말도 고를 수 있게, 글자 도구에서는 낱말이 먼저다
-    for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) { const m = () => markPop(p, o, e.clientX, e.clientY); return pick && !Words.can(o.x) ? wordTap(g, e, m) : m(); }
+    for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) { const m = () => markPop(p, o, e.clientX, e.clientY); return w ? saved(m) : pick && !Words.can(o.x) ? wordTap(g, e, m) : m(); }
+    if (w) return saved();
     if (pick) return wordTap(g, e);
     if (V.it.turn) { const r = sc().getBoundingClientRect(), f = (e.clientX - r.left) / r.width; if (f > .7) V.turn(1); else if (f < .3) V.turn(-1); }
   }
   V.turn = d => { const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - 4); };
 
   // 고른 글자에 할 일
-  function pop(cx, cy, ...kids) { const e = $('#pop'); fill(e, kids); e.hidden = false; const r = $('#vwrap').getBoundingClientRect(); e.style.left = clamp(cx - r.left - e.offsetWidth / 2, 8, r.width - e.offsetWidth - 8) + 'px'; const y = cy - r.top; e.style.top = clamp(y + 22 + e.offsetHeight > r.height ? y - e.offsetHeight - 30 : y + 22, 8, r.height - e.offsetHeight - 8) + 'px'; }
+  function pop(cx, cy, ...kids) { const e = $('#pop'); fill(e, kids); e.hidden = false; $('#toast').hidden = true; const r = $('#vwrap').getBoundingClientRect(); e.style.left = clamp(cx - r.left - e.offsetWidth / 2, 8, r.width - e.offsetWidth - 8) + 'px'; const y = cy - r.top; e.style.top = clamp(y + 22 + e.offsetHeight > r.height ? y - e.offsetHeight - 30 : y + 22, 8, r.height - e.offsetHeight - 8) + 'px'; }
   function hidePop() { const e = $('#pop'); if (e && !e.hidden) { e.hidden = true; clearLive(); } }
   V.hidePop = hidePop;
   const act = (label, f) => h('button', { type: 'button', onclick: () => { hidePop(); f(); } }, label);
   const mid = s => { const q = s.r[0]; return [V.mr || !V.ml ? q[0] + q[2] + 2 : q[0] - 2, q[1] + q[3] / 2]; };
   const hasWords = () => TYPES[V.it.kind].tabs.includes('word');
   const canQuote = () => TYPES[V.it.kind].tabs.includes('quote');
-  function textPop(p, s, cx, cy, mark) {
-    const lab = V.label(p.key);
-    pop(cx, cy, h('div', { class: 'sw' }, HILITES.map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
-      h('div', { class: 'acts' }, hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
+  function textPop(p, s, cx, cy, mark, w) {
+    const lab = V.label(p.key); w ||= hasWords() && Words.can(s.x) && Words.have(s.x, V.it.id);
+    pop(cx, cy, w && w.b && h('p', { class: 'trout' }, h('b', {}, w.f), ' ' + w.b), h('div', { class: 'sw' }, HILITES.map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
+      h('div', { class: 'acts' }, w ? [act('단어 보기', () => Words.show()), act('단어 빼기', () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
         canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
         AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
         hasWords() && Words.can(s.x) && Words.dict(s.x),

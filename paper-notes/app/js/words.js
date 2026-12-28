@@ -77,7 +77,7 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
   const all = () => [...Store.items.values()].filter(w => w.kind === 'word' && !w.del).sort((a, b) => b.at - a.at);
   const of = id => all().filter(w => w.i === id).sort((a, b) => (+(a.p || '').slice(1) || 0) - (+(b.p || '').slice(1) || 0) || (a.y || 0) - (b.y || 0) || a.at - b.at);
   const upd = (id, o) => { const w = Store.items.get(id); if (w && !w.del) Store.putItem({ ...w, ...o }); };
-  const drop = id => { const w = Store.items.get(id); if (!w || w.del) return; Store.putItem({ id, kind: 'word', del: 1, u: w.u }); repaint(w); };
+  const drop = id => { const w = Store.items.get(id); if (!w || w.del) return; Store.putItem({ id, kind: 'word', del: 1, u: w.u }); repaint(w); Panel.show2('word'); };
   const repaint = w => { const p = V.it?.id === w.i && w.p && V.page(w.p); if (p) V.redraw(p); };
   const can = x => { const t = tidy(x); return t.length > 0 && t.length <= MAX && /\p{L}/u.test(t); };
   const srcOf = it => { const by = byOf(it); return titleOf(it) + (by || it.bib?.year ? ` (${[by, it.bib?.year].filter(Boolean).join(', ')})` : ''); };
@@ -103,9 +103,12 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
   }
   const dict = (f, cls, t = '네이버 사전') => /[a-z]/i.test(f) && tidy(f).split(' ').length < 4 && h('a', { class: cls, href: 'https://en.dict.naver.com/#/search?query=' + encodeURIComponent(tidy(f)), target: '_blank', rel: 'noopener', 'aria-label': `네이버 사전에서 ${f} 찾기` }, t);
   // 담은 단어 밑에 점선
-  function mark(g, p) { const id = V.it?.id; g.fillStyle = '#000'; for (const w of Store.items.values()) if (w.kind === 'word' && !w.del && w.i === id && w.p === p.key) for (const r of w.r || []) for (let x = r[0]; x < r[0] + r[2] - .5; x += 3) g.fillRect(x, r[1] + r[3] + .2, 1.3, 1.3); }
+  function mark(g, p) { const id = V.it?.id; g.fillStyle = '#000'; for (const w of Store.items.values()) if (w.kind === 'word' && !w.del && w.i === id && w.p === p.key) for (const r of w.r || []) { const n = Math.max(1, Math.round((r[2] - 1.3) / 2.8)), d = (r[2] - 1.3) / n; for (let i = 0; i <= n; i++) g.fillRect(r[0] + i * d, r[1] + r[3] + .2, 1.3, 1.3); } }
   const at = (p, x, y) => all().find(w => w.i === V.it.id && w.p === p.key && (w.r || []).some(r => x > r[0] - 2 && x < r[0] + r[2] + 2 && y > r[1] - 2 && y < r[1] + r[3] + 3));
-  const pop = (w, cx, cy) => V.pop(cx, cy, h('p', { class: 'trout' }, h('b', {}, w.f), w.b ? ' ' + w.b : h('span', { class: 'dim' }, ' 뜻이 아직 없습니다')), h('div', { class: 'acts' }, h('button', { type: 'button', onclick: () => { V.hidePop(); Panel.go('word'); } }, '단어 보기'), dict(w.f), h('button', { type: 'button', onclick: () => { V.hidePop(); drop(w.id); Panel.show2('word'); } }, '빼기')));
+  const any = p => of(V.it?.id).some(w => w.p === p.key);
+  const show = () => Panel.go('word');
+  // 글자 자리를 정확히 읽은 뒤, 예전에 어림해 그은 밑줄을 바로잡는다
+  function refit(p, R) { for (const w of of(V.it.id)) if (w.p === p.key && w.r?.length === 1) { const r = w.r[0], s = V.wordSpan(R, r); if (!s || s.r.length !== 1 || key(s.x) !== key(w.x)) continue; const q = s.r[0]; if (Math.abs(q[0] - r[0]) > .3 || Math.abs(q[2] - r[2]) > .3) { upd(w.id, { r: s.r, cx: q[0] + q[2] / 2 }); V.redraw(p); } } }
 
   // ── AI로 채우기: 요청문을 복사해 쓰는 AI에 묻고, 받은 답을 붙여넣는다. 비어 있는 칸만 채운다
   const empty = w => !w.b || !w.e, ONCE = 30;
@@ -172,5 +175,5 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
   }
   // 서재 위쪽의 한 줄. 단어가 있을 때만 보인다
   function bar() { const a = all(), n = a.filter(w => !w.sent).length; return a.length ? h('button', { type: 'button', class: 'wbar', onclick: open }, icon('words'), h('span', {}, '모은 단어', h('small', {}, n ? `보낼 단어 ${n}개` : `${a.length}개 모두 보냄`)), icon('chev')) : null; }
-  return { add, can, dict, mark, at, pop, view, open, bar, of, all };
+  return { add, can, dict, have, drop, show, any, refit, mark, at, view, open, bar, of, all };
 })();
