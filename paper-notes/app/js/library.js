@@ -27,16 +27,16 @@ const Lib = (() => {
   }
   const addMenu = e => { const can = k => S.sp === 'all' ? shown().includes(k) : S.sp === k; menu(e.currentTarget, [{ label: S.sp === 'score' ? '악보 PDF 불러오기' : S.sp === 'exam' ? '기출문제 PDF 불러오기' : 'PDF 불러오기', do: pick }, can('paper') && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, can('paper') && { label: 'EndNote 파일 불러오기', do: pick }, can('study') && { label: '빈 노트 만들기', do: () => blankDlg('note') }, can('score') && { label: '빈 오선지 만들기', do: () => blankDlg('score') }]); };
   const endnote = e => menu(e.currentTarget, [{ label: 'EndNote 파일 불러오기', do: pick }, { label: '보이는 논문 내보내기', do: () => Exp.library(list()) }]);
-  const moreMenu = e => menu(e.currentTarget, [{ label: '여러 개 고르기', do: () => { picking = true; render(); } }, '-', { label: '전체 백업 저장', do: Exp.backup }, { label: '백업 불러오기', do: pick }, '-', { label: '예시로 연습하기', do: () => Sample.open() }, { label: '사용법', do: App.help }]);
+  const moreMenu = e => menu(e.currentTarget, [{ label: '모은 단어', do: Words.open }, { label: '여러 개 고르기', do: () => { picking = true; render(); } }, '-', { label: '전체 백업 저장', do: Exp.backup }, { label: '백업 불러오기', do: pick }, '-', { label: '예시로 연습하기', do: () => Sample.open() }, { label: '사용법', do: App.help }]);
   function render() {
     if ($('#library').hidden) return; side(); status();
     const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(kindsOf(S.sp).flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
     fill($('#stf'), ['', ...sts].map(s => h('option', { value: s, selected: S.st === s }, s || '모든 상태')));
     $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], S.sp !== 'exam' && ['year', '연도별']].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
-    const box = $('#items'); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
+    const box = $('#items'), words = !picking && ['all', 'paper', 'study'].includes(S.sp); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
     if (!mine.length) return fill(box, Store.state.remote === 'wait' ? h('p', { class: 'dim' }, '서재를 불러오는 중') : welcome());
     if (!l.length) return fill(box, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));
-    fill(box, groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), a.map(row)))); lazy();
+    fill(box, words && !S.q && Words.bar(), groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), a.map(row)))); lazy();
   }
   const dates = a => { const d = a.find(i => i.ex?.date)?.ex.date; return d ? h('span', { class: 'gd' }, h('b', { class: 'dd' }, Exam.dday(d)), Exam.day(d)) : null; };
   function row(i) {

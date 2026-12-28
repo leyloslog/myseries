@@ -18,7 +18,7 @@ const Panel = (() => {
   function go(t) { if (!TYPES[it.kind].tabs.includes(t)) return; tab = t; tabs(); show(); if ($('#reader').classList.contains('nopanel')) toggle(true); }
   function toggle(on, keep) { const r = $('#reader'); r.classList.toggle('nopanel', on == null ? undefined : !on); if (!over() && !keep) pref.set('panel', !r.classList.contains('nopanel')); if (!r.classList.contains('nopanel')) { Exam.small(); if (it?.kind === 'exam' && tab === 'info') show(); } // 점수는 OMR에서 바뀐다
     $$('#pbody textarea').forEach(grow); }
-  const show = () => { if (it) ({ info, quote, ref, memo, ai, toc })[tab](); };
+  const show = () => { if (it) ({ info, quote, word, ref, memo, ai, toc })[tab](); };
 
   // 정리
   function info() {
@@ -65,6 +65,9 @@ const Panel = (() => {
       q.length > 1 && h('section', { class: 'link' }, btn('모두 복사', () => copyText(q.map(cite).join('\n\n')))));
   }
   function debounceEdit(o) { let t; return v => { clearTimeout(t); t = setTimeout(() => { const c = o.p.objs.get(o.o.id); if (c) V.edit(o.p, c, { v }, false); }, 500); }; }
+
+  // 단어
+  function word() { const my = it, box = h('div', { class: 'words' }); fill(body(), box); Words.view(box, my, w => leaveFor(() => V.jump(w.p, w.y, w.cx))); }
 
   // 메모
   function memo() {
@@ -136,7 +139,7 @@ const Panel = (() => {
   function pageLinks(t) { return t.split(/(\(PDF \d+쪽\))/).map(s => { const m = s.match(/^\(PDF (\d+)쪽\)$/); return m && V.page('p' + m[1]) ? h('button', { type: 'button', class: 'at', onclick: () => V.goto({ p: 'p' + m[1], y: 0 }, true) }, m[1] + '쪽') : s; }); }
 
   return {
-    open, go, toggle, show, close: () => { flush(); stopMet(); it = null; },
+    open, go, toggle, show, show2: t => { if (it && tab === t) show(); }, close: () => { flush(); stopMet(); it = null; },
     changed(k) { if (!it || body().contains(document.activeElement)) return; if (k === 'obj' && ['memo', 'quote'].includes(tab) || k === 'doc' && ['ref', 'ai'].includes(tab)) show(); },
     page() { if (it && tab === 'ai' && !$('#pbody [data-on]') && !body().contains(document.activeElement)) ai(); },
     flush,

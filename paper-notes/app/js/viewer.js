@@ -238,7 +238,7 @@ const VM = new Map(); // 메모 요소
     const w = (V.ml + p.w + V.mr) * V.z, k = p.k = Math.min(DPR(), Math.sqrt(1.1e7 / Math.max(1, w * p.vh)));
     const cw = Math.round(w * k), ch = Math.round(p.vh * k); if (p.ink.width !== cw || p.ink.height !== ch) { p.ink.width = cw; p.ink.height = ch; }
     const g = p.ink.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
-    eachSeg(p, g, k, x => marks(x, p)); overlay(p);
+    eachSeg(p, g, k, x => { marks(x, p); Words.mark(x, p); }); overlay(p);
   }
   V.redraw = redraw;
 
@@ -443,7 +443,7 @@ const VM = new Map(); // 메모 요소
     if (t === 'linkend') { if (!g.moved) endLink(p, g.x, g.y); }
     else if (t === 'pen' || g.free) { g.st.end(); clearLive(); if (g.st.p.length === 1 && t !== 'pen') return; const n = V.make(p, g.st.toObj()); fastAdd(p, n); }
     else if (t === 'marker') { clearLive(); if (g.s?.r.length) V.add(p, { t: 'm', k: V.pen.marker.u ? 'u' : 'h', c: V.pen.marker.u ? deep(V.pen.marker.c) : V.pen.marker.c, r: g.s.r, x: g.s.x }); }
-    else if (t === 'text') { if (g.s?.r.length) textPop(p, g.s, e.clientX, e.clientY); else { clearLive(); if (!g.moved) tap(g, e); else if (p.n && !(p.text || []).some(r => r.s.trim())) toast('이 쪽에는 고를 수 있는 글자가 없습니다(스캔한 쪽). 형광펜으로 칠할 수 있습니다.'); } }
+    else if (t === 'text') { if (g.s?.r.length) textPop(p, g.s, e.clientX, e.clientY); else { clearLive(); if (!g.moved) { tap(g, e); } else if (p.n && !(p.text || []).some(r => r.s.trim())) toast('이 쪽에는 고를 수 있는 글자가 없습니다(스캔한 쪽). 형광펜으로 칠할 수 있습니다.'); } }
     else if (t === 'eraser') {
       clearLive(); const ops = []; for (const [id, q] of g.erased) if (q.b) ops.push({ p: q.p, id, b: q.b, a: null }); if (g.fresh) for (const [id, o] of g.fresh) if (p.objs.has(id)) ops.push({ p, id, b: null, a: o }); if (ops.length) V.apply(ops);
     } else if (t === 'lasso') { if (g.move) moveSel(g.dx || 0, g.dy || 0); else pickSel(p, g.poly); }
@@ -460,9 +460,28 @@ const VM = new Map(); // 메모 요소
   }
   function restoreErase(g) { if (!g.erased.size) return; g.fresh?.forEach((o, id) => g.p.objs.delete(id)); g.erased.forEach((q, id) => { if (q.b) q.p.objs.set(id, q.b); }); redraw(g.p); }
   function cancel() { if (G) { clearTimeout(G.hold); restoreErase(G); G = null; clearLive(); } }
+  // 글자 도구로 톡 누르면 그 낱말을 고른다
+  async function wordTap(g, e, mark) {
+    const p = g.p; if (!p.n) return mark?.(); const R = await V.text(p.n).catch(() => []), it = V.it, s = wordAt(R, g.x, g.y); if (V.it !== it || G) return; if (!s) return mark?.();
+    showSel(p, s, '#d9d9de'); textPop(p, s, e.clientX, e.clientY, mark);
+  }
+  function wordAt(R, x, y) {
+    const n = nearest(R, x, y, true), W = c => !!c && /[\p{L}\p{N}'’\-‐]/u.test(c); if (!n) return null; let a = { ...n }, b = { ...n }; if (!W(R[n.i].s[n.c])) { if (!W(R[n.i].s[n.c - 1])) return null; b.c = a.c = n.c - 1; }
+    const next = i => { const q = R[i], r = R[i + 1]; return r && !r.rot && !q.eol && Math.abs(r.y + r.h - q.y - q.h) < q.h * .3 && r.x - q.x - q.w < q.h * .12 && r.x > q.x; }; // 자간 때문에 한 낱말이 나뉜 PDF
+    for (;;) { while (W(R[a.i].s[a.c - 1])) a.c--; if (a.c === 0 && a.i > 0 && next(a.i - 1) && W(R[a.i - 1].s.at(-1))) a = { i: a.i - 1, c: R[a.i - 1].s.length }; else break; }
+    for (;;) { while (W(R[b.i].s[b.c])) b.c++; if (b.c === R[b.i].s.length && next(b.i) && W(R[b.i + 1].s[0])) b = { i: b.i + 1, c: 0 }; else break; }
+    // 줄 끝에서 하이픈으로 잘린 낱말은 이어서 고른다
+    const brk = i => { const q = R[i]; let j = i + 1; if (!q || !/[a-z][-‐]$/.test(q.s)) return -1; while (R[j] && !R[j].s.trim()) j++; return R[j] && /^[a-z]/.test(R[j].s) && R[j].y > q.y + q.h * .5 && R[j].y < q.y + q.h * 2.5 ? j : -1; };
+    if (b.c === R[b.i].s.length) { const j = brk(b.i); if (j > 0) { b = { i: j, c: 0 }; while (W(R[j].s[b.c])) b.c++; } } else if (a.c === 0) { let j = a.i - 1; while (j > 0 && !R[j].s.trim()) j--; if (j >= 0 && brk(j) === a.i) { a = { i: j, c: R[j].s.length }; while (W(R[j].s[a.c - 1])) a.c--; } }
+    const s = select(R, a, b); return s.r.length && /\p{L}/u.test(s.x) ? s : null;
+  }
+  V.wordAt = wordAt;
   function tap(g, e) {
     const { p, x, y } = g;
-    for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) return markPop(p, o, e.clientX, e.clientY);
+    const w = Words.at(p, x, y); if (w) return Words.pop(w, e.clientX, e.clientY);
+    const pick = g.tool === 'text' && p.n && hasWords(); // 형광펜을 칠한 문장 안의 낱말도 고를 수 있게, 글자 도구에서는 낱말이 먼저다
+    for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) { const m = () => markPop(p, o, e.clientX, e.clientY); return pick && !Words.can(o.x) ? wordTap(g, e, m) : m(); }
+    if (pick) return wordTap(g, e);
     if (V.it.turn) { const r = sc().getBoundingClientRect(), f = (e.clientX - r.left) / r.width; if (f > .7) V.turn(1); else if (f < .3) V.turn(-1); }
   }
   V.turn = d => { const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - 4); };
@@ -473,19 +492,20 @@ const VM = new Map(); // 메모 요소
   V.hidePop = hidePop;
   const act = (label, f) => h('button', { type: 'button', onclick: () => { hidePop(); f(); } }, label);
   const mid = s => { const q = s.r[0]; return [V.mr || !V.ml ? q[0] + q[2] + 2 : q[0] - 2, q[1] + q[3] / 2]; };
+  const hasWords = () => TYPES[V.it.kind].tabs.includes('word');
   const canQuote = () => TYPES[V.it.kind].tabs.includes('quote');
-  function textPop(p, s, cx, cy) {
+  function textPop(p, s, cx, cy, mark) {
     const lab = V.label(p.key);
     pop(cx, cy, h('div', { class: 'sw' }, HILITES.map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
-      h('div', { class: 'acts' }, act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
+      h('div', { class: 'acts' }, hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
         canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
-        AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('복사', () => copyText(s.x)),
+        AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
         h('a', { href: 'https://translate.google.com/?sl=auto&tl=ko&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, '구글 번역')));
   }
   V.pop = pop; V.mid = mid;
   function markPop(p, o, cx, cy) {
     pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, HILITES.map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : null,
-      h('div', { class: 'acts' }, act('메모', () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), o.t === 'm' && canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act('번역', () => AI.selection(p, o, cx, cy)), act('복사', () => copyText(o.x)), act('지우기', () => V.remove(p, o))));
+      h('div', { class: 'acts' }, hasWords() && Words.can(o.x) && act('단어 담기', () => Words.add(p, o)), act('메모', () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), o.t === 'm' && canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act('번역', () => AI.selection(p, o, cx, cy)), act('복사', () => copyText(o.x)), act('지우기', () => V.remove(p, o))));
   }
 
   // 올가미

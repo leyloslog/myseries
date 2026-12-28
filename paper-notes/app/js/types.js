@@ -3,14 +3,14 @@
 // 새 종류는 TYPES에 한 줄 더하고 알맞은 쓰임새에 넣으면 된다.
 const RD = ['안 읽음', '읽는 중', '다 읽음', '다시 볼 것'];
 const TYPES = {
-  paper: { name: '논문', st: RD, ml: 0, mr: 300, paper: 'line', cite: 1, tabs: ['info', 'quote', 'ref', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'pmid'],
+  paper: { name: '논문', st: RD, ml: 0, mr: 300, paper: 'line', cite: 1, tabs: ['info', 'quote', 'word', 'ref', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'pmid'],
     f: [['motive', '학습동기', '이 논문을 읽는 이유, 이 연구가 시작된 까닭'], ['summary', '핵심 요약', '무엇을 물었고 무엇을 알아냈는지'], ['method', '연구방법', '시료, 설계, 분석 방법'], ['mine', '내 연구와 이어지는 점', '가져다 쓸 방법, 비교할 결과, 반박할 점']] },
-  book: { name: '전공서적', st: RD, ml: 0, mr: 260, paper: 'line', cite: 1, tabs: ['info', 'toc', 'quote', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'edition', 'publisher'],
+  book: { name: '전공서적', st: RD, ml: 0, mr: 260, paper: 'line', cite: 1, tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'edition', 'publisher'],
     f: [['unit', '단원 정리', '단원마다 핵심 내용'], ['terms', '중요 개념', '용어와 뜻'], ['unsure', '아직 모르는 것', '다시 찾아볼 내용']] },
-  note: { name: '학습노트', st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'toc', 'memo', 'ai'], bib: ['title', 'subject', 'date'],
+  note: { name: '학습노트', st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'toc', 'word', 'memo', 'ai'], bib: ['title', 'subject', 'date'],
     f: [['summary', '핵심 정리', ''], ['question', '질문', '수업이나 공부 중 생긴 질문']] },
-  etc: { name: '기타 자료', st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'toc', 'quote', 'memo', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', '메모', '']] },
-  exam: { name: '기출문제', st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'memo'], bib: ['title'],
+  etc: { name: '기타 자료', st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', '메모', '']] },
+  exam: { name: '기출문제', st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'word', 'memo'], bib: ['title'],
     f: [['wrong', '오답 정리', '틀린 까닭과 다시 볼 개념']] },
   score: { name: '악보', st: ['연습 전', '연습 중', '완성'], ml: 0, mr: 0, paper: 'staff', turn: 1, hide: ['text', 'fold'], tabs: ['info', 'memo'], bib: ['title', 'authors', 'key'],
     f: [['spots', '연습할 곳', '마디 번호와 주의할 점']] },
@@ -29,7 +29,7 @@ const kindsOf = s => s === 'all' ? shown().flatMap(x => SPACES[x].kinds) : SPACE
 // 메모 글자 크기(종이 위 포인트). 논문 본문이 보통 9~10.5pt라 그보다 조금 작게 둔다
 const MEMO = { s: 6.5, m: 8, l: 10 }, memoPt = () => MEMO[Store.settings().memo] || MEMO.m;
 const spaceOf = k => Object.keys(SPACES).find(s => s !== 'all' && SPACES[s].kinds.includes(k));
-const TABS = { info: '정리', quote: '옮길 문장', ref: '참고문헌', memo: '메모', ai: '번역·요약', toc: '목차' };
+const TABS = { info: '정리', quote: '옮길 문장', word: '단어', ref: '참고문헌', memo: '메모', ai: '번역·요약', toc: '목차' };
 const BIBN = { title: '제목', authors: '저자', year: '연도', journal: '학술지', volume: '권', issue: '호', pages: '쪽', doi: 'DOI', pmid: 'PMID', edition: '판', publisher: '출판사', key: '조성', subject: '과목', date: '날짜' };
 const titleOf = i => i.bib?.title || i.title || '제목 없음';
 const byOf = i => i.kind === 'paper' || i.kind === 'book' ? Bib.byline(i.bib) : (i.bib?.authors || []).join(', ');

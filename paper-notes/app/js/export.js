@@ -24,6 +24,7 @@ const Exp = (() => {
     if (i.kind === 'exam') L.push(...Exam.text(i));
     for (const [k, n] of T.f) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
+    const ws = Words.of(i.id); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
     if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
     if (rf.length) L.push('## 참고문헌', '', ...rf.map(r => `${r.n}. ${r.x}`), '');
     return L.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
@@ -75,7 +76,7 @@ const Exp = (() => {
   async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast('원본 PDF가 이 기기에 없습니다'); }
 
   // ── 백업: 서지·정리·필기 전부. PDF 원본은 크기 때문에 넣지 않는다
-  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`여백 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
-  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
-  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, refs, library, notes, pdf, original, annotated, backup, restore, notesText, withNotes };
+  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (i.kind !== 'word') o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`여백 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
+  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (i.kind !== 'word') n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
+  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, refs, library, notes, pdf, original, annotated, backup, restore, notesText, withNotes };
 })();

@@ -12,6 +12,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 | `app/js/ink.js` | 획 압축, 보정, 필압, 지우개·올가미 계산 |
 | `app/js/bib.js` | RIS·ENW·NBIB·EndNote XML·BibTeX 읽기, RIS·BibTeX 쓰기, 참고문헌 뽑기 |
 | `app/js/exam.js` | 기출문제: 시험 정보, 디데이, 타이머, OMR(큰 창·작은 창), 채점 |
+| `app/js/words.js` | 모르는 단어 담기, AI로 뜻·예문 채우기, 나의 단어장(별개 아티팩트)에 붙여넣을 CSV |
 | `app/js/store.js` | 이 기기(IndexedDB)와 계정 저장소를 맞추기, 두 기기 필기 합치기 |
 | `app/js/services.js` | PubMed 커넥터, Claude 번역·요약 |
 | `app/js/panel.js` `library.js` `export.js` `sample.js` `main.js` | 정리 칸, 서재, 내보내기, 연습 문서, 화면 틀 |
@@ -30,6 +31,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 ```
 node test/unit.js     # 서지·참고문헌·필기 계산
 node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
+node test/words.js    # 단어: 담기, 채우기, 보내기
 node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (playwright 필요)
 ```
 
