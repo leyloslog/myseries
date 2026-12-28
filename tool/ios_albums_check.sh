@@ -8,8 +8,8 @@ app=build/ios_check/Check.app
 rm -rf build/ios_check && mkdir -p "$app"
 
 cat >build/ios_check/main.swift <<'SWIFT'
-import Foundation
 import Photos
+import UIKit
 
 func check(_ ok: Bool, _ what: String) {
   print(ok ? "확인: \(what)" : "실패: \(what)")
@@ -25,7 +25,8 @@ func albums() -> [String: Int] {
   return out
 }
 setbuf(stdout, nil)
-do {
+func run() {
+ do {
   // 권한은 스크립트가 미리 허용해 둔다. 요청해야 그 값이 앱에 전해진다.
   let asked = DispatchSemaphore(value: 0)
   PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in asked.signal() }
@@ -47,10 +48,23 @@ do {
   check(PHAsset.fetchAssets(with: nil).count == before, "사진이 복사되거나 지워지지 않음")
   print("통과")
   exit(0)
-} catch {
+ } catch {
   print("실패: \(error)")
   exit(1)
+ }
 }
+
+// 사진 권한은 화면을 가진 앱으로 떠 있어야 받을 수 있다.
+class Delegate: UIResponder, UIApplicationDelegate {
+  func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    DispatchQueue.global().async { run() }
+    return true
+  }
+}
+UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(Delegate.self))
 SWIFT
 cat >"$app/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

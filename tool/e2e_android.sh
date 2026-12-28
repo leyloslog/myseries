@@ -54,6 +54,8 @@ check_reminder() {
       adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
       check_reminder >build/reminder_after || true
       echo "알림: $(cat build/reminder_after)"
+      # 화면을 계속 읽으면 접근성 기능이 켜진 채 테스트가 끝나 실패로 잡힌다. 할 일을 마쳤으니 그만둔다.
+      break
     fi
     adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
     xy=$(adb shell cat /sdcard/window.xml 2>/dev/null | tr '>' '\n' |
