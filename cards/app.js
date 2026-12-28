@@ -9,12 +9,12 @@ const LANGS = { 'en-US': '영어 (미국)', 'en-GB': '영어 (영국)', 'ja-JP':
 const USES = { exam: '시험', travel: '여행', talk: '회화', work: '업무', study: '학교·전공', hobby: '취미·교양' };
 const P = {
   mute: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 10l5 5M21 10l-5 5',
-  cards: 'M7 7.500h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM7.500 4h9', find: 'M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 20 20', stats: 'M5 20v-7M12 20V4M19 20v-11', plus: 'M12 5v14M5 12h14',
-  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6 6 18', undo: 'M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H8',
-  say: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11', more: 'M5 12h.01M12 12h.01M19 12h.01', check: 'M5 12.500l4.500 4.500L19 7.500', spark: 'M11 4l1.800 5.200L18 11l-5.200 1.800L11 18l-1.800-5.200L4 11l5.200-1.800zM18.500 16v4M16.500 18h4',
+  cards: 'M5 8h14v12H5zM8 4.500h8', find: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4', stats: 'M6 20v-7M12 20V4M18 20v-10', plus: 'M12 5v14M5 12h14',
+  gear: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6a2 2 0 100 4 2 2 0 000-4zM9 14a2 2 0 100 4 2 2 0 000-4z', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6 6 18', undo: 'M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H8',
+  say: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11', more: 'M5 11.500a.500.500 0 100 1 .500.500 0 000-1zM12 11.500a.500.500 0 100 1 .500.500 0 000-1zM19 11.500a.500.500 0 100 1 .500.500 0 000-1z', check: 'M5 12.500l4.500 4.500L19 7.500', spark: 'M11 4l1.800 5.200L18 11l-5.200 1.800L11 18l-1.800-5.200L4 11l5.200-1.800zM18.500 16v4M16.500 18h4',
   image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01', file: 'M7 3.500h7l4 4v13H7zM14 3.500v4h4', paste: 'M8 5H6v15.500h12V5h-2M9 3.500h6v3H9zM9 11h6M9 15h4', pen: 'M4.500 19.500l1-4L16 5l3 3L8.500 18.500z', flag: 'M12 4l2.500 5.200 5.700.700-4.200 3.900 1.100 5.600L12 16.600l-5.100 2.800 1.100-5.600L3.800 9.900l5.700-.700z', trash: 'M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13', pause: 'M9 6v12M15 6v12', move: 'M4 7h6l2 2h8v10H4zM10 14h5M13 12l2 2-2 2', copy: 'M9 9h11v11H9zM5 15V4h11',
 };
-const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"${n === 'more' ? ' stroke-width="3"' : ''}/></svg>`;
+const ic = n => `<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
 /* ================= 저장 =================
    문서 단위로 이 기기(IndexedDB)에 먼저 쓰고, claude.ai에서 열었으면 내 계정에도 올린다.
@@ -319,7 +319,7 @@ function render(fresh, y) {
   const keep = fresh ? 0 : scrollY;
   app.innerHTML = screens[V.n]();
   nav.hidden = !TABS.some(t => t[0] === V.n) || !!V.sel;
-  nav.innerHTML = TABS.map(([n, i, l]) => `<button data-a="tab" data-v="${n}"${V.n === n ? ' aria-current="page"' : ''}>${ic(i)}${l}</button>`).join('');
+  nav.innerHTML = TABS.map(([n, i, l]) => `<button type="button" data-a="tab" data-v="${n}" aria-pressed="${V.n === n}"${n === 'add' ? ' class="add"' : ''}>${ic(i)}${l}</button>`).join('');
   scrollTo(0, y || keep);
   math(); fillPics();
 }
@@ -335,7 +335,7 @@ const langOpts = first => [['', first], ...Object.entries(LANGS)];
 
 screens.home = () => {
   if (!decks.size) return `<div class="top"><h1>단어장</h1><button class="ico" data-a="settings" aria-label="설정" style="margin-right:-10px">${ic('gear')}</button></div>
-  <div class="empty"><svg class="pic" viewBox="0 0 190 150" aria-hidden="true"><rect x="52" y="14" width="108" height="78" rx="12" transform="rotate(9 106 53)"/><rect x="36" y="30" width="116" height="84" rx="12" transform="rotate(-5 94 72)" fill="var(--bg)"/><path d="M66 66l56-5M74 82l38-3.400" stroke-width="3"/></svg>
+  <div class="empty"><svg class="pic" viewBox="0 0 190 150" aria-hidden="true"><rect x="52" y="14" width="108" height="78" rx="12" transform="rotate(9 106 53)"/><rect x="36" y="30" width="116" height="84" rx="12" transform="rotate(-5 94 72)" fill="var(--bg)"/><path d="M66 66l56-5M74 82l38-3.400"/></svg>
   <h2>첫 단어장을 만들어 보세요</h2><p>외운 카드는 잊을 때쯤 다시 보여 드립니다.</p><div class="acts"><button class="go" data-a="ai">${ic('spark')}AI로 만들기</button><button class="go soft" data-a="pickFile">${ic('file')}파일 가져오기</button><button class="txt" data-a="sample">예시 단어장 넣어 보기</button></div></div>`;
   const { p } = tally(), n = sum(p), ds = days(), today = ds[C.dayKey(Date.now())] || {}, cf = conf();
   return `<div class="top"><h1>단어장</h1><button class="ico" data-a="settings" aria-label="설정" style="margin-right:-10px">${ic('gear')}</button></div>
@@ -385,20 +385,20 @@ function studyBox(mine) {
   const { p } = tally(mine), n = sum(p), cf = conf();
   return `<div class="three num"><div><b>${num(p.fresh.length)}</b><span>새 카드</span></div><div><b>${num(p.learn.length)}</b><span>외우는 중</span></div><div><b>${num(p.review.length)}</b><span>복습</span></div></div>
   ${seg('mode', cf.mode, MODES, '외우는 방법')}<p class="note" style="margin:10px 0 18px">${MODE_SAY[cf.mode]}</p>
-  ${n ? `<button class="go" data-a="study">외우기</button>` : `<button class="go" disabled>오늘은 다 봤어요</button>`}
+  ${V.n === 'deck' && mine.some(noMean) ? `<button class="go" data-a="fill" data-v="${V.id}" style="margin-bottom:8px">${ic('spark')}뜻 없는 ${num(mine.filter(noMean).length)}장 AI로 채우기</button>` : ''}${n ? `<button class="go${V.n === 'deck' && mine.some(noMean) ? ' soft' : ''}" data-a="study">외우기</button>` : `<button class="go" disabled>오늘은 다 봤어요</button>`}
   ${mine.length ? `${mine.some(c => C.forms(c).length) ? `<button class="go soft" data-a="drill" style="margin-top:10px">활용형 연습</button>` : ''}<button class="txt" data-a="cram" style="display:block;margin:4px auto 0">일정과 상관없이 전체 다시 보기</button>` : ''}`;
 }
 screens.deck = () => {
   const d = decks.get(V.id), mine = pool(), tags = tagCount(mine);
-  return head('', `<button class="ico" data-a="deckMenu" aria-label="단어장 설정">${ic('gear')}</button>`) + `<h1>${esc(d.name.split('::').pop())}</h1><p class="note" style="margin-top:6px">${[num(mine.length) + '장', LANGS[d.lang], USES[useOf(d)], d.rev ? '뜻→단어도 묻기' : ''].filter(Boolean).join(' · ')}</p>${studyBox(mine)}
+  return head('', `<button class="ico" data-a="deckMenu" aria-label="단어장 설정">${ic('gear')}</button>`) + `<h1>${esc(d.name.split('::').pop())}</h1><p class="ui-sub num">${[num(mine.length) + '장', LANGS[d.lang], USES[useOf(d)], d.rev ? '뜻→단어도 묻기' : ''].filter(Boolean).join(' · ')}</p>${studyBox(mine)}
   ${tags.length ? `<h2>분류</h2><div class="chips wrap">${tags.slice(0, 24).map(([t, n]) => `<button data-a="group" data-by="tag" data-v="${esc(t)}" data-id="${d.id}">${esc(t)} <span class="num">${num(n)}</span></button>`).join('')}</div>` : ''}
-  <h2>카드</h2>${list([row('newCard', '직접 쓰기', { icon: 'pen', data: `data-v="${d.id}"` }), row('ai', 'AI로 더 만들기', { icon: 'spark', data: `data-v="${d.id}"` }), lacking(mine).length ? row('fill', '빠진 내용 AI로 채우기', { icon: 'check', data: `data-v="${d.id}"`, note: `${num(lacking(mine).length)}장에 쓰는 상황, 활용형, 예문을 더합니다` }) : '', row('findIn', '카드 모두 보기', { icon: 'find', data: `data-v="${d.id}"`, v: num(mine.length), off: !mine.length })])}
+  <h2>카드</h2>${list([row('newCard', '직접 쓰기', { icon: 'pen', data: `data-v="${d.id}"` }), row('ai', 'AI로 더 만들기', { icon: 'spark', data: `data-v="${d.id}"` }), lacking(mine).length && !mine.some(noMean) ? row('fill', '빠진 내용 AI로 채우기', { icon: 'check', data: `data-v="${d.id}"`, note: `${num(lacking(mine).length)}장에 쓰는 상황, 활용형, 예문을 더합니다` }) : '', row('findIn', '카드 모두 보기', { icon: 'find', data: `data-v="${d.id}"`, v: num(mine.length), off: !mine.length })])}
   ${mine.length ? list(mine.sort((a, b) => b.c - a.c).slice(0, 8).map(cardRow)) : ''}`;
 };
 screens.group = () => {
   const mine = pool().sort((a, b) => b.c - a.c), d = V.id && decks.get(V.id), n = V.show || 50;
   const where = V.by === 'tag' && !d ? [...new Set(mine.map(c => c.d))].map(id => decks.get(id).name.split('::').pop()).slice(0, 4).join(', ') : d ? d.name.split('::').pop() : '';
-  return head('') + `<h1>${esc(groupName(V.by, V.v))}</h1><p class="note" style="margin-top:6px">${num(mine.length)}장${where ? ' · ' + esc(where) : ''}</p>${studyBox(mine)}<h2>카드</h2>${list(mine.slice(0, n).map(cardRow))}${mine.length > n ? '<button class="go soft" data-a="showMore">더 보기</button>' : ''}`;
+  return head('') + `<h1>${esc(groupName(V.by, V.v))}</h1><p class="ui-sub num">${num(mine.length)}장${where ? ' · ' + esc(where) : ''}</p>${studyBox(mine)}<h2>카드</h2>${list(mine.slice(0, n).map(cardRow))}${mine.length > n ? '<button class="go soft" data-a="showMore">더 보기</button>' : ''}`;
 };
 function state(c) {
   if (c.z) return '쉬는 중';
@@ -463,7 +463,7 @@ function history(c) {
 screens.add = () => `<div class="top"><h1>추가</h1></div><div style="height:14px"></div>${list([
   row('ai', 'AI로 만들기', { icon: 'spark', note: '주제나 글을 주면 뜻, 발음, 예문, 도움말까지 채웁니다' }),
   row('pickFile', '파일 가져오기', { icon: 'file', note: '엑셀, CSV, JSON, zip, 안키 덱(apkg)' }),
-  row('paste', '붙여넣기', { icon: 'paste', note: 'AI가 준 답이나 표를 그대로' }),
+  row('paste', '붙여넣기', { icon: 'paste', note: '여백에서 모은 단어, AI가 준 답, 표를 그대로' }),
   row('newCard', '직접 쓰기', { icon: 'pen' }), row('newDeck', '빈 단어장 만들기', { icon: 'cards' })])}
   <h2>파일은 이렇게 만들면 됩니다</h2><p class="note" style="font-size:15px">첫 줄에 <b>단어, 뜻, 발음, 예문, 예문뜻, 분류</b>를 적고 한 줄에 한 단어씩 넣습니다. 단어와 뜻만 있어도 됩니다. 칸 이름이 달라도 넣기 전에 맞출 수 있습니다.</p>
   <p class="note" style="font-size:15px;margin-top:10px">그림과 소리도 넣으려면 <b>그림</b>, <b>소리</b> 칸에 파일 이름(cat.jpg, cat.mp3)을 적고, 표와 그 파일들을 한꺼번에 고르거나 zip 하나로 묶어 넣으세요.</p>
@@ -498,7 +498,8 @@ ${(v.topic || '').trim()}
 [고르는 기준]
 - ${AIM[use] || '주제와 직접 관련되고 자주 쓰는 것부터 고른다.'}
 ${v.fill ? `- 자료는 이미 외우고 있는 '단어: 뜻' 목록이다. 목록에 있는 것만, 하나도 빠짐없이 쓴다.
-- 단어 칸에는 목록의 철자를 그대로 옮기고, 나머지 칸은 적힌 뜻에 맞춰 채운다.` : `- 자료가 긴 글이면 그 글에 나온 것 중 수준에 맞고 외울 가치가 있는 것만 고른다. 단어 목록이면 목록에 있는 것을 빠짐없이 쓴다.
+- 단어 칸에는 목록의 철자를 그대로 옮기고, 나머지 칸은 적힌 뜻에 맞춰 채운다.
+- '뜻 없음'이라고 적힌 것은 뜻도 채운다. 읽은 문장이 있으면 그 문장에서 쓰인 뜻을 맨 앞에 쓰고, 예문1에는 읽은 문장을 한 글자도 바꾸지 말고 그대로, 예문뜻1에는 그 번역을 쓴다. 전문 용어이면 그 분야에서 쓰는 우리말 용어를 쓴다.` : `- 자료가 긴 글이면 그 글에 나온 것 중 수준에 맞고 외울 가치가 있는 것만 고른다. 단어 목록이면 목록에 있는 것을 빠짐없이 쓴다.
 - 이 수준의 학습자가 이미 알 만한 쉬운 것과, 거의 쓰이지 않는 것은 뺀다. 가장 중요한 것부터 쓴다.
 - 같은 것을 두 번 쓰지 않는다. 파생어끼리는 대표 하나만 카드로 만들고 나머지는 ${word ? '활용형 칸' : '도움말'}에 적는다.`}${had.length ? `\n- 이미 만든 카드이니 다시 쓰지 않는다: ${had.map(c => c.f).join(', ')}` : ''}
 
@@ -531,7 +532,7 @@ ${word ? `- 단어: 사전에 실린 기본형. 표현이면 표현 그대로.
 - 확실하지 않은 내용은 지어내지 말고 그 칸을 비운다. 기출 연도나 출처를 꾸며 내지 않는다.`;
 }
 const promptOut = () => wish() + `\n\n[답하는 형식]\n설명 없이 CSV 코드 블록 하나로만 답해 줘. 첫 줄은 아래와 똑같이 쓰고, 쉼표나 줄바꿈이 들어간 칸은 큰따옴표로 감싸 줘. 파일을 만들 수 있으면 같은 내용을 UTF-8 CSV 파일로도 줘.\n${COLS.join(',')}`;
-screens.paste = () => head('붙여넣기') + field('text', '표, 목록, AI 답변', { area: 12, ph: '단어,뜻,발음,예문,예문뜻\nresilient,회복력 있는,/rɪˈzɪliənt/,She is resilient.,그녀는 회복력이 있다.' }) + `<div class="acts"><button class="go" data-a="readPaste">다음</button></div>${V.err ? `<p class="err" role="alert">${esc(V.err)}</p>` : ''}`;
+screens.paste = () => head('붙여넣기') + field('text', '여백에서 모은 단어, 표, 목록, AI 답변', { area: 12, ph: '단어,뜻,발음,예문,예문뜻\nresilient,회복력 있는,/rɪˈzɪliənt/,She is resilient.,그녀는 회복력이 있다.' }) + `<div class="acts"><button class="go" data-a="readPaste">다음</button></div>${V.err ? `<p class="err" role="alert">${esc(V.err)}</p>` : ''}`;
 
 /* ---------- AI ---------- */
 let sample = null, assets = null, downloads = null, aiStop = null;
@@ -600,38 +601,51 @@ const freeName = n => { n = n.replace(/\s+/g, ' ').trim() || '새 단어장'; co
 const incoming = () => V.t.cards || C.toCards(V.t);
 function fresh() {
   const have = {};
-  for (const c of cards.values()) (have[c.d] = have[c.d] || new Set()).add(C.norm(C.bare(c.f)) + '|' + C.norm(c.b || ''));
-  const byName = new Map([...decks.values()].map(d => [d.name, d.id])), seen = new Set();
+  for (const c of cards.values()) { const h = have[c.d] = have[c.d] || new Set(), f = C.norm(C.bare(c.f)); h.add(f + '|' + C.norm(c.b || '')).add(f + '|'); }
+  const byName = new Map([...decks.values()].map(d => [d.name, d.id])), seen = new Set(), un = blanks();
   return incoming().filter(c => {
     const to = V.to === '*' ? c.g || V.name : V.to, k = C.norm(C.bare(c.f)) + '|' + C.norm(c.b || ''), id = V.to === '*' ? byName.get(to) : to;
-    if (seen.has(to + k) || have[id] && have[id].has(k)) return false;
-    seen.add(to + k); return true;
+    if (seen.has(to + k) || have[id] && have[id].has(k) || un.has(id + '|' + C.norm(C.bare(c.f))) && c.b) return false;
+    seen.add(to + k).add(to + C.norm(C.bare(c.f)) + '|'); return true;
   });
 }
 /** 새 내용이 하나라도 빠진 카드 */
-const lacking = list => list.filter(c => !c.w && !/\{\{c\d+::/.test(c.f));
+const noMean = c => !c.b && !c.img && !/\{\{c\d+::/.test(c.f);
+const lacking = list => list.filter(c => (!c.w || noMean(c)) && !/\{\{c\d+::/.test(c.f)).sort((a, b) => noMean(b) - noMean(a));
+/** 뜻 없이 넣어 둔 카드. 같은 단어가 뜻과 함께 들어오면 새로 만들지 않고 이 카드를 채운다. */
+const blanks = () => new Map([...cards.values()].filter(noMean).map(c => [c.d + '|' + C.norm(C.bare(c.f)), c]));
+function mends() {
+  if (V.fill || V.to === '+') return [];
+  const byName = new Map([...decks.values()].map(d => [d.name, d.id])), un = blanks(), out = new Map();
+  for (const n of incoming()) { const c = un.get((V.to === '*' ? byName.get(n.g || V.name) : V.to) + '|' + C.norm(C.bare(n.f))); if (c && n.b && !out.has(c.id)) out.set(c.id, [c, n, patch(c, n)]); }
+  return [...out.values()];
+}
 /** 이미 있는 카드의 빈 칸에 넣을 것: [카드, 들어온 것, 바뀔 칸] */
 function fills() {
   const d = V.fill && decks.get(V.to);
   if (!d) return [];
   const by = new Map(incoming().map(c => [C.norm(C.bare(c.f)), c])), out = [];
   for (const c of inDeck(d)) {
-    const n = by.get(C.norm(C.bare(c.f))), p = {};
-    if (!n) continue;
-    for (const k of 'opkyhwv') if (!c[k] && n[k]) p[k] = n[k];
-    if (!c.em && C.isEmoji(n.i)) p.em = n.i;
-    const had = C.examples(c), more = C.examples(n).filter(e => !had.some(h => C.norm(h[0]) === C.norm(e[0])));
-    if (had.length < 3 && more.length) Object.assign(p, C.joinEx([...had, ...more].slice(0, 3)));
-    if (Object.keys(p).length) out.push([c, n, p]);
+    const n = by.get(C.norm(C.bare(c.f))), p = n && patch(c, n);
+    if (p && Object.keys(p).length) out.push([c, n, p]);
   }
   return out;
 }
+function patch(c, n) {
+  const p = {};
+  for (const k of 'bopkyhwv') if (!c[k] && n[k]) p[k] = n[k];
+  if (!c.em && C.isEmoji(n.i)) p.em = n.i;
+  const its = C.examples(n), old = C.examples(c), had = old.map(h => [h[0], h[1] || (its.find(e => C.norm(e[0]) === C.norm(h[0])) || [])[1] || '']), more = its.filter(e => !had.some(h => C.norm(h[0]) === C.norm(e[0])));
+  const all = had.length < 3 ? [...had, ...more].slice(0, 3) : had;
+  if (all.length > old.length || had.some((h, i) => h[1] !== old[i][1])) Object.assign(p, C.joinEx(all));
+  return p;
+}
 screens.import = () => {
-  const got = incoming(), fl = fills(), ok = V.fill ? fl.map(x => x[1]) : fresh(), named = got.some(c => c.g);
+  const got = incoming(), fl = fills(), fix = mends(), ok = V.fill ? fl.map(x => x[1]) : [...fix.map(x => x[1]), ...fresh()], named = got.some(c => c.g);
   const map = !V.t.cards && V.t.roles.length > 1, clear = map && V.t.head && V.t.roles.every(Boolean);
   const boxes = map ? `<div class="two">${V.t.roles.map((r, i) => `<label>${esc((V.t.head && V.t.head[i]) || (V.t.rows.find(x => x[i]) || [])[i] || i + 1 + '번째 칸').slice(0, 40)}<select data-role="${i}" id="k-role${i}">${PARTS.map(([v, l]) => `<option value="${v}"${v === r ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>` : '';
   const pics = ok.filter(c => inBag(c.i)).length, snds = ok.filter(c => inBag(c.a)).length, lost = ok.filter(c => c.i && !inBag(c.i) && !C.isEmoji(c.i) || c.a && !inBag(c.a)).length;
-  return head('넣기 전에 확인') + `<h1 class="num">${num(ok.length)}장</h1><p class="note" style="margin-top:4px">${V.fill ? '이미 있는 카드의 빈 칸만 채웁니다. 적어 둔 내용과 외운 기록은 그대로 둡니다. ' : got.length - ok.length ? `이미 있거나 겹치는 ${num(got.length - ok.length)}장은 뺐습니다. ` : ''}${pics || snds ? `그림 ${num(pics)}개, 소리 ${num(snds)}개도 함께 넣습니다. ` : ''}${lost ? `${num(lost)}장은 그림이나 소리 파일이 없거나 너무 커서 빼고 넣습니다.` : ''}</p>`
+  return head('넣기 전에 확인') + `<h1 class="num">${num(ok.length)}장</h1><p class="note" style="margin-top:4px">${V.fill ? '이미 있는 카드의 빈 칸만 채웁니다. 적어 둔 내용과 외운 기록은 그대로 둡니다. ' : (fix.length ? `뜻 없이 넣어 둔 ${num(fix.length)}장은 그 카드에 뜻을 채웁니다. ` : '') + (got.length - ok.length ? `이미 있거나 겹치는 ${num(got.length - ok.length)}장은 뺐습니다. ` : '')}${pics || snds ? `그림 ${num(pics)}개, 소리 ${num(snds)}개도 함께 넣습니다. ` : ''}${!V.fill && ok.some(c => !c.b && !/\{\{c\d+::/.test(c.f)) ? `뜻이 없는 ${num(ok.filter(c => !c.b).length)}장은 넣은 다음 AI로 채울 수 있습니다. ` : ''}${lost ? `${num(lost)}장은 그림이나 소리 파일이 없거나 너무 커서 빼고 넣습니다.` : ''}</p>`
   + (V.fill ? '' : choose('to', '넣을 곳', [['+', '새 단어장'], ...(named ? [['*', '파일에 적힌 단어장 이름대로']] : []), ...sorted().map(d => [d.id, d.name.replace(/::/g, ' › ')])], 'data-r'))
   + (V.to === '+' ? field('name', '단어장 이름', { at: 'maxlength="80"' }) : '') + (V.to === '+' || V.to === '*' ? `<div class="two">${choose('lang', '언어', langOpts('카드마다 알아서'))}${choose('use', '목적', useOpts('정하지 않음'))}</div>` : '')
   + (map && !clear ? `<h2>칸 맞추기</h2>${boxes}` : '')
@@ -645,14 +659,15 @@ function doImport() {
     stack.length = 0; V = { n: 'home' }; go('deck', { id });
     return toast(`${num(L.length)}장을 채웠습니다`, () => old.forEach(saveCard));
   }
-  const ok = fresh(), byName = new Map([...decks.values()].map(d => [d.name, d]));
+  const fix = mends(), ok = fresh(), byName = new Map([...decks.values()].map(d => [d.name, d]));
+  for (const [c, , p] of fix) saveCard({ ...c, ...p });
   const deckFor = name => { let d = byName.get(name); if (!d) byName.set(name, d = saveDeck({ id: uid(), name, lang: V.lang, use: V.use, day: conf().day })); return d; };
   const solo = V.to === '+' ? saveDeck({ id: uid(), name: freeName(V.name), lang: V.lang, use: V.use, day: conf().day }) : V.to === '*' ? null : decks.get(V.to);
   let at = Date.now() - ok.length;
-  let last;
-  const work = [];
+  let last = fix.length ? decks.get(fix[0][0].d) : null;
+  const work = [], into = new Set(fix.map(x => x[0].d));
   for (const c of ok) {
-    last = solo || deckFor((c.g || V.name).trim());
+    last = solo || deckFor((c.g || V.name).trim()); into.add(last.id);
     const o = { d: last.id, f: c.f, t: tagsOf(c.t), c: at++ };
     for (const k of 'bpexnokyhwv') o[k] = c[k] || '';
     if (C.isEmoji(c.i)) o.em = c.i;
@@ -660,10 +675,10 @@ function doImport() {
     const id = addCard(o).id;
     if (inBag(c.i) || inBag(c.a)) work.push([id, inBag(c.i) && base(c.i), inBag(c.a) && base(c.a)]);
   }
-  const multi = V.to === '*';
+  const multi = into.size > 1;
   stack.length = 0; V = { n: 'home' };
   if (multi) render(true); else go('deck', { id: last.id });
-  toast(`${num(ok.length)}장을 넣었습니다`);
+  toast([ok.length && `${num(ok.length)}장을 넣었습니다`, fix.length && `${num(fix.length)}장에 뜻을 채웠습니다`].filter(Boolean).join(', '));
   if (work.length) addMedia(work, bag);
 }
 /** 카드를 먼저 넣고, 그림과 소리는 뒤에서 이어 넣는다. */
@@ -918,7 +933,7 @@ const STEP = { run: [3, 7, 14, 30, 50, 100, 200, 365], met: [10, 30, 50, 100, 20
 function weekBox(R, start) {
   const wd = new Date(start).getDay(), week = o => Array.from({ length: wd + 1 }, (_, i) => R.n(o + i)), now = week(0), last = week(7), add = a => a.reduce((x, y) => x + y, 0), d = add(now) - add(last);
   return `<h2>이번 주</h2><div class="week" role="img" aria-label="이번 주에 외운 날 ${now.filter(Boolean).length}일">${Array.from({ length: 7 }, (_, i) => { const n = i > wd ? 0 : R.n(wd - i); return `<span class="${n >= goalOf() ? 'full' : n ? 'some' : ''}${i === wd ? ' now' : ''}"><i>${n >= goalOf() ? ic('check') : n ? num(n) : ''}</i>${WD[i]}</span>`; }).join('')}</div>
-  <p class="note" style="margin-top:10px;font-size:15px">${now.filter(Boolean).length}일 동안 ${num(add(now))}번 외웠습니다.${add(last) ? ` 지난주 이맘때보다 ${d ? `${num(Math.abs(d))}번 ${d > 0 ? '많습니다' : '적습니다'}` : '똑같이 외웠습니다'}.` : ''}</p>`;
+  <p class="note" style="margin-top:10px;font-size:15px">${add(now) ? `${now.filter(Boolean).length}일 동안 ${num(add(now))}번 외웠습니다.` : '이번 주는 아직 외운 날이 없습니다.'}${add(last) ? ` 지난주 이맘때보다 ${d ? `${num(Math.abs(d))}번 ${d > 0 ? '많습니다' : '적습니다'}` : '똑같이 외웠습니다'}.` : ''}</p>`;
 }
 function nextBox(R, met, long) {
   return `<h2>다음 기록까지</h2><ul class="next">${[['run', '이어서 외우기', R.run, '일'], ['met', '만난 카드', met, '장'], ['long', '오래 기억하는 카드', long, '장']].map(([k, l, v, u]) => { const to = STEP[k].find(x => x > v) || v; return `<li><span><b>${l}</b><em class="num">${num(v)} / ${num(to)}${u}</em></span><span class="meter"><i style="width:${v / (to || 1) * 100}%"></i></span></li>`; }).join('')}</ul>
@@ -1053,7 +1068,7 @@ const act = {
   photo: () => pickFile('image/*', l => addPhoto(l[0])), noPhoto: () => { V.img = ''; render(); }, imgFront: () => { V.imf = !V.imf; render(); }, moreFields: () => { V.more = 1; render(); },
   sound: () => pickFile('audio/*,.mp3,.m4a,.wav', l => addSound(l[0])), noSound: () => { V.snd = ''; render(); }, playSnd: () => sayCard({ d: V.d, f: V.f, snd: V.snd }),
   ai: v => go('ai', { d: v, topic: '', lang: v && decks.get(v).lang || local._ai || 'en-US', count: 20, level: '', want: '', ...local._wish, use: v && useOf(decks.get(v)) || '' }),
-  fill: v => { const d = decks.get(v), L = lacking(inDeck(d)).slice(0, 30); go('ai', { d: v, fill: 1, topic: L.map(c => C.bare(c.f) + ': ' + (c.b || '').replace(/\n/g, ', ')).join('\n'), lang: !d.lang ? 'en-US' : d.lang === 'ko-KR' ? 'none' : d.lang, level: '', want: '', ...local._wish, count: L.length, use: useOf(d) }); }, topic: v => { const t = TOPICS.find(x => x[0] === v); V.topic = v; V.lang = t[1]; V.use = t[2]; render(); }, aiMake, aiCancel: () => aiStop && aiStop.abort(),
+  fill: v => { const d = decks.get(v), L = lacking(inDeck(d)).slice(0, 30); go('ai', { d: v, fill: 1, topic: L.map(c => C.bare(c.f) + ': ' + (c.b ? c.b.replace(/\n/g, ', ') : '뜻 없음' + (c.e ? ` / 읽은 문장: ${C.examples(c)[0][0].replace(/\s+/g, ' ').slice(0, 400)}` : ''))).join('\n'), lang: !d.lang ? 'en-US' : d.lang === 'ko-KR' ? 'none' : d.lang, level: '', want: '', ...local._wish, count: L.length, use: useOf(d) }); }, topic: v => { const t = TOPICS.find(x => x[0] === v); V.topic = v; V.lang = t[1]; V.use = t[2]; render(); }, aiMake, aiCancel: () => aiStop && aiStop.abort(),
   copyPrompt: async () => {
     if (noTopic()) return;
     const text = promptOut();

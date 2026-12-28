@@ -9,9 +9,9 @@
     f: '단어 앞면 앞 표현 용어 질문 문제 어휘 word front term expression question vocabulary vocab text 単語 漢字 한자',
     b: '뜻 뒷면 뒤 의미 답 정답 해석 설명 번역 한국어 meaning back definition answer translation korean 意味',
     p: '발음 발음기호 읽기 읽는법 병음 요미가나 히라가나 후리가나 pronunciation reading ipa phonetic pinyin kana furigana',
-    e: '예문 예시 example examplesentence sentence 例文',
+    e: '예문 예시 문장 원문 원문문장 읽은문장 나온문장 논문문장 문맥 context example examplesentence sentence 例文',
     x: '예문뜻 예문해석 예문번역 예문의미 examplemeaning exampletranslation sentencemeaning sentencetranslation',
-    n: '메모 비고 노트 참고 note notes memo extra backextra',
+    n: '메모 비고 노트 참고 출처 논문 논문제목 자료 source paper reference note notes memo extra backextra',
     o: '품사 pos partofspeech wordclass',
     k: '함께쓰는말 어울리는말 자주쓰는표현 연어 collocation collocations phrase phrases',
     y: '비슷한말 반대말 비슷한말반대말 유의어 동의어 반의어 synonym synonyms antonym antonyms',
@@ -257,7 +257,7 @@
   /** 이름만 보고 외우는 목적을 짐작한다. */
   const guessUse = s => /토익|토플|텝스|오픽|아이엘츠|jlpt|jpt|hsk|toeic|toefl|ielts|수능|내신|시험|자격증|기출|고시|공무원/i.test(s) ? 'exam'
     : /여행|공항|호텔|관광|travel|trip/i.test(s) ? 'travel' : /회화|일상|대화|인사|speaking/i.test(s) ? 'talk'
-    : /업무|비즈니스|회사|회의|이메일|면접|business/i.test(s) ? 'work' : /전공|학교|수업|강의|통계|의학|법학|생물|화학|물리|경제|역사|한국사|용어/i.test(s) ? 'study' : '';
+    : /업무|비즈니스|회사|회의|이메일|면접|business/i.test(s) ? 'work' : /논문|전공|학교|수업|강의|통계|의학|법학|생물|화학|물리|경제|역사|한국사|용어/i.test(s) ? 'study' : '';
   const isEmoji = s => !!s && s.length <= 16 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) && !/[\p{L}]/u.test(s);
 
   /* ---------- 카드에서 나오는 질문 ----------

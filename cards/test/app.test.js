@@ -144,6 +144,43 @@ const cloudMock = store => ({
     await q.tap('mode', 'type'); await q.tap('drill'); await q.page.fill('#k-typed', (await ans())[1].replace(/\(.*/, '')); await q.page.keyboard.press('Enter'); await has(q, '맞았어요'); await q.tap('quit');
     await q.tap('mode', 'choice'); await q.tap('drill'); assert.equal(await q.page.locator('.opts button').count(), 4); const a = (await ans())[1].replace(/\(.*/, ''), i = await q.page.evaluate(a => __cards.S.opts.indexOf(a), a); await q.tap('choose', i); assert(await q.page.locator('.hot[data-v="3"]').count()); await q.shot('44-활용형 고르기'); await q.tap('quit'); assert.equal(await j(), before); await q.ctx.close();
   });
+  await step('논문에서 모은 단어: 뜻 없이 받고, 읽은 문장에 맞춰 채우기', async () => {
+    const q = await open(); await q.tap('sample'); await q.tap('back'); await q.tap('tab', 'add'); await q.tap('paste');
+    await q.page.fill('#k-text', '단어,뜻,문장,출처,단어장\nallele,,"Each allele was called, then filtered.",Kim 2024,논문: SNP\ndropout,,Dropout was rare.,Kim 2024,논문: SNP'); await q.tap('readPaste'); await has(q, '2장', '뜻이 없는 2장은', 'Each allele was called'); await q.tap('doImport');
+    await has(q, '뜻 없는 2장 AI로 채우기'); await q.shot('50-논문 단어장'); await q.tap('fill'); assert(/allele: 뜻 없음 \/ 읽은 문장: Each allele was called, then filtered\./.test(await q.page.inputValue('#k-topic'))); await q.shot('51-논문 채우기'); await q.tap('copyPrompt'); const t = await q.page.evaluate(() => navigator.clipboard.readText()); assert(/그 문장에서 쓰인 뜻을 맨 앞에/.test(t) && /읽은 문장: Dropout was rare/.test(t));
+    await q.page.locator('dialog[open] [data-a=paste]').click(); await q.page.fill('#k-text', '단어,뜻,예문1,예문뜻1,예문2,예문뜻2,쓰는 상황,활용형\nallele,대립유전자,"Each allele was called, then filtered.",각 대립유전자를 판정한 뒤 걸렀다.,Two alleles were found.,두 대립유전자가 발견됐다.,유전학 논문에서,복수형: alleles\ndropout,누락,Dropout was rare.,누락은 드물었다.,,,유전형 분석에서,'); await q.tap('readPaste'); await has(q, '2장 채우기'); await q.tap('doImport');
+    const c = await q.page.evaluate(() => { const c = [...__cards.cards.values()].find(c => c.f === 'allele'); return [c.b, c.e, c.x, c.n]; }); assert.deepEqual(c, ['대립유전자', 'Each allele was called, then filtered.\nTwo alleles were found.', '각 대립유전자를 판정한 뒤 걸렀다.\n두 대립유전자가 발견됐다.', 'Kim 2024']); assert(!(await q.text()).includes('AI로 채우기'));
+    await q.tap('back'); await q.tap('tab', 'add'); await q.tap('paste'); await q.page.fill('#k-text', '단어,뜻,문장,단어장\nAllele,,Another sentence.,논문: SNP\nlocus,,The locus was typed.,논문: SNP'); await q.tap('readPaste'); await has(q, '1장', 'locus'); await q.ctx.close();
+  });
+  await step('여백이 내보내는 형식 그대로: 뜻 없이 보낸 뒤 뜻을 채워 다시 보내기', async () => {
+    const q = await open(); const send = async txt => { await q.page.evaluate(() => 0); await q.tap('tab', 'add'); await q.tap('paste'); await q.page.fill('#k-text', txt); await q.tap('readPaste'); };
+    await q.tap('sample'); await q.tap('back');
+    await send('단어,뜻,예문,분류,메모,단어장\nheterozygote,,"Each heterozygote was scored, then checked.",SNP_분석,"출처: Forensic SNP panel (Kim, 2024), 3쪽",논문 단어::Kim 2024\nlocus,유전자 자리,The locus was typed.,SNP_분석,"출처: Forensic SNP panel (Kim, 2024), 4쪽",논문 단어::Kim 2024');
+    await has(q, '2장', '뜻이 없는 1장은'); await q.tap('doImport'); await has(q, 'Kim 2024', '뜻 없는 1장 AI로 채우기', 'SNP_분석'); await q.page.evaluate(() => { const c = [...__cards.cards.values()].find(c => c.f === 'heterozygote'); c.fl = 1; }); await q.tap('back');
+    await send('단어,뜻,품사,발음,예문,예문뜻,예문2,예문뜻2,함께 쓰는 말,도움말,분류,메모,단어장\nheterozygote,이형접합체,명사,/hetərəˈzaɪɡoʊt/,"Each heterozygote was scored, then checked.",각 이형접합체를 점수화한 뒤 확인했다.,A heterozygote has two alleles.,이형접합체는 대립유전자가 둘이다.,heterozygote balance,hetero = 다른,SNP_분석,"출처: Forensic SNP panel (Kim, 2024), 3쪽",논문 단어::Kim 2024\nlocus,유전자 자리,명사,,The locus was typed.,,,,,,SNP_분석,,논문 단어::Kim 2024\nallele,대립유전자,명사,,,,An allele is a variant.,대립유전자는 변이형이다.,,,,,논문 단어::Lee 2023');
+    await has(q, '2장', '뜻 없이 넣어 둔 1장은', '겹치는 1장은 뺐습니다'); await q.shot('56-다시 보내기'); await q.tap('doImport'); await has(q, '1장을 넣었습니다, 1장에 뜻을 채웠습니다', '논문 단어');
+    const c = await q.page.evaluate(() => { const L = [...__cards.cards.values()].filter(c => /^(hetero|locus|allele)/.test(c.f)), c = L.find(c => c.f === 'heterozygote'); return [L.length, c.b, c.x, c.n, c.fl, c.k]; });
+    assert.deepEqual(c, [3, '이형접합체', '각 이형접합체를 점수화한 뒤 확인했다.\n이형접합체는 대립유전자가 둘이다.', '출처: Forensic SNP panel (Kim, 2024), 3쪽', 1, 'heterozygote balance']); await q.ctx.close();
+  });
+  await step('네 앱 공통 디자인 수치 (393px, 밝은 화면과 어두운 화면)', async () => {
+    for (const dark of [0, 1]) {
+      const q = await open({ viewport: { width: 393, height: 852 }, ...(dark ? { colorScheme: 'dark' } : {}) }); await q.tap('sample'); await q.shot('52-단어장' + dark); await q.tap('back');
+      for (const tab of ['home', 'find', 'stats', 'add']) {
+        await q.tap('tab', tab); await q.page.mouse.move(5, 5); await q.wide(tab);
+        const m = await q.page.evaluate(async () => {
+          const css = (e, k) => getComputedStyle(e)[k], N = document.querySelector('#nav'), n = N.getBoundingClientRect(), on = N.querySelector('[aria-pressed=true]'), add = N.lastElementChild, h = document.querySelector('h1');
+          scrollTo(0, 1e6); await new Promise(r => setTimeout(r, 60)); const last = [...document.querySelector('#app').querySelectorAll('button,p,li')].pop().getBoundingClientRect().bottom;
+          return { left: n.left, w: n.width, gap: innerHeight - n.bottom, h: n.height, btn: [...N.children].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10), eq: new Set([...N.children].map(b => Math.round(b.getBoundingClientRect().width))).size, on: css(on, 'backgroundColor'), onInk: css(on, 'color'), off: css(N.querySelector('[aria-pressed=false]'), 'color'), offBg: css(N.querySelector('[aria-pressed=false]'), 'backgroundColor'), add: [add.innerText, css(add, 'color')], icons: [...document.querySelectorAll('svg')].every(s => css(s, 'fill') === 'none' && css(s, 'strokeWidth') === '1.7px' && css(s, 'strokeLinecap') === 'round'), ic: N.querySelector('svg').getBoundingClientRect().width, clear: n.top - last, h1: css(h, 'fontSize') + css(h, 'fontWeight'), bg: css(document.body, 'backgroundColor'), small: [...document.querySelectorAll('button,select,input:not([type=file])')].filter(e => e.offsetParent && !e.closest('.seg,.heat,.bars') && e.getBoundingClientRect().height < 43.9).map(e => e.outerHTML.slice(0, 80)), field: [...document.querySelectorAll('input:not([type=file]),select')].filter(e => e.offsetParent).map(e => css(e, 'fontSize') + css(e, 'borderRadius')) };
+        });
+        assert.deepEqual([m.left, m.w, m.gap, Math.round(m.h), m.eq, m.ic], [16, 361, 16, 62, 1, 23], JSON.stringify(m)); assert(m.btn.every(h => Math.abs(h - 54) < .3), m.btn.join());
+        const c = dark ? ['rgb(28, 28, 30)', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'] : ['rgb(242, 242, 247)', 'rgb(0, 0, 0)', 'rgb(255, 255, 255)']; assert.deepEqual([m.on, m.onInk, m.bg, m.offBg, m.add], [c[0], c[1], c[2], 'rgba(0, 0, 0, 0)', ['추가', c[1]]]);
+        if (tab !== 'add') assert.equal(m.off, dark ? 'rgb(152, 152, 159)' : 'rgb(108, 108, 112)');
+        assert(m.icons, '선이 아닌 아이콘'); assert(m.clear > 0, tab + ' 마지막 항목이 가림'); assert.equal(m.h1, '34px700'); assert.deepEqual(m.small, []); assert(m.field.every(f => f === '16px14px'), m.field.join());
+        await q.page.evaluate(() => scrollTo(0, 0)); await q.shot('53-' + tab + dark);
+      }
+      await q.tap('ai'); await q.shot('54-AI' + dark); await q.tap('back'); await q.tap('tab', 'find'); await q.tap('select'); await q.shot('55-고르기' + dark); await q.ctx.close();
+    }
+  });
   await step('이미 있는 카드의 빠진 내용 채우기', async () => {
     const q = await open(); await q.tap('pickFile'); await q.file('옛.csv', Buffer.from('단어,뜻,예문,예문뜻\nrun,달리다,I run.,나는 달린다.\ngo,가다,,')); await q.page.waitForSelector('text=넣기 전에 확인'); await q.tap('doImport'); await q.tap('study'); await q.tap('show'); await q.tap('grade', 4); await q.tap('quit');
     await q.tap('fill'); await has(q, '빠진 내용 채우기'); assert.deepEqual((await q.page.inputValue('#k-topic')).split('\n').sort(), ['go: 가다', 'run: 달리다']); await q.shot('45-채우기'); await q.tap('copyPrompt'); await q.page.locator('dialog[open] [data-a=paste]').click();
