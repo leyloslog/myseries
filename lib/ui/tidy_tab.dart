@@ -1,10 +1,12 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons, CupertinoSwitch;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/album_book.dart';
 import '../core/models.dart';
 import '../data/gallery.dart';
 import '../data/reminder.dart';
 import '../data/tidy_model.dart';
+import 'album_menu.dart';
 import 'album_screen.dart';
 import 'duplicates_screen.dart';
 import 'history_screen.dart';
@@ -61,10 +63,10 @@ class _TidyTabState extends State<TidyTab> {
         return rest != 0 ? rest : b.value.length.compareTo(a.value.length);
       });
 
-    return CustomScrollView(
+    final list = CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(20, inset.top + 14, 12, 12),
+          padding: const EdgeInsets.fromLTRB(20, 14, 12, 12),
           sliver: SliverToBoxAdapter(
             child: Row(
               children: [
@@ -164,14 +166,14 @@ class _TidyTabState extends State<TidyTab> {
                 onTap: () => _open(AlbumScreen.category(a.key)),
               ),
           ]),
-          _heading('알림'),
+          _heading('설정'),
           SliverToBoxAdapter(
             child: MergeSemantics(
               child: ListRow(
                 title: '새 사진 알림',
                 note: '마지막 정리 뒤 새 사진이 ${TidyModel.remindAt}장 쌓이면 알려드려요',
                 plain: true,
-                last: true,
+                last: m.notTrips.isEmpty,
                 action: CupertinoSwitch(
                   value: m.remind,
                   activeTrackColor: context.ink,
@@ -184,10 +186,32 @@ class _TidyTabState extends State<TidyTab> {
               ),
             ),
           ),
+          if (m.notTrips.isNotEmpty)
+            SliverToBoxAdapter(
+              child: ListRow(
+                title: '여행에서 뺀 곳',
+                value: count(m.notTrips.length),
+                trailing: CupertinoIcons.chevron_forward,
+                onTap: () => _notTrips(m),
+                last: true,
+              ),
+            ),
         ],
         SliverPadding(padding: EdgeInsets.only(bottom: inset.bottom + 24)),
       ],
     );
+    // 목록이 상태 표시줄 아래에서 시작해야, 넘기는 내용이 시계나 다이내믹 아일랜드와 겹치지 않는다.
+    return Padding(
+      padding: EdgeInsets.only(top: inset.top),
+      child: list,
+    );
+  }
+
+  Future<void> _notTrips(TidyModel m) async {
+    final place = await pickFrom<NotTrip>(context, title: '눌러서 다시 여행으로 묶기', [
+      for (final p in m.notTrips) (value: p, title: p.name, note: null, icon: null),
+    ]);
+    if (place != null) await m.allowTrip(place);
   }
 
   List<Widget> _rows(List<(IconData, String, String, VoidCallback?)> rows) => [

@@ -88,6 +88,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
       if (gone.isEmpty) return;
       messenger.showSnackBar(
         SnackBar(
+          persist: false,
           content: const Text('사진 1장을 삭제했어요'),
           action: m.gallery.canRestore
               ? SnackBarAction(

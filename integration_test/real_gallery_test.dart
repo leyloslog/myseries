@@ -131,6 +131,13 @@ void main() {
 
     // 새 사진 알림: 스크립트가 사진 두 장을 더 넣고 하루치 확인을 앞당겨 돌린다.
     await Reminder.sync(model, atLeast: 2);
+    // ignore: avoid_print
+    print('E2E 알림 준비');
+    for (var i = 0; i < 40 && (await gallery.load()).length < expected + 3; i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    expect(await gallery.load(), hasLength(expected + 3));
+    await Future<void>.delayed(const Duration(seconds: 12)); // 스크립트가 알림을 확인하는 시간
 
     // ignore: avoid_print
     print('E2E 통과 (${Platform.operatingSystemVersion})');

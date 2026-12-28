@@ -122,4 +122,56 @@ void main() {
     // ignore: avoid_print
     print('여행 1만 장: ${watch.elapsedMilliseconds}ms');
   });
+
+  const cheonan = (36.815, 127.114); // 서울에서 약 84km
+  final daily = life(seoul, DateTime(2025, 1, 1), 24);
+
+  test('50km 넘는 회사: 띄엄띄엄 반복해서 찍힌 곳은 여행이 아니다', () {
+    final office = [
+      // 두 주에 한 번쯤 몇 장, 어느 날은 워크숍이라 많이.
+      for (var w = 0; w < 26; w++)
+        ...at(cheonan, DateTime(2025, 2, 3 + w * 14), each: w % 5 == 0 ? 9 : 2),
+      // 회사 근처에서 먹은 점심
+      ...at((36.86, 127.16), DateTime(2025, 6, 10), each: 6),
+    ];
+    final jeju1 = at(jeju, DateTime(2025, 5, 3), days: 3);
+    final found = findTrips([...daily, ...office, ...jeju1], cities);
+    expect(found.map((t) => t.name), ['25제주']);
+  });
+
+  test('아주 오랜 기간 드문드문 간 곳도 자주 가는 곳이다', () {
+    final rare = [
+      for (var i = 0; i < 14; i++) ...at(cheonan, DateTime(2025, 1, 8 + i * 45), each: 6),
+    ];
+    expect(findTrips([...daily, ...rare], cities), isEmpty);
+  });
+
+  test('갈 때마다 다른 데를 찍어도, 주말마다 가는 도시는 여행이 아니다', () {
+    final weekends = [
+      for (var w = 0; w < 20; w++)
+        ...at((35.08 + w % 5 * 0.03, 128.95 + w % 4 * 0.05), DateTime(2025, 3, 1 + w * 7), days: 2),
+    ];
+    expect(findTrips([...daily, ...weekends], cities), isEmpty);
+  });
+
+  test('몇 번 다시 간 여행지와 오래 머문 여행은 그대로 여행이다', () {
+    final found = findTrips([
+      ...daily,
+      ...at(jeju, DateTime(2025, 4, 5), days: 3),
+      ...at(jeju, DateTime(2025, 8, 5), days: 4),
+      ...at(jeju, DateTime(2026, 2, 5), days: 3),
+      ...at((48.86, 2.35), DateTime(2025, 10, 1), days: 35),
+    ], cities);
+    expect(found.map((t) => t.name), ['26제주', '25파리', '25제주 8월', '25제주 4월']);
+  });
+
+  test('여행이 아니라고 한 곳은 근처까지 묶지 않는다', () {
+    final spots = [
+      ...daily,
+      ...at(cheonan, DateTime(2025, 3, 3), days: 2),
+      ...at(jeju, DateTime(2025, 5, 3), days: 2),
+    ];
+    expect(findTrips(spots, cities), hasLength(2));
+    expect(findTrips(spots, cities, routine: [cheonan]).single.name, '25제주');
+  });
 }

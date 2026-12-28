@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_tidy/core/album_book.dart';
@@ -31,8 +34,93 @@ Future<void> main() async {
     store: _MemoryStore(),
     cities: () async => cities,
   );
-  runApp(TidyApp(model: model, navigatorKey: navigator));
+  runApp(
+    _Phone(
+      child: TidyApp(model: model, navigatorKey: navigator),
+    ),
+  );
   await model.start();
+}
+
+/// 휴대폰 틀 안에서 볼 때 상태 표시줄, 다이내믹 아일랜드, 홈 막대 자리를 실제처럼 비워 둔다.
+/// 휴대폰 브라우저에서 열면 진짜 상태 표시줄이 있으므로 그리지 않는다.
+class _Phone extends StatelessWidget {
+  const _Phone({required this.child});
+
+  final Widget child;
+
+  static bool get _framed =>
+      globalContext.callMethod<JSBoolean?>('inPhoneFrame'.toJS)?.toDart ?? false;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (!_framed) return child;
+    const inset = EdgeInsets.only(top: 59, bottom: 34);
+    final ink = media.platformBrightness == Brightness.dark ? Colors.white : Colors.black;
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          MediaQuery(
+            data: media.copyWith(padding: inset, viewPadding: inset),
+            child: child,
+          ),
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    Positioned(
+                      top: 11,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black,
+                          borderRadius: BorderRadius.circular(19),
+                          border: Border.all(color: const Color(0xFF1C1C1E)),
+                        ),
+                        child: const SizedBox(width: 122, height: 36),
+                      ),
+                    ),
+                    Positioned(
+                      left: 46,
+                      top: 18,
+                      child: Text(
+                        '9:41',
+                        style: TextStyle(
+                          fontFamily: 'Pretendard',
+                          fontSize: 17,
+                          height: 1.3,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 40,
+                      top: 21,
+                      child: Icon(CupertinoIcons.battery_full, size: 26, color: ink),
+                    ),
+                    Positioned(
+                      bottom: 8,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: ink,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                        child: const SizedBox(width: 139, height: 5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Sample {

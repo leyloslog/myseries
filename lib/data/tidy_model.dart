@@ -28,7 +28,8 @@ class TrashResult {
   final int? bytes;
 }
 
-List<Trip> _findTrips((List<Spot>, Cities) input) => findTrips(input.$1, input.$2);
+List<Trip> _findTrips((List<Spot>, Cities, List<(double, double)>) input) =>
+    findTrips(input.$1, input.$2, routine: input.$3);
 
 /// 앱 전체 상태. 화면은 이것만 보고 그린다.
 class TidyModel extends ChangeNotifier {
@@ -293,7 +294,11 @@ class TidyModel extends ChangeNotifier {
       _autoTrips = [];
     } else {
       final cities = _cities ??= await _loadCities();
-      _autoTrips = await compute(_findTrips, ([..._spots.values], cities));
+      _autoTrips = await compute(_findTrips, (
+        [..._spots.values],
+        cities,
+        [for (final p in _book.notTrips) (p.lat, p.lng)],
+      ));
     }
     _applyEdits();
   }
@@ -566,6 +571,31 @@ class TidyModel extends ChangeNotifier {
       }
     }
     return _pin(ids, const []);
+  }
+
+  List<NotTrip> get notTrips => _book.notTrips;
+
+  /// 회사나 본가처럼 여행이 아닌 곳으로 적어 두고, 앞으로도 그 근처는 여행으로 묶지 않는다.
+  Future<NotTrip> markNotTrip(String name) async {
+    final t = _trip(name);
+    final spots = [for (final id in t.ids) ?_spots[id]];
+    // 가운데 값이라 오가며 찍은 몇 장에 끌려가지 않는다.
+    double middle(double Function(Spot) of) => (spots.map(of).toList()..sort())[spots.length ~/ 2];
+    final lat = middle((s) => s.lat), lng = middle((s) => s.lng);
+    final place = (name: _cities!.near(lat, lng)?.name ?? name, lat: lat, lng: lng);
+    _book.trips.removeWhere((e) => e.ids.any(t.ids.contains));
+    _book.notTrips.add(place);
+    await _regroup();
+    notifyListeners();
+    await _saveBook();
+    return place;
+  }
+
+  Future<void> allowTrip(NotTrip place) async {
+    _book.notTrips.remove(place);
+    await _regroup();
+    notifyListeners();
+    await _saveBook();
   }
 
   // ---- 검색 ----

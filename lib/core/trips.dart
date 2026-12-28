@@ -79,48 +79,94 @@ class Trip {
 }
 
 const _awayKm = 50.0;
+
+/// 자주 가는 곳에서 이 안이면 그 동네로 본다. 회사 근처에서 점심을 먹은 사진도 여행이 아니다.
+const _usualKm = 20.0;
 const _restDays = 3;
 const _fewest = 5;
 
 int _day(DateTime t) => DateTime.utc(t.year, t.month, t.day).millisecondsSinceEpoch ~/ 86400000;
 
-/// 집에서 [_awayKm] 넘게 떨어진 곳에서 이어서 찍은 사진을 한 여행으로 묶는다.
+int _week(int day) => day ~/ 7;
+
+/// 같은 곳에서 찍은 날들이 '여행 한 번'이 아니라 '자주 가는 곳'의 모습인지.
+///
+/// 며칠 이어서 찍고 끝난 곳은 여행이고, 여러 주에 걸쳐 띄엄띄엄 다시 찍은 곳은 회사나
+/// 본가처럼 자주 가는 곳이다. 그래서 찍은 날 수가 아니라 찍은 '주'의 수와 기간을 본다.
+bool _keepsComingBack(Iterable<int> days, int mid, {required int weeks, required int years}) {
+  bool often(int within, int weeks, int spread) {
+    final near = days.where((d) => (d - mid).abs() <= within);
+    if (near.isEmpty || near.reduce(max) - near.reduce(min) < spread) return false;
+    return near.map(_week).toSet().length >= weeks;
+  }
+
+  // 두 해를 볼 때도 앞뒤 여섯 달 안에 다시 간 적이 있어야 한다. 이사 간 뒤 오랜만에 놀러 간
+  // 예전 동네까지 '자주 가는 곳'이 되지 않게.
+  return often(183, weeks, 45) || (often(183, 2, 30) && often(730, years, 180));
+}
+
+/// 집에서 [_awayKm] 넘게 떨어지고 자주 가는 곳도 아닌 데서 이어 찍은 사진을 한 여행으로 묶는다.
 ///
 /// 집은 따로 묻지 않고, 앞뒤 여섯 달 동안 가장 여러 날 사진을 찍은 도시로 본다(이사해도 맞는다).
-/// 집을 짐작할 만큼 사진이 없으면 해외 사진만 여행으로 본다.
-List<Trip> findTrips(List<Spot> spots, Cities cities) {
+/// 집을 짐작할 만큼 사진이 없으면 해외 사진만 여행으로 본다. [routine]은 내가 여행이 아니라고 한 곳.
+List<Trip> findTrips(List<Spot> spots, Cities cities, {List<(double, double)> routine = const []}) {
   final sorted = [...spots]..sort((a, b) => a.at.compareTo(b.at));
   final city = [for (final s in sorted) cities.near(s.lat, s.lng)];
 
   final daysOf = <City, Set<int>>{};
+  // 약 1km 칸. 둘레 칸까지 합쳐 '같은 공간'으로 본다.
+  final cells = <(int, int), Set<int>>{};
+  (int, int) cellOf(Spot s) =>
+      ((s.lat * 100).round(), (s.lng * 100 * cos(s.lat.roundToDouble() * pi / 180)).round());
+  final where = <(int, int), Spot>{};
   for (final (i, s) in sorted.indexed) {
     if (city[i] case final c?) (daysOf[c] ??= {}).add(_day(s.at));
+    (cells[cellOf(s)] ??= {}).add(_day(s.at));
+    where[cellOf(s)] = s;
+  }
+  // 몇 주밖에 안 간 곳은 미리 빼서 계산을 줄인다.
+  final spaces = <(Spot, Set<int>)>[];
+  for (final MapEntry(key: (x, y), value: _) in cells.entries) {
+    final days = {
+      for (var dx = -1; dx <= 1; dx++)
+        for (var dy = -1; dy <= 1; dy++) ...?cells[(x + dx, y + dy)],
+    };
+    if (days.map(_week).toSet().length >= 5) spaces.add((where[(x, y)]!, days));
   }
 
-  // 같은 달은 집이 같다고 보고 한 번만 계산한다.
-  final homes = <int, List<City>>{};
-  List<City> homesAt(DateTime t) => homes[t.year * 12 + t.month] ??= () {
+  // 같은 달은 집과 자주 가는 곳이 같다고 보고 한 번만 계산한다.
+  final homes = <int, City?>{};
+  City? homeAt(DateTime t) => homes.putIfAbsent(t.year * 12 + t.month, () {
     final mid = _day(DateTime(t.year, t.month, 15));
-    final seen = <(City, int)>[];
+    City? home;
+    var most = 0;
     for (final e in daysOf.entries) {
       final days = e.value.where((d) => (d - mid).abs() <= 183);
       if (days.length < 8 || days.reduce(max) - days.reduce(min) < 30) continue;
-      seen.add((e.key, days.length));
+      if (days.length > most) (home, most) = (e.key, days.length);
     }
-    if (seen.isEmpty) return const <City>[];
-    final most = seen.map((e) => e.$2).reduce(max);
-    // 주말마다 가는 본가처럼 자주 머무는 곳도 집으로 친다.
+    return home;
+  });
+
+  final usual = <int, List<(double, double)>>{};
+  List<(double, double)> usualAt(DateTime t) => usual[t.year * 12 + t.month] ??= () {
+    final mid = _day(DateTime(t.year, t.month, 15));
     return [
-      for (final (c, n) in seen)
-        if (n == most || (n >= 20 && n >= most * 0.3)) c,
+      ...routine,
+      for (final (s, days) in spaces)
+        if (_keepsComingBack(days, mid, weeks: 5, years: 10)) (s.lat, s.lng),
+      // 한 도시 안에서 갈 때마다 다른 데를 찍는 경우(주말마다 가는 본가 동네).
+      for (final MapEntry(key: c, value: days) in daysOf.entries)
+        if (_keepsComingBack(days, mid, weeks: 8, years: 20)) (c.lat, c.lng),
     ];
   }();
 
   bool away(int i) {
-    final c = city[i], s = sorted[i];
-    final near = homesAt(s.at);
-    if (near.isEmpty) return c != null && c.country != 'KR';
-    return near.every((h) => _km(s.lat, s.lng, h.lat, h.lng) > _awayKm);
+    final c = city[i], s = sorted[i], home = homeAt(s.at);
+    final far = home == null
+        ? c != null && c.country != 'KR'
+        : _km(s.lat, s.lng, home.lat, home.lng) > _awayKm;
+    return far && usualAt(s.at).every((u) => _km(s.lat, s.lng, u.$1, u.$2) > _usualKm);
   }
 
   // 여행 중에 가족이 집에서 찍어 보낸 사진이 한두 장 끼어도 여행이 끊기지 않게 한다.

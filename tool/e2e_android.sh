@@ -22,7 +22,14 @@ for f in "${shots[@]}"; do adb push "test/fixtures/$f.jpg" /sdcard/DCIM/Screensh
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
 
 mkdir -p build
-rm -f build/service_seen
+rm -f build/service_seen build/reminder_*
+adb logcat -c
+
+check_reminder() {
+  adb shell cmd jobscheduler run -f com.soyellll.photo_tidy 7304 >&2
+  sleep 4
+  adb shell dumpsys notification --noredact | grep -o '새 사진 [0-9,]*장이 있어요' | head -1
+}
 
 # 시스템 확인 창이 뜨면 "Allow"(또는 "허용") 버튼을 찾아 누른다.
 (
@@ -36,6 +43,15 @@ rm -f build/service_seen
       adb exec-out screencap -p >build/dialog_background.png || true
       adb shell am start -n com.soyellll.photo_tidy/.MainActivity >/dev/null
       echo "앱을 다시 염"
+    fi
+    # 앱이 알림을 맡겼으면, 하루에 한 번 도는 확인을 앞당겨 새 사진이 없을 때와 있을 때를 본다.
+    # (flutter test가 끝나면 앱을 지우므로 그 전에 해야 한다.)
+    if [[ ! -f build/reminder_after ]] && adb logcat -d -s flutter | grep -q 'E2E 알림 준비'; then
+      check_reminder >build/reminder_before || true
+      for f in cat coffee bike; do adb push "test/fixtures/$f.jpg" "/sdcard/DCIM/Camera/new_$f.jpg" >/dev/null; done
+      adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
+      check_reminder >build/reminder_after || true
+      echo "알림: $(cat build/reminder_after)"
     fi
     adb shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
     xy=$(adb shell cat /sdcard/window.xml 2>/dev/null | tr '>' '\n' |
@@ -63,15 +79,5 @@ flutter test integration_test/real_gallery_test.dart -d emulator-5554
 adb shell ls -R /sdcard/Pictures/사진정리
 [[ "$(adb shell 'ls /sdcard/Pictures/사진정리/26나고야' | grep -c trip_)" == 5 ]]
 
-# 새 사진 알림. 사진 세 장을 더 넣고, 하루에 한 번 도는 확인을 앞당겨 돌린다.
-reminder() { adb shell dumpsys notification --noredact | grep -o '새 사진 [0-9,]*장이 있어요' | head -1; }
-app=com.soyellll.photo_tidy
-adb shell cmd jobscheduler run -f $app 7304
-sleep 3
-[[ -z "$(reminder)" ]] || { echo "새 사진이 없는데 알렸다" >&2; exit 1; }
-for f in cat coffee bike; do adb push "test/fixtures/$f.jpg" "/sdcard/DCIM/Camera/new_$f.jpg" >/dev/null; done
-adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
-adb shell cmd jobscheduler run -f $app 7304
-sleep 5
-echo "알림: $(reminder)"
-[[ "$(reminder)" == "새 사진 3장이 있어요" ]]
+[[ "$(cat build/reminder_before)" == "" ]] || { echo "새 사진이 없는데 알렸다" >&2; exit 1; }
+[[ "$(cat build/reminder_after)" == "새 사진 3장이 있어요" ]]

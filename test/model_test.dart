@@ -444,4 +444,20 @@ void main() {
     await again.restore(gone);
     expect(again.tossed, isEmpty, reason: '되돌린 사진은 남기기로 바뀐다');
   });
+
+  test('여행이 아니라고 한 곳은 다시 켜도 빠져 있고, 되돌릴 수 있다', () async {
+    analyzer = FakeAnalyzer({...files});
+    visit('n', nagoya, DateTime(2026, 6, 1), 2);
+    visit('p', paris, DateTime(2026, 9, 1), 2);
+    final m = await open();
+    await m.scan(ScanRange.all);
+    await m.renameTrip('26나고야', '나고야 출장');
+    final place = await m.markNotTrip('나고야 출장');
+    expect(place.name, '나고야');
+    expect(m.trips.map((t) => t.name), ['26파리']);
+    final again = await open();
+    expect(again.trips.map((t) => t.name), ['26파리']);
+    await again.allowTrip(again.notTrips.single);
+    expect(again.trips.map((t) => t.name), ['26파리', '26나고야']);
+  });
 }

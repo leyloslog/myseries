@@ -109,6 +109,9 @@ void main() {
   Future<void> launch(WidgetTester t) async {
     t.view.physicalSize = const Size(780, 1688);
     t.view.devicePixelRatio = 2;
+    // 다이내믹 아일랜드와 홈 막대 자리(아이폰 16 Pro 크기).
+    t.view.padding = const FakeViewPadding(top: 118, bottom: 68);
+    t.view.viewPadding = t.view.padding;
     addTearDown(t.view.reset);
     await t.pumpWidget(TidyApp(model: model));
     await t.runAsync(model.start);
@@ -505,6 +508,21 @@ void main() {
     await tap(t, find.byTooltip('더 보기'));
     await tap(t, find.text('처음 묶음으로 되돌리기'));
     expect({for (final x in model.trips) x.name: x.ids.length}, {'26파리': 6, '26나고야': 6});
+
+    await tap(t, find.text('26나고야'));
+    await tap(t, find.byTooltip('더 보기'));
+    await tap(t, find.text('여행이 아니에요'));
+    expect(model.trips.map((x) => x.name), ['26파리']);
+    expect(find.text('되돌리기'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+    await settle(t, 20);
+    expect(find.text('되돌리기'), findsNothing);
+    await t.drag(find.byType(CustomScrollView).last, const Offset(0, -3000));
+    await settle(t);
+    await shot(t, '28_settings');
+    await tap(t, find.text('여행에서 뺀 곳'));
+    await tap(t, find.text('나고야'));
+    expect(model.trips, hasLength(2));
   });
 
   testWidgets('검색과 새 사진 이어서 정리', (t) async {

@@ -8,16 +8,21 @@ class TripEdit {
   final Set<String> ids;
 }
 
+/// 회사나 본가처럼 멀어도 여행이 아닌 곳.
+typedef NotTrip = ({String name, double lat, double lng});
+
 /// 앨범에 대해 내가 정한 것과, 휴대폰 갤러리에 이미 만든 앨범.
 class AlbumBook {
   AlbumBook({
     Map<String, String>? names,
     List<TripEdit>? trips,
     Map<String, Set<String>>? phone,
+    List<NotTrip>? notTrips,
     this.remind = true,
   }) : names = names ?? {},
        trips = trips ?? [],
-       phone = phone ?? {};
+       phone = phone ?? {},
+       notTrips = notTrips ?? [];
 
   /// 앨범 열쇠(PhotoCategory·SubKind) → 내가 붙인 이름.
   final Map<String, String> names;
@@ -25,6 +30,9 @@ class AlbumBook {
 
   /// 휴대폰에 만든 앨범 이름 → 넣은 사진.
   final Map<String, Set<String>> phone;
+
+  /// 내가 여행이 아니라고 한 곳.
+  final List<NotTrip> notTrips;
 
   /// 새 사진이 쌓이면 알릴지.
   bool remind;
@@ -35,6 +43,13 @@ class AlbumBook {
       for (final t in trips) {'name': t.name, 'ids': t.ids.toList()},
     ],
     'phone': {for (final e in phone.entries) e.key: e.value.toList()},
+    'notTrips': [
+      for (final p in notTrips)
+        {
+          'name': p.name,
+          'at': [p.lat, p.lng],
+        },
+    ],
     'remind': remind,
   };
 
@@ -48,6 +63,11 @@ class AlbumBook {
           TripEdit(t['name']! as String, ids(t['ids'])),
       ],
       phone: {for (final e in (j['phone']! as Map<String, Object?>).entries) e.key: ids(e.value)},
+      notTrips: [
+        for (final p in (j['notTrips'] as List? ?? const []))
+          if (p case {'name': final String name, 'at': [final num lat, final num lng]})
+            (name: name, lat: lat.toDouble(), lng: lng.toDouble()),
+      ],
       remind: j['remind'] != false,
     );
   }

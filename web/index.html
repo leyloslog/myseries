@@ -40,7 +40,7 @@ small{display:block;font-size:13px;line-height:1.5;color:var(--dim)}
   <ul>
    <li><b>정리</b>‘정리 시작’을 누르면 종류와 여행별 앨범으로 나눠요.</li>
    <li><b>한 장씩 정리</b>위로 밀면 삭제, 아래로 밀면 남기기, 옆으로는 사진 넘기기예요. 모아 둔 사진을 확인한 뒤 한꺼번에 지워요.</li>
-   <li><b>여행 고치기</b>여행 앨범의 더 보기 버튼에서 이름을 바꾸고, 합치거나 나눠요.</li>
+   <li><b>여행 고치기</b>여행 앨범의 더 보기 버튼에서 이름을 바꾸고, 합치거나 나눠요. 회사처럼 자주 가는 곳이면 여행에서 빼요.</li>
    <li><b>휴대폰에 만들기</b>여행과 앨범을 사진 앱에도 만들어요. 체험판에서는 흉내만 내요.</li>
    <li><b>검색</b>보관함의 돋보기에서 ‘사이즈표’나 ‘나고야’처럼 찾아요. 정리한 뒤에 돼요.</li>
   </ul>
@@ -48,6 +48,7 @@ small{display:block;font-size:13px;line-height:1.5;color:var(--dim)}
  </div>
  <div class="phone"><div id="app"><p id="wait">불러오는 중</p></div></div>
 </main>
+<script>window.inPhoneFrame=()=>matchMedia("(min-width:821px)").matches</script>
 <script src="flutter_bootstrap.js"></script>
 </body>
 </html>

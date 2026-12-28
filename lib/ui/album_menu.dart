@@ -114,7 +114,7 @@ class _NameDialogState extends State<_NameDialog> {
   );
 }
 
-enum _Do { swipe, rename, merge, split, reset }
+enum _Do { swipe, rename, merge, split, reset, notTrip }
 
 /// 앨범 화면의 더 보기 메뉴. 한 장씩 정리를 고르면 [onSwipe]를 부르고,
 /// 여행 이름이 달라지면 [onTrip]에 새 이름을 준다.
@@ -149,6 +149,12 @@ Future<void> openAlbumMenu(
           note: '합치거나 나누고 바꾼 이름을 취소해요',
           icon: CupertinoIcons.arrow_uturn_left,
         ),
+      (
+        value: _Do.notTrip,
+        title: '여행이 아니에요',
+        note: '회사나 본가처럼 자주 가는 곳이면, 앞으로 이 근처는 여행으로 묶지 않아요',
+        icon: CupertinoIcons.briefcase,
+      ),
     ],
   ]);
   if (what == null || !context.mounted) return;
@@ -183,6 +189,18 @@ Future<void> openAlbumMenu(
       if (day == null) return;
       await m.splitTrip(trip!, day);
       onTrip(null);
+    case _Do.notTrip:
+      final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
+      final saved = m.markNotTrip(trip!);
+      onTrip(null);
+      final place = await saved;
+      messenger.showSnackBar(
+        SnackBar(
+          persist: false,
+          content: Text('‘${place.name}’ 근처는 이제 여행으로 묶지 않아요'),
+          action: SnackBarAction(label: '되돌리기', onPressed: () => m.allowTrip(place)),
+        ),
+      );
     case _Do.reset:
       final saved = m.resetTrip(trip!);
       onTrip(null);
