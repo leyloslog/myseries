@@ -14,7 +14,11 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    strategy: # 빈 맥이 없어 못 도는 때가 있어 두 종류에서 돌린다
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -32,5 +36,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: notes-ios-screens
+          name: notes-ios-screens-${{ matrix.mac }}
           path: shots

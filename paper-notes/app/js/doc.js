@@ -20,7 +20,6 @@ const Blocks = (() => {
     let l = parse(value); if (!value && start) l = [{ t: start, n: 0, v: '' }];
     const box = h('div', { class: 'bks' }), list = h('div', { class: 'bkl' }), bar = h('div', { class: 'btb', role: 'toolbar', 'aria-label': '글 모양', onpointerdown: e => e.preventDefault() }, [['todo', '체크'], ['li', '글머리'], ['num', '번호'], ['h', '제목'], ['quote', '인용'], ['hr', '선']].map(([t, n]) => h('button', { type: 'button', data: { t }, tabIndex: -1, onclick: () => turn(cur, t) }, n)));
     let cur = 0; const emit = () => on(text(l)), ta = i => list.children[i]?.querySelector('textarea');
-    const grow = e => { if (!e) return; e.style.height = 'auto'; if (e.scrollHeight) e.style.height = e.scrollHeight + 'px'; };
     const focus = (i, at) => { const e = ta(i); if (!e) return; e.focus(); const p = at === 'end' ? e.value.length : at || 0; e.setSelectionRange(p, p); };
     function draw(i, at) { const c = []; fill(list, l.map((b, j) => { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || b.t === 'h' ? 0 : Math.min(c.length, b.n + 1); return row(b, j, c[b.n]); })); if (i != null) focus(i, at); $$('textarea', list).forEach(grow); mark(); }
     const mark = () => $$('button', bar).forEach(b => b.setAttribute('aria-pressed', l[cur]?.t === b.dataset.t));
@@ -55,7 +54,7 @@ const Blocks = (() => {
     box.addEventListener('click', e => { if (e.target === box || e.target === list) { if (l.at(-1).t === 'hr') { l.push({ t: 'p', n: 0, v: '' }); draw(); } focus(l.length - 1, 'end'); } });
     return box;
   }
-  return { parse, text, plain, edit, grow: r => $$('.bkl textarea', r).forEach(e => { e.style.height = 'auto'; if (e.scrollHeight) e.style.height = e.scrollHeight + 'px'; }) };
+  return { parse, text, plain, edit, grow: r => $$('.bkl textarea', r).forEach(grow) };
 })();
 
 const Doc = (() => {
@@ -85,7 +84,7 @@ const Doc = (() => {
   }
   const sign = () => JSON.stringify(V.all('q', 'n').map(x => [x.o.id, x.o.v, x.o.im?.length, x.p.key, (x.o.im || []).map(([i]) => !!V.ann?.docs.get('im~' + i))]));
   function draw() {
-    const T = TYPES[it.kind], ti = h('textarea', { class: 'dtitle', rows: 1, value: it.bib?.title || '', placeholder: '제목', 'aria-label': '제목', oninput: () => { size(); ti.value = ti.value.replace(/\n/g, ' '); (it.bib ||= Bib.blank()).title = ti.value.trim(); App.title(); later(); } }), size = () => { ti.style.height = 'auto'; if (ti.scrollHeight) ti.style.height = ti.scrollHeight + 'px'; };
+    const T = TYPES[it.kind], ti = h('textarea', { class: 'dtitle', rows: 1, value: it.bib?.title || '', placeholder: '제목', 'aria-label': '제목', oninput: () => { size(); ti.value = ti.value.replace(/\n/g, ' '); (it.bib ||= Bib.blank()).title = ti.value.trim(); App.title(); later(); } }), size = () => grow(ti);
     const again = () => { draw(); Panel.refresh(); }; got = sign();
     fill($('.dsheet', el), h('p', { class: 'dkind' }, icon(SPACES[spaceOf(it.kind)]?.ic || 'file'), T.name), ti,
       h('div', { class: 'dprops' }, props(it, again), T.bib.includes('date') && h('label', { class: 'prow' }, h('span', {}, '날짜'), h('input', { type: 'date', class: 'pval', value: it.bib?.date || '', 'aria-label': '날짜', onchange: e => { (it.bib ||= Bib.blank()).date = e.target.value; later(); } })),

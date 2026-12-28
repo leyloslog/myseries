@@ -107,6 +107,16 @@ document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.canc
 const settle = () => { if (scrollX || scrollY) scrollTo(0, 0); for (const e of [document.documentElement, document.body, $('#vwrap'), $('#reader')]) if (e && (e.scrollTop || e.scrollLeft)) e.scrollTop = e.scrollLeft = 0; };
 document.addEventListener('focusout', () => setTimeout(() => { if (!/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName)) settle(); }, 60));
 
+// 글에 맞춰 칸 높이를 늘인다
+function grow(e) { if (!e) return; const k = +e.dataset.k || 1; e.style.height = 'auto'; if (e.scrollHeight) { e.style.height = e.scrollHeight + 'px'; if (k < 1) e.style.marginBottom = e.offsetHeight * (k - 1) + 'px'; } }
+// 아이폰은 16px보다 작은 칸을 누르면 화면을 확대한다. 쓰는 동안 16px로 두되 그만큼 줄여 그려, 보이는 크기와 자리는 그대로다
+document.addEventListener('focusin', ({ target: e }) => {
+  const R = document.documentElement; if (!R.classList.contains('ios') || !e.matches('input,textarea') || e.dataset.k || e.closest('.memo')) return;
+  const old = e.style.cssText, tall = e.tagName === 'TEXTAREA' && e.style.height; R.classList.remove('ios'); if (tall) grow(e); const c = getComputedStyle(e), k = parseFloat(c.fontSize) / 16, W = e.offsetWidth, H = e.offsetHeight, px = n => parseFloat(c[n]) || 0, s = { fontSize: '16px', transform: `scale(${k})`, transformOrigin: '0 0', maxWidth: 'none', width: W / k + 'px', height: H / k + 'px', marginRight: px('marginRight') + W - W / k + 'px', marginBottom: px('marginBottom') + H - H / k + 'px' };
+  for (const n of ['minHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius']) s[n] = px(n) / k + 'px';
+  if (W) { Object.assign(e.style, k < 1 ? s : { fontSize: k * 16 + 'px' }); e.dataset.k = Math.min(k, 1); if (tall) grow(e); e.addEventListener('focusout', () => { e.style.cssText = old; delete e.dataset.k; if (tall) grow(e); }, { once: true }); } R.classList.add('ios');
+});
+
 if (self !== top && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) document.documentElement.classList.add('ios');
 
 const pref = {

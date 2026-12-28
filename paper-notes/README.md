@@ -35,6 +35,7 @@ node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
 node test/words.js    # 단어: 담기, 채우기, 보내기
 node test/design.js   # 디자인: 디자인-지침.md의 크기·자리·색을 다섯 화면에서 잰다
 node test/native.js   # 휴대폰 앱: 저장, 백업 옮기기, PubMed, 복사 (아이폰 쪽은 폴더로 흉내)
+node test/ios.js      # 아이폰: 칸을 눌러도 글씨·자리가 그대로인지, 끊긴 저장소를 다시 잇는지
 node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (playwright 필요)
 ```
 

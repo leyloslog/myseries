@@ -5,7 +5,6 @@ const Panel = (() => {
   let chat = [], draft = null, saveT;
   const later = () => { clearTimeout(saveT); saveT = setTimeout(flush, 450); };
   const flush = () => { clearTimeout(saveT); if (saveT && it) { Store.putItem(it); Doc.sync(); } saveT = 0; };
-  const grow = e => { e.style.height = 'auto'; if (e.scrollHeight) e.style.height = e.scrollHeight + 'px'; };
   function area(val, ph, on, id) { const t = h('textarea', { rows: 2, placeholder: ph, value: val || '', id, oninput: () => { grow(t); on(t.value); }, onfocus: () => grow(t), onblur: () => { flush(); grow(t); } }); requestAnimationFrame(() => t.isConnected && grow(t)); return t; }
   const where = (p, y, x) => h('button', { type: 'button', class: 'at', onclick: () => leaveFor(() => V.jump(p.key, y, x)) }, p.n ? V.label(p.key) + '쪽' : '빈 쪽');
 
