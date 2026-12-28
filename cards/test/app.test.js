@@ -1,6 +1,6 @@
 /* 진짜 브라우저(크로미움)에서 화면을 눌러 보는 검사.
    node test/app.test.js [화면 사진을 둘 폴더] [katex 폴더]
-   PART=1(한 기기에서 이어지는 흐름), PART=2(계정, 화면 폭, 많은 카드), PART=3(그림과 소리)으로 나눠 동시에 돌릴 수 있다. 인터넷 없이 돌도록 글꼴은 저장소의 것을 쓴다. */
+   PART=1(한 기기에서 이어지는 흐름), PART=2(계정, 화면 폭, 많은 카드), PART=3(그림과 소리, 활용형, 통계)으로 나눠 동시에 돌릴 수 있다. 인터넷 없이 돌도록 글꼴은 저장소의 것을 쓴다. */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), assert = require('assert');
 const root = path.join(__dirname, '..'), out = process.argv[2], katex = process.argv[3];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -110,8 +110,8 @@ const cloudMock = store => ({
     await p.tap('back');
   });
   await step('다른 AI에 넣을 요청문', async () => {
-    await p.tap('tab', 'add'); await p.tap('ai'); assert.equal(await page.locator('[data-a=aiMake]').count(), 0); await p.tap('topic', '토익 빈출 동사'); await page.fill('#k-level', '토익 700점'); await p.shot('35-AI'); await p.tap('copyPrompt'); await page.waitForSelector('dialog[open]'); await has(p, 'Gemini 열기', 'Claude 열기'); await p.shot('36-요청문');
-    const t = await page.evaluate(() => navigator.clipboard.readText()); assert(/목적: 시험/.test(t) && /토익 700점/.test(t) && t.endsWith('함께 쓰는 말,비슷한 말,도움말,그림,분류'), t); if (out) fs.writeFileSync(path.join(out, '요청문.txt'), t); await p.tap('close'); await p.tap('back');
+    await p.tap('tab', 'add'); await page.click('text=AI에 넣을 요청문 만들기'); assert.equal(await page.locator('[data-a=aiMake]').count(), 0); await p.tap('copyPrompt'); await has(p, '맨 위 칸에 먼저'); assert.equal(await page.locator('dialog[open]').count(), 0); await page.fill('#k-want', '영업 회의에서, 예문은 짧게'); await p.tap('topic', '토익 빈출 동사'); await page.fill('#k-level', '토익 700점'); await p.shot('35-AI'); await p.tap('copyPrompt'); await page.waitForSelector('dialog[open]'); await has(p, 'Gemini 열기', 'Claude 열기'); await p.shot('36-요청문');
+    const t = await page.evaluate(() => navigator.clipboard.readText()); assert(/목적: 시험/.test(t) && /수준: 토익 700점/.test(t) && /바라는 점.*: 영업 회의에서, 예문은 짧게/.test(t) && /\n토익 빈출 동사\n/.test(t) && /예문3,예문뜻3,쓰는 상황,활용형/.test(t) && !/여기에/.test(t) && t.endsWith('함께 쓰는 말,비슷한 말,도움말,그림,분류'), t); if (out) fs.writeFileSync(path.join(out, '요청문.txt'), t); await p.tap('close'); await p.tap('back'); await p.tap('ai'); assert.equal(await page.inputValue('#k-want'), '영업 회의에서, 예문은 짧게'); await p.tap('back');
   });
   const zip = o => Buffer.from(require('../vendor/fflate.js').zipSync(o));
   const SQL = await require('../vendor/sql-asm.js')();
@@ -133,6 +133,28 @@ const cloudMock = store => ({
   const png1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   const wav = Buffer.alloc(8044); wav.write('RIFF', 0); wav.writeUInt32LE(8036, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(8000, 40);
   part = 3;
+  await step('예문 무작위, 답에 보여 줄 것 고르기, 활용형 연습', async () => {
+    const q = await open(); await q.tap('sample'); await q.tap('study'); await q.tap('show'); await has(q, '쓰는 상황', '복수형'); assert.equal(await q.page.locator('.ex').count(), 1); await q.shot('40-답');
+    const one = await q.page.innerText('.ex'); await q.tap('nextEx'); assert.notEqual(await q.page.innerText('.ex'), one); await q.said(); await q.tap('sayEx'); assert((await q.page.innerText('.ex')).includes((await q.said())[0][0].slice(0, 10)));
+    await q.tap('studyMenu'); await q.tap('partMenu'); await q.shot('41-보여 줄 것'); await q.tap('exMode', 'all'); await q.tap('part', 'w'); await q.page.locator('dialog [data-a=close]').click(); assert.equal(await q.page.locator('.ex').count(), 3); assert(!(await q.page.innerText('.face')).includes('쓰는 상황')); await q.tap('studyMenu'); await q.tap('partMenu'); await q.tap('exMode', 'one'); await q.tap('part', 'w'); await q.page.locator('dialog [data-a=close]').click(); await q.tap('quit');
+    const seen = new Set(); for (let i = 0; i < 25; i++) { await q.tap('study'); await q.tap('show'); seen.add(await q.page.innerText('.ex span')); await q.tap('quit'); } assert.equal(seen.size, 3, '예문이 골고루 나오지 않음');
+    const j = () => q.page.evaluate(() => JSON.stringify([...__cards.docs].filter(d => d[0] !== 'set'))), before = await j();
+    const ans = () => q.page.evaluate(() => { const S = __cards.S, c = __cards.cards.get(S.cur.c); return Core.forms(c)[S.cur.u.slice(1)]; });
+    await q.tap('drill'); await has(q, (await ans())[0]); await q.shot('42-활용형'); await q.tap('show'); await has(q, (await ans())[1].replace(/\(.*/, '')); await q.shot('43-활용형 답'); await q.tap('grade', 3); await q.tap('quit');
+    await q.tap('mode', 'type'); await q.tap('drill'); await q.page.fill('#k-typed', (await ans())[1].replace(/\(.*/, '')); await q.page.keyboard.press('Enter'); await has(q, '맞았어요'); await q.tap('quit');
+    await q.tap('mode', 'choice'); await q.tap('drill'); assert.equal(await q.page.locator('.opts button').count(), 4); const a = (await ans())[1].replace(/\(.*/, ''), i = await q.page.evaluate(a => __cards.S.opts.indexOf(a), a); await q.tap('choose', i); assert(await q.page.locator('.hot[data-v="3"]').count()); await q.shot('44-활용형 고르기'); await q.tap('quit'); assert.equal(await j(), before); await q.ctx.close();
+  });
+  await step('이미 있는 카드의 빠진 내용 채우기', async () => {
+    const q = await open(); await q.tap('pickFile'); await q.file('옛.csv', Buffer.from('단어,뜻,예문,예문뜻\nrun,달리다,I run.,나는 달린다.\ngo,가다,,')); await q.page.waitForSelector('text=넣기 전에 확인'); await q.tap('doImport'); await q.tap('study'); await q.tap('show'); await q.tap('grade', 4); await q.tap('quit');
+    await q.tap('fill'); await has(q, '빠진 내용 채우기'); assert.deepEqual((await q.page.inputValue('#k-topic')).split('\n').sort(), ['go: 가다', 'run: 달리다']); await q.shot('45-채우기'); await q.tap('copyPrompt'); await q.page.locator('dialog[open] [data-a=paste]').click();
+    await q.page.fill('#k-text', '단어,뜻,예문1,예문뜻1,예문2,예문뜻2,쓰는 상황,활용형\nRun,뛰다,I run.,난 뛴다.,She ran.,그녀는 달렸다.,운동할 때,과거형: ran\nnew,새로운,,,,,,'); await q.tap('readPaste'); await has(q, '빈 칸만 채웁니다', '1장 채우기'); await q.tap('doImport');
+    const c = await q.page.evaluate(() => { const l = [...__cards.cards.values()], c = l.find(c => c.f === 'run'); return [l.length, c.b, c.e, c.x, c.w, l.filter(c => c.s && c.s.f).length]; }); assert.deepEqual(c, [2, '달리다', 'I run.\nShe ran.', '나는 달린다.\n그녀는 달렸다.', '운동할 때', 1]); await q.tap('toastUndo'); assert(await q.page.evaluate(() => ![...__cards.cards.values()].some(c => c.w))); await q.ctx.close();
+  });
+  await step('통계: 목표, 이번 주, 다음 기록, 자주 헷갈리는 카드', async () => {
+    for (const dark of [0, 1]) { const q = await open(dark ? { colorScheme: 'dark' } : {}); await q.tap('sample'); await q.tap('back'); await q.tap('tab', 'stats'); await has(q, '오늘 한 장부터'); await q.page.evaluate(() => { const D = 864e5, ds = {}; for (const [i, n] of [[0, 14], [1, 25], [2, 31], [3, 8], [5, 40], [6, 12], [7, 22], [8, 10]]) ds[Core.dayKey(Date.now() - i * D)] = { n, rv: i ? 10 : 0, rvok: i ? 9 : 0 }; __cards.docs.set('s-x-1', { days: ds, m: 1 }); let i = 0; for (const c of __cards.cards.values()) if (i++ < 7) c.s = { f: { d: Date.now() + i * D, st: 2, sd: i * 6, l: i > 5 ? i - 4 : 0, r: 3, s: 5, i: 5, ls: 0, lr: Date.now() - D, f: 1 } }; });
+      await q.tap('tab', 'home'); await q.tap('tab', 'stats'); await has(q, '90%', '6번만 더 하면', '4일', '최고 기록: 4일 연속, 하루 40번', '7 / 10장', '자주 헷갈리는 카드', '외운 날', '앞으로 볼 카드', '카드 상태'); await q.wide('통계'); if (out) await q.page.screenshot({ path: path.join(out, '46-통계' + dark + '.png'), fullPage: true });
+      await q.tap('goalMenu'); await q.tap('goal', 10); await has(q, '목표를 채웠어요. 4일째'); await q.tap('weak'); await has(q, '2장 남음'); await q.ctx.close(); }
+  });
   await step('그림과 소리: zip과 안키 덱에서 함께 가져오기', async () => {
     const q = await open(), s = require('../vendor/fflate.js').strToU8, done = n => q.page.waitForFunction(n => [...__cards.cards.values()].filter(c => c.img && c.snd).length === n, n);
     await q.page.evaluate(() => { window.__played = []; HTMLMediaElement.prototype.play = function () { window.__played.push(this.src.slice(0, 14)); return Promise.resolve(); }; });
@@ -167,7 +189,7 @@ const cloudMock = store => ({
   await step('claude.ai: AI로 만들고, 두 기기가 이어짐', async () => {
     const store = new Map(), a = await open({ colorScheme: 'dark' }, store); await a.tap('ai'); await a.page.waitForSelector('[data-a=aiMake]'); await a.page.selectOption('#k-lang', 'ja-JP'); await a.page.fill('#k-topic', '동물 이름'); await a.shot('22-AI 어두운 화면'); await a.tap('aiMake'); await a.page.waitForSelector('text=넣기 전에 확인'); await a.shot('23-AI 결과'); await a.tap('doImport');
     await a.tap('study'); await a.tap('show'); await a.shot('24-일본어'); await a.tap('grade', 4); await a.page.waitForTimeout(3500); assert(store.size >= 3, [...store.keys()].join());
-    const b = await open({}, store); await b.page.waitForSelector('text=동물 이름'); await has(b, '새 카드 1', '1번 외움'); const pr = await a.page.evaluate(() => __prompts); assert(/일본어 어휘/.test(pr[0]) && /15장/.test(pr[0]) && /다시 쓰지 않는다: 猫, 犬/.test(pr[1]), pr.join()); await b.tap('study'); await b.tap('show'); await b.tap('grade', 4); await b.tap('quit'); await b.page.waitForTimeout(2500);
+    const b = await open({}, store); await b.page.waitForSelector('text=동물 이름'); await has(b, '새 카드 1', '1번 외움'); const pr = await a.page.evaluate(() => __prompts); assert(/일본어 어휘/.test(pr[0]) && /10장/.test(pr[0]) && /て형/.test(pr[0]) && /다시 쓰지 않는다: 猫, 犬/.test(pr[1]), pr.join()); await b.tap('study'); await b.tap('show'); await b.tap('grade', 4); await b.tap('quit'); await b.page.waitForTimeout(2500);
     await a.tap('quit'); await a.page.evaluate(() => __sync()); await a.page.waitForTimeout(200); await a.tap('back'); await has(a, '오늘 2번 외웠습니다'); await a.tap('settings'); await has(a, '내 Claude 계정에 저장했습니다'); await a.tap('csv'); assert((await a.page.evaluate(() => __saved.data)).includes('猫')); await a.ctx.close(); await b.ctx.close();
   });
   await step('좁은 화면(320)과 넓은 화면', async () => {

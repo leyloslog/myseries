@@ -131,3 +131,12 @@ details{margin-top:14px}summary{min-height:44px;display:flex;align-items:center;
 pre{white-space:pre-wrap;font:13px/1.5 inherit;font-family:inherit;color:var(--dim)}
 @media(max-width:360px){.seg button{font-size:14px;padding:0 4px}h1{font-size:30px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.wait i{animation-duration:4s}}
+
+/* 활용형, 예문, 동기 부여 */
+.forms{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}.forms span{padding:6px 11px;border-radius:12px;background:light-dark(#f2f2f7,#2c2c2e)}.forms small{display:block;font-size:12px;color:var(--dim)}.forms b{font-weight:600}.forms .on{background:var(--ink);color:var(--bg)}.forms .on small{color:var(--bg);opacity:.75}
+.nextex{min-height:44px;padding:0 14px;color:var(--dim);font-size:14px}
+.askf{display:inline-block;margin:14px 0;padding:7px 16px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600}
+.meter{display:block;height:8px;border-radius:9px;background:var(--card);overflow:hidden}.meter i{display:block;height:100%;border-radius:9px;background:var(--ink)}
+.goal{display:grid;gap:12px;width:100%;margin:18px 0 26px;padding:20px;border-radius:24px;background:var(--ink);color:var(--bg);text-align:left;font-size:14px}.goal b{font-size:20px;line-height:1.35;letter-spacing:-.02em}.goal .meter{background:color-mix(in srgb,var(--bg) 25%,transparent)}.goal .meter i{background:var(--bg)}.goal>span:last-child{display:flex;justify-content:space-between}.goal em{font-style:normal;opacity:.75}.done .goal{margin:26px 0 0}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:14px;text-align:center;font-size:13px;color:var(--dim)}.week i{display:grid;place-items:center;width:38px;height:38px;margin:0 auto 6px;border-radius:50%;background:var(--card);font-style:normal;font-size:13px;font-weight:600;color:var(--ink)}.week .some i{box-shadow:inset 0 0 0 2px var(--ink)}.week .full i{background:var(--ink);color:var(--bg)}.week svg{width:18px;height:18px}.week .now{color:var(--ink);font-weight:700}
+.next{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:18px}.next li>span:first-child{display:flex;justify-content:space-between;margin-bottom:8px}.next b{font-weight:600}.next em{font-style:normal;color:var(--dim)}

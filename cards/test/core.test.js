@@ -91,3 +91,13 @@ test('일부만 외워도 하루 새 카드 수를 넘기지 않음', () => {
   const now = Date.now(), L = [1, 2, 3].map(id => ({ id, d: 'd', f: 'w' + id })); L[0].s = { f: C.preview(null, .9, now)[4] };
   eq(C.plan(L.slice(1), () => ({ day: 1 }), now, L).fresh, []);
 });
+test('예문 여러 개, 쓰는 상황, 활용형', () => {
+  const [c] = C.toCards(C.readText('단어,뜻,예문1,예문뜻1,예문2,예문뜻2,예문3,예문뜻3,쓰는 상황,활용형\nhire,고용하다,He hires.,그가 고용한다.,I hired her.,,,,회사에서,과거형: hired | 명사: hiring(채용)'));
+  eq(c, { f: 'hire', b: '고용하다', w: '회사에서', v: '과거형: hired | 명사: hiring(채용)', e: 'He hires.\nI hired her.', x: '그가 고용한다.\n' });
+  eq(C.examples(c), [['He hires.', '그가 고용한다.'], ['I hired her.', '']]);
+  eq(C.forms(c), [['과거형', 'hired'], ['명사', 'hiring(채용)']]);
+  ok(C.same('Hired', c, 'v0') && C.same('hiring', c, 'v1') && !C.same('hire', c, 'v0'));
+  eq(C.examples({ e: '한 줄\n두 줄', x: '뜻 하나' }), [['한 줄\n두 줄', '뜻 하나']]);
+  const back = C.toCards(C.readText(C.toCsv([c, { f: 'a', b: 'b', e: 'one', x: '하나' }], () => '')));
+  eq([C.examples(back[0]), C.forms(back[0]), C.examples(back[1])], [C.examples(c), C.forms(c), [['one', '하나']]]);
+});

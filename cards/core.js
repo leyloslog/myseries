@@ -15,16 +15,45 @@
     o: '품사 pos partofspeech wordclass',
     k: '함께쓰는말 어울리는말 자주쓰는표현 연어 collocation collocations phrase phrases',
     y: '비슷한말 반대말 비슷한말반대말 유의어 동의어 반의어 synonym synonyms antonym antonyms',
-    h: '도움말 외우는법 암기법 암기팁 팁 어원 헷갈리는점 주의 tip tips mnemonic hint etymology usage',
+    h: '도움말 외우는법 암기법 암기팁 팁 어원 헷갈리는점 주의 tip tips mnemonic hint etymology',
+    w: '쓰는상황 주로쓰는상황 상황 쓰임 용법 뉘앙스 situation usage context when',
+    v: '활용형 활용 변화형 변화 어형변화 시제 forms wordforms conjugation inflection conjugations inflections',
     i: '그림 이미지 사진 그림문자 이모지 image picture photo img emoji',
     a: '소리 음성 녹음 audio sound voice pronunciationaudio',
     t: '태그 분류 주제 카테고리 tag category topic tags category',
     g: '단어장 덱 deck deckname',
   };
-  const MANY = 'nkyht'; // 칸이 여럿이어도 이어 붙이는 것
+  const MANY = 'nkyhtwv'; // 칸이 여럿이어도 이어 붙이는 것
   const ROLE = {};
   for (const r in NAMES) for (const w of NAMES[r].split(' ')) ROLE[w] = r;
-  const roleOf = s => ROLE[String(s).toLowerCase().replace(/[\s_\-()·.:*]/g, '')] || '';
+  const roleOf = s => {
+    s = String(s).toLowerCase().replace(/[\s_\-()·.:*]/g, '');
+    const k = ROLE[s.replace(/\d$/, '')]; // 예문1, 예문2처럼 번호가 붙은 칸
+    return ROLE[s] || (k && (MANY + 'ex').includes(k) ? k : '');
+  };
+  /** [칸 종류, 내용]들을 카드 하나로. 예문이 여럿이면 e와 x를 줄마다 짝지어 둔다. */
+  function gather(pairs, c = {}) {
+    const E = [], X = [];
+    for (const [k, v] of pairs) {
+      if (k === 'e') E.push(v); else if (k === 'x') X.push(v);
+      else if (k && v && (!c[k] || MANY.includes(k))) c[k] = c[k] ? c[k] + '\n' + v : v;
+    }
+    return Object.assign(c, joinEx(E.length > 1 ? E.map((e, i) => [e, X[i]]) : E.length || X.length ? [[E[0], X.filter(Boolean).join('\n')]] : []));
+  }
+  const line = s => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
+  function joinEx(list) {
+    list = list.filter(p => p[0] || p[1] && list.length === 1);
+    if (!list.length) return {};
+    if (list.length === 1) return { ...(list[0][0] ? { e: list[0][0] } : {}), ...(list[0][1] ? { x: list[0][1] } : {}) };
+    return { e: list.map(p => line(p[0])).join('\n'), x: list.map(p => line(p[1])).join('\n') };
+  }
+  /** 카드의 예문들: [[예문, 뜻], …]. 줄 수가 맞을 때만 나눈다(긴 글 하나를 쪼개지 않게). */
+  function examples(c) {
+    const e = String(c.e || '').split('\n'), x = String(c.x || '').split('\n');
+    return e.length > 1 && e.length === x.length ? e.map((v, i) => [v.trim(), x[i].trim()]).filter(p => p[0]) : c.e ? [[c.e, c.x || '']] : [];
+  }
+  /** '과거: ran | 과거분사: run' → [['과거', 'ran'], ['과거분사', 'run']] */
+  const forms = c => String(c.v || '').split(/\s*[|\n;]\s*/).map(s => s.match(/^([^:：]+?)\s*[:：]\s*(.+)$/)).filter(Boolean).map(m => [m[1].trim(), m[2].trim()]);
 
   function parseCsv(text, sep) {
     const rows = []; let row = [], cur = '', q = false;
@@ -105,7 +134,7 @@
     const known = hasHead || roles.includes('f') || roles.filter(Boolean).length >= 2;
     const head = known ? all[0] : null, rows = known ? all.slice(1) : all;
     if (!known) roles = roles.map(() => '');
-    roles = roles.map((r, i) => r && !MANY.includes(r) && roles.indexOf(r) !== i ? '' : r);
+    roles = roles.map((r, i) => r && !(MANY + 'ex').includes(r) && roles.indexOf(r) !== i ? '' : r);
     const col = i => rows.slice(0, 40).map(r => r[i]).filter(Boolean);
     const free = () => roles.findIndex((r, i) => !r && col(i).length);
     if (!roles.includes('f') && free() >= 0) roles[free()] = 'f';
@@ -120,11 +149,7 @@
     return { head, rows, roles };
   }
 
-  const toCards = t => t.rows.map(r => {
-    const c = {};
-    t.roles.forEach((k, i) => { if (k && r[i]) c[k] = c[k] ? c[k] + '\n' + r[i] : r[i]; });
-    return c;
-  }).filter(c => c.f);
+  const toCards = t => t.rows.map(r => gather(t.roles.map((k, i) => [k, r[i]]))).filter(c => c.f);
 
   function decode(bytes) {
     const D = (n, o) => new TextDecoder(n, o);
@@ -198,7 +223,7 @@
       const raw = flds.split('\x1f'), img = flds.match(/<img[^>]*?\ssrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i), snd = flds.match(/\[sound:([^\]]+)\]/);
       const vals = raw.map(plain), names = fields[mid] || [], c = { t: tags.trim(), g: decks[home[id]] || '' };
       const roles = vals.map((v, i) => roleOf(names[i] || ''));
-      vals.forEach((v, i) => { const k = roles[i]; if (v && k && k !== 'i' && k !== 'a' && (!c[k] || MANY.includes(k))) c[k] = c[k] ? c[k] + '\n' + v : v; });
+      gather(vals.map((v, i) => [/[ia]/.test(roles[i]) ? '' : roles[i], v]), c);
       const rest = vals.filter((v, i) => v && !roles[i]);
       const face = Math.max(0, roles.indexOf('f'));
       if (img) { c.i = unent(img[1] || img[2] || img[3]); try { c.i = decodeURIComponent(c.i); } catch (e) { /* 적힌 그대로 */ } if (/<img/i.test(raw[face])) c.front = 1; }
@@ -212,10 +237,11 @@
     return { cards };
   }
 
-  const HEAD = ['단어', '뜻', '품사', '발음', '예문', '예문뜻', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장'];
   function toCsv(cards, deckName) {
     const cell = s => /[",\n\r]/.test(s = String(s ?? '')) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    return '\uFEFF' + [HEAD, ...cards.map(c => [c.f, c.b, c.o, c.p, c.e, c.x, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.n, deckName(c)])]
+    const ex = cards.map(examples), no = Array.from({ length: Math.max(1, ...ex.map(e => e.length)) }, (_, i) => i);
+    const head = ['단어', '뜻', '품사', '발음', ...no.flatMap(i => ['예문' + (i ? i + 1 : ''), '예문뜻' + (i ? i + 1 : '')]), '쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장'];
+    return '\uFEFF' + [head, ...cards.map((c, n) => [c.f, c.b, c.o, c.p, ...no.flatMap(i => ex[n][i] || ['', '']), c.w, c.v, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.n, deckName(c)])]
       .map(r => r.map(cell).join(',')).join('\r\n');
   }
 
@@ -308,7 +334,7 @@
   function same(typed, card, u) {
     const t = norm(typed);
     if (!t) return false;
-    const answers = u[0] === 'c' ? [clozeText(card.f, u)] : [card.f, ...card.f.split(/[,/;\n]/), ...(card.p && KANA.test(card.p) ? [card.p] : [])];
+    const answers = u[0] === 'v' ? ((forms(card)[u.slice(1)] || [])[1] || '').replace(/\([^)]*\)/g, '').split(/[,/]/).flatMap((a, i, l) => i ? [a] : [a, l.join(',')]) : u[0] === 'c' ? [clozeText(card.f, u)] : [card.f, ...card.f.split(/[,/;\n]/), ...(card.p && KANA.test(card.p) ? [card.p] : [])];
     const core = a => norm(a.replace(/\([^)]*\)|\[[^\]]*\]/g, '')).replace(/^(to|a|an|the) /, '');
     return answers.some(a => norm(a) === t || core(a) && core(a) === core(typed));
   }
@@ -328,6 +354,6 @@
     return newer(a, b);
   }
 
-  const Core = { HEAD, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
+  const Core = { examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);
