@@ -1,0 +1,32 @@
+name: 아이폰 앱 확인
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['ios/**', 'index.html', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 실제 아이폰용 빌드 (서명 없이)
+        run: xcodebuild -version && xcodebuild -project ios/Bookshelf.xcodeproj -scheme Bookshelf -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build | tail -30 && exit ${PIPESTATUS[0]}
+      - name: 시뮬레이터에서 써 보기
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out ca.pem -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth
+          python3 ios/ci/mock.py ca.pem key.pem &
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
+          xcrun simctl keychain "$ID" add-root-cert ca.pem
+          set -o pipefail
+          xcodebuild test -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error|warning: |Test Case|TEST|failed" | tail -60
+      - name: 화면 꺼내기
+        if: always()
+        run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots

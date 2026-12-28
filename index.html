@@ -7,11 +7,11 @@
 <meta name="claude:search" content="책등이 꽂힌 모습으로 책을 정리하는 독서 기록 책장 시안. 책등을 누르면 그 자리에서 표지가 펼쳐지고 별점, 날짜, 한줄평을 고칠 수 있다. 책 추가, 검색, 정렬과 함께 실제 표지 사진 넣기, 표지 위 포스트잇, 독서 캘린더, 기억할 구절, 올해 목표, 월과 연 단위 독서 정산, 9:16 공유 이미지, 별점 기준, 파일 백업을 지원한다. 세우기, 쌓기, 앞면 세 가지로 볼 수 있다. 영화도 포스터와 함께 같은 방식으로 기록한다. 흑백 모노톤 화면에 색색의 책등이 늘어선 bookshelf, reading tracker.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--card:light-dark(#f2f2f7,#1c1c1e);--dim:light-dark(#6c6c70,#98989f);--line:light-dark(#e5e5ea,#2c2c2e);--faint:light-dark(#c7c7cc,#48484a);--float:0 0 0 .5px var(--line),0 6px 24px #0000001f;--glass:color-mix(in srgb,var(--bg) 88%,transparent);--bot:env(safe-area-inset-bottom,0px);--row:316px}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--card:light-dark(#f2f2f7,#1c1c1e);--dim:light-dark(#6c6c70,#98989f);--line:light-dark(#e5e5ea,#2c2c2e);--faint:light-dark(#c7c7cc,#48484a);--float:0 0 0 .5px var(--line),0 6px 24px #0000001f;--glass:color-mix(in srgb,var(--bg) 88%,transparent);--bot:env(safe-area-inset-bottom,0px);--sat:env(safe-area-inset-top,0px);--row:316px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--ff,"Pretendard Variable"),Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.018em;word-break:keep-all;overflow-x:clip}
-.ui-page{padding:clamp(22px,4vw,48px) max(24px,calc(50% - 480px)) calc(116px + var(--bot))}
+.ui-page{padding:calc(clamp(22px,4vw,48px) + var(--sat)) max(24px,calc(50% - 480px)) calc(116px + var(--bot))}
 @media(max-width:600px){.ui-page{padding-inline:20px;padding-top:20px}}
 @media(max-width:1060px) and (orientation:landscape){.ui-page{padding-inline:max(24px,env(safe-area-inset-left),env(safe-area-inset-right))}}
 .ui-title{margin:0;font-size:clamp(34px,5vw,48px);font-weight:700;letter-spacing:-.04em;line-height:1.1}
@@ -117,7 +117,7 @@ blockquote{margin:12px 0;font-weight:500;font-size:22px;line-height:1.55;letter-
 label{display:block;font-size:14px;color:var(--dim)}label :is(input,select,textarea){color:var(--ink);font-size:16px;margin-top:5px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .bar{height:4px;border-radius:9px;overflow:hidden;background:var(--line);margin:16px 0 6px}.bar i{display:block;height:100%;background:var(--ink)}
-dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);padding:24px;width:min(720px,calc(100vw - 24px));max-height:calc(100% - 24px)}
+dialog{border:0;border-radius:24px;background:var(--bg);color:var(--ink);padding:24px;width:min(720px,calc(100vw - 24px));max-height:calc(100% - 24px - 2*var(--sat))}
 dialog::backdrop{background:#000a}
 dialog h2{margin-bottom:16px}
 .form{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:24px}
@@ -193,6 +193,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 #f-bc{flex:none;display:grid;place-items:center;width:44px;min-height:44px;border-radius:14px;background:var(--card)}#f-bc[hidden],#sc-f[hidden],.cam[hidden]{display:none}#f-hint{margin:6px 0 0;font-size:14px}
 #rc-h,#sc-h{outline:0}#f-mode{display:flex;margin:0 0 14px}#f-mode button{flex:1}.fast #res{max-height:none;overflow:visible}#dlg:not(.fast) #f-hint,.fast .form,.fast #form>.acts .main,.quick:not(.pin) #f-hint,.quick #form>.acts{display:none}#res .qk{padding:16px 0 0}.qk h3{margin:0 0 12px;font-size:17px;font-weight:700;outline:0}.qb{display:flex;gap:14px;align-items:center}.qb>*{flex:none}.qb>span:last-child{flex:1;min-width:0}.qb>img,.qb>i{width:52px;height:76px;object-fit:cover;border-radius:6px;background:var(--card)}.qb b,.qb small{display:block}.qb small{color:var(--dim);font-size:14px}.qk dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin:16px 0;padding:14px 18px;border-radius:16px;background:var(--card)}.qk dt{color:var(--dim)}.qk dd{margin:0;font-weight:600;overflow-wrap:anywhere}.qk dd small{color:var(--dim);font-weight:400}.qk dd small:last-child:not(:first-child),.qk .by{margin-top:16px}.qa{display:flex;gap:8px}#res .qa button{display:inline-flex;width:auto;min-height:44px;padding:0 18px;border:0;border-radius:99px}#res .qa .main{flex:1;justify-content:center;background:var(--ink);color:var(--bg)}#res .qa .text{background:var(--card);color:var(--ink)}
 #scan{width:min(480px,calc(100vw - 24px))}#sc-v{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:#000}#sc-v[hidden]{display:none}#sc-say{margin:10px 0}#sc-l{list-style:none;margin:12px 0 0;padding:0;max-height:34vh;overflow:auto}#sc-l li{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}#sc-l span{flex:1;min-width:0}#sc-l b,#sc-l small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sc-l small{color:var(--dim)}
+/* 앱에서는 화면이 시계 뒤까지 차므로 그 자리를 가린다. 브라우저에서는 높이가 0이다 */body::before{content:'';position:fixed;inset:0 0 auto;height:var(--sat);background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);z-index:9}
 #nudge{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:20px;padding:14px 18px;border-radius:20px;background:var(--card)}#nudge[hidden]{display:none}#nudge p{flex:1 1 220px;margin:0}#nudge small{color:var(--dim)}#nudge>button{min-height:44px;padding:0 18px;border-radius:99px;background:var(--bg);font-size:15px;font-weight:600}#nudge>.nl{padding:0 6px;background:none;color:var(--dim);font-weight:500}#nudge .stars{margin:0}
 .rh .cam{margin-left:auto}#rec #rc-cam,#rec #rc-fl{margin:0}#rec #rc-cam:not([hidden]){display:inline-flex;align-items:center}@media(hover:hover) and (pointer:fine){.cam{display:none}}
 .dropon{outline:2px dashed var(--ink)!important;outline-offset:3px}
@@ -780,6 +781,8 @@ HEIC 사진을 바꾸지 못했습니다. 인터넷 연결을 확인하거나 JP
 여러 권을 이어서 찍고 바로 꽂기	Scan several and add them right away	続けて読み取り、すぐ追加する	连续扫描并直接添加
 책 뒤쪽 바코드를 비춰 주세요. 찍은 다음 내용을 적습니다.	Point at the barcode on the back. You add details next.	本の裏のバーコードを映してください。読み取り後に内容を書きます。	请对准书背面的条形码，扫描后填写内容。
 내용 고치기	Edit	内容を編集	修改内容
+검색 서버	Search server	検索サーバー	搜索服务器
+설정의 검색 서버에 내 Cloudflare 주소를 넣으면 검색할 수 있습니다. 지금은 직접 입력합니다.	Add your Cloudflare address under Settings, Search server, to search. For now, type it in.	設定の検索サーバーに自分のCloudflareのアドレスを入れると検索できます。今は手で入力します。	在设置的搜索服务器中填写自己的Cloudflare地址即可搜索。现在请手动输入。
 한줄평	One-line review	ひとこと	短评
 포스트잇	Stickies	ふせん	便利贴
 이름 입력 후 엔터	Type a name, press Enter	名前を入力してEnter	输入名称后回车
@@ -1357,7 +1360,7 @@ if(!(e.scrollWidth>e.clientWidth||e.scrollHeight>e.clientHeight))continue;const 
 if(t(f,Math.max(11,f*.8)))continue;e.classList.add('fold');if(t(f,10))continue;const s=p.querySelector('small');if(s)s.hidden=true;t(f,8)}};document.fonts?.ready.then(()=>fit());
 const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-')};
 // 위에서 열려 있던 책이 접힌 만큼 화면이 밀리므로, 누른 책을 제자리에 둔 다음 열린 화면으로 옮긴다
-const toNote=()=>{const e=document.querySelector('.note');if(!e)return;const q=e.getBoundingClientRect(),end=innerHeight-90,d=small()||q.top<0?q.top-10:Math.min(q.bottom-end,q.top-12);if(small()||q.top<0||d>0)scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
+const toNote=()=>{const e=document.querySelector('.note');if(!e)return;const z=e.getBoundingClientRect(),st=parseFloat(getComputedStyle(document.body,'::before').height)||0,q={top:z.top-st,bottom:z.bottom},end=innerHeight-90,d=small()||q.top<0?q.top-10:Math.min(q.bottom-end,q.top-12);if(small()||q.top<0||d>0)scrollBy({top:d,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
 const up=()=>{if(small()&&document.querySelector('.note')?.getBoundingClientRect().top<0)toNote()};
 const refocus=s=>document.querySelector(s)?.focus({preventScroll:true});
 $('shelves').onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,b=books.find(b=>b.id===open);
@@ -1436,13 +1439,15 @@ $('e-imp').onclick=()=>impOpen();$('e-add').onclick=()=>$('add').click();$('e-de
 $('q').oninput=draw;$('gen').onchange=e=>{gen=e.target.value;draw()};$('group').onchange=e=>{group=e.target.value;save();draw()};
 $('tabs').onclick=e=>{const t=e.target.closest('button');if(!t)return;{at=t.dataset.at;draw();document.querySelector('#tabs [aria-pressed=true]').focus({preventScroll:true})}};
 const setMenu=on=>{$('set').hidden=!on;$('set-b').setAttribute('aria-expanded',on)};$('set-b').onclick=()=>setMenu($('set').hidden);addEventListener('pointerdown',e=>{if(!$('set').hidden&&!e.target.closest?.('#set,#set-b'))setMenu(false)});addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('set').hidden){setMenu(false);$('set-b').focus()}});$('tp-x').onclick=()=>$('tp').close();
-$('menu').onclick=$('set-l').onclick=e=>{const d=e.target.dataset;if(e.target.tagName==='BUTTON')setMenu(false);if('tp'in d)timerPick();else if('imp'in d)impOpen();else if('edit'in d){manage();$('cases').showModal()}else if('rate'in d)rates();else if('trash'in d){bins();$('trash').showModal()}else if('back'in d){$('b-ask').hidden=true;last();$('back').showModal()}};
+// 아이폰·안드로이드 앱이 끼워 넣는 다리: save(이름, 자료), server(). 브라우저에는 없다
+const APP=window.ShelfApp;if(APP){const b=document.createElement('button');b.type='button';b.dataset.server='';b.textContent=_t('검색 서버');$('set-l').append(b);$('manual').textContent=_t('설정의 검색 서버에 내 Cloudflare 주소를 넣으면 검색할 수 있습니다. 지금은 직접 입력합니다.')}
+$('menu').onclick=$('set-l').onclick=e=>{const d=e.target.dataset;if('server'in d){setMenu(false);return APP.server()}if(e.target.tagName==='BUTTON')setMenu(false);if('tp'in d)timerPick();else if('imp'in d)impOpen();else if('edit'in d){manage();$('cases').showModal()}else if('rate'in d)rates();else if('trash'in d){bins();$('trash').showModal()}else if('back'in d){$('b-ask').hidden=true;last();$('back').showModal()}};
 const HINT=()=>fm([_t('끝까지 읽기 힘들었던 책'),_t('기대보다 아쉬웠던 책'),_t('한 번 읽기에 괜찮은 책'),_t('남에게 권하고 싶은 책'),_t('오래 두고 다시 읽을 책')],[_t('끝까지 보기 힘들었던 영화'),_t('기대보다 아쉬웠던 영화'),_t('한 번 보기에 괜찮은 영화'),_t('남에게 권하고 싶은 영화'),_t('몇 번이고 다시 볼 영화')]);
 const rates=()=>{$('r-list').innerHTML=[5,4,3,2,1].map(n=>_t`<label class="rate"><span>${'★'.repeat(n)}</span> ${CNT(books.filter(b=>b.status==='done'&&sf(b)===n).length)}<input id="k-${n}" data-k="${n}" value="${esc(crit[n-1])}" maxlength="80" placeholder="예: ${HINT()[n-1]}" aria-label="별점 ${n}점 기준"></label>`).join('');$('rates').showModal()};
 $('r-list').oninput=e=>{crit[e.target.dataset.k-1]=e.target.value;save()};$('r-done').onclick=()=>$('rates').close();$('rates').onclose=draw;
 // 파일 저장: claude.ai 안에서는 정해진 저장 기능을 쓰고, 그 밖에서는 브라우저 내려받기를 쓴다
 let DL=null;const inC=!!window.claude?.use;if(inC)Promise.resolve(window.claude.use('downloads')).then(d=>DL=d,()=>{});
-const put=async(name,blob)=>{if(inC){if(!DL){toast(_t('이 화면에서는 파일을 저장할 수 없습니다'));return false}try{await DL.save({filename:name,data:blob});return true}catch(e){if(e?.code!=='declined')toast(_t('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요'));return false}}
+const put=async(name,blob)=>{if(window.ShelfApp){const d=await new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});const k=await window.ShelfApp.save(name,d).catch(()=>null);if(k===null)toast(_t('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요'));return!!k}if(inC){if(!DL){toast(_t('이 화면에서는 파일을 저장할 수 없습니다'));return false}try{await DL.save({filename:name,data:blob});return true}catch(e){if(e?.code!=='declined')toast(_t('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요'));return false}}
 const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return true};
 // 백업: 예스24에서 받은 쪽수, 출판사 같은 상품 정보는 파일에 넣지 않고, 불러온 뒤 상품번호로 다시 조회한다
 const part=d=>({sort:d.sort,quotes:d.quotes,goal:d.goal,cases:d.cases,group:d.group,crit:d.crit,line:d.line,books:d.books.map(b=>{if(!YID(b))return slim(b);const{pub,year,tall,got,price,...x}=b;if(!b.mine?.includes('pages'))delete x.pages;return x})});
