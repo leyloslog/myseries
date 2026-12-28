@@ -71,9 +71,9 @@ const Panel = (() => {
 
   // 메모
   function memo() {
-    const l = V.all('n', 'k', 'm', 'f').filter(o => !(o.o.t === 'k' && o.o.ret)); const nm = { n: '메모', k: '연결', f: '접은 곳' };
+    const l = V.all('n', 't', 'k', 'm', 'f').filter(o => !(o.o.t === 'k' && o.o.ret)); const nm = { n: '메모', k: '연결', f: '접은 곳' };
     fill(body(), !l.length && h('p', { class: 'empty' }, '메모, 형광펜, 연결, 접은 곳이 쪽 순서로 모입니다. 누르면 그 자리로 갑니다.'),
-      l.map(({ p, o, y }) => h('button', { type: 'button', class: 'ml', style: '--c:' + (o.t === 'n' || o.t === 'm' ? o.c : 'var(--ink)'), onclick: () => leaveFor(() => V.jump(p.key, o.t === 'n' ? o.y : y, o.r ? o.r[0][0] + o.r[0][2] / 2 : o.x)) }, h('i'), h('span', {}, o.t === 'n' ? (o.v || o.q || (o.im ? 'PDF 캡처' : '빈 메모')) : o.t === 'm' ? o.x : o.t === 'k' ? '→ ' + (o.v || '') : `${nm.f}${o.o ? ' (펴 둠)' : ''}`), h('small', {}, V.name(p)))));
+      l.map(({ p, o, y }) => h('button', { type: 'button', class: 'ml', style: '--c:' + ('nmt'.includes(o.t) ? o.c : 'var(--ink)'), onclick: () => leaveFor(() => V.jump(p.key, o.t === 'n' || o.t === 't' ? o.y : y, o.r ? o.r[0][0] + o.r[0][2] / 2 : o.x)) }, h('i'), h('span', {}, o.t === 'n' ? (o.v || o.q || (o.im ? 'PDF 캡처' : '빈 메모')) : o.t === 't' ? o.v : o.t === 'm' ? o.x : o.t === 'k' ? '→ ' + (o.v || '') : `${nm.f}${o.o ? ' (펴 둠)' : ''}`), h('small', {}, V.name(p)))));
   }
 
   // 목차

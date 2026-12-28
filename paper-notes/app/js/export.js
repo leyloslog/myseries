@@ -44,17 +44,18 @@ const Exp = (() => {
   }
   async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '나의 노트 문헌 ' + today()); }
 
-  function notesText(i, quotes, memos, rf) {
+  function notesText(i, quotes, memos, rf, wrote = []) {
     const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => i.p?.[k]).map(([k, n]) => `- ${n}: ${i.p[k]}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
     for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
+    if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
     const ws = Words.of(i.id); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
     if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${q.o.im ? '[캡처] ' : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
     if (rf.length) L.push('## 참고문헌', '', ...rf.map(r => `${r.n}. ${r.x}`), '');
     return L.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
   }
-  const notes = () => save(safe(titleOf(V.it)) + ' 정리.md', notesText(V.it, V.all('q'), V.all('n'), V.ann.docs.get('refs')?.v || [])).catch(() => {});
+  const notes = () => save(safe(titleOf(V.it)) + ' 정리.md', notesText(V.it, V.all('q'), V.all('n'), V.ann.docs.get('refs')?.v || [], V.pages.map(p => [V.name(p), Sheet.text(p)]).filter(x => x[1]))).catch(() => {});
 
   // ── 필기한 PDF
   function card(text, quote, w, bg, bold, ims = []) {
@@ -79,12 +80,14 @@ const Exp = (() => {
     const mul = doc.context.register(doc.context.obj({ Type: 'ExtGState', BM: 'Multiply' })), tm = new Map(), box = new Map();
     for (const p of pages) {
       const os = [...p.objs.values()], pg = p._pg; let a = V.ml, b = V.mr;
-      for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'n' ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
+      for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'n' || o.t === 't' ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
       const t = p.n ? (await pj.getPage(p.n)).getViewport({ scale: 1 }).transform : [1, 0, 0, -1, 0, p.h], m = inv(t), pt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; tm.set(p.key, { pg, pt });
       const c1 = pt(-a, 0), c2 = pt(p.w + b, p.h), X = Math.min(c1[0], c2[0]), Y = Math.min(c1[1], c2[1]), W = Math.abs(c1[0] - c2[0]), H = Math.abs(c1[1] - c2[1]); pg.setMediaBox(X, Y, W, H); pg.setCropBox(X, Y, W, H);
       const L = [op('q'), op('cm', ...m)], fillC = c => op('rg', ...rgb(c)), rect = (x, y, w, h) => { L.push(op('re', x, y, w, h), op('f')); };
       const ruled = (x, w) => { if (w <= 0) return; L.push(op('rg', 1, 1, 1)); rect(x, 0, w, p.h); const k = it.paper || 'line'; if (k === 'none') return; L.push(op('RG', .84, .84, .86), op('w', .5)); const gp = it.gap || 1, sq = 16.5 * gp, ln = (x1, y1, x2, y2) => L.push(op('m', x1, y1), op('l', x2, y2), op('S')); if (k === 'line') for (let y = 33 * gp; y < p.h; y += 22 * gp) ln(x, y, x + w, y); else if (k === 'staff') for (let y = 30; y + 28 < p.h; y += 74) for (let i = 0; i < 5; i++) ln(x, y + i * 7, x + w, y + i * 7); else if (k === 'grid') { for (let y = 0; y < p.h; y += sq) ln(x, y, x + w, y); for (let q = x; q <= x + w; q += sq) ln(q, 0, q, p.h); } else { L.push(op('rg', .7, .7, .73)); for (let y = sq / 2; y < p.h; y += sq) for (let q = x + sq / 2; q < x + w; q += sq) rect(q, y, .9, .9); } };
-      ruled(-a, a); ruled(p.w, b); if (!p.n) ruled(0, p.w);
+      ruled(-a, a); ruled(p.w, b); if (!p.n && !p.txt) ruled(0, p.w); if (p.txt) { L.push(op('rg', 1, 1, 1)); rect(0, 0, p.w, p.h); }
+      const img = async (cd, x, y) => { const e = await doc.embedPng(cd.url), name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
+      if (Sheet.has(p, 'b')) await img(await Sheet.image(p, 0, 0, 'b'), 0, 0);
       if (os.some(o => o.k === 'h')) { const gs = pg.node.newExtGState('YB', mul); L.push(op('q'), op('gs', gs)); for (const o of os) { if (o.t === 'm' && o.k === 'h') { L.push(fillC(o.c)); o.r.forEach(r => rect(...r)); } else if (o.t === 's' && o.k === 'h') stroke(o); } L.push(op('Q')); }
       function stroke(o) {
         const q = Ink.pts(o).p; L.push(op('RG', ...rgb(o.c)), op('J', 1), op('j', 1)); if (q.length === 1) { L.push(op('w', Ink.width(o.k, o.w, q[0][2])), op('m', q[0][0], q[0][1]), op('l', q[0][0] + .01, q[0][1]), op('S')); return; }
@@ -92,7 +95,7 @@ const Exp = (() => {
         for (let i = 1; i < q.length; i++) { const w = W(i), A = q[i - 1], B = q[i], end = i === q.length - 1, nx = end ? B[0] : (A[0] + B[0]) / 2, ny = end ? B[1] : (A[1] + B[1]) / 2; if (w !== cw) { L.push(op('S'), op('w', w), op('m', mx, my)); cw = w; } L.push(op('c', mx + (A[0] - mx) * 2 / 3, my + (A[1] - my) * 2 / 3, nx + (A[0] - nx) * 2 / 3, ny + (A[1] - ny) * 2 / 3, nx, ny)); mx = nx; my = ny; } L.push(op('S'));
       }
       for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
-      const img = async (cd, x, y) => { const e = await doc.embedPng(cd.url), name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
+      if (Sheet.has(p, 't')) await img(await Sheet.image(p, a, b, 't'), -a, 0);
       for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c, false, await V.images(o)), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#000000', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
       L.push(op('Q')); pg.pushOperators(...L);
     }

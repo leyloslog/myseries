@@ -113,7 +113,7 @@ function grow(e) { if (!e) return; const k = +e.dataset.k || 1; e.style.height =
 // 아이폰은 16px보다 작은 칸을 누르면 화면을 확대한다. 쓰는 동안 16px로 두되 그만큼 줄여 그려, 보이는 크기와 자리는 그대로다
 document.addEventListener('focusin', e => fit16(e.target));
 function fit16(e) {
-  const R = document.documentElement; if (!R.classList.contains('ios') || !e.matches('input,textarea') || e.dataset.k || e.closest('.memo')) return;
+  const R = document.documentElement; if (!R.classList.contains('ios') || !e.matches('input,textarea') || e.dataset.k || e.closest('.memo,.tx,.tbox')) return;
   const old = e.style.cssText, tall = e.tagName === 'TEXTAREA' && e.style.height; R.classList.remove('ios'); if (tall) grow(e); const c = getComputedStyle(e), k = parseFloat(c.fontSize) / 16, W = e.offsetWidth, H = e.offsetHeight, px = n => parseFloat(c[n]) || 0, s = { fontSize: '16px', transform: `scale(${k})`, transformOrigin: '0 0', maxWidth: 'none', width: W / k + 'px', height: H / k + 'px', marginRight: px('marginRight') + W - W / k + 'px', marginBottom: px('marginBottom') + H - H / k + 'px' };
   for (const n of ['minHeight', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius']) s[n] = px(n) / k + 'px';
   if (W) { Object.assign(e.style, k < 1 ? s : { fontSize: k * 16 + 'px' }); e.dataset.k = Math.min(k, 1); if (tall) grow(e); const un = () => { e.removeEventListener('focusout', un); delete e.refit; e.style.cssText = old; delete e.dataset.k; if (tall) grow(e); }; e.addEventListener('focusout', un); e.refit = () => { un(); fit16(e); }; } R.classList.add('ios');

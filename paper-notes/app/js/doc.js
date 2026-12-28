@@ -16,13 +16,13 @@ const Blocks = (() => {
   const plain = s => parse(s).map(b => b.v).filter(Boolean).join(' ');
   if (typeof module !== 'undefined') return { parse, text, plain };
 
-  function edit({ value, on, ph = '', id, start }) {
+  function edit({ value, on, ph = '', id, start, dock }) {
     let l = parse(value); if (!value && start) l = [{ t: start, n: 0, v: '' }];
     const box = h('div', { class: 'bks' }), list = h('div', { class: 'bkl' }), bar = h('div', { class: 'btb', role: 'toolbar', 'aria-label': '글 모양' }, [['todo', '체크', 'check'], ['li', '글머리', 'li'], ['num', '번호', 'num'], ['h', '제목', 'text'], ['quote', '인용', 'quote'], ['hr', '선', 'minus']].map(([t, n, ic]) => h('button', { type: 'button', data: { t }, tabIndex: -1, onclick: () => turn(cur, t) }, icon(ic), n)));
     // 아이폰은 단추를 누르는 순간 글 칸에서 커서를 빼고, 그러면 이 줄이 먼저 사라져 누른 것이 취소된다. 그래서 커서를 붙잡아 두고 손을 뗄 때 바로 바꾼다
     let hit = null; const under = e => { const t = e.changedTouches[0]; return document.elementFromPoint(t.clientX, t.clientY)?.closest('.btb button'); };
     bar.addEventListener('mousedown', e => e.preventDefault()); bar.addEventListener('touchstart', e => { e.preventDefault(); hit = e.target.closest('button'); }, { passive: false }); bar.addEventListener('touchend', e => { e.preventDefault(); if (hit && under(e) === hit) turn(cur, hit.dataset.t); hit = null; }, { passive: false }); bar.addEventListener('touchcancel', () => { hit = null; });
-    let off; box.addEventListener('focusin', () => { clearTimeout(off); box.classList.add('on'); }); box.addEventListener('focusout', () => { clearTimeout(off); off = setTimeout(() => { if (!box.contains(document.activeElement)) box.classList.remove('on'); }, 300); });
+    let off, docked = false; box.addEventListener('focusin', () => { clearTimeout(off); box.classList.add('on'); if (!docked) { docked = true; dock?.(bar); } }); box.addEventListener('focusout', () => { clearTimeout(off); off = setTimeout(() => { if (!box.contains(document.activeElement)) { box.classList.remove('on'); docked = false; dock?.(null); } }, 300); });
     let cur = 0; const emit = () => on(text(l)), ta = i => list.children[i]?.querySelector('textarea');
     const focus = (i, at) => { const e = ta(i); if (!e) return; e.focus(); const p = at === 'end' ? e.value.length : at || 0; e.setSelectionRange(p, p); };
     const nums = () => { const c = []; return l.map(b => { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || b.t === 'h' ? 0 : Math.min(c.length, b.n + 1); return c[b.n]; }); };
@@ -61,7 +61,7 @@ const Blocks = (() => {
       });
       return dress(h('div', {}, e), b, no);
     }
-    add(box, [bar, list]); draw(); let w = 0; new ResizeObserver(() => { if (w !== list.clientWidth) { w = list.clientWidth; $$('textarea', list).forEach(grow); } }).observe(list);
+    add(box, [!dock && bar, list]); draw(); let w = 0; new ResizeObserver(() => { if (w !== list.clientWidth) { w = list.clientWidth; $$('textarea', list).forEach(grow); } }).observe(list);
     // 빈 자리를 누르면 마지막 줄에서 이어 쓴다
     box.addEventListener('click', e => { if (e.target === box || e.target === list) { if (l.at(-1).t === 'hr') { l.push({ t: 'p', n: 0, v: '' }); draw(); } focus(l.length - 1, 'end'); } });
     return box;
