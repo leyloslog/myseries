@@ -45,7 +45,7 @@ final class CardsController: UIViewController {
     static func open(_ url: URL) {
         guard url.host() == "card", !url.lastPathComponent.isEmpty else { return }
         asked = url.lastPathComponent
-        current?.web.evaluateJavaScript("window.__opened && void __opened()")
+        current?.web?.evaluateJavaScript("window.__opened && void __opened()")
     }
 
     override func viewDidLoad() {

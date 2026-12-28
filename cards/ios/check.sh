@@ -6,6 +6,13 @@ ls "$app" "$app/offline" "$app/vendor" "$app/PlugIns/MyCardsWidget.appex"
 dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone')][-1])")
 xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null
 xcrun simctl install "$dev" "$app" || exit 1
+# 사진을 내려받지 못하는 곳에서도 볼 수 있게 작게 줄여 기록에 싣는다.
+photos() {
+  echo "::group::화면 사진(base64)"
+  for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out "$f.jpg" >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i "$f.jpg" | tr -d '\n')"; done
+  echo "::endgroup::"
+}
+trap photos EXIT
 run() { # 이름, 언어, 자바스크립트, 있어야 할 결과
   xcrun simctl terminate "$dev" $id 2>/dev/null
   SIMCTL_CHILD_CARDS_JS="$3" xcrun simctl launch --stdout="$PWD/shots/$1.txt" --stderr="$PWD/shots/$1.err" "$dev" $id -AppleLanguages "($2)" || exit 1
@@ -31,7 +38,3 @@ done
 card=$(sed -n 's/.*id=\([^ ]*\) f=.*/\1/p' shots/5-ko.txt | head -1); word=$(sed -n 's/.* f=\(.*\))$/\1/p' shots/5-ko.txt | head -1)
 SIMCTL_CHILD_CARDS_OPEN="mycards://card/$card" run 7-open ko "$wait await until(() => document.querySelector('#k-f')); return 'opened=' + document.querySelector('#k-f').value" "opened=$word"
 xcrun simctl spawn "$dev" pluginkit -m -p com.apple.widgetkit-extension 2>&1 | grep mycards | head -2 | while read -r l; do echo "::notice title=pluginkit::$l"; done
-# 사진을 내려받지 못하는 곳에서도 볼 수 있게 작게 줄여 기록에 싣는다.
-echo "::group::화면 사진(base64)"
-for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out "$f.jpg" >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i "$f.jpg" | tr -d '\n')"; done
-echo "::endgroup::"
