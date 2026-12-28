@@ -4,7 +4,7 @@ import SwiftUI
 struct BookshelfApp: App {
     var body: some Scene {
         WindowGroup {
-            ShelfView().ignoresSafeArea()
+            ShelfView().ignoresSafeArea().onOpenURL { ShelfViewController.open($0) }
         }
     }
 }

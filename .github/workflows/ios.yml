@@ -25,7 +25,11 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
           xcrun simctl keychain "$ID" add-root-cert ca.pem
           set -o pipefail
-          xcodebuild test -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGNING_ALLOWED=NO | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
+          xcodebuild -project ios/Bookshelf.xcodeproj -target Widgets -target Bookshelf -showBuildSettings | grep -E ' PRODUCT_BUNDLE_IDENTIFIER'
+          xcodebuild test -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
+      - name: 앱과 위젯이 같은 폴더를 쓰는지
+        if: always()
+        run: find ~/Library/Developer/Xcode/DerivedData -name '*.xcent' | grep -v UITests | while read -r f; do echo "$f"; plutil -p "$f"; done
       - name: 화면 꺼내기
         if: always()
         run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true

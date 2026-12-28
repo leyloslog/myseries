@@ -1,16 +1,21 @@
 import UIKit
 import WebKit
+import WidgetKit
 
 final class ShelfViewController: UIViewController {
     private let handler = ShelfSchemeHandler()
     private var web: WKWebView!
     private var asked = false
+    private var loaded = false
+    private static weak var current: ShelfViewController?
+    private static var pending: (kind: String, id: String)?
 
     /// 화면(index.html)이 쓰는 다리. 안드로이드 앱도 같은 이름과 모양으로 만들면 화면은 고칠 필요가 없다.
     private static let bridge = """
     window.ShelfApp = {
       platform: 'ios',
       save: (name, data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'save', name, data }),
+      widget: (data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'widget', data }),
       server: () => window.webkit.messageHandlers.shelf.postMessage({ do: 'server' })
     };
     """
@@ -18,6 +23,7 @@ final class ShelfViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
+        Self.current = self
 
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(handler, forURLScheme: ShelfSchemeHandler.scheme)
@@ -47,26 +53,42 @@ final class ShelfViewController: UIViewController {
         asked = true
     }
 
+    // MARK: 위젯
+
+    /// 위젯에서 누른 책을 연다. 화면이 아직 뜨기 전이면 기억해 두었다가 연다.
+    static func open(_ url: URL) {
+        guard let target = ShelfLink.read(url) else { return }
+        pending = target
+        current?.openPending()
+    }
+
+    private func openPending() {
+        guard loaded, let target = Self.pending else { return }
+        Self.pending = nil
+        web.callAsyncJavaScript("return window.shelfOpen?.(kind, id) ?? false", arguments: ["kind": target.kind, "id": target.id],
+                                in: nil, in: .page, completionHandler: nil)
+    }
+
     // MARK: 검색 서버
 
     private func askServer(_ text: String? = nil, problem: String? = nil) {
         guard presentedViewController == nil else { return }
         let alert = UIAlertController(
-            title: "검색 서버",
-            message: problem ?? "지금 쓰는 내 Cloudflare 주소를 넣으면 책과 영화를 검색할 수 있습니다. 설정에서 언제든 바꿀 수 있습니다.",
+            title: say("검색 서버", "Search server", "検索サーバー", "搜索服务器"),
+            message: problem ?? say("지금 쓰는 내 Cloudflare 주소를 넣으면 책과 영화를 검색할 수 있습니다. 설정에서 언제든 바꿀 수 있습니다.", "Enter your Cloudflare address to search books and films. You can change it later in Settings.", "Cloudflareのアドレスを入れると本と映画を検索できます。設定でいつでも変更できます。", "输入你的Cloudflare地址即可搜索图书和电影，之后可在设置中更改。"),
             preferredStyle: .alert)
         alert.addTextField {
             $0.text = text ?? Server.base?.host
-            $0.placeholder = "내주소.workers.dev"
+            $0.placeholder = say("내주소.workers.dev", "yourname.workers.dev", "yourname.workers.dev", "yourname.workers.dev")
             $0.keyboardType = .URL
             $0.autocapitalizationType = .none
             $0.autocorrectionType = .no
             $0.clearButtonMode = .whileEditing
         }
-        alert.addAction(UIAlertAction(title: "나중에", style: .cancel) { _ in
+        alert.addAction(UIAlertAction(title: say("나중에", "Later", "あとで", "以后再说"), style: .cancel) { _ in
             UserDefaults.standard.set(true, forKey: "server-later")
         })
-        alert.addAction(UIAlertAction(title: "연결", style: .default) { [weak self, weak alert] _ in
+        alert.addAction(UIAlertAction(title: say("연결", "Connect", "接続", "连接"), style: .default) { [weak self, weak alert] _ in
             self?.connect(alert?.textFields?.first?.text ?? "")
         })
         present(alert, animated: true)
@@ -79,12 +101,12 @@ final class ShelfViewController: UIViewController {
             return
         }
         guard let url = Server.normalize(text) else {
-            return askServer(text, problem: "주소를 다시 확인해 주세요. 예: 내주소.workers.dev")
+            return askServer(text, problem: say("주소를 다시 확인해 주세요. 예: 내주소.workers.dev", "Check the address. Example: yourname.workers.dev", "アドレスを確認してください。例: yourname.workers.dev", "请检查地址，例如yourname.workers.dev"))
         }
         Server.check(url) { [weak self] ok in
             guard let self else { return }
             guard ok else {
-                return self.askServer(text, problem: "이 주소에서 책장 서버를 찾지 못했습니다. 주소와 인터넷 연결을 확인해 주세요.")
+                return self.askServer(text, problem: say("이 주소에서 책장 서버를 찾지 못했습니다. 주소와 인터넷 연결을 확인해 주세요.", "No shelf server was found there. Check the address and your connection.", "このアドレスに本棚サーバーが見つかりません。アドレスと接続を確認してください。", "在该地址找不到书架服务器，请检查地址和网络。"))
             }
             Server.set(url)
             self.web.load(URLRequest(url: ShelfSchemeHandler.home))
@@ -126,6 +148,10 @@ extension ShelfViewController: WKScriptMessageHandlerWithReply {
         case "server":
             askServer()
             replyHandler(true, nil)
+        case "widget":
+            let ok = (body["data"] as? String).map { ShelfStore.save(Data($0.utf8)) } ?? false
+            if ok { WidgetCenter.shared.reloadAllTimelines() }
+            replyHandler(ok, nil)
         case "save":
             guard presentedViewController == nil, let name = body["name"] as? String,
                   let text = body["data"] as? String, let data = Data(base64Encoded: text) else { return replyHandler(nil, "bad") }
@@ -144,6 +170,13 @@ extension ShelfViewController: WKNavigationDelegate, WKUIDelegate {
         if scheme == "https", action.navigationType == .linkActivated, action.targetFrame != nil, let url = action.request.url {
             UIApplication.shared.open(url)
         }
+    }
+
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loaded = false }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loaded = true
+        openPending()
     }
 
     /// 예스24 같은 바깥 링크는 Safari에서 연다

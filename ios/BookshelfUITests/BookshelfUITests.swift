@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 
 /// GitHub의 맥에서 시험용 서버(ci/mock.py)를 켜고 돌린다.
@@ -91,5 +92,103 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(app.alerts.staticTexts["이 주소에서 책장 서버를 찾지 못했습니다. 주소와 인터넷 연결을 확인해 주세요."].waitForExistence(timeout: 60))
         app.alerts.buttons["나중에"].tap()
         XCTAssertTrue(app.webViews.firstMatch.staticTexts["나의 책장"].waitForExistence(timeout: 60))
+    }
+
+    /// 위젯 화면을 크기별로 그려 본다. 기록은 화면이 예시 책으로 만든 widget.json을 쓴다.
+    @MainActor func testWidgetLooks() throws {
+        let bundle = Bundle(for: Self.self)
+        for name in ["Pretendard-Regular", "Pretendard-SemiBold"] {
+            CTFontManagerRegisterFontsForURL(try XCTUnwrap(bundle.url(forResource: name, withExtension: "otf")) as CFURL, .process, nil)
+            XCTAssertNotNil(UIFont(name: name, size: 12), name)
+        }
+        let data = try JSONDecoder().decode(ShelfData.self, from: Data(contentsOf: XCTUnwrap(bundle.url(forResource: "widget", withExtension: "json"))))
+        XCTAssertGreaterThan(data.book.count, 10)
+        let marked = try XCTUnwrap(data.q.first { !$0.h.isEmpty })
+        let plain = try XCTUnwrap(data.q.first { $0.h.isEmpty })
+        let cover = data.c[marked.k + ":" + marked.id]
+        XCTAssertNotNil(cover)
+        var long = marked
+        long.h = []
+        long.t = Array(repeating: marked.t, count: 6).joined(separator: " ")
+        let sizes: [(ShelfSize, CGFloat, CGFloat)] = [(.small, 158, 158), (.medium, 338, 158), (.large, 338, 354)]
+
+        func sheet(_ name: String, _ scheme: ColorScheme, _ views: [(CGFloat, CGFloat, AnyView)]) throws {
+            let page = VStack(spacing: 12) {
+                ForEach(0..<views.count, id: \.self) { n in
+                    views[n].2.padding(16).frame(width: views[n].0, height: views[n].1)
+                        .background(Color(UIColor.systemBackground)).clipShape(RoundedRectangle(cornerRadius: 22))
+                }
+            }
+            .padding(16).background(Color.gray).environment(\.colorScheme, scheme)
+            let renderer = ImageRenderer(content: page)
+            renderer.scale = 2
+            let picture = XCTAttachment(image: try XCTUnwrap(renderer.uiImage))
+            picture.name = name
+            picture.lifetime = .keepAlways
+            add(picture)
+        }
+        try sheet("a-spines", .light, sizes.map { ($0.1, $0.2, AnyView(SpinesView(books: data.book, size: $0.0))) })
+        try sheet("b-spines-dark", .dark, sizes.map { ($0.1, $0.2, AnyView(SpinesView(books: data.book, size: $0.0))) })
+        try sheet("c-quote", .light, sizes.map { ($0.1, $0.2, AnyView(QuoteView(quote: marked, cover: cover, size: $0.0))) })
+        try sheet("d-quote-long", .dark, sizes.map { ($0.1, $0.2, AnyView(QuoteView(quote: long, cover: cover, size: $0.0))) })
+        try sheet("e-posters", .light, sizes.map { ($0.1, $0.2, AnyView(PostersView(films: data.film, size: $0.0))) })
+        try sheet("f-few", .light, [
+            (158, 158, AnyView(SpinesView(books: [], size: .small))),
+            (338, 158, AnyView(SpinesView(books: Array(data.book.prefix(2)), size: .medium))),
+            (158, 158, AnyView(PostersView(films: Array(data.film.prefix(1)), size: .small))),
+            (338, 158, AnyView(QuoteView(quote: plain, cover: nil, size: .medium))),
+            (200, 90, AnyView(QuoteView(quote: marked, cover: nil, size: .lock)))])
+    }
+
+    /// 앱에서 책을 넣고, 홈 화면에 진짜 위젯을 달아 그 책이 나오고 눌러서 열리는지 본다
+    func testWidgetOnHomeScreen() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        let web = app.webViews.firstMatch
+        tap(web.buttons["추가"], 60)
+        tap(any(web, "빠른 입력"))
+        let line = web.textViews["추가할 작품 검색"].exists ? web.textViews["추가할 작품 검색"] : web.textFields["추가할 작품 검색"]
+        tap(line)
+        line.typeText("Test Book 4.5 good\n")
+        XCTAssertTrue(web.staticTexts["Tester · Mock · 2020"].waitForExistence(timeout: 60))
+        tap(web.buttons["넣기"])
+        sleep(5)
+        XCUIDevice.shared.press(.home)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        sleep(2)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+        sleep(1)
+        shot("h1-edit")
+        if home.buttons["Edit"].waitForExistence(timeout: 5) { home.buttons["Edit"].tap() }
+        let add = home.buttons["Add Widget"]
+        XCTAssertTrue(add.waitForExistence(timeout: 10), home.debugDescription)
+        add.tap()
+        let search = home.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 20), home.debugDescription)
+        search.tap()
+        search.typeText("나의 책장")
+        sleep(3)
+        shot("h2-gallery")
+        let found = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '나의 책장' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(found, home.debugDescription)
+        found?.tap()
+        sleep(3)
+        shot("h3-kinds")
+        let place = home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(place, home.debugDescription)
+        place?.tap()
+        sleep(3)
+        if home.buttons["Done"].exists { home.buttons["Done"].tap() } else { XCUIDevice.shared.press(.home) }
+        sleep(3)
+        shot("h4-home")
+        let book = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 20), "넣은 책이 위젯에 보여야 한다: " + home.debugDescription)
+        app.terminate()
+        book.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        XCTAssertTrue(app.webViews.firstMatch.staticTexts["나의 책장"].waitForExistence(timeout: 60))
+        sleep(2)
+        shot("h5-opened")
     }
 }
