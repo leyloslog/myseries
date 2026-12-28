@@ -10,7 +10,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#f4f4f4);--sub:light-dark(#6b6b6b,#a3a3a3);--rule:light-dark(#e2e2e2,#383838);--soft:light-dark(#f4f4f4,#1f1f1f);--row:316px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.01em;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--ff,"Pretendard Variable"),Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.01em;overflow-x:clip}
 main{max-width:1240px;margin:auto;padding:clamp(32px,5vw,64px) max(4vw,16px) 130px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
@@ -162,6 +162,8 @@ footer{margin-top:44px;color:var(--sub);font-size:14px}
 .spine b{text-overflow:clip}.spine .fold{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.1;text-overflow:clip}.spine small[hidden]{display:none}.stars .half{background:linear-gradient(90deg,var(--ink) 50%,var(--rule) 50%);-webkit-background-clip:text;background-clip:text;color:transparent}#n-sv{align-self:center;margin-left:8px;font-weight:600;font-variant-numeric:tabular-nums}
 /* 데스크톱: 책과 펼친 표지를 조금 작게 */
 @media(min-width:641px){#shelves .row{zoom:.85}#shelves .row:not(.pile){background:repeating-linear-gradient(transparent 0 calc(var(--row) - 1.6px),var(--ink) calc(var(--row) - 1.6px) var(--row))}#shelves .four{zoom:.7}.note{grid-template-columns:clamp(270px,30%,350px) minmax(0,1fr)}.stage{height:400px}.stage .big{width:calc(var(--bw)*.8);height:248px}.stage .cover b{font-size:20px}}
+.lang{display:inline-flex;align-items:center;gap:6px;margin:0 8px}.lang select{width:auto;margin:0;font-size:12px;min-height:30px;padding:2px 8px}
+:root:lang(ja){--ff:"Pretendard JP Variable","Pretendard Variable","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP"}:root:lang(zh){--ff:"Pretendard Variable","PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC"}
 /* 상세 화면 배치 */
 #shelves{overflow-anchor:none}.pc .text{min-height:36px}.wdb{display:none}.hd h3{overflow-wrap:anywhere}.hd .by{margin:0}.fd{margin-top:4px}.dots span{margin-right:6px}
 /* 아이폰 사파리의 날짜 칸은 정해진 너비보다 넓어지려 하므로 기본 모양을 끈다 */
@@ -218,7 +220,7 @@ nav{bottom:10px;width:min(290px,calc(100% - 48px));padding:3px}nav button{min-he
 <div id="r-cal"><div class="wd"><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span><span>일</span></div><div id="cal"></div></div>
 <div id="r-body"></div>
 </div>
-<footer><span data-f="예시 영화입니다. 포스터는 새로 그린 그림이고, 날짜·별점·한줄평은 예시 값입니다. 케이스 두께는 상영 시간에 맞춥니다.">예시 책장입니다. 날짜·별점·한줄평은 예시 값입니다. 책등 사진이 있는 책은 사진 비율로, 없는 책은 쪽수로 두께를 계산합니다.</span> <span id="shots" hidden>표지와 책등 사진은 알라딘 상품 이미지입니다. </span>수정한 내용은 지금 쓰는 브라우저에만 저장되니, 위쪽 백업에서 파일로 보관하세요. <button class="text" id="reset">예시로 되돌리기</button><span id="credit" hidden> 검색해 넣은 책의 도서 정보, 표지, 책등 제공: <a href="https://www.yes24.com" style="color:inherit">예스24</a></span><span id="kobis" hidden> 영화 정보 제공: <a href="https://www.kobis.or.kr" style="color:inherit">영화진흥위원회 통합전산망(KOBIS) 오픈 API</a>. 포스터는 직접 넣은 그림입니다.</span></footer>
+<footer><span data-f="예시 영화입니다. 포스터는 새로 그린 그림이고, 날짜·별점·한줄평은 예시 값입니다. 케이스 두께는 상영 시간에 맞춥니다.">예시 책장입니다. 날짜·별점·한줄평은 예시 값입니다. 책등 사진이 있는 책은 사진 비율로, 없는 책은 쪽수로 두께를 계산합니다.</span> <span id="shots" hidden>표지와 책등 사진은 알라딘 상품 이미지입니다. </span>수정한 내용은 지금 쓰는 브라우저에만 저장되니, 위쪽 백업에서 파일로 보관하세요. <button class="text" id="reset">예시로 되돌리기</button><label class="lang">언어 <select id="lang"><option value="">시스템 설정 따름</option><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option></select></label><span id="credit" hidden> 검색해 넣은 책의 도서 정보, 표지, 책등 제공: <a href="https://www.yes24.com" style="color:inherit">예스24</a></span><span id="kobis" hidden> 영화 정보 제공: <a href="https://www.kobis.or.kr" style="color:inherit">영화진흥위원회 통합전산망(KOBIS) 오픈 API</a>. 포스터는 직접 넣은 그림입니다.</span></footer>
 </main>
 <nav id="nav" aria-label="메뉴"><button data-nav="book"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h3.5v14H3zM8 3h3.5v14H8zM13 4l3-.7 2 13-3 .7z"/></svg>책</button><button data-nav="film"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3zM6.500 4v12M13.500 4v12M3 8h3.500M3 12h3.500M13.500 8H17M13.500 12H17"/></svg>영화</button><button data-v="report"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.500h14v13H3zM3 8.500h14M7 2.500v4M13 2.500v4"/></svg>정산</button><button id="add"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14"/></svg>추가</button></nav>
 <dialog id="dlg" aria-labelledby="dt"><form id="form"><h2 id="dt" data-f="영화 추가">책 추가</h2>
@@ -258,10 +260,736 @@ nav{bottom:10px;width:min(290px,calc(100% - 48px));padding:3px}nav button{min-he
 <div id="toast" role="status" hidden><span></span><button>되돌리기</button></div>
 <script>
 {
+// 언어: 시스템 언어를 따르고, 아래쪽에서 직접 고를 수도 있다. 한국어 문구가 열쇠이고 TRD에 영어, 일본어, 중국어 순으로 적는다
+const LGS=['ko','en','ja','zh'],LG=(()=>{let s='';try{s=localStorage.getItem('my-shelf-lang')}catch{}return LGS.includes(s)?s:(navigator.languages?.length?navigator.languages:[navigator.language||'']).map(x=>x.slice(0,2).toLowerCase()).find(x=>LGS.includes(x))||'en'})();
+const TRD=`{0}권	{0} book{0s}	{0}冊	{0}本
+{0}편	{0} film{0s}	{0}本	{0}部
+{0}쪽	{0} page{0s}	{0}ページ	{0}页
+{0}분	{0} min	{0}分	{0}分钟
+{0}일	{0} day{0s}	{0}日	{0}天
+{0}월	{0m}	{0}月	{0}月
+{0}년	{0}	{0}年	{0}年
+@쪽 {0}	p. {0}	{0}ページ	第{0}页
+{0}분쯤	around {0} min	{0}分ごろ	约第{0}分钟
+두께 약 {0}mm	about {0} mm thick	厚さ約{0}mm	厚约{0}mm
+{0}시간 {1}분	{0} h {1} min	{0}時間{1}分	{0}小时{1}分钟
+포스트잇 {0}장	{0} sticky note{0s}	ふせん{0}枚	{0}张便利贴
+모두 {0}권, 다 읽은 책 {1}권 {2}쪽	{0} book{0s}, {1} finished, {2} pages	全{0}冊、読了{1}冊 {2}ページ	共{0}本，已读{1}本，{2}页
+모두 {0}편, 본 영화 {1}편 {2}시간	{0} film{0s}, {1} watched, {2} hours	全{0}本、鑑賞済み{1}本 {2}時間	共{0}部，已看{1}部，{2}小时
+{0}% 읽음	{0}% read	{0}% 読了	已读{0}%
+{0}% 봄	{0}% watched	{0}% 視聴	已看{0}%
+{0} 포스트잇 붙이기	Add a {0} sticky note	{0}のふせんを貼る	贴上{0}便利贴
+{0} 개봉	released {0}	{0} 公開	{0} 上映
+{0}쪽, {1}	{0} pages, {1}	{0}ページ、{1}	{0}页，{1}
+상영 시간 {0}	Running time {0}	上映時間 {0}	片长 {0}
+별점 {0}점{1}	{0} star{0s}{1}	星{0}つ{1}	{0}星{1}
+{0}월 {1}일 완독	Finished {0m} {1}	{0}月{1}日 読了	{0}月{1}日读完
+{0}월 {1}일	{0m} {1}	{0}月{1}日	{0}月{1}日
+{0}(약 {1}cm)보다 {2}cm 높습니다.	{2} cm taller than {0} (about {1} cm).	{0}(約{1}cm)より{2}cm高いです。	比{0}（约{1}cm）高{2}cm。
+다음은 {0}(약 {1}cm), {2}cm 남았습니다.	Next up: {0} (about {1} cm), {2} cm to go.	次は{0}(約{1}cm)、あと{2}cmです。	下一个是{0}（约{1}cm），还差{2}cm。
+{0} 약 {1}cm	{0}, about {1} cm	{0} 約{1}cm	{0} 约{1}cm
+{0}원	₩{0}	{0}ウォン	{0}韩元
+정가를 모르는 {0}권은 뺐습니다.	{0} book{0s} without a known price left out.	定価が分からない{0}冊は除きました。	不含定价未知的{0}本。
+한 권 평균 {0}, 가장 비싼 책은 {1} ({2})입니다.	{0} per book on average. The most expensive was {1} ({2}).	1冊平均{0}、いちばん高い本は{1}({2})です。	平均每本{0}，最贵的是{1}（{2}）。
+예스24 정가 기준입니다.{0}	Based on YES24 list prices.{0}	YES24の定価によるものです。{0}	按YES24定价计算。{0}
+{0}개	{0} note{0s}	{0}件	{0}条
+읽는 날에는 한 권에서 하루 평균 {0}쪽을 읽었습니다.	On reading days you read {0} pages per book on average.	読んだ日は1冊あたり1日平均{0}ページ読みました。	阅读的日子里，平均每天每本读{0}页。
+상영 시간을 모두 이으면 {0}일입니다.	Played back to back, that is {0} days of film.	上映時間をすべてつなげると{0}日分です。	所有片长连起来共{0}天。
+기록은 모두 {0}개입니다.	{0} note{0s} in total.	記録は全部で{0}件です。	共有{0}条记录。
+{0}년 {1}월	{1m} {0}	{0}年{1}月	{0}年{1}月
+지난달보다 {0}권 더 읽었습니다.	{0} more than last month.	先月より{0}冊多く読みました。	比上个月多读了{0}本。
+지난달보다 {0}편 더 봤습니다.	{0} more than last month.	先月より{0}本多く観ました。	比上个月多看了{0}部。
+지난달보다 {0}권 덜 읽었습니다.	{0} fewer than last month.	先月より{0}冊少なめです。	比上个月少读了{0}本。
+지난달보다 {0}편 덜 봤습니다.	{0} fewer than last month.	先月より{0}本少なめです。	比上个月少看了{0}部。
+지난달과 같은 권수입니다.	Same as last month.	先月と同じ冊数です。	与上个月本数相同。
+지난달과 같은 편수입니다.	Same as last month.	先月と同じ本数です。	与上个月部数相同。
+지금 {0}권을 읽고 있습니다.	{0} in progress now.	いま{0}冊を読んでいます。	正在读{0}本。
+보던 영화가 {0}편 있습니다.	{0} in progress now.	観かけの映画が{0}本あります。	有{0}部没看完。
+{0} {1}, 자세히 보기	{0}, {1}, see details	{0} {1}、詳しく見る	{0} {1}，查看详情
+{0}년의 책장	{0} on the shelf	{0}年の本棚	{0}年的书架
+{0}년의 영화	Films of {0}	{0}年の映画	{0}年的电影
+{0}년 독서 목표	{0} reading goal	{0}年の読書目標	{0}年阅读目标
+{0}년 영화 목표	{0} film goal	{0}年の映画目標	{0}年观影目标
+{0}시간	{0} hour{0s}	{0}時間	{0}小时
+{0}% 달성, {1}	{0}% done, {1}	{0}% 達成、{1}	已完成{0}%，{1}
+. 가장 많이 읽은 달은 {0}월 ({1})	. Busiest month: {0m} ({1})	。いちばん読んだ月は{0}月({1})	。读得最多的是{0}月（{1}）
+. 가장 많이 본 달은 {0}월 ({1})	. Busiest month: {0m} ({1})	。いちばん観た月は{0}月({1})	。看得最多的是{0}月（{1}）
+, 분야는 {0} ({1})	, top genre: {0} ({1})	、ジャンルは{0}({1})	，类别是{0}（{1}）
+, 장르는 {0} ({1})	, top genre: {0} ({1})	、ジャンルは{0}({1})	，类型是{0}（{1}）
+'{0}' 휴지통으로 옮겼습니다	'{0}' moved to Trash	「{0}」をゴミ箱に移しました	已将“{0}”移到回收站
+예시 책 {0}권과 거기에 적은 메모, 예시 구절을 지웁니다.	This removes the {0} sample book{0s}, any notes on them, and the sample quotes.	サンプルの本{0}冊とそのメモ、サンプルの一節を消します。	将删除{0}本示例书、其中的笔记和示例摘句。
+예시 영화 {0}편과 거기에 적은 메모를 지웁니다.	This removes the {0} sample film{0s} and any notes on them.	サンプルの映画{0}本とそのメモを消します。	将删除{0}部示例电影及其笔记。
+직접 추가한 {0}권은 그대로 남습니다.	The {0} you added will stay.	自分で追加した{0}冊はそのまま残ります。	您自己添加的{0}本会保留。
+직접 추가한 {0}편은 그대로 남습니다.	The {0} you added will stay.	自分で追加した{0}本はそのまま残ります。	您自己添加的{0}部会保留。
+예: {0}	e.g. {0}	例: {0}	例如：{0}
+별점 {0}점 기준	What {0} star{0s} means	星{0}つの基準	{0}星的标准
+마지막 백업: {0}	Last backup: {0}	前回のバックアップ: {0}	上次备份：{0}
+나의책장-백업-{0}.json	my-bookshelf-backup-{0}.json	my-bookshelf-backup-{0}.json	my-bookshelf-backup-{0}.json
+사진 {0}장은 이 기기에 없어 백업에 넣지 못했습니다	{0} photo{0s} not on this device could not be backed up	写真{0}枚はこの端末にないためバックアップできませんでした	有{0}张照片不在此设备上，未能备份
+사진과 그 위에 그은 표시 {0}개가 사라집니다.	The photo and {0} mark{0s} on it will be removed.	写真と、その上に引いた線{0}本が消えます。	照片及其上的{0}处标记将被删除。
+{0}, 누르면 {1}	{0}, tap to {1}	{0}、押すと{1}	{0}，点按可{1}
+· 기록 {0}개	· {0} note{0s}	· 記録{0}件	· {0}条记录
+{0} 속 기록	Note from {0}	{0}の記録	{0}中的记录
+{0}일 남음 · {1}	{0} day{0s} left · {1}	残り{0}日 · {1}	剩余{0}天 · {1}
+{0} 되돌리기	Restore {0}	{0}を元に戻す	恢复{0}
+{0} 완전히 삭제	Delete {0} forever	{0}を完全に削除	彻底删除{0}
+'{0}'의 별점과 포스트잇, 책 속 기록 {1}개까지 완전히 없어지고 되돌릴 수 없습니다.	'{0}', its rating, sticky notes and {1} note{1s} will be gone for good.	「{0}」の評価、ふせん、本の記録{1}件まで完全に消え、元に戻せません。	“{0}”的评分、便利贴和{1}条记录将被彻底删除，无法恢复。
+'{0}'의 별점과 포스트잇, 영화 기록 {1}개까지 완전히 없어지고 되돌릴 수 없습니다.	'{0}', its rating, sticky notes and {1} note{1s} will be gone for good.	「{0}」の評価、ふせん、映画の記録{1}件まで完全に消え、元に戻せません。	“{0}”的评分、便利贴和{1}条记录将被彻底删除，无法恢复。
+'{0}'의 별점과 포스트잇까지 완전히 없어지고 되돌릴 수 없습니다.	'{0}', its rating and sticky notes will be gone for good.	「{0}」の評価とふせんまで完全に消え、元に戻せません。	“{0}”的评分和便利贴将被彻底删除，无法恢复。
+이 기록이 완전히 없어지고 되돌릴 수 없습니다.	This note will be gone for good.	この記録は完全に消え、元に戻せません。	这条记录将被彻底删除，无法恢复。
+'{0}'이(가) 목록에 없어 이 기록을 되돌릴 자리가 없습니다.	'{0}' is no longer in your list, so this note has nowhere to go back to.	「{0}」が一覧にないため、この記録を戻す場所がありません。	“{0}”已不在列表中，无法恢复这条记录。
+'{0}'도 함께 되돌렸습니다	'{0}' was restored too	「{0}」も一緒に元に戻しました	“{0}”也一并恢复了
+'{0}' 되돌렸습니다	'{0}' restored	「{0}」を元に戻しました	已恢复“{0}”
+{0}개가 완전히 없어지고 되돌릴 수 없습니다.	{0} item{0s} will be gone for good.	{0}件が完全に消え、元に戻せません。	{0}项将被彻底删除，无法恢复。
+{0}번째 칸	Column {0}	{0}列目	第{0}列
+{0}권을 찾았습니다.	Found {0} book{0s}.	{0}冊見つかりました。	找到{0}本。
+{0}편을 찾았습니다.	Found {0} film{0s}.	{0}本見つかりました。	找到{0}部。
+, 문장·메모 {0}개	, {0} quote{0s} and notes	、文章・メモ{0}件	，句子和笔记{0}条
+이미 있는 {0}줄은 건너뜁니다.	{0} already here will be skipped.	すでにある{0}行は飛ばします。	已存在的{0}行将跳过。
+별점은 {0}점 만점으로 보고 5점 만점으로 바꿉니다.	Ratings look like they are out of {0} and will be converted to 5.	評価は{0}点満点とみなし、5点満点に変えます。	评分按{0}分制识别，并换算为5分制。
+한 권에 300개가 넘는 기록 {0}개는 빠집니다.	{0} note{0s} over the limit of 300 per title will be left out.	1冊300件を超える記録{0}件は除かれます。	超过每本300条上限的{0}条记录将被略去。
+기록 {0}개	{0} note{0s}	記録{0}件	{0}条记录
+{0}권 가져오기	Import {0} book{0s}	{0}冊を取り込む	导入{0}本
+{0}편 가져오기	Import {0} film{0s}	{0}本を取り込む	导入{0}部
+{0}권 가져왔습니다	Imported {0} book{0s}	{0}冊を取り込みました	已导入{0}本
+{0}편 가져왔습니다	Imported {0} film{0s}	{0}本を取り込みました	已导入{0}部
+. 예시는 뺐습니다	. The samples were removed	。サンプルは外しました	，并移除了示例
+{0}권 중 {1}권째 · {2}권 찾았습니다	{1} of {0} · {2} found	{0}冊中{1}冊目 · {2}冊見つかりました	第{1}本，共{0}本 · 已找到{2}本
+{0}권의 표지를 찾았습니다. 나머지는 다음에 열 때 이어서 찾습니다	Found {0} cover{0s}. The rest will continue next time you open the app	{0}冊の表紙が見つかりました。残りは次に開いたときに探します	找到{0}本的封面，其余将在下次打开时继续查找
+{0}권 중 {1}권의 표지를 찾았습니다	Found {1} of {0} covers	{0}冊中{1}冊の表紙が見つかりました	{0}本中找到{1}本的封面
+책 {0}권	{0} book{0s}	本{0}冊	书{0}本
+영화 {0}편	{0} film{0s}	映画{0}本	电影{0}部
+{0}에 만든 백업입니다.	Backup made on {0}.	{0}に作ったバックアップです。	这是{0}创建的备份。
+백업입니다.	This is a backup.	バックアップです。	这是备份文件。
+{0}이 들어 있습니다.	It contains {0}.	{0}が入っています。	包含{0}。
+지금 이 기기에 있는 책과 영화 기록은 백업 내용으로 바뀝니다.	The books and films on this device will be replaced.	この端末にある本と映画の記録はバックアップの内容に置き換わります。	此设备上的书籍和电影记录将被备份内容替换。
+지금 이 기기에 있는 책 기록은 백업 내용으로 바뀝니다.	The books on this device will be replaced.	この端末にある本の記録はバックアップの内容に置き換わります。	此设备上的书籍记录将被备份内容替换。
+지금 이 기기에 있는 영화 기록은 백업 내용으로 바뀝니다.	The films on this device will be replaced.	この端末にある映画の記録はバックアップの内容に置き換わります。	此设备上的电影记录将被备份内容替换。
+{0} 불러왔습니다	{0} restored	{0}を読み込みました	已恢复{0}
+'{0}' 책장을 없앴습니다. 책 {1}권은 그대로 있습니다	Shelf '{0}' removed. Its {1} book{1s} are still here	本棚「{0}」をなくしました。本{1}冊はそのままです	已删除书架“{0}”，其中{1}本书仍保留
+'{0}' 지웠습니다. 영화 {1}편은 그대로 있습니다	'{0}' removed. Its {1} film{1s} are still here	「{0}」をなくしました。映画{1}本はそのままです	已删除“{0}”，其中{1}部电影仍保留
+색 {0}	Color {0}	色{0}	颜色{0}
+권	books	冊	本
+편	films	本	部
+쪽	pages	ページ	页
+H:쪽	Page	ページ	页码
+시간	hours	時間	小时
+일	days	日	天
+원	KRW	ウォン	韩元
+H:월	Mon	月	一
+H:화	Tue	火	二
+H:수	Wed	水	三
+H:목	Thu	木	四
+H:금	Fri	金	五
+H:토	Sat	土	六
+H:일	Sun	日	日
+월,화,수,목,금,토,일	Mon,Tue,Wed,Thu,Fri,Sat,Sun	月,火,水,木,金,土,日	一,二,三,四,五,六,日
+언어	Language	言語	语言
+시스템 설정 따름	System default	システムに合わせる	跟随系统
+읽는 중	Reading	読書中	在读
+읽고 싶은 책	Want to read	読みたい本	想读的书
+다 읽은 책	Finished	読み終えた本	读完的书
+보는 중	Watching	視聴中	在看
+보고 싶은 영화	Want to watch	観たい映画	想看的电影
+본 영화	Watched	観た映画	看过的电影
+읽고 싶음	To read	読みたい	想读
+보고 싶음	To watch	観たい	想看
+완독	Finished	読了	读完
+봤음	Watched	観た	已看
+책장 관리	Shelves	本棚管理	管理书架
+상영관 관리	Theaters	劇場管理	管理影厅
+별점 관리	Ratings	評価基準	评分标准
+백업	Backup	バックアップ	备份
+휴지통	Trash	ゴミ箱	回收站
+가져오기	Import	取り込み	导入
+예시 책장입니다.	This is a sample shelf.	サンプルの本棚です。	这是示例书架。
+예시 영화입니다.	These are sample films.	サンプルの映画です。	这些是示例电影。
+둘러본 뒤 내 기록으로 시작하세요.	Look around, then start your own.	見てみてから、自分の記録を始めましょう。	先看看，再开始记录自己的内容。
+처음부터 하기	Start fresh	はじめから	从头开始
+안내 숨기기	Hide this	案内を隠す	隐藏提示
+읽기 상태별	By status	読書状況別	按阅读状态
+보기 상태별	By status	視聴状況別	按观看状态
+책장별	By shelf	本棚別	按书架
+상영관별	By theater	劇場別	按影厅
+장르별	By genre	ジャンル別	按类型
+완독 연도별	By year finished	読了年別	按读完年份
+본 연도별	By year watched	鑑賞年別	按观看年份
+별점별	By rating	評価別	按评分
+읽기 시작한 순	Date started	読み始めた順	按开始日期
+완독한 순	Date finished	読了順	按读完日期
+본 순서	Date watched	観た順	按观看日期
+최근 완독한 순	Recently finished	最近読了した順	最近读完
+최근 본 순	Recently watched	最近観た順	最近看过
+별점 높은 순	Highest rated	評価の高い順	评分从高到低
+별점 낮은 순	Lowest rated	評価の低い順	评分从低到高
+두꺼운 순	Thickest first	厚い順	从厚到薄
+긴 순	Longest first	長い順	从长到短
+얇은 순	Thinnest first	薄い順	从薄到厚
+짧은 순	Shortest first	短い順	从短到长
+색깔순	By color	色順	按颜色
+제목순	By title	タイトル順	按书名
+첫 책을 꽂아 보세요	Shelve your first book	最初の1冊を並べましょう	放上第一本书吧
+첫 영화를 넣어 보세요	Add your first film	最初の映画を追加しましょう	添加第一部电影吧
+책 이름만 있어도 시작할 수 있습니다.	A title is all you need.	タイトルだけで始められます。	只需书名即可开始。
+제목만 있어도 시작할 수 있습니다.	A title is all you need.	タイトルだけで始められます。	只需片名即可开始。
+책 추가하기	Add a book	本を追加	添加图书
+영화 추가하기	Add a film	映画を追加	添加电影
+다른 앱에서 가져오기	Import from another app	ほかのアプリから取り込む	从其他应用导入
+예시 다시 보기	Show samples again	サンプルをもう一度見る	再看示例
+기억할 구절	Lines to remember	覚えておきたい一節	难忘的句子
+기억할 대사	Lines to remember	覚えておきたいセリフ	难忘的台词
+다른 구절	Another	別の一節	换一句
+다른 대사	Another	別のセリフ	换一句
+구절 추가	Add a line	一節を追加	添加句子
+대사 추가	Add a line	セリフを追加	添加台词
+지우기	Remove	消す	删除
+구절	Line	一節	句子
+대사	Line	セリフ	台词
+책	Books	本	书
+영화	Films	映画	电影
+몇 분쯤	Around minute	何分ごろ	大约第几分钟
+구절 저장	Save line	一節を保存	保存句子
+대사 저장	Save line	セリフを保存	保存台词
+올해 목표	Goal for this year	今年の目標	今年目标
+책과 영화	Books and films	本と映画	图书和电影
+정산 기간	Report period	まとめの期間	统计周期
+한 달	Month	月	本月
+월별	By month	月別	按月
+한 해	Year	年	全年
+이미지로 저장	Save as image	画像で保存	存为图片
+이전	Previous	前へ	上一个
+지금	Now	今	现在
+다음	Next	次へ	下一个
+예시 책장입니다. 날짜·별점·한줄평은 예시 값입니다. 책등 사진이 있는 책은 사진 비율로, 없는 책은 쪽수로 두께를 계산합니다.	This is a sample shelf with made-up dates, ratings and notes. Thickness comes from the spine photo, or from the page count when there is none.	サンプルの本棚です。日付・評価・ひとことは例です。厚さは背表紙の写真の比率、写真がない本はページ数から計算します。	这是示例书架，日期、评分和短评均为示例。有书脊照片的按照片比例、没有的按页数计算厚度。
+예시 영화입니다. 포스터는 새로 그린 그림이고, 날짜·별점·한줄평은 예시 값입니다. 케이스 두께는 상영 시간에 맞춥니다.	These are sample films with newly drawn posters and made-up dates, ratings and notes. Case thickness follows the running time.	サンプルの映画です。ポスターは新しく描いた絵で、日付・評価・ひとことは例です。ケースの厚さは上映時間に合わせています。	这些是示例电影。海报为新绘图画，日期、评分和短评均为示例。盒子厚度取决于片长。
+표지와 책등 사진은 알라딘 상품 이미지입니다.	Covers and spines are Aladin product images.	表紙と背表紙の写真はアラジンの商品画像です。	封面和书脊照片为Aladin商品图片。
+수정한 내용은 지금 쓰는 브라우저에만 저장되니, 위쪽 백업에서 파일로 보관하세요.	Changes are saved only in this browser, so keep a file from Backup above.	変更は今使っているブラウザーにだけ保存されます。上のバックアップからファイルで保管してください。	更改仅保存在当前浏览器中，请通过上方的“备份”保存为文件。
+예시로 되돌리기	Reset to samples	サンプルに戻す	恢复为示例
+검색해 넣은 책의 도서 정보, 표지, 책등 제공:	Book details, covers and spines for searched books by	検索して追加した本の情報・表紙・背表紙の提供:	搜索添加的图书信息、封面、书脊提供：
+예스24	YES24	YES24	YES24
+영화 정보 제공:	Film details by	映画情報の提供:	电影信息提供：
+도서 정보 제공:	Book details by	図書情報の提供:	图书信息提供：
+영화진흥위원회 통합전산망(KOBIS) 오픈 API	Korean Film Council (KOBIS) Open API	韓国映画振興委員会 統合電算網(KOBIS) オープンAPI	韩国电影振兴委员会综合电算网（KOBIS）开放API
+. 포스터는 직접 넣은 그림입니다.	. Posters are images you added.	。ポスターは自分で入れた画像です。	。海报为您自行添加的图片。
+정산	Report	まとめ	统计
+추가	Add	追加	添加
+메뉴	Menu	メニュー	菜单
+책 추가	Add a book	本を追加	添加图书
+영화 추가	Add a film	映画を追加	添加电影
+검색	Search	検索	搜索
+책 이름, 저자, ISBN	Title, author, ISBN	タイトル、著者、ISBN	书名、作者、ISBN
+영화 제목	Film title	映画のタイトル	片名
+책 제목	Book title	本のタイトル	书名
+추가할 작품 검색	Search for a title to add	追加する作品を検索	搜索要添加的作品
+자동 검색은 내 Cloudflare 주소에서만 됩니다. 여기서는 직접 입력합니다.	Search works only at your Cloudflare address. Enter the details by hand here.	自動検索は自分のCloudflareのアドレスでのみ使えます。ここでは直接入力します。	自动搜索仅在您的Cloudflare地址可用。此处请手动输入。
+제목	Title	タイトル	标题
+저자	Author	著者	作者
+감독	Director	監督	导演
+제작사	Production company	制作会社	制作公司
+개봉일	Release date	公開日	上映日期
+쪽수	Pages	ページ数	页数
+상영 시간(분)	Running time (min)	上映時間(分)	片长（分钟）
+상영 시간	Running time	上映時間	片长
+꽂을 곳	Put it in	入れる場所	放在
+상태	Status	状態	状态
+장르	Genre	ジャンル	类型
+분야	Genre	ジャンル	类别
+책장	Shelf	本棚	书架
+상영관	Theater	劇場	影厅
+새 장르 이름	New genre name	新しいジャンル名	新类型名称
+새 책장 이름	New shelf name	新しい本棚の名前	新书架名称
+새 상영관 이름	New theater name	新しい劇場の名前	新影厅名称
+새 이름	New name	新しい名前	新名称
+이름	Name	名前	名称
+책등 색	Spine color	背表紙の色	书脊颜色
+케이스 색	Case color	ケースの色	盒子颜色
+책등 모양	Spine style	背表紙のデザイン	书脊样式
+단색	Plain	単色	纯色
+아래 색 띠	Color band below	下に色の帯	下方色带
+윗줄 장식	Lines on top	上にライン	上方线条
+제목 상자	Title box	タイトル枠	标题框
+위아래 띠	Bands top and bottom	上下に帯	上下色带
+취소	Cancel	キャンセル	取消
+책장에 꽂기	Put on shelf	本棚に入れる	放上书架
+추가하기	Add	追加する	添加
+더 둘러보기	Keep looking	もう少し見る	再看看
+시작하기	Start	はじめる	开始
+기록 보기	View note	記録を見る	查看记录
+고치기	Edit	編集	编辑
+닫기	Close	閉じる	关闭
+사진	Photo	写真	照片
+방금 그은 것 되돌리기	Undo last mark	直前の線を取り消す	撤销刚才的标记
+되돌리기	Undo	元に戻す	撤销
+사진 빼기	Remove photo	写真を外す	移除照片
+문장	Passage	文章	句子
+대사나 장면	Line or scene	セリフや場面	台词或场景
+문장에서 표시할 부분을 선택한 뒤 색을 누르세요.	Select part of the text, then tap a color.	文章の一部を選んでから色を押してください。	选中要标记的文字，然后点按颜色。
+메모	Note	メモ	笔记
+왜 기록했나요?	Why did you save this?	なぜ記録しましたか?	为什么记录它？
+삭제하기	Delete	削除	删除
+저장	Save	保存	保存
+삭제한 뒤 30일 동안 보관하고, 그 뒤에는 저절로 없어집니다.	Deleted items are kept for 30 days, then removed automatically.	削除してから30日間保管し、その後は自動で消えます。	删除后保留30天，之后自动清除。
+휴지통 비우기	Empty Trash	ゴミ箱を空にする	清空回收站
+사진을 뺄까요?	Remove the photo?	写真を外しますか?	要移除照片吗？
+나의 책장	My Bookshelf	わたしの本棚	我的书架
+나의 영화관	My Cinema	わたしの映画館	我的影院
+나의책장	my-bookshelf	my-bookshelf	my-bookshelf
+나의영화관	my-cinema	my-cinema	my-cinema
+-월별	-by-month	-by-month	-by-month
+사진에서 글자 읽기	Read text from photo	写真から文字を読む	识别照片文字
+기록 가져오기	Import records	記録を取り込む	导入记录
+책 제목만 있어도 됩니다.	Book titles alone are enough.	本のタイトルだけでもかまいません。	只有书名也可以。
+영화 제목만 있어도 됩니다.	Film titles alone are enough.	映画のタイトルだけでもかまいません。	只有片名也可以。
+파일은 이 기기에서만 읽습니다.	The file is read only on this device.	ファイルはこの端末でだけ読み込みます。	文件仅在此设备上读取。
+파일 고르기 (엑셀, CSV, 노션 zip)	Choose a file (Excel, CSV, Notion zip)	ファイルを選ぶ (Excel、CSV、Notion zip)	选择文件（Excel、CSV、Notion zip）
+또는 표 붙여넣기	or paste a table	または表を貼り付け	或粘贴表格
+앱에서 파일 내보내는 방법	How to export from other apps	アプリからファイルを書き出す方法	如何从应用导出文件
+북모리	Bookmory	Bookmory	Bookmory
+: 마이 페이지 › 데이터 › 내보내기에서 엑셀(xlsx)을 고르고 '노트를 포함시키기'를 켭니다.	: My Page › Data › Export, choose Excel (xlsx) and turn on the option to include notes.	: マイページ › データ › 書き出しでExcel(xlsx)を選び、ノートを含める設定をオンにします。	：我的页面 › 数据 › 导出，选择Excel（xlsx）并开启包含笔记的选项。
+: 웹에서 My Books › Import and export › Export Library를 누릅니다.	: on the web, go to My Books › Import and export › Export Library.	: ウェブでMy Books › Import and export › Export Libraryを押します。	：在网页上依次点按My Books › Import and export › Export Library。
+노션	Notion	Notion	Notion
+: 데이터베이스의 ⋯ › 내보내기 › CSV를 고릅니다. 받은 zip을 그대로 넣으면 됩니다.	: in the database, ⋯ › Export › CSV. Use the downloaded zip as is.	: データベースの⋯ › エクスポート › CSVを選びます。届いたzipをそのまま入れてください。	：在数据库中选择⋯ › 导出 › CSV，直接使用下载的zip即可。
+북적북적 등 다른 앱	Other apps	そのほかのアプリ	其他应用
+: 앱 설정에서 엑셀이나 CSV로 내보낸 파일을 넣습니다.	: use the Excel or CSV file exported from the app's settings.	: アプリの設定からExcelやCSVで書き出したファイルを入れます。	：使用在应用设置中导出的Excel或CSV文件。
+내보내기가 없는 앱	Apps without export	書き出しがないアプリ	没有导出功能的应用
+: 제목, 별점, 날짜를 표로 적어 붙여넣습니다.	: write titles, ratings and dates in a table and paste it.	: タイトル、評価、日付を表に書いて貼り付けます。	：把标题、评分、日期整理成表格后粘贴。
+칸이 잘못 맞춰졌으면 고치기	Fix columns that don't match	列が合っていなければ直す	列对应有误时修改
+상태를 알 수 없을 때	When status is unknown	状態が分からないとき	状态未知时
+책을 찾고 있습니다	Finding your books	本を探しています	正在查找图书
+닫고 뒤에서 계속 찾기	Close and keep searching	閉じて裏で探し続ける	关闭并在后台继续查找
+사진보관함·파일에서 고르기	Choose from photos or files	写真・ファイルから選ぶ	从照片或文件中选择
+복사한 사진 붙여넣기	Paste a copied photo	コピーした写真を貼り付け	粘贴已复制的照片
+완료	Done	完了	完成
+별점마다 나만의 기준을 적어 두면 별점을 매길 때 함께 보입니다.	Write what each rating means to you. It shows up when you rate.	星ごとに自分の基準を書いておくと、評価するときに表示されます。	为每个星级写下自己的标准，评分时会一并显示。
+책과 영화의 모든 기록, 기록 사진, 별점 기준과 직접 넣은 사진을 파일 하나로 보관합니다. 휴대폰을 바꾸면 새 기기에서 이 파일을 불러오세요. 휴지통에 있는 것은 백업에 들어가지 않습니다.	Keeps all your books, films, notes, photos and rating guides in one file. When you change phones, restore this file on the new one. Items in Trash are not included.	本と映画のすべての記録、記録写真、評価の基準、自分で入れた写真を1つのファイルに保管します。機種変更をしたら、新しい端末でこのファイルを読み込んでください。ゴミ箱の中身はバックアップに入りません。	将图书和电影的全部记录、记录照片、评分标准以及自行添加的照片保存为一个文件。更换手机后，在新设备上恢复此文件。回收站中的内容不包含在备份中。
+백업 파일 저장	Save backup file	バックアップを保存	保存备份文件
+백업 파일 불러오기	Restore from file	バックアップを読み込む	恢复备份文件
+불러오기	Restore	読み込む	恢复
+흰 배경	White	白背景	白色背景
+검은 배경	Black	黒背景	黑色背景
+책 사진 넣기	Show covers	本の写真を入れる	显示封面
+숫자 옆 문구	Text beside the number	数字の横の文	数字旁的文字
+저장 단추가 듣지 않으면 그림을 길게 누르거나 오른쪽 단추로 눌러 저장하세요.	If Save does nothing, press and hold the image, or right-click it.	保存ボタンが効かないときは、画像を長押しするか右クリックで保存してください。	如果保存按钮无效，请长按图片或右键保存。
+공유하기	Share	共有	分享
+나눠 보기	Group by	分けて見る	分组查看
+보는 방식	View	表示方法	查看方式
+세워 보기	Spines	立てて見る	竖放
+쌓아 보기	Stack	積んで見る	叠放
+앞면 보기	Covers	表紙を見る	封面
+제목, 저자, 장르 검색	Search title, author, genre	タイトル、著者、ジャンルで検索	搜索书名、作者、类型
+제목, 감독, 장르 검색	Search title, director, genre	タイトル、監督、ジャンルで検索	搜索片名、导演、类型
+장르 고르기	Choose a genre	ジャンルを選ぶ	选择类型
+나누는 기준	Group by	分け方	分组方式
+꽂는 순서	Sort by	並べる順	排序方式
+연도 고르기, 여러 개 선택 가능	Choose years, more than one allowed	年を選ぶ(複数可)	选择年份（可多选）
+새로 넣을 곳	New name	新しい名前	新名称
+구글 시트, 엑셀, 노션에서 제목 줄까지 복사해 붙여넣으세요	Copy from Google Sheets, Excel or Notion, including the header row, and paste here	Googleスプレッドシート、Excel、Notionから見出し行ごとコピーして貼り付けてください	从Google表格、Excel或Notion连同标题行一起复制并粘贴
+다른 앱	Other apps	ほかのアプリ	其他应用
+사진 붙여넣는 칸	Paste a photo here	写真を貼り付ける欄	照片粘贴区
+또는 이 칸에 붙여넣기: 컴퓨터는 Ctrl+V, 휴대폰은 길게 눌러 붙여넣기	Or paste here: Ctrl+V on a computer, press and hold on a phone	またはここに貼り付け: パソコンはCtrl+V、スマホは長押しして貼り付け	或粘贴到此处：电脑按Ctrl+V，手机长按后粘贴
+정산 이미지 미리보기	Report image preview	まとめ画像のプレビュー	统计图片预览
+배경	Background	背景	背景
+포스터 넣기	Add poster	ポスターを入れる	添加海报
+분쯤	min	分ごろ	分钟左右
+첫 문장부터 마음을 붙잡는다.	It takes hold from the first line.	最初の一文から心をつかまれる。	从第一句就抓住了我。
+소개할 때 이 문장으로 시작하고 싶어서.	I want to open with this when I recommend it.	紹介するとき、この一文から始めたくて。	想用这句话来开始介绍它。
+중반부터 속도가 붙는다	Picks up from the middle	中盤から勢いがつく	从中段开始渐入佳境
+달밤 장면 다시 읽기	Reread the moonlit scene	月夜の場面を読み返す	重读月夜那一段
+죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를	Until the day I die, may I look up to heaven without a speck of shame	死ぬ日まで天を仰ぎ、一点の恥もないことを	直到死去那天，仰望苍天，毫无愧色
+날개야 다시 돋아라. 날자. 날자. 날자. 한 번만 더 날자꾸나.	Wings, sprout again. Let us fly. Fly. Fly. Let us fly just once more.	翼よ、もう一度生えろ。飛ぼう。飛ぼう。飛ぼう。もう一度だけ飛んでみよう。	翅膀啊，再长出来吧。飞吧。飞吧。飞吧。再飞一次吧。
+님은 갔습니다. 아아, 사랑하는 나의 님은 갔습니다.	You have gone. Ah, my beloved, you have gone.	あなたは行きました。ああ、愛するわたしのあなたは行きました。	你走了。啊，我深爱的你走了。
+저장하지 못했습니다. 저장 공간이 부족하거나 막혀 있습니다	Could not save. Storage is full or blocked	保存できませんでした。空き容量が足りないか、保存が制限されています	未能保存。存储空间不足或被禁用
+표지 바꾸기	Change cover	表紙を変える	更换封面
+포스터 바꾸기	Change poster	ポスターを変える	更换海报
+포스트잇 옮기기, 방향키 사용 가능	Move sticky note, arrow keys work	ふせんを動かす(矢印キー可)	移动便利贴，可用方向键
+포스트잇 떼기	Remove sticky note	ふせんをはがす	撕下便利贴
+포스트잇 내용	Sticky note text	ふせんの内容	便利贴内容
+흰색	white	白	白色
+연회색	light gray	薄いグレー	浅灰色
+회색	gray	グレー	灰色
+검정	black	黒	黑色
+작게 보기	Smaller	小さく見る	缩小
+크게 보기	Larger	大きく見る	放大
+영화 정보를 불러오는 중입니다	Loading film details	映画情報を読み込んでいます	正在加载电影信息
+지금은 영화 정보를 불러올 수 없습니다	Film details are not available right now	今は映画情報を読み込めません	暂时无法加载电影信息
+저자 미입력	No author	著者未入力	未填写作者
+감독 미입력	No director	監督未入力	未填写导演
+별점 기준 적기	Write rating guide	評価の基準を書く	填写评分标准
+별점	Rating	評価	评分
+예스24 상품 보기	YES24 product page	YES24の商品ページ	YES24商品页面
+시작한 날	Started	読み始めた日	开始日期
+다 읽은 날	Finished	読み終えた日	读完日期
+본 날	Watched on	観た日	观看日期
+읽은 쪽	Page reached	読んだページ	已读页数
+본 시간(분)	Minutes watched	観た時間(分)	已看时间（分钟）
+읽고 싶은 이유	Why I want to read it	読みたい理由	想读的理由
+보고 싶은 이유	Why I want to watch it	観たい理由	想看的理由
+한줄평	One-line review	ひとこと	短评
+포스트잇	Stickies	ふせん	便利贴
+이름 입력 후 엔터	Type a name, press Enter	名前を入力してEnter	输入名称后回车
+덮기	Close	閉じる	合上
+관람	Watched	鑑賞	观看
+가장 많이 읽은 달	Busiest month	いちばん読んだ月	读得最多的月份
+가장 많이 본 달	Busiest month	いちばん観た月	看得最多的月份
+가장 많이 읽은 분야	Top genre	いちばん読んだジャンル	读得最多的类别
+가장 많이 본 장르	Top genre	いちばん観たジャンル	看得最多的类型
+가장 두꺼운 책	Thickest book	いちばん厚い本	最厚的书
+가장 긴 영화	Longest film	いちばん長い映画	最长的电影
+가장 자주 만난 감독	Most seen director	いちばんよく観た監督	看得最多的导演
+가장 빨리 읽은 책	Fastest read	いちばん早く読んだ本	读得最快的书
+완독한 책	Books read	読了した本	读完的书
+평균 별점	Avg rating	平均評価	平均评分
+쌓은 두께	Stacked up	積んだ厚さ	叠起厚度
+영화 본 날	Film days	映画を観た日	观影天数
+연필	a pencil	鉛筆	铅笔
+와인병	a wine bottle	ワインボトル	红酒瓶
+책상	a desk	机	书桌
+통기타	an acoustic guitar	アコースティックギター	木吉他
+냉장고	a fridge	冷蔵庫	冰箱
+농구 골대	a basketball hoop	バスケットゴール	篮球架
+3층 건물	a three-story building	3階建ての建物	三层楼房
+쌓으면 얼마나 될까	How high is the stack?	積むとどのくらい?	叠起来有多高
+읽은 책값	Value of books read	読んだ本の値段	读过的书价
+가장 오래 읽은 책	Slowest read	いちばん長く読んだ本	读得最久的书
+가장 쪽수가 많은 책	Most pages	ページ数が最多の本	页数最多的书
+가장 짧은 영화	Shortest film	いちばん短い映画	最短的电影
+가장 많이 기록한 책	Most noted book	記録が最多の本	记录最多的书
+가장 많이 기록한 영화	Most noted film	記録が最多の映画	记录最多的电影
+책 기록	Book stats	本の記録	图书记录
+영화 기록	Film stats	映画の記録	电影记录
+자주 읽은 지은이	Most read authors	よく読んだ著者	常读作者
+자주 본 감독	Most seen directors	よく観た監督	常看导演
+이달에 다 읽은 책	Finished this month	今月読み終えた本	本月读完的书
+이달에 본 영화	Watched this month	今月観た映画	本月看过的电影
+이달에 완독한 책이 없습니다.	No books finished this month.	今月読了した本はありません。	本月没有读完的书。
+이달에 본 영화가 없습니다.	No films watched this month.	今月観た映画はありません。	本月没有看过的电影。
+별점 5점을 준 책	Five-star books	星5つの本	五星图书
+별점 5점을 준 영화	Five-star films	星5つの映画	五星电影
+한 해 기록	Year in facts	1年の記録	年度记录
+이해에 완독한 책이 없습니다.	No books finished this year.	この年に読了した本はありません。	这一年没有读完的书。
+이해에 본 영화가 없습니다.	No films watched this year.	この年に観た映画はありません。	这一年没有看过的电影。
+저장한 구절이 없습니다.	No saved lines.	保存した一節がありません。	没有保存的句子。
+저장한 대사가 없습니다.	No saved lines.	保存したセリフがありません。	没有保存的台词。
+구절을 지웠습니다	Line removed	一節を消しました	已删除句子
+대사를 지웠습니다	Line removed	セリフを消しました	已删除台词
+정하지 않음	Not set	未設定	未设置
+날짜 없음	No date	日付なし	无日期
+별점 없음	No rating	評価なし	无评分
+새로 만들기	Create new	新しく作る	新建
+전체	All	すべて	全部
+모든 장르	All genres	全ジャンル	所有类型
+전체 연도	All years	すべての年	所有年份
+독서 정산	Reading Report	読書のまとめ	阅读统计
+영화 정산	Film Report	映画のまとめ	观影统计
+찾는 책이 없습니다.	No matching books.	該当する本がありません。	没有找到图书。
+찾는 영화가 없습니다.	No matching films.	該当する映画がありません。	没有找到电影。
+아직 꽂힌 책이 없습니다.	No books here yet.	まだ本がありません。	还没有图书。
+아직 넣은 영화가 없습니다.	No films here yet.	まだ映画がありません。	还没有电影。
+한 권에 열두 장까지 붙일 수 있습니다	Up to twelve sticky notes per title	1冊に12枚まで貼れます	每本最多贴十二张
+실제 표지를 넣었습니다	Cover added	表紙を入れました	已添加封面
+포스터를 넣었습니다	Poster added	ポスターを入れました	已添加海报
+이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요	Could not read the image. Try a JPG or PNG	画像を読み込めませんでした。JPGかPNGでもう一度お試しください	无法读取图片，请使用JPG或PNG重试
+표지 넣기	Add cover	表紙を入れる	添加封面
+그림 표지로 바꾸기	Use drawn cover	イラストの表紙にする	改用绘制封面
+그림으로 바꾸기	Use drawn poster	イラストにする	改用绘制海报
+책등 바꾸기	Change spine	背表紙を変える	更换书脊
+책등 사진 넣기	Add spine photo	背表紙の写真を入れる	添加书脊照片
+넣는 중입니다	Adding	追加しています	正在添加
+이 화면에서는 단추로 붙여넣을 수 없습니다. 위 점선 칸에 직접 붙여넣어 주세요.	The button cannot paste here. Paste into the dotted box above.	この画面ではボタンで貼り付けられません。上の点線の欄に直接貼り付けてください。	此处无法用按钮粘贴，请直接粘贴到上方虚线框内。
+복사된 사진이 없습니다. 사진 주소가 아니라 사진 자체를 복사해 주세요.	No photo copied. Copy the image itself, not its address.	コピーされた写真がありません。アドレスではなく写真そのものをコピーしてください。	没有已复制的照片。请复制照片本身，而不是链接。
+책등만 세로로 길게 잘린 사진을 넣어 주세요	Use a tall photo cropped to the spine	背表紙だけを縦長に切り抜いた写真を入れてください	请使用只裁出书脊的竖长照片
+책등 사진을 넣었습니다	Spine photo added	背表紙の写真を入れました	已添加书脊照片
+예시 책으로 되돌렸습니다	Sample books restored	サンプルの本に戻しました	已恢复示例图书
+예시 영화로 되돌렸습니다	Sample films restored	サンプルの映画に戻しました	已恢复示例电影
+내 책장을 시작합니다	Your shelf is ready	自分の本棚を始めます	开始使用我的书架
+내 영화관을 시작합니다	Your cinema is ready	自分の映画館を始めます	开始使用我的影院
+끝까지 읽기 힘들었던 책	Hard to finish	最後まで読むのがつらかった本	很难读完的书
+기대보다 아쉬웠던 책	Less than I hoped	期待ほどではなかった本	不如预期的书
+한 번 읽기에 괜찮은 책	Fine to read once	一度読むのにちょうどいい本	值得读一遍的书
+남에게 권하고 싶은 책	Would recommend	人にすすめたい本	想推荐给别人的书
+오래 두고 다시 읽을 책	Will keep and reread	長く手元に置いて読み返す本	会珍藏重读的书
+끝까지 보기 힘들었던 영화	Hard to finish	最後まで観るのがつらかった映画	很难看完的电影
+기대보다 아쉬웠던 영화	Less than I hoped	期待ほどではなかった映画	不如预期的电影
+한 번 보기에 괜찮은 영화	Fine to watch once	一度観るのにちょうどいい映画	值得看一遍的电影
+남에게 권하고 싶은 영화	Would recommend	人にすすめたい映画	想推荐给别人的电影
+몇 번이고 다시 볼 영화	Will watch again and again	何度でも観たい映画	会反复看的电影
+이 화면에서는 파일을 저장할 수 없습니다	Files cannot be saved from this screen	この画面ではファイルを保存できません	此处无法保存文件
+저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요	Could not save. Try again shortly	保存できませんでした。少ししてからもう一度押してください	未能保存，请稍后重试
+아직 백업한 적이 없습니다.	No backup yet.	まだバックアップしていません。	尚未备份过。
+제목 없음	Untitled	無題	无标题
+노랑	yellow	黄	黄色
+초록	green	緑	绿色
+분홍	pink	ピンク	粉色
+빨강	red	赤	红色
+파랑	blue	青	蓝色
+기록한 사진	Saved photo	記録した写真	记录的照片
+기록한 이유	Why I saved it	記録した理由	记录的理由
+책 속 기록	Book notes	本の記録	书中记录
+장면 기록	Scene notes	場面の記録	场景记录
+기록	Note	記録	记录
+마음에 남은 문장을 적거나 사진으로 남겨 보세요.	Write down a passage that stayed with you, or save a photo.	心に残った文章を書くか、写真で残してみましょう。	写下打动您的句子，或拍照保存。
+마음에 남은 대사나 장면을 적어 보세요.	Write down a line or scene that stayed with you.	心に残ったセリフや場面を書いてみましょう。	写下打动您的台词或场景。
+기록 추가	Add note	記録を追加	添加记录
+그은 부분만 글자로 읽기	Read marked text only	線を引いた部分だけ読む	仅识别标记部分
+사진 바꾸기	Change photo	写真を変える	更换照片
+사진 찍기·고르기	Take or choose a photo	写真を撮る・選ぶ	拍照或选择照片
+형광펜	Highlighter	蛍光ペン	荧光笔
+볼펜	Pen	ボールペン	圆珠笔
+기록 고치기	Edit note	記録を編集	编辑记录
+책 속 기록 남기기	New book note	本の記録を残す	添加书中记录
+장면 기록 남기기	New scene note	場面の記録を残す	添加场景记录
+사진을 넣는 중입니다	Adding the photo	写真を入れています	正在添加照片
+이 기록에서 사진이 사라집니다.	The photo will be removed from this note.	この記録から写真が消えます。	照片将从这条记录中移除。
+적어 둔 글은 그대로 남습니다.	Your text stays.	書いた文章はそのまま残ります。	已写的文字会保留。
+사진 위를 그으세요. 같은 색을 다시 누르면 꺼집니다.	Draw on the photo. Tap the same color again to stop.	写真の上に線を引いてください。同じ色をもう一度押すと終わります。	在照片上划线。再次点按同一颜色即可关闭。
+한 사진에 200번까지 그을 수 있습니다	Up to 200 marks per photo	1枚の写真に200本まで引けます	每张照片最多划200处
+문장에서 표시할 부분을 먼저 선택해 주세요.	Select part of the text first.	先に文章の一部を選んでください。	请先选中要标记的文字。
+한 문장에 60곳까지 칠할 수 있습니다	Up to 60 highlights per passage	1つの文章に60か所まで塗れます	每段最多标记60处
+표시한 곳을 누르면 지워집니다.	Tap a highlight to remove it.	印をつけた場所を押すと消えます。	点按标记处即可清除。
+저장하지 않은 내용이 있습니다. 저장하거나, 버리려면 취소를 누르세요.	You have unsaved changes. Save, or tap Cancel to discard.	保存していない内容があります。保存するか、破棄するにはキャンセルを押してください。	有未保存的内容。请保存，或点按取消放弃。
+기록을 휴지통으로 옮겼습니다	Note moved to Trash	記録をゴミ箱に移しました	已将记录移到回收站
+문장, 사진, 메모 가운데 하나는 넣어 주세요.	Add a passage, a photo or a note.	文章、写真、メモのどれか1つは入れてください。	请至少填写句子、照片、笔记中的一项。
+대사, 사진, 메모 가운데 하나는 넣어 주세요.	Add a line, a photo or a note.	セリフ、写真、メモのどれか1つは入れてください。	请至少填写台词、照片、笔记中的一项。
+이 화면에서는 사진을 저장할 수 없거나 저장 공간이 부족합니다. 사진을 빼고 저장해 주세요.	Photos cannot be saved here, or storage is full. Save without the photo.	この画面では写真を保存できないか、空き容量が足りません。写真を外して保存してください。	此处无法保存照片或存储空间不足。请移除照片后保存。
+한 권에 300개까지 기록할 수 있습니다	Up to 300 notes per title	1冊に300件まで記録できます	每本最多300条记录
+저장 공간이 부족해 저장하지 못했습니다.	Could not save because storage is full.	空き容量が足りず保存できませんでした。	存储空间不足，未能保存。
+기록을 저장했습니다	Note saved	記録を保存しました	已保存记录
+줄이 바뀐 곳입니다. 잘못된 곳을 누르면 붙이거나 띄웁니다.	These are line breaks. Tap a wrong one to join or split it.	改行された場所です。間違っている所を押すと、つなげたり空けたりします。	这些是换行处。点按有误的地方可合并或分开。
+띄우기	split	空ける	分开
+붙이기	join	つなげる	合并
+이 부분은 이미 고쳐져 있습니다.	This part has already been edited.	この部分はすでに直されています。	此处已修改过。
+글자를 읽는 중입니다. 처음에는 조금 더 걸립니다.	Reading the text. The first time takes a little longer.	文字を読み取っています。初回は少し時間がかかります。	正在识别文字，首次使用需稍等片刻。
+글자를 찾지 못했습니다. 밝은 곳에서 가까이, 반듯하게 찍어 보세요.	No text found. Try a close, straight shot in good light.	文字が見つかりませんでした。明るい所で近くからまっすぐ撮ってみてください。	未找到文字。请在明亮处靠近并摆正拍摄。
+읽은 글자는 틀릴 수 있으니 확인하고 고쳐 주세요.	The text may contain mistakes. Please check it.	読み取った文字は間違うことがあります。確認して直してください。	识别结果可能有误，请核对并修改。
+글자를 읽지 못했습니다. 인터넷 연결을 확인하거나 직접 적어 주세요.	Could not read the text. Check your connection or type it in.	文字を読み取れませんでした。インターネット接続を確認するか、直接入力してください。	未能识别文字。请检查网络连接或手动输入。
+사진 기록	Photo note	写真の記録	照片记录
+완전 삭제	Delete forever	完全に削除	彻底删除
+휴지통이 비어 있습니다.	Trash is empty.	ゴミ箱は空です。	回收站为空。
+이 기록	this note	この記録	这条记录
+완전히 삭제할까요?	Delete forever?	完全に削除しますか?	要彻底删除吗？
+되돌릴 수 없습니다	Cannot restore	元に戻せません	无法恢复
+확인	OK	OK	确定
+기록을 되돌렸습니다	Note restored	記録を元に戻しました	已恢复记录
+휴지통을 비울까요?	Empty Trash?	ゴミ箱を空にしますか?	要清空回收站吗？
+비우기	Empty	空にする	清空
+표를 찾지 못했습니다. 첫 줄에 제목, 저자 같은 이름이 있는지 확인해 주세요.	No table found. Check that the first row has names such as Title and Author.	表が見つかりませんでした。1行目に「タイトル」「著者」などの見出しがあるか確認してください。	未找到表格。请确认首行有“书名”“作者”等列名。
+없음	None	なし	无
+모두 이미 있는 기록입니다.	Everything here is already on your shelf.	すべてすでにある記録です。	这些记录都已存在。
+제목 칸을 골라 주세요.	Choose the title column.	タイトルの列を選んでください。	请选择标题列。
+파일을 읽는 중입니다	Reading the file	ファイルを読み込んでいます	正在读取文件
+예전 엑셀 파일(.xls)입니다. 엑셀에서 .xlsx나 CSV로 다시 저장해 주세요.	This is an old Excel file (.xls). Save it again as .xlsx or CSV.	古いExcelファイル(.xls)です。Excelで.xlsxかCSVに保存し直してください。	这是旧版Excel文件（.xls）。请在Excel中另存为.xlsx或CSV。
+파일을 읽지 못했습니다. 엑셀(.xlsx), CSV, 노션 내보내기(.zip) 파일인지 확인해 주세요.	Could not read the file. Use Excel (.xlsx), CSV or a Notion export (.zip).	ファイルを読み込めませんでした。Excel(.xlsx)、CSV、Notionの書き出し(.zip)か確認してください。	无法读取文件。请确认是Excel（.xlsx）、CSV或Notion导出文件（.zip）。
+저장 공간이 부족해 가져오지 못했습니다. 지금 있던 기록은 그대로입니다.	Not enough storage to import. Your current records are unchanged.	空き容量が足りず取り込めませんでした。今ある記録はそのままです。	存储空间不足，未能导入。现有记录保持不变。
+이 앱에서 만든 백업 파일이 아니거나 파일이 손상되었습니다.	This is not a backup from this app, or the file is damaged.	このアプリで作ったバックアップではないか、ファイルが壊れています。	不是本应用创建的备份，或文件已损坏。
+기록 사진을 저장할 공간이 부족하거나 막혀 있어 불러오지 못했습니다. 지금 있던 기록은 그대로입니다.	Could not restore: no room for the photos, or storage is blocked. Your current records are unchanged.	記録写真を保存する容量が足りないか制限されているため、読み込めませんでした。今ある記録はそのままです。	照片存储空间不足或被禁用，未能恢复。现有记录保持不变。
+이 기기의 저장 공간이 부족하거나 막혀 있어 불러오지 못했습니다. 지금 있던 기록은 그대로입니다.	Could not restore: storage on this device is full or blocked. Your current records are unchanged.	この端末の空き容量が足りないか制限されているため、読み込めませんでした。今ある記録はそのままです。	此设备存储空间不足或被禁用，未能恢复。现有记录保持不变。
+권의 책과 보낸 한 해	books, one good year	冊の本と過ごした1年	本书陪我走过这一年
+권의 세계를 지나온 해	worlds passed through	冊の世界を旅した年	个书中世界，走过的一年
+권을 곁에 둔 한 해	books kept close	冊をそばに置いた1年	本书常伴身边的一年
+권만큼 넓어진 한 해	books wider than before	冊ぶん広がった1年	本书让世界更宽的一年
+편의 영화와 보낸 한 해	films, one good year	本の映画と過ごした1年	部电影陪我走过这一年
+편의 세계를 지나온 해	worlds passed through	本の世界を旅した年	个光影世界，走过的一年
+편의 장면을 모은 해	films worth of scenes	本の場面を集めた年	部电影的画面，收藏的一年
+번의 불 꺼진 극장	times the lights went down	回、灯りの消えた劇場	次熄灯的影院
+영화 정보: 영화진흥위원회 통합전산망 오픈 API	Film details: Korean Film Council (KOBIS) Open API	映画情報: 韓国映画振興委員会 統合電算網 オープンAPI	电影信息：韩国电影振兴委员会综合电算网开放API
+이미지를 만들지 못했습니다. 다시 시도해 주세요	Could not make the image. Please try again	画像を作れませんでした。もう一度お試しください	未能生成图片，请重试
+도서 정보 제공: 예스24	Book details by YES24	図書情報の提供: YES24	图书信息提供：YES24
+영화 정보 제공: 영화진흥위원회 통합전산망(KOBIS) 오픈 API	Film details by Korean Film Council (KOBIS) Open API	映画情報の提供: 韓国映画振興委員会 統合電算網(KOBIS) オープンAPI	电影信息提供：韩国电影振兴委员会综合电算网（KOBIS）开放API
+공유하지 못했습니다. 저장한 뒤 올려 주세요	Could not share. Save the image and post it yourself	共有できませんでした。保存してから投稿してください	未能分享，请保存后再上传
+삭제	Delete	削除	删除
+목록이 비었습니다. 아래에서 추가하세요.	The list is empty. Add one below.	一覧は空です。下から追加してください。	列表为空，请在下方添加。
+표지를 눌러 사진 넣기	Tap the cover to add a photo	表紙を押して写真を入れる	点按封面添加照片
+포스터를 눌러 사진 넣기	Tap the poster to add a photo	ポスターを押して写真を入れる	点按海报添加照片
+찾는 중입니다	Searching	検索しています	正在搜索
+검색하지 못했습니다	Search failed	検索できませんでした	搜索失败
+찾는 책이 없습니다. 아래에 직접 입력해 주세요	No books found. Enter the details below	本が見つかりません。下に直接入力してください	没有找到图书，请在下方手动输入
+찾는 영화가 없습니다. 아래에 직접 입력해 주세요	No films found. Enter the details below	映画が見つかりません。下に直接入力してください	没有找到电影，请在下方手动输入
+검색하지 못했습니다. 잠시 뒤 다시 눌러 주세요	Search failed. Try again shortly	検索できませんでした。少ししてからもう一度押してください	搜索失败，请稍后重试
+저장 공간이 부족해 사진 없이 넣었습니다	Storage is full, so it was added without the photo	空き容量が足りず、写真なしで追加しました	存储空间不足，已不带照片添加
+책장에 꽂았습니다	Added to your shelf	本棚に入れました	已放上书架
+영화를 넣었습니다	Film added	映画を追加しました	已添加电影
+영화를 넣었습니다. 포스터 넣기에서 포스터를 고르세요	Film added. Choose a poster with Add poster	映画を追加しました。「ポスターを入れる」から選んでください	已添加电影，可在“添加海报”中选择海报
+데미안	Demian	デミアン	德米安
+헤르만 헤세	Hermann Hesse	ヘルマン・ヘッセ	赫尔曼·黑塞
+월든	Walden	ウォールデン 森の生活	瓦尔登湖
+헨리 데이비드 소로	Henry David Thoreau	ヘンリー・デイヴィッド・ソロー	亨利·戴维·梭罗
+날개	Wings	翼	翅膀
+이상	Yi Sang	李箱	李箱
+어린 왕자	The Little Prince	星の王子さま	小王子
+생텍쥐페리	Antoine de Saint-Exupéry	サン=テグジュペリ	圣埃克苏佩里
+어른이 되어 읽으니 여우보다 비행사가 보인다.	As an adult, I notice the pilot more than the fox.	大人になって読むと、キツネより飛行士が目に入る。	长大后再读，比起狐狸更注意到飞行员。
+진달래꽃	Azaleas	つつじの花	金达莱花
+김소월	Kim Sowol	金素月	金素月
+소리 내어 읽어야 제맛인 시집.	Poems best read aloud.	声に出して読みたい詩集。	适合朗读的诗集。
+변신	The Metamorphosis	変身	变形记
+프란츠 카프카	Franz Kafka	フランツ・カフカ	弗朗茨·卡夫卡
+가족이 변하는 이야기였다.	It was the family that changed.	変わっていくのは家族の方だった。	真正改变的是家人。
+오만과 편견	Pride and Prejudice	高慢と偏見	傲慢与偏见
+제인 오스틴	Jane Austen	ジェイン・オースティン	简·奥斯汀
+다 아는 결말인데도 끝까지 설렌다.	I know the ending and it still gets me.	結末を知っていても最後までときめく。	明知结局，仍心动到最后。
+하늘과 바람과 별과 시	Sky, Wind, Star and Poem	空と風と星と詩	天、风、星星与诗
+윤동주	Yun Dongju	尹東柱	尹东柱
+한 편씩 아껴 읽었다.	I rationed it, one poem at a time.	一編ずつ大切に読んだ。	一首一首，舍不得读完。
+모비 딕	Moby-Dick	白鯨	白鲸
+허먼 멜빌	Herman Melville	ハーマン・メルヴィル	赫尔曼·梅尔维尔
+고래 백과사전을 건너면 바다가 나온다.	Get past the whale encyclopedia and there is the sea.	クジラの百科事典を越えると海に出る。	翻过鲸鱼百科，便是大海。
+이방인	The Stranger	異邦人	局外人
+알베르 카뮈	Albert Camus	アルベール・カミュ	阿尔贝·加缪
+햇빛이 눈부셔서 책을 덮었다.	The sun was so bright I closed the book.	日差しがまぶしくて本を閉じた。	阳光太刺眼，合上了书。
+메밀꽃 필 무렵	When Buckwheat Flowers Bloom	そばの花咲く頃	荞麦花开时
+이효석	Lee Hyoseok	李孝石	李孝石
+달밤의 길을 같이 걷는 기분.	Like walking that moonlit road together.	月夜の道を一緒に歩く気分。	像一起走在月夜的路上。
+프랑켄슈타인	Frankenstein	フランケンシュタイン	弗兰肯斯坦
+메리 셸리	Mary Shelley	メアリー・シェリー	玛丽·雪莱
+괴물보다 외로움이 무서운 책.	The loneliness is scarier than the monster.	怪物より孤独が怖い本。	比怪物更可怕的是孤独。
+제인 에어	Jane Eyre	ジェーン・エア	简·爱
+샬럿 브론테	Charlotte Brontë	シャーロット・ブロンテ	夏洛蒂·勃朗特
+단단한 사람을 만났다.	I met someone unshakable.	芯の強い人に出会った。	遇见了一个坚定的人。
+동백꽃	Camellias	椿の花	山茶花
+김유정	Kim Yujeong	金裕貞	金裕贞
+감자 세 알에 이렇게 웃을 줄이야.	Who knew three potatoes could be this funny.	じゃがいも3つでこんなに笑うとは。	没想到三个土豆能让我笑成这样。
+자기만의 방	A Room of One's Own	自分ひとりの部屋	一间只属于自己的房间
+버지니아 울프	Virginia Woolf	ヴァージニア・ウルフ	弗吉尼亚·伍尔夫
+문장마다 밑줄을 긋다 포기했다.	I gave up underlining every sentence.	文章ごとに線を引いて、あきらめた。	句句都想划线，最后放弃了。
+위대한 개츠비	The Great Gatsby	グレート・ギャツビー	了不起的盖茨比
+F. 스콧 피츠제럴드	F. Scott Fitzgerald	F・スコット・フィッツジェラルド	F. 斯科特·菲茨杰拉德
+초록 불빛 하나로 남는 소설.	A novel that stays as one green light.	緑の灯ひとつとして残る小説。	化作一盏绿光留在心里的小说。
+님의 침묵	The Silence of Love	ニムの沈黙	你的沉默
+한용운	Han Yongun	韓龍雲	韩龙云
+천천히 다시 읽을 책.	One to reread slowly.	ゆっくり読み返したい本。	想慢慢重读的书。
+죄와 벌	Crime and Punishment	罪と罰	罪与罚
+표도르 도스토옙스키	Fyodor Dostoevsky	フョードル・ドストエフスキー	费奥多尔·陀思妥耶夫斯基
+겨울 초입에 읽어서 더 추웠다.	Read in early winter, it felt even colder.	冬の入り口に読んで、いっそう寒かった。	初冬读它，更觉寒冷。
+상록수	Evergreen	常緑樹	常青树
+심훈	Shim Hun	沈熏	沈熏
+폭풍의 언덕	Wuthering Heights	嵐が丘	呼啸山庄
+에밀리 브론테	Emily Brontë	エミリー・ブロンテ	艾米莉·勃朗特
+탁류	Turbid Rivers	濁流	浊流
+채만식	Chae Mansik	蔡萬植	蔡万植
+싯다르타	Siddhartha	シッダールタ	悉达多
+안나 카레니나	Anna Karenina	アンナ・カレーニナ	安娜·卡列尼娜
+레프 톨스토이	Leo Tolstoy	レフ・トルストイ	列夫·托尔斯泰
+무정	Mujong	無情	无情
+이광수	Yi Kwangsu	李光洙	李光洙
+메트로폴리스	Metropolis	メトロポリス	大都会
+프리츠 랑	Fritz Lang	フリッツ・ラング	弗里茨·朗
+달세계 여행	A Trip to the Moon	月世界旅行	月球旅行记
+조르주 멜리에스	Georges Méliès	ジョルジュ・メリエス	乔治·梅里爱
+달의 눈에 로켓이 박히는 장면은 지금 봐도 웃기다.	The rocket in the moon's eye is still funny.	月の目にロケットが刺さる場面は今観てもおかしい。	火箭扎进月亮眼睛的画面，现在看依然好笑。
+키드	The Kid	キッド	寻子遇仙记
+찰리 채플린	Charlie Chaplin	チャールズ・チャップリン	查理·卓别林
+웃다가 울었다.	Laughed, then cried.	笑って、泣いた。	笑着笑着就哭了。
+노스페라투	Nosferatu	吸血鬼ノスフェラトゥ	诺斯费拉图
+F. W. 무르나우	F. W. Murnau	F・W・ムルナウ	F. W. 茂瑙
+그림자만으로 충분히 무섭다.	The shadow alone is scary enough.	影だけで十分怖い。	单是影子就够吓人了。
+셜록 주니어	Sherlock Jr.	キートンの探偵学入門	小福尔摩斯
+버스터 키튼	Buster Keaton	バスター・キートン	巴斯特·基顿
+스크린 속으로 걸어 들어가는 장면이 최고.	Walking into the screen is the best scene.	スクリーンの中へ歩いて入る場面が最高。	走进银幕的那一幕最棒。
+전함 포템킨	Battleship Potemkin	戦艦ポチョムキン	战舰波将金号
+세르게이 에이젠슈테인	Sergei Eisenstein	セルゲイ・エイゼンシュテイン	谢尔盖·爱森斯坦
+계단 장면을 드디어 봤다.	Finally saw the steps sequence.	階段の場面をついに観た。	终于看到了阶梯那场戏。
+황금광 시대	The Gold Rush	黄金狂時代	淘金记
+빵으로 추는 춤.	The dance of the bread rolls.	パンのダンス。	面包之舞。
+제너럴	The General	キートンの大列車追跡	将军号
+진짜 기차로 이걸 찍었다니.	They shot this with a real train.	本物の列車でこれを撮ったなんて。	居然是用真火车拍的。
+선라이즈	Sunrise	サンライズ	日出
+말 없이도 다 들린다.	You hear everything without a word.	言葉がなくても全部聞こえる。	没有台词，却什么都听得见。
+카메라를 든 사나이	Man with a Movie Camera	カメラを持った男	持摄影机的人
+지가 베르토프	Dziga Vertov	ジガ・ヴェルトフ	吉加·维尔托夫
+편집만으로 음악이 된다.	The editing alone makes music.	編集だけで音楽になる。	仅凭剪辑就成了音乐。
+시티 라이트	City Lights	街の灯	城市之光
+마지막 표정을 오래 생각했다.	I kept thinking about that last expression.	最後の表情を長く考えた。	想了很久最后那个表情。
+모던 타임즈	Modern Times	モダン・タイムス	摩登时代
+잔 다르크의 수난	The Passion of Joan of Arc	裁かるゝジャンヌ	圣女贞德蒙难记
+칼 테오도르 드레이어	Carl Theodor Dreyer	カール・テオドア・ドライヤー	卡尔·西奥多·德莱叶
+보기 시작한 날	Started	観始めた日	开始观看日期
+기록한 문장	Saved passage	記録した文章	记录的句子
+기록한 대사	Saved line	記録したセリフ	记录的台词
+문장이 있는 쪽	Passage page	文章のページ	句子所在页
+대사가 나온 때(분)	Line time (min)	セリフの時間(分)	台词时间（分钟）
+문장 메모	Passage note	文章のメモ	句子笔记
+‘박제가 되어 버린 천재’를 아시오? 나는 유쾌하오.	Do you know ‘the genius who ended up stuffed’? I am in good spirits.	「剥製になってしまった天才」をご存じか？ 私は愉快だ。	你可知道“变成标本的天才”？我很愉快。
+예스24 인증키가 아직 등록되지 않았습니다	The YES24 key is not set up yet	YES24の認証キーがまだ登録されていません	尚未设置YES24密钥
+예스24 인증키를 확인해 주세요	Please check the YES24 key	YES24の認証キーを確認してください	请检查YES24密钥
+검색 한도를 넘었습니다. 잠시 뒤 다시 시도해 주세요	Search limit reached. Try again shortly	検索の上限を超えました。少ししてからお試しください	已超出搜索次数，请稍后重试
+예스24가 응답하지 않습니다	YES24 is not responding	YES24が応答していません	YES24没有响应
+영화 검색 인증키가 아직 등록되지 않았습니다	The film search key is not set up yet	映画検索の認証キーがまだ登録されていません	尚未设置电影搜索密钥
+영화 검색 인증키나 하루 사용량을 확인해 주세요	Check the film search key or its daily limit	映画検索の認証キーか1日の使用量を確認してください	请检查电影搜索密钥或每日用量
+영화 검색이 응답하지 않습니다	Film search is not responding	映画検索が応答していません	电影搜索没有响应
+이 책장에서만 검색할 수 있습니다	Search works only from this app	この本棚からのみ検索できます	仅可在此书架内搜索
+연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요	Could not connect. Try again shortly	接続できませんでした。少ししてからお試しください	无法连接，请稍后重试
+G:거실 책장	Living room	リビング	客厅书架
+G:침실 책장	Bedroom	寝室	卧室书架
+G:극장	Cinema	映画館	影院
+G:OTT	Streaming	配信	流媒体
+G:TV	TV	テレビ	电视
+G:한국소설	Korean fiction	韓国小説	韩国小说
+G:외국소설	World fiction	海外小説	外国小说
+G:시	Poetry	詩	诗歌
+G:에세이	Essays	エッセイ	随笔
+G:인문	Humanities	人文	人文
+G:사회	Society	社会	社会
+G:과학	Science	科学	科学
+G:경제경영	Business	ビジネス	经管
+G:예술	Arts	芸術	艺术
+G:자기계발	Self-help	自己啓発	自我提升
+G:종교	Religion	宗教	宗教
+G:전공서적	Textbooks	専門書	专业书
+G:만화	Comics	漫画	漫画
+G:드라마	Drama	ドラマ	剧情
+G:코미디	Comedy	コメディ	喜剧
+G:로맨스	Romance	ロマンス	爱情
+G:액션	Action	アクション	动作
+G:스릴러	Thriller	スリラー	惊悚
+G:범죄	Crime	犯罪	犯罪
+G:공포	Horror	ホラー	恐怖
+G:SF	Sci-fi	SF	科幻
+G:판타지	Fantasy	ファンタジー	奇幻
+G:애니메이션	Animation	アニメ	动画
+G:다큐멘터리	Documentary	ドキュメンタリー	纪录片
+G:음악	Music	音楽	音乐
+G:가족	Family	ファミリー	家庭
+G:역사	History	歴史	历史
+G:전쟁	War	戦争	战争
+G:미스터리	Mystery	ミステリー	悬疑
+G:어드벤처	Adventure	アドベンチャー	冒险
+G:서부극(웨스턴)	Western	西部劇	西部
+G:성인물(에로)	Adult	成人	成人
+G:기타	Other	その他	其他
+G:소설/시/희곡	Fiction, poetry, drama	小説・詩・戯曲	小说/诗歌/戏剧
+G:경제 경영	Business	ビジネス	经管
+G:사회 정치	Society and politics	社会・政治	社会政治
+G:자연과학	Science	自然科学	自然科学
+G:건강 취미	Health and hobbies	健康・趣味	健康爱好
+G:가정 살림	Home	暮らし	家居生活
+G:여행	Travel	旅行	旅行
+G:인물	Biography	伝記	人物传记
+G:어린이	Children	児童書	少儿
+G:유아	Early childhood	幼児	幼儿
+G:청소년	Teens	ティーン	青少年
+G:대학교재	College textbooks	大学教材	大学教材
+G:국어 외국어 사전	Languages	語学・辞書	语言词典
+G:수험서 자격증	Exam prep	試験・資格	考试资格
+G:만화/라이트노벨	Comics and light novels	漫画・ライトノベル	漫画/轻小说
+G:IT 모바일	Computing	IT・モバイル	IT移动
+G:잡지	Magazines	雑誌	杂志
+G:전집	Collected sets	全集	全集
+G:초등참고서	Elementary study guides	小学参考書	小学教辅
+G:중고등참고서	Secondary study guides	中高参考書	中学教辅`;
+const TRM=new Map(LG==='ko'?[]:TRD.split('\n').map(l=>{const p=l.split('\t');return[p[0],p[LGS.indexOf(LG)]]})),MN='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),KO=/[가-힣]/;
+// _t`문구 ${값}`: 값은 건드리지 않고 문구만 옮긴다. {0m}은 달 이름, {0s}는 복수형
+const _t=(s,...v)=>{const tag=Array.isArray(s);if(LG==='ko'||!s)return tag?String.raw({raw:s},...v):s;const j=tag?s.reduce((a,x,i)=>a+x+(i<v.length?`\u0001${i}\u0002`:''),''):s;
+return j.replace(/[^<>"]+/g,m=>{if(!KO.test(m))return m;const c=m.trim(),d=[],k=c.replace(/\u0001(\d+)\u0002/g,(_,n)=>{let i=d.indexOf(n);if(i<0)i=d.push(n)-1;return`{${i}}`}),t=TRM.get(k);if(t===undefined){(window.MISS||=new Set).add(k);return m}
+return m.slice(0,m.indexOf(c))+t.replace(/\{(\d)([ms]?)\}/g,(_,i,f)=>f==='m'?MN[v[d[i]]-1]:f==='s'?(String(v[d[i]])==='1'?'':'s'):`\u0001${d[i]}\u0002`)+m.slice(m.indexOf(c)+c.length)}).replace(/\u0001(\d+)\u0002/g,(_,i)=>v[i])},_g=x=>TRM.get('G:'+x)||x;
+if(LG!=='ko'){const h=t=>{const c=t.trim();return TRM.has('H:'+c)?t.replace(c,()=>TRM.get('H:'+c)):_t(t)},w=document.createTreeWalker(document.body,4),l=[];while(w.nextNode())if(!w.currentNode.parentNode.closest('script,style,#lang option:not([value=""])')&&KO.test(w.currentNode.data))l.push(w.currentNode);l.forEach(n=>n.data=h(n.data));
+for(const a of['placeholder','aria-label','title','alt','data-f','data-fp','data-ph'])document.querySelectorAll(`[${a}]`).forEach(e=>{const x=e.getAttribute(a);if(KO.test(x))e.setAttribute(a,h(x))});document.documentElement.lang={en:'en',ja:'ja',zh:'zh-CN'}[LG];document.title=_t('나의 책장');
+if(LG==='ja'){const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/pretendard-jp@1.3.9/dist/web/variable/pretendardvariable-jp-dynamic-subset.css';document.head.append(c)}}
+{const e=document.getElementById('lang');try{e.value=localStorage.getItem('my-shelf-lang')||''}catch{}e.onchange=()=>{try{e.value?localStorage.setItem('my-shelf-lang',e.value):localStorage.removeItem('my-shelf-lang')}catch{}location.reload()}}
 const $=i=>document.getElementById(i),KEYS={book:'my-bookshelf-v1',film:'my-filmshelf-v1'};
 let kind='book';const fm=(a,b)=>kind==='film'?b:a; // 책 화면과 영화 화면에서 다른 값
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const SH=()=>fm([['now','읽는 중'],['wish','읽고 싶은 책'],['done','다 읽은 책']],[['now','보는 중'],['wish','보고 싶은 영화'],['done','본 영화']]);
+const CNT=n=>fm(_t`${n}권`,_t`${n}편`),AMT=n=>fm(_t`${n}쪽`,_t`${n}분`),DAY=n=>_t`${n}일`,MON=n=>_t`${n}월`,YEAR=n=>_t`${n}년`,PGN=n=>LG==='ko'?fm(n+_t('쪽'),n+_t('분쯤')):fm(_t('@쪽 {0}').replace('{0}',n),_t`${n}분쯤`);
+const SH=()=>fm([['now',_t('읽는 중')],['wish',_t('읽고 싶은 책')],['done',_t('다 읽은 책')]],[['now',_t('보는 중')],['wish',_t('보고 싶은 영화')],['done',_t('본 영화')]]);
 const API=document.documentElement.dataset.api==="1",WT=[500,700,300,800];
 // 제목, 저자, 쪽수, [바탕, 글자, 포인트], 책등 모양, 글꼴, 그림, 상태, 시작, 완독, 별점, 한줄평, 읽은 쪽
 const SEED=[
@@ -315,8 +1043,8 @@ const ED=[["데미안","9788937460449","민음사",248,"외국소설",225],
 ["안나 카레니나 1","9788937462191","민음사",520,"외국소설",225],
 ["무정","9788937462504","민음사",568,"한국소설",225]];
 const real=b=>{const e=/^s\d+$/.test(b.id)&&ED[+b.id.slice(1)];if(e&&!b.isbn&&b.title===SEED[+b.id.slice(1)][0]){[b.title,b.isbn,b.pub,b.pages]=e;b.at=Math.min(b.at||0,b.pages)}if(e&&b.isbn===e[1]&&b.place===undefined){b.genre=e[4];b.tall=e[5];b.place=/한국|시/.test(e[4])?'거실 책장':'침실 책장'}b.genre??='';b.place??='';return b};
-const seed=()=>SEED.map((r,i)=>real({id:'s'+i,title:r[0],author:r[1],pages:r[2],col:r[3],style:r[4],font:r[5],art:r[6],status:r[7],start:r[8]||'',end:r[9]||'',stars:r[10]||0,memo:r[11]||'',at:r[12]||0,img:'',ratio:0,notes:i===2?[{id:'n0',p:'',t:'‘박제가 되어 버린 천재’를 아시오? 나는 유쾌하오.',hl:[[0,13,0]],st:[],m:'첫 문장부터 마음을 붙잡는다.',w:'소개할 때 이 문장으로 시작하고 싶어서.',d:'2026-12-20'}]:[],posts:i?[]:[{t:'중반부터 속도가 붙는다',c:0,x:120,y:150,r:3},{t:'달밤 장면 다시 읽기',c:2,x:146,y:26,r:-3}]}));
-const QSEED=()=>[{t:'죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를',b:'s7',p:''},{t:'날개야 다시 돋아라. 날자. 날자. 날자. 한 번만 더 날자꾸나.',b:'s2',p:''},{t:'님은 갔습니다. 아아, 사랑하는 나의 님은 갔습니다.',b:'s16',p:''}];
+const NQ='‘박제가 되어 버린 천재’를 아시오? 나는 유쾌하오.',seed=()=>SEED.map((r,i)=>real({id:'s'+i,...(LG==='ko'?{}:{genre:ED[i][4],tall:ED[i][5],place:/한국|시/.test(ED[i][4])?'거실 책장':'침실 책장'}),title:_t(r[0]),author:_t(r[1]),pages:r[2],col:r[3],style:r[4],font:r[5],art:r[6],status:r[7],start:r[8]||'',end:r[9]||'',stars:r[10]||0,memo:_t(r[11]||''),at:r[12]||0,img:'',ratio:0,notes:i===2?[{id:'n0',p:'',t:_t(NQ),hl:[[0,LG==='ko'?13:_t(NQ).search(/[?？]/)+1,0]],st:[],m:_t('첫 문장부터 마음을 붙잡는다.'),w:_t('소개할 때 이 문장으로 시작하고 싶어서.'),d:'2026-12-20'}]:[],posts:i?[]:[{t:_t('중반부터 속도가 붙는다'),c:0,x:120,y:150,r:3},{t:_t('달밤 장면 다시 읽기'),c:2,x:146,y:26,r:-3}]}));
+const QSEED=()=>[{t:_t('죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를'),b:'s7',p:''},{t:_t('날개야 다시 돋아라. 날자. 날자. 날자. 한 번만 더 날자꾸나.'),b:'s2',p:''},{t:_t('님은 갔습니다. 아아, 사랑하는 나의 님은 갔습니다.'),b:'s16',p:''}];
 // 예시 영화: 제목, 감독, 상영 시간(분), 연도, 장르, 색, 그림, 상태, 본 곳, 본 날, 별점, 한줄평. 상영 시간은 판본에 따라 다르다
 const SEEDF=[['메트로폴리스','프리츠 랑',153,'1927','SF',['#1b1b1f','#f3e3b3','#d9a441'],'house','now','TV','',0,''],
 ['달세계 여행','조르주 멜리에스',14,'1902','SF',['#22264d','#ffffff','#f0d38a'],'moon','done','OTT','2026-01-11',4,'달의 눈에 로켓이 박히는 장면은 지금 봐도 웃기다.'],
@@ -331,7 +1059,7 @@ const SEEDF=[['메트로폴리스','프리츠 랑',153,'1927','SF',['#1b1b1f','#
 ['시티 라이트','찰리 채플린',87,'1931','로맨스',['#2f2a5a','#ffffff','#e05a86'],'petal','done','극장','2026-12-06',5,'마지막 표정을 오래 생각했다.'],
 ['모던 타임즈','찰리 채플린',87,'1936','코미디',['#7d8a86','#ffffff','#f2d16b'],'rings','wish','','',0,''],
 ['잔 다르크의 수난','칼 테오도르 드레이어',82,'1928','드라마',['#efeadd','#2a2a2a','#8b6f47'],'house','wish','','',0,'']];
-const seedF=()=>SEEDF.map((r,i)=>({id:'f'+i,title:r[0],author:r[1],pages:r[2],year:r[3],genre:r[4],col:r[5],art:r[6],status:r[7],place:r[8],start:r[9]||(r[7]==='now'?'2026-12-20':''),end:r[9],stars:r[10],memo:r[11],at:r[7]==='now'?60:0,style:0,font:i%4,img:'',ratio:0,posts:[]}));
+const seedF=()=>SEEDF.map((r,i)=>({id:'f'+i,title:_t(r[0]),author:_t(r[1]),pages:r[2],year:r[3],genre:r[4],col:r[5],art:r[6],status:r[7],place:r[8],start:r[9]||(r[7]==='now'?'2026-12-20':''),end:r[9],stars:r[10],memo:_t(r[11]||''),at:r[7]==='now'?60:0,style:0,font:i%4,img:'',ratio:0,posts:[]}));
 const CASES=()=>fm(['거실 책장','침실 책장'],['극장','OTT','TV']);
 let bin=[];const KEEP=30*864e5,fresh30=l=>(Array.isArray(l)?l:[]).filter(x=>x&&x.at>Date.now()-KEEP&&(x.b?.id||x.n?.id&&x.o));
 let yrs=[];const YK=()=>'my-shelf-years-'+kind,yr=b=>(b.end||b.start||'').slice(0,4),setY=l=>{yrs=l;try{l.length?localStorage.setItem(YK(),l.join()):localStorage.removeItem(YK())}catch{}};
@@ -342,7 +1070,7 @@ books??=fm(seed,seedF)();quotes??=fm(QSEED,()=>[])();[...books,...bin.map(x=>x.b
 let first='book';try{if(localStorage.getItem('my-shelf-kind')==='film')first='film'}catch{}boot(first);
 // 영화진흥위원회 약관 제6조 2항: 받은 정보를 저장하지 않는다. 영화 코드만 저장하고 열 때마다 새로 받는다. 직접 고친 값(mine)은 내 기록이라 저장한다
 const LIVE=['author','pages','maker','open','year'],slim=b=>{if(!/^[0-9A-Z]{6,12}$/.test(b.kobis||''))return b;const{live,...x}=b;for(const k of LIVE)if(!b.mine?.includes(k))delete x[k];return x};
-const save=()=>{try{localStorage.setItem(KEYS[kind],JSON.stringify({books:books.map(slim),sort,view,quotes,goal,cases,group,crit,bk,line,bin:bin.map(x=>x.b?{...x,b:slim(x.b)}:x)}));return true}catch{toast('저장하지 못했습니다. 저장 공간이 부족하거나 막혀 있습니다');return false}};
+const save=()=>{try{localStorage.setItem(KEYS[kind],JSON.stringify({books:books.map(slim),sort,view,quotes,goal,cases,group,crit,bk,line,bin:bin.map(x=>x.b?{...x,b:slim(x.b)}:x)}));return true}catch{toast(_t('저장하지 못했습니다. 저장 공간이 부족하거나 막혀 있습니다'));return false}};
 const POST=['#ffffff','#e3e3e3','#b8b8b8','#1a1a1a'],PF=c=>c===3?'#fff':'#111',post=c=>`--p:${POST[c]||POST[0]};--pf:${PF(c)}`;
 // COVERS는 개인용 파일에만 넣는 사진 묶음 {ISBN: {img, ratio, col, side, sr}}. 공개 저장소에는 넣지 않는다
 const own=b=>!b.img&&!b.noc&&!YID(b)&&window.COVERS?.[b.isbn]||null;
@@ -360,7 +1088,7 @@ const hue=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,M=Math.
 // 화면은 흑백, 책은 저장된 [바탕, 글자, 포인트] 색 그대로 그린다
 const HEX=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i,tone=b=>Array.isArray(b.col)&&b.col.length===3&&b.col.every(c=>HEX.test(c))&&b.col[0].length===7?b.col:pal('#1f3a5f');
 // 두께 추정: 한 쪽 0.05mm(종이 한 장 0.1mm) + 앞뒤 표지 1mm
-const thick=n=>Math.max(1,n)*.05+1,deep=b=>kind==='film'?b.pages:spic(b)&&sr(b)?(b.tall||210)*sr(b):thick(b.pages),mm=b=>fm(`두께 약 ${Math.round(deep(b))}mm`,`${Math.floor(b.pages/60)}시간 ${b.pages%60}분`);
+const thick=n=>Math.max(1,n)*.05+1,deep=b=>kind==='film'?b.pages:spic(b)&&sr(b)?(b.tall||210)*sr(b):thick(b.pages),mm=b=>fm(_t`두께 약 ${Math.round(deep(b))}mm`,_t`${Math.floor(b.pages/60)}시간 ${b.pages%60}분`);
 const hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
 const star=(x,y,r)=>`<path d="M${x} ${y-r}L${x+r*.28} ${y-r*.28}L${x+r} ${y}L${x+r*.28} ${y+r*.28}L${x} ${y+r}L${x-r*.28} ${y+r*.28}L${x-r} ${y}L${x-r*.28} ${y-r*.28}Z" fill="var(--a)"/>`;
 const ART={
@@ -377,81 +1105,82 @@ const inner=b=>pic(b)?`<img src="${pic(b)}" alt="" data-yes="${b.img?'':YID(b)}"
 const vars=b=>{const m=tone(own(b)||b);return`--c:${m[0]};--f:${m[1]};--a:${m[2]};--fw:${WT[b.font]||500}`};
 const asp=b=>pic(b)?Math.max(.5,Math.min(.85,+(own(b)||b).ratio||.68)):.68;
 const face=(b,o)=>{const film=kind==='film',h=hash(b.title),side=film?'':spic(b),T=b.tall||197+h%5*8,H=film?262:Math.round(Math.max(150,Math.min(285,T*1.25))),w=film?Math.round(Math.max(24,Math.min(62,14+b.pages*.19))):Math.round(side&&sr(b)?Math.max(11,H*sr(b)):Math.max(20,H*thick(b.pages)/T)),flat=view==='stack'&&b.id!=='new';
-return`<button class="book${flat?' flat':''}${o?' open':''}" data-id="${esc(b.id)}" aria-expanded="${!!o}" aria-label="${esc(b.title)}, ${esc(b.author)}" title="${esc(b.title)}" style="--w:${w}px;--h:${H}px;--cw:${Math.round(H*asp(b))}px;--fs:${flat?Math.max(12,Math.min(24,Math.floor(w*.62),Math.floor(H*.75/b.title.length))):Math.max(film?12:13,Math.min(w<26?14:w<41?18:w<55?21:26,film?Math.max(12,Math.floor((b.title.length>5?138:74)/(b.title.length+.6))):Math.floor((H-(b.style===1?168:145))/b.title.length)))}px;${vars(b)}">${side?`<span class="spine pic"><img src="${side}" alt="" data-side="${b.side?'':YID(b)}"></span>`:`<span class="spine ${film?'strip':'s'+ +b.style}">${film?inner(b).split('<b>')[0].replace('xMidYMax','xMidYMid'):''}<b>${b.title.split(/(\d+)/).map(x=>/^\d{1,2}$/.test(x)?`<i class="tc">${x}</i>`:esc(x)).join('')}</b>${film&&!flat&&b.title.length>5?'':`<small>${esc(b.author.split(' ').pop())}</small>`}</span>`}<span class="cover">${inner(b)}</span></button>${b.posts?.length?`<span class="flags" style="${flat?'':`bottom:${H+3}px`}" title="포스트잇 ${b.posts.length}장">${b.posts.slice(0,4).map(p=>`<i style="background:${POST[p.c]||POST[0]}"></i>`).join('')}</span>`:''}`};
+return`<button class="book${flat?' flat':''}${o?' open':''}" data-id="${esc(b.id)}" aria-expanded="${!!o}" aria-label="${esc(b.title)}, ${esc(b.author)}" title="${esc(b.title)}" style="--w:${w}px;--h:${H}px;--cw:${Math.round(H*asp(b))}px;--fs:${flat?Math.max(12,Math.min(24,Math.floor(w*.62),Math.floor(H*.75/b.title.length))):Math.max(film?12:13,Math.min(w<26?14:w<41?18:w<55?21:26,film?Math.max(12,Math.floor((b.title.length>5?138:74)/(b.title.length+.6))):Math.floor((H-(b.style===1?168:145))/b.title.length)))}px;${vars(b)}">${side?`<span class="spine pic"><img src="${side}" alt="" data-side="${b.side?'':YID(b)}"></span>`:`<span class="spine ${film?'strip':'s'+ +b.style}">${film?inner(b).split('<b>')[0].replace('xMidYMax','xMidYMid'):''}<b>${b.title.split(/(\d+)/).map(x=>/^\d{1,2}$/.test(x)?`<i class="tc">${x}</i>`:esc(x)).join('')}</b>${film&&!flat&&b.title.length>5?'':`<small>${esc(b.author.split(' ').pop())}</small>`}</span>`}<span class="cover">${inner(b)}</span></button>${b.posts?.length?_t`<span class="flags" style="${flat?'':`bottom:${H+3}px`}" title="포스트잇 ${b.posts.length}장">${b.posts.slice(0,4).map(p=>`<i style="background:${POST[p.c]||POST[0]}"></i>`).join('')}</span>`:''}`};
 const day=(a,b)=>(a.end||a.start||'9').localeCompare(b.end||b.start||'9');
 const SORT={start:(a,b)=>(a.start||'9').localeCompare(b.start||'9'),recent:(a,b)=>(b.end||b.start||'').localeCompare(a.end||a.start||''),stars:(a,b)=>b.stars-a.stars||day(a,b),low:(a,b)=>(a.stars||9)-(b.stars||9)||day(a,b),thin:(a,b)=>deep(a)-deep(b),date:(a,b)=>(a.end||a.start||'9').localeCompare(b.end||b.start||'9'),color:(a,b)=>hue(tone(own(a)||a)[0])-hue(tone(own(b)||b)[0]),title:(a,b)=>a.title.localeCompare(b.title,'ko'),pages:(a,b)=>deep(b)-deep(a)};
-const sum=()=>{const d=books.filter(b=>b.status==='done');$('sum').textContent=fm(`모두 ${books.length}권, 다 읽은 책 ${d.length}권 ${d.reduce((s,b)=>s+b.pages,0).toLocaleString()}쪽`,`모두 ${books.length}편, 본 영화 ${d.length}편 ${Math.round(d.reduce((s,b)=>s+b.pages,0)/60)}시간`)};
+const sum=()=>{const d=books.filter(b=>b.status==='done');$('sum').textContent=fm(_t`모두 ${books.length}권, 다 읽은 책 ${d.length}권 ${d.reduce((s,b)=>s+b.pages,0).toLocaleString()}쪽`,_t`모두 ${books.length}편, 본 영화 ${d.length}편 ${Math.round(d.reduce((s,b)=>s+b.pages,0)/60)}시간`)};
+const PCT=b=>fm(_t`${pct(b)}% 읽음`,_t`${pct(b)}% 봄`);
 const sta=n=>'★'.repeat(n)+(n%1?'½':''),sf=b=>b.stars?Math.max(1,Math.floor(b.stars)):0;
 const pct=b=>!b.pages?0:Math.min(100,Math.round(b.at/b.pages*100));
-const stage=b=>`<div class="stage" style="${vars(b)};--bw:${Math.round(310*asp(b))}px"><div class="big" role="button" tabindex="0" aria-label="${fm('표지 바꾸기','포스터 바꾸기')}" title="${fm('표지 바꾸기','포스터 바꾸기')}"><span class="cover">${inner(b)}</span></div>${b.posts.map((p,i)=>`<div class="post" data-i="${i}" style="left:clamp(0px,${+p.x}px,100% - 124px);top:min(${Math.min(356,+p.y)}px,100% - 124px);${post(p.c)};--r:${+p.r}deg"><button class="grip" aria-label="포스트잇 옮기기, 방향키 사용 가능"></button><button class="x" data-unpost="${i}" aria-label="포스트잇 떼기">×</button><textarea id="p-${i}" data-post="${i}" maxlength="80" aria-label="포스트잇 내용">${esc(p.t)}</textarea></div>`).join('')}</div>`;
+const stage=b=>`<div class="stage" style="${vars(b)};--bw:${Math.round(310*asp(b))}px"><div class="big" role="button" tabindex="0" aria-label="${fm(_t('표지 바꾸기'),_t('포스터 바꾸기'))}" title="${fm(_t('표지 바꾸기'),_t('포스터 바꾸기'))}"><span class="cover">${inner(b)}</span></div>${b.posts.map((p,i)=>_t`<div class="post" data-i="${i}" style="left:clamp(0px,${+p.x}px,100% - 124px);top:min(${Math.min(356,+p.y)}px,100% - 124px);${post(p.c)};--r:${+p.r}deg"><button class="grip" aria-label="포스트잇 옮기기, 방향키 사용 가능"></button><button class="x" data-unpost="${i}" aria-label="포스트잇 떼기">×</button><textarea id="p-${i}" data-post="${i}" maxlength="80" aria-label="포스트잇 내용">${esc(p.t)}</textarea></div>`).join('')}</div>`;
 let noLive=false,wide=false;/* 아이폰은 글자가 16px보다 작은 칸을 누르면 화면을 저절로 확대한다. 손가락 확대는 그대로 된다 */if(/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1)document.querySelector('meta[name=viewport]').content+=',maximum-scale=1';
 const small=()=>matchMedia('(max-width:640px)').matches;
-const note=b=>`<div class="note${wide?' wide':''}"><div class="pc"><div class="sbox${b.posts.length?'':' no'}">${stage(b)}</div><div class="dots"><span>포스트잇</span>${POST.map((c,i)=>`<button data-paste="${i}" style="--p:${c}" aria-label="${['흰색','연회색','회색','검정'][i]} 포스트잇 붙이기"></button>`).join('')}</div>${b.posts.length||wide?`<button class="text wdb" data-wide>${wide?'작게 보기':'크게 보기'}</button>`:''}</div><div class="rest"><div class="c1"><div class="hd"><h3>${esc(b.title)}</h3><p id="n-info">${KID(b)&&!b.live?(API&&!noLive?'영화 정보를 불러오는 중입니다':'지금은 영화 정보를 불러올 수 없습니다'):[b.author||fm('저자 미입력','감독 미입력'),fm(b.pub,b.maker),kind==='film'&&b.open?b.open.replaceAll('-','.')+' 개봉':b.year].filter(Boolean).map(esc).join(' · ')+`<br>${fm(+b.pages+'쪽, ','상영 시간 ')+mm(b)}`}</p><div class="seg" role="group" aria-label="상태">${SH().map(s=>`<button data-status="${s[0]}" aria-pressed="${b.status===s[0]}">${s[0]==='done'?fm('완독','봤음'):s[0]==='now'?fm('읽는 중','보는 중'):fm('읽고 싶음','보고 싶음')}</button>`).join('')}</div>${b.status==='now'?`<div class="bar"><i style="width:${pct(b)}%"></i></div><span id="pct">${pct(b)}% ${fm('읽음','봄')}</span>`:''}${b.status==='done'?`<div class="stars" role="group" aria-label="별점">${[1,2,3,4,5].map(n=>`<button data-star="${n}" class="${n<=b.stars?'on':n-.5===b.stars?'half':''}" aria-pressed="${n===Math.ceil(b.stars)}" aria-label="별점 ${n}점${crit[n-1]?', '+esc(crit[n-1]):''}" title="${esc(crit[n-1])}">★</button>`).join('')}<output id="n-sv">${b.stars||''}</output></div><p class="by" id="n-crit">${b.stars&&crit[sf(b)-1]?esc(crit[sf(b)-1]):'<button class="text" data-crit>별점 기준 적기</button>'}</p>`:''}</div><div class="fd"><div class="two" style="margin:14px 0 6px"><label>장르<select id="n-genre" data-pick="genre">${opts(genres(),b.genre)}</select><input class="new" data-made="genre" maxlength="20" placeholder="이름 입력 후 엔터" aria-label="새 장르 이름" hidden></label><label>${fm('책장','상영관')}<select id="n-place" data-pick="place">${opts(cases,b.place)}</select><input class="new" data-made="place" maxlength="20" placeholder="이름 입력 후 엔터" aria-label="새 이름" hidden></label>${fm('',`<label>제작사<input id="n-maker" data-k="maker" maxlength="80" value="${esc(b.maker||'')}"></label><label>개봉일<input id="n-open" type="date" data-k="open" value="${esc(b.open||'')}"></label>`)}</div>${KID(b)?`<p class="src" style="margin:0">영화 정보 제공: <a href="https://www.kobis.or.kr" target="_blank" rel="noopener">영화진흥위원회 통합전산망(KOBIS) 오픈 API</a></p>`:''}${YID(b)?`<p class="src" style="margin:0">도서 정보 제공: <a href="https://www.yes24.com/product/goods/${YID(b)}" target="_blank" rel="noopener">예스24 상품 보기</a></p>`:''}</div></div><div class="c2">${b.status==='wish'?'':`<div class="two">${b.status==='done'&&kind==='film'?'':`<label>시작한 날<input id="n-start" type="date" data-k="start" value="${esc(b.start)}"></label>`}${b.status==='done'?`<label>${fm('다 읽은 날','본 날')}<input id="n-end" type="date" data-k="end" value="${esc(b.end)}"></label>`:`<label>${fm('읽은 쪽','본 시간(분)')}<input id="n-at" type="number" min="0" max="${b.pages||3000}" data-k="at" value="${+b.at}"></label>`}</div>`}<label>${b.status==='wish'?fm('읽고 싶은 이유','보고 싶은 이유'):'한줄평'}<textarea id="n-memo" data-k="memo" rows="2" maxlength="300">${esc(b.memo)}</textarea></label><button class="text" data-del>삭제하기</button><button class="text" data-close>덮기</button></div></div></div>`;
-const hit=b=>{const q=$('q').value.trim().toLowerCase();if(at&&b.place!==at||gen&&b.genre!==gen||yrs.length&&!yrs.includes(yr(b)))return false;return!q||[b.title,b.author,b.memo,b.genre,b.place,...(b.notes||[]).flatMap(n=>[n.t,n.m,n.w])].join(' ').toLowerCase().includes(q)};
+const note=b=>_t`<div class="note${wide?' wide':''}"><div class="pc"><div class="sbox${b.posts.length?'':' no'}">${stage(b)}</div><div class="dots"><span>포스트잇</span>${POST.map((c,i)=>_t`<button data-paste="${i}" style="--p:${c}" aria-label="${[_t('흰색'),_t('연회색'),_t('회색'),_t('검정')][i]} 포스트잇 붙이기"></button>`).join('')}</div>${b.posts.length||wide?`<button class="text wdb" data-wide>${wide?_t('작게 보기'):_t('크게 보기')}</button>`:''}</div><div class="rest"><div class="c1"><div class="hd"><h3>${esc(b.title)}</h3><p id="n-info">${KID(b)&&!b.live?(API&&!noLive?_t('영화 정보를 불러오는 중입니다'):_t('지금은 영화 정보를 불러올 수 없습니다')):[b.author||fm(_t('저자 미입력'),_t('감독 미입력')),fm(b.pub,b.maker),kind==='film'&&b.open?_t`${b.open.replaceAll('-','.')} 개봉`:b.year].filter(Boolean).map(esc).join(' · ')+`<br>${fm(_t`${+b.pages}쪽, ${mm(b)}`,_t`상영 시간 ${mm(b)}`)}`}</p><div class="seg" role="group" aria-label="상태">${SH().map(s=>`<button data-status="${s[0]}" aria-pressed="${b.status===s[0]}">${s[0]==='done'?fm(_t('완독'),_t('봤음')):s[0]==='now'?fm(_t('읽는 중'),_t('보는 중')):fm(_t('읽고 싶음'),_t('보고 싶음'))}</button>`).join('')}</div>${b.status==='now'?`<div class="bar"><i style="width:${pct(b)}%"></i></div><span id="pct">${PCT(b)}</span>`:''}${b.status==='done'?_t`<div class="stars" role="group" aria-label="별점">${[1,2,3,4,5].map(n=>_t`<button data-star="${n}" class="${n<=b.stars?'on':n-.5===b.stars?'half':''}" aria-pressed="${n===Math.ceil(b.stars)}" aria-label="별점 ${n}점${crit[n-1]?', '+esc(crit[n-1]):''}" title="${esc(crit[n-1])}">★</button>`).join('')}<output id="n-sv">${b.stars||''}</output></div><p class="by" id="n-crit">${b.stars&&crit[sf(b)-1]?esc(crit[sf(b)-1]):_t('<button class="text" data-crit>별점 기준 적기</button>')}</p>`:''}</div><div class="fd"><div class="two" style="margin:14px 0 6px"><label>장르<select id="n-genre" data-pick="genre">${opts(genres(),b.genre)}</select><input class="new" data-made="genre" maxlength="20" placeholder="이름 입력 후 엔터" aria-label="새 장르 이름" hidden></label><label>${fm(_t('책장'),_t('상영관'))}<select id="n-place" data-pick="place">${opts(cases,b.place)}</select><input class="new" data-made="place" maxlength="20" placeholder="이름 입력 후 엔터" aria-label="새 이름" hidden></label>${fm('',_t`<label>제작사<input id="n-maker" data-k="maker" maxlength="80" value="${esc(b.maker||'')}"></label><label>개봉일<input id="n-open" type="date" data-k="open" value="${esc(b.open||'')}"></label>`)}</div>${KID(b)?_t`<p class="src" style="margin:0">영화 정보 제공: <a href="https://www.kobis.or.kr" target="_blank" rel="noopener">영화진흥위원회 통합전산망(KOBIS) 오픈 API</a></p>`:''}${YID(b)?_t`<p class="src" style="margin:0">도서 정보 제공: <a href="https://www.yes24.com/product/goods/${YID(b)}" target="_blank" rel="noopener">예스24 상품 보기</a></p>`:''}</div></div><div class="c2">${b.status==='wish'?'':`<div class="two">${b.status==='done'&&kind==='film'?'':_t`<label>시작한 날<input id="n-start" type="date" data-k="start" value="${esc(b.start)}"></label>`}${b.status==='done'?`<label>${fm(_t('다 읽은 날'),_t('본 날'))}<input id="n-end" type="date" data-k="end" value="${esc(b.end)}"></label>`:`<label>${fm(_t('읽은 쪽'),_t('본 시간(분)'))}<input id="n-at" type="number" min="0" max="${b.pages||3000}" data-k="at" value="${+b.at}"></label>`}</div>`}<label>${b.status==='wish'?fm(_t('읽고 싶은 이유'),_t('보고 싶은 이유')):_t('한줄평')}<textarea id="n-memo" data-k="memo" rows="2" maxlength="300">${esc(b.memo)}</textarea></label><button class="text" data-del>삭제하기</button><button class="text" data-close>덮기</button></div></div></div>`;
+const hit=b=>{const q=$('q').value.trim().toLowerCase();if(at&&b.place!==at||gen&&b.genre!==gen||yrs.length&&!yrs.includes(yr(b)))return false;return!q||[b.title,b.author,b.memo,b.genre,b.place,_g(b.genre),_g(b.place),...(b.notes||[]).flatMap(n=>[n.t,n.m,n.w])].join(' ').toLowerCase().includes(q)};
 const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 const weeks=()=>{const d=new Date(cm);d.setDate(1-(d.getDay()+6)%7);const T=iso(new Date()),last=new Date(cm.getFullYear(),cm.getMonth()+1,0),out=[];
 while(d<=last){const days=[...Array(7)].map((_,i)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+i)),k=days.map(iso),lanes=[],bars=[];
 books.filter(b=>b.start&&b.status!=='wish'&&!(kind==='film'&&b.status==='done')).sort((a,b)=>a.start.localeCompare(b.start)).forEach(b=>{const e=b.status==='done'?b.end:T;if(!e||e<b.start||b.start>k[6]||e<k[0])return;const a=Math.max(0,k.findIndex(x=>x>=b.start)),z=k.findLastIndex(x=>x<=e);let l=lanes.findIndex(x=>x<a);if(l<0)l=lanes.length;lanes[l]=z;if(l<3)bars.push({b,a,z,l})});
 out.push({T,days:days.map((x,i)=>({n:x.getDate(),k:k[i],off:x.getMonth()!==cm.getMonth(),fin:books.filter(b=>b.status==='done'&&b.end===k[i])})),bars});d.setDate(d.getDate()+7)}return out};
-const calendar=()=>{$('cal').innerHTML=weeks().map(w=>`<div class="wk">${w.days.map(x=>`<span class="${x.off?'off':''} ${x.k===w.T?'now':''}">${x.n}</span>`).join('')}${w.bars.map(({b,a,z,l})=>`<i style="left:${a/7*100}%;width:${(z-a+1)/7*100}%;top:${27+l*9}px;background:${tone(own(b)||b)[0]};outline:1px solid var(--rule)" title="${esc(b.title)}"></i>`).join('')}${w.days.map((x,i)=>x.fin.slice(0,2).map((b,j)=>`<button class="mini" data-go="${esc(b.id)}" aria-label="${esc(b.title)} ${fm('완독','관람')}" title="${esc(b.title)}" style="${vars(b)};left:calc(${i/7*100}% + ${4+j*9}px)">${inner(b).split('<b>')[0]}</button>`).join('')).join('')}</div>`).join('')};
+const calendar=()=>{$('cal').innerHTML=weeks().map(w=>`<div class="wk">${w.days.map(x=>`<span class="${x.off?'off':''} ${x.k===w.T?'now':''}">${x.n}</span>`).join('')}${w.bars.map(({b,a,z,l})=>`<i style="left:${a/7*100}%;width:${(z-a+1)/7*100}%;top:${27+l*9}px;background:${tone(own(b)||b)[0]};outline:1px solid var(--rule)" title="${esc(b.title)}"></i>`).join('')}${w.days.map((x,i)=>x.fin.slice(0,2).map((b,j)=>`<button class="mini" data-go="${esc(b.id)}" aria-label="${esc(b.title)} ${fm(_t('완독'),_t('관람'))}" title="${esc(b.title)}" style="${vars(b)};left:calc(${i/7*100}% + ${4+j*9}px)">${inner(b).split('<b>')[0]}</button>`).join('')).join('')}</div>`).join('')};
 // 정산: 완독한 날을 기준으로 모으고, 쪽수는 그 책의 전체 쪽수를 더한다
 const fin=p=>books.filter(b=>b.status==='done'&&b.end.startsWith(p)).sort((a,b)=>a.end.localeCompare(b.end));
 const Yr=()=>String(cm.getFullYear()),Mo=(d=cm)=>iso(d).slice(0,7),num=n=>n.toLocaleString('ko-KR');
 const most=(l,f)=>{const m={};l.forEach(b=>{const k=f(b);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])};
 const stat=l=>{const r=l.filter(b=>b.stars);return{n:l.length,p:l.reduce((s,b)=>s+b.pages,0),r:r.length?(r.reduce((s,b)=>s+b.stars,0)/r.length).toFixed(1):'–',t:fm((l.reduce((s,b)=>s+deep(b),0)/10).toFixed(1),new Set(l.map(b=>b.end)).size)}};
 const days=b=>b.start&&b.end>=b.start?Math.round((Date.parse(b.end)-Date.parse(b.start))/864e5)+1:0;
-const facts=l=>{if(!l.length)return[];const o=[],m=most(l,b=>+b.end.slice(5,7)+'월')[0],g=most(l,b=>b.genre)[0],t=[...l].sort((a,b)=>deep(b)-deep(a))[0],q=l.filter(days).sort((a,b)=>days(a)-days(b))[0];const u=fm('권','편');if(m)o.push([fm('가장 많이 읽은 달','가장 많이 본 달'),`${m[0]} (${m[1]}${u})`]);if(g)o.push([fm('가장 많이 읽은 분야','가장 많이 본 장르'),`${g[0]} (${g[1]}${u})`]);o.push([fm('가장 두꺼운 책','가장 긴 영화'),t.title]);if(kind==='film'){const d=most(l,b=>b.author)[0];if(d?.[1]>1)o.push(['가장 자주 만난 감독',`${d[0]} (${d[1]}편)`])}else if(q)o.push(['가장 빨리 읽은 책',`${q.title} (${days(q)}일)`]);return o};
+const facts=l=>{if(!l.length)return[];const o=[],m=most(l,b=>+b.end.slice(5,7))[0],g=most(l,b=>b.genre)[0],t=[...l].sort((a,b)=>deep(b)-deep(a))[0],q=l.filter(days).sort((a,b)=>days(a)-days(b))[0];if(m)o.push([fm(_t('가장 많이 읽은 달'),_t('가장 많이 본 달')),`${MON(m[0])} (${CNT(m[1])})`]);if(g)o.push([fm(_t('가장 많이 읽은 분야'),_t('가장 많이 본 장르')),`${_g(g[0])} (${CNT(g[1])})`]);o.push([fm(_t('가장 두꺼운 책'),_t('가장 긴 영화')),t.title,1]);if(kind==='film'){const d=most(l,b=>b.author)[0];if(d?.[1]>1)o.push([_t('가장 자주 만난 감독'),`${d[0]} (${CNT(d[1])})`])}else if(q)o.push([_t('가장 빨리 읽은 책'),`${q.title} (${DAY(days(q))})`,1]);return o};
 const cv=b=>`<span class="cv" style="${vars(b)}" title="${esc(b.title)}">${inner(b).split('<b>')[0]}</span>`;
-const three=x=>fm([['완독한 책',x.n,'권'],['쪽수',num(x.p),'쪽'],['평균 별점',x.r,''],['쌓은 두께',x.t,'cm']],[['본 영화',x.n,'편'],['상영 시간',num(Math.round(x.p/60)),'시간'],['평균 별점',x.r,''],['영화 본 날',x.t,'일']]);
+const three=x=>fm([[_t('완독한 책'),x.n,_t('권')],[_t('쪽수'),num(x.p),_t('쪽')],[_t('평균 별점'),x.r,''],[_t('쌓은 두께'),x.t,'cm']],[[_t('본 영화'),x.n,_t('편')],[_t('상영 시간'),num(Math.round(x.p/60)),_t('시간')],[_t('평균 별점'),x.r,''],[_t('영화 본 날'),x.t,_t('일')]]).map(([k,v,u])=>[k,v,LG==='en'&&u?' '+(+v===1?u.replace(/s$/,''):u):u]);
 const nums=l=>`<dl class="nums">${three(stat(l)).map(([k,v,u])=>`<div><dt>${k}</dt><dd>${v}<small>${u}</small></dd></div>`).join('')}</dl>`;
-const bars=(l,all)=>l.map(([k,n,w])=>`<div class="hb" title="${esc(k)} ${n}${fm('권','편')}"><span>${esc(k)}</span>${n?`<i style="width:${n/all*100}%"></i>`:'<span></span>'}<b>${n}${fm('권','편')}</b>${w?`<small>${esc(w)}</small>`:''}</div>`).join('');
-const finList=l=>`<div class="fin">${l.map(b=>`<button data-go="${esc(b.id)}">${cv(b)}<span><b>${esc(b.title)}</b><small>${+b.end.slice(5,7)}월 ${+b.end.slice(8)}일${fm(' 완독','')}${b.stars?' · '+sta(b.stars):''}</small>${b.memo?`<small>${esc(b.memo)}</small>`:''}</span></button>`).join('')}</div>`;
+const bars=(l,all)=>l.map(([k,n,w])=>`<div class="hb" title="${esc(_g(k))} ${CNT(n)}"><span>${esc(_g(k))}</span>${n?`<i style="width:${n/all*100}%"></i>`:'<span></span>'}<b>${CNT(n)}</b>${w?`<small>${esc(w)}</small>`:''}</div>`).join('');
+const finList=l=>`<div class="fin">${l.map(b=>`<button data-go="${esc(b.id)}">${cv(b)}<span><b>${esc(b.title)}</b><small>${fm(_t`${+b.end.slice(5,7)}월 ${+b.end.slice(8)}일 완독`,_t`${+b.end.slice(5,7)}월 ${+b.end.slice(8)}일`)}${b.stars?' · '+sta(b.stars):''}</small>${b.memo?`<small>${esc(b.memo)}</small>`:''}</span></button>`).join('')}</div>`;
 // 정산에 더하는 통계
-const THING=[['연필',18,'<path d="M44 100V16l6-16 6 16v84z"/>'],['와인병',30,'<path d="M35 100V48q0-10 8-16V4h14v28q8 6 8 16v52z"/>'],['책상',72,'<path d="M0 0h100v10H0zM6 10h9v90H6zM85 10h9v90h-9z"/>'],['통기타',100,'<path d="M46 0h8v44h-8z"/><circle cx="50" cy="55" r="15"/><circle cx="50" cy="79" r="21"/>'],['냉장고',180,'<path d="M24 0h52v36H24zM24 39h52v61H24z"/>'],['농구 골대',305,'<path d="M20 0h60v5H20zM47 5h6v95h-6zM32 5l4 12h28l4-12z"/>'],['3층 건물',900,'<path fill-rule="evenodd" d="M15 0h70v100H15zM26 10h18v14H26zM56 10h18v14H56zM26 42h18v14H26zM56 42h18v14H56zM26 74h18v26H26zM56 74h18v14H56z"/>']];
-const tall=l=>{const cm=l.reduce((s,b)=>s+deep(b),0)/10;if(!cm)return'';const i=THING.findIndex(t=>t[1]>cm),t=THING[i<0?THING.length-1:i],pv=i<0?t:THING[i-1],mx=Math.max(cm,t[1]),k=190/mx,z=l.slice(-160);return`<section><h2>쌓으면 얼마나 될까</h2><p class="big1">${cm.toFixed(1)}<small>cm</small></p><p class="say">${pv?`${pv[0]}(약 ${pv[1]}cm)보다 ${(cm-pv[1]).toFixed(1)}cm 높습니다. `:''}${i<0?'':`다음은 ${t[0]}(약 ${t[1]}cm), ${(t[1]-cm).toFixed(1)}cm 남았습니다.`}</p><div class="tall"><div class="heap" style="height:${Math.max(2,cm*k)}px">${z.map(b=>`<i style="flex:${deep(b)};background:${esc(tone(own(b)||b)[0])}"></i>`).join('')}</div><svg viewBox="0 0 100 100" style="height:${t[1]*k}px" role="img" aria-label="${t[0]} 약 ${t[1]}cm">${t[2]}</svg></div></section>`};
-const money=l=>{const p=l.filter(b=>b.price>0);if(!p.length)return'';const s=p.reduce((a,b)=>a+b.price,0),top=[...p].sort((a,b)=>b.price-a.price)[0],m=[...Array(12)].map((_,i)=>p.filter(b=>+b.end.slice(5,7)===i+1).reduce((a,b)=>a+b.price,0)),W=l=>num(l)+'원',mx=Math.max(...m);return`<section><h2>읽은 책값</h2><p class="big1">${num(s)}<small>원</small></p><p class="say">한 권 평균 ${W(Math.round(s/p.length))}, 가장 비싼 책은 ${esc(top.title)} (${W(top.price)})입니다.</p>${rm==='a'?`<div class="mb">${m.map((v,i)=>`<div title="${i+1}월 ${W(v)}"><i style="height:${v/mx*100}%"></i><span>${i+1}</span></div>`).join('')}</div>`:''}<p class="by" style="font-size:14px">예스24 정가 기준입니다.${p.length<l.length?` 정가를 모르는 ${l.length-p.length}권은 뺐습니다.`:''}</p></section>`};
-const best=l=>{const d=l.filter(days).sort((a,b)=>days(a)-days(b)),t=[...l].sort((a,b)=>b.pages-a.pages),n=[...l].filter(b=>b.notes?.length).sort((a,b)=>b.notes.length-a.notes.length)[0],o=[];const a=(k,v,b)=>b&&o.push([k,v,b]);if(kind==='book'){a('가장 빨리 읽은 책',days(d[0]||{})+'일',d[0]);if(d.length>1)a('가장 오래 읽은 책',days(d.at(-1))+'일',d.at(-1));a('가장 쪽수가 많은 책',num(t[0].pages)+'쪽',t[0])}else{a('가장 긴 영화',mm(t[0]).replace(/^상영 시간 /,''),t[0]);if(t.length>1)a('가장 짧은 영화',mm(t.at(-1)),t.at(-1))}a(fm('가장 많이 기록한 책','가장 많이 기록한 영화'),(n?.notes.length||0)+'개',n);
-const au=most(l,b=>b.author).filter(x=>x[0]&&x[1]>1).slice(0,5),dd=d.reduce((s,b)=>s+days(b),0),pp=d.reduce((s,b)=>s+b.pages,0),nn=l.reduce((s,b)=>s+(b.notes?.length||0),0),ex=[kind==='book'&&dd&&`읽는 날에는 한 권에서 하루 평균 ${Math.round(pp/dd)}쪽을 읽었습니다.`,kind==='film'&&`상영 시간을 모두 이으면 ${(l.reduce((s,b)=>s+b.pages,0)/1440).toFixed(1)}일입니다.`,nn&&`기록은 모두 ${nn}개입니다.`].filter(Boolean).join(' ');
-return`<section><h2>${fm('책 기록','영화 기록')}</h2><div class="best">${o.map(([k,v,b])=>`<button data-go="${esc(b.id)}">${cv(b)}<span><small>${k}</small><b>${v}</b><small>${esc(b.title)}</small></span></button>`).join('')}</div>${ex?`<p class="say">${ex}</p>`:''}${au.length?`<p class="by">${fm('자주 읽은 지은이','자주 본 감독')}</p><p class="chips">${au.map(x=>`<span>${esc(x[0])} ${x[1]}${fm('권','편')}</span>`).join('')}</p>`:''}</section>`};
+const THING=[[_t('연필'),18,'<path d="M44 100V16l6-16 6 16v84z"/>'],[_t('와인병'),30,'<path d="M35 100V48q0-10 8-16V4h14v28q8 6 8 16v52z"/>'],[_t('책상'),72,'<path d="M0 0h100v10H0zM6 10h9v90H6zM85 10h9v90h-9z"/>'],[_t('통기타'),100,'<path d="M46 0h8v44h-8z"/><circle cx="50" cy="55" r="15"/><circle cx="50" cy="79" r="21"/>'],[_t('냉장고'),180,'<path d="M24 0h52v36H24zM24 39h52v61H24z"/>'],[_t('농구 골대'),305,'<path d="M20 0h60v5H20zM47 5h6v95h-6zM32 5l4 12h28l4-12z"/>'],[_t('3층 건물'),900,'<path fill-rule="evenodd" d="M15 0h70v100H15zM26 10h18v14H26zM56 10h18v14H56zM26 42h18v14H26zM56 42h18v14H56zM26 74h18v26H26zM56 74h18v14H56z"/>']];
+const tall=l=>{const cm=l.reduce((s,b)=>s+deep(b),0)/10;if(!cm)return'';const i=THING.findIndex(t=>t[1]>cm),t=THING[i<0?THING.length-1:i],pv=i<0?t:THING[i-1],mx=Math.max(cm,t[1]),k=190/mx,z=l.slice(-160);return _t`<section><h2>쌓으면 얼마나 될까</h2><p class="big1">${cm.toFixed(1)}<small>cm</small></p><p class="say">${pv?_t`${pv[0]}(약 ${pv[1]}cm)보다 ${(cm-pv[1]).toFixed(1)}cm 높습니다. `:''}${i<0?'':_t`다음은 ${t[0]}(약 ${t[1]}cm), ${(t[1]-cm).toFixed(1)}cm 남았습니다.`}</p><div class="tall"><div class="heap" style="height:${Math.max(2,cm*k)}px">${z.map(b=>`<i style="flex:${deep(b)};background:${esc(tone(own(b)||b)[0])}"></i>`).join('')}</div><svg viewBox="0 0 100 100" style="height:${t[1]*k}px" role="img" aria-label="${t[0]} 약 ${t[1]}cm">${t[2]}</svg></div></section>`};
+const money=l=>{const p=l.filter(b=>b.price>0);if(!p.length)return'';const s=p.reduce((a,b)=>a+b.price,0),top=[...p].sort((a,b)=>b.price-a.price)[0],m=[...Array(12)].map((_,i)=>p.filter(b=>+b.end.slice(5,7)===i+1).reduce((a,b)=>a+b.price,0)),W=l=>_t`${num(l)}원`,mx=Math.max(...m);return _t`<section><h2>읽은 책값</h2><p class="big1">${num(s)}<small>원</small></p><p class="say">한 권 평균 ${W(Math.round(s/p.length))}, 가장 비싼 책은 ${esc(top.title)} (${W(top.price)})입니다.</p>${rm==='a'?`<div class="mb">${m.map((v,i)=>`<div title="${MON(i+1)} ${W(v)}"><i style="height:${v/mx*100}%"></i><span>${i+1}</span></div>`).join('')}</div>`:''}<p class="by" style="font-size:14px">예스24 정가 기준입니다.${p.length<l.length?_t` 정가를 모르는 ${l.length-p.length}권은 뺐습니다.`:''}</p></section>`};
+const best=l=>{const d=l.filter(days).sort((a,b)=>days(a)-days(b)),t=[...l].sort((a,b)=>b.pages-a.pages),n=[...l].filter(b=>b.notes?.length).sort((a,b)=>b.notes.length-a.notes.length)[0],o=[];const a=(k,v,b)=>b&&o.push([k,v,b]);if(kind==='book'){a(_t('가장 빨리 읽은 책'),DAY(days(d[0]||{})),d[0]);if(d.length>1)a(_t('가장 오래 읽은 책'),DAY(days(d.at(-1))),d.at(-1));a(_t('가장 쪽수가 많은 책'),AMT(num(t[0].pages)),t[0])}else{a(_t('가장 긴 영화'),mm(t[0]),t[0]);if(t.length>1)a(_t('가장 짧은 영화'),mm(t.at(-1)),t.at(-1))}a(fm(_t('가장 많이 기록한 책'),_t('가장 많이 기록한 영화')),_t`${n?.notes.length||0}개`,n);
+const au=most(l,b=>b.author).filter(x=>x[0]&&x[1]>1).slice(0,5),dd=d.reduce((s,b)=>s+days(b),0),pp=d.reduce((s,b)=>s+b.pages,0),nn=l.reduce((s,b)=>s+(b.notes?.length||0),0),ex=[kind==='book'&&dd&&_t`읽는 날에는 한 권에서 하루 평균 ${Math.round(pp/dd)}쪽을 읽었습니다.`,kind==='film'&&_t`상영 시간을 모두 이으면 ${(l.reduce((s,b)=>s+b.pages,0)/1440).toFixed(1)}일입니다.`,nn&&_t`기록은 모두 ${nn}개입니다.`].filter(Boolean).join(' ');
+return`<section><h2>${fm(_t('책 기록'),_t('영화 기록'))}</h2><div class="best">${o.map(([k,v,b])=>`<button data-go="${esc(b.id)}">${cv(b)}<span><small>${k}</small><b>${v}</b><small>${esc(b.title)}</small></span></button>`).join('')}</div>${ex?`<p class="say">${ex}</p>`:''}${au.length?`<p class="by">${fm(_t('자주 읽은 지은이'),_t('자주 본 감독'))}</p><p class="chips">${au.map(x=>`<span>${esc(x[0])} ${CNT(x[1])}</span>`).join('')}</p>`:''}</section>`};
 const more=l=>l.length?best(l)+(kind==='book'?tall(l)+money(l):''):'';
-const report=()=>{$('r-kind').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.k===kind));$('r-mode').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.m===rm));$('c-title').textContent=rm==='m'?`${Yr()}년 ${cm.getMonth()+1}월`:Yr()+'년';$('r-cal').hidden=rm!=='m';const l=fin(rm==='m'?Mo():Yr());
+const report=()=>{$('r-kind').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.k===kind));$('r-mode').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.m===rm));$('c-title').textContent=rm==='m'?_t`${Yr()}년 ${cm.getMonth()+1}월`:YEAR(Yr());$('r-cal').hidden=rm!=='m';const l=fin(rm==='m'?Mo():Yr());
 let top=nums(l),body='';
-if(rm==='m'){const p=fin(Mo(new Date(cm.getFullYear(),cm.getMonth()-1,1))).length,d=l.length-p,ing=books.filter(b=>b.status==='now').length;top+=`<p class="say">${d?`지난달보다 ${Math.abs(d)}${fm('권','편')} ${d>0?'더':'덜'} ${fm('읽었습니다','봤습니다')}.`:`지난달과 같은 ${fm('권수','편수')}입니다.`}${Mo()===Mo(new Date())&&ing?fm(` 지금 ${ing}권을 읽고 있습니다.`,` 보던 영화가 ${ing}편 있습니다.`):''}</p>`;calendar();body=`<section><h2>${fm('이달에 다 읽은 책','이달에 본 영화')}</h2>${l.length?finList(l):`<p class="by" style="margin-top:8px">${fm('이달에 완독한 책이','이달에 본 영화가')} 없습니다.</p>`}</section>`+more(l)}
-else if(rm==='y'){body='<div style="margin-top:20px">'+[...Array(12)].map((_,i)=>{const m=l.filter(b=>+b.end.slice(5,7)===i+1);return`<button class="mon${m.length?'':' zero'}" data-mon="${i}" aria-label="${i+1}월 ${m.length}${fm('권','편')}, 자세히 보기"><span>${i+1}월</span><div>${m.map(cv).join('')}</div><span>${m.length}${fm('권','편')}${m.length?`<small>${num(stat(m).p)}${fm('쪽','분')}</small>`:''}</span></button>`}).join('')+'</div>'}
+if(rm==='m'){const p=fin(Mo(new Date(cm.getFullYear(),cm.getMonth()-1,1))).length,d=l.length-p,ing=books.filter(b=>b.status==='now').length;top+=`<p class="say">${d>0?fm(_t`지난달보다 ${d}권 더 읽었습니다.`,_t`지난달보다 ${d}편 더 봤습니다.`):d?fm(_t`지난달보다 ${-d}권 덜 읽었습니다.`,_t`지난달보다 ${-d}편 덜 봤습니다.`):fm(_t('지난달과 같은 권수입니다.'),_t('지난달과 같은 편수입니다.'))}${Mo()===Mo(new Date())&&ing?fm(_t` 지금 ${ing}권을 읽고 있습니다.`,_t` 보던 영화가 ${ing}편 있습니다.`):''}</p>`;calendar();body=`<section><h2>${fm(_t('이달에 다 읽은 책'),_t('이달에 본 영화'))}</h2>${l.length?finList(l):`<p class="by" style="margin-top:8px">${fm(_t('이달에 완독한 책이 없습니다.'),_t('이달에 본 영화가 없습니다.'))}</p>`}</section>`+more(l)}
+else if(rm==='y'){body='<div style="margin-top:20px">'+[...Array(12)].map((_,i)=>{const m=l.filter(b=>+b.end.slice(5,7)===i+1);return _t`<button class="mon${m.length?'':' zero'}" data-mon="${i}" aria-label="${MON(i+1)} ${CNT(m.length)}, 자세히 보기"><span>${MON(i+1)}</span><div>${m.map(cv).join('')}</div><span>${CNT(m.length)}${m.length?`<small>${AMT(num(stat(m).p))}</small>`:''}</span></button>`}).join('')+'</div>'}
 else if(l.length){const g=most(l,b=>b.genre||NONE),mx=Math.max(...g.map(x=>x[1])),st=[5,4,3,2,1].map(n=>['★'.repeat(n),l.filter(b=>sf(b)===n).length,crit[n-1]]),sx=Math.max(1,...st.map(x=>x[1])),five=l.filter(b=>b.stars===5);
-body=`<section><h2>${Yr()}년의 ${fm('책장','영화')}</h2><div class="row">${l.map(b=>`<div class="slot">${face(b)}</div>`).join('')}</div></section><div class="duo"><section style="margin:0"><h2>별점</h2>${bars(st,sx)}</section><section style="margin:0"><h2>${fm('분야','장르')}</h2>${bars(g,mx)}</section></div><section><h2>한 해 기록</h2><ul class="facts">${facts(l).filter(x=>!/두꺼운|긴 영화|빨리/.test(x[0])).map(x=>`<li><span>${x[0]}</span><b>${esc(x[1])}</b></li>`).join('')}</ul></section>${five.length?`<section><h2>별점 5점을 준 ${fm('책','영화')}</h2>${finList(five)}</section>`:''}`+more(l)}
-else body=`<p class="by" style="margin-top:20px">${fm('이해에 완독한 책이','이해에 본 영화가')} 없습니다.</p>`;
+body=_t`<section><h2>${fm(_t`${Yr()}년의 책장`,_t`${Yr()}년의 영화`)}</h2><div class="row">${l.map(b=>`<div class="slot">${face(b)}</div>`).join('')}</div></section><div class="duo"><section style="margin:0"><h2>별점</h2>${bars(st,sx)}</section><section style="margin:0"><h2>${fm(_t('분야'),_t('장르'))}</h2>${bars(g,mx)}</section></div><section><h2>한 해 기록</h2><ul class="facts">${facts(l).filter(x=>!x[2]).map(x=>`<li><span>${x[0]}</span><b>${esc(x[1])}</b></li>`).join('')}</ul></section>${five.length?`<section><h2>${fm(_t('별점 5점을 준 책'),_t('별점 5점을 준 영화'))}</h2>${finList(five)}</section>`:''}`+more(l)}
+else body=`<p class="by" style="margin-top:20px">${fm(_t('이해에 완독한 책이 없습니다.'),_t('이해에 본 영화가 없습니다.'))}</p>`;
 $('r-top').innerHTML=top;$('r-body').innerHTML=body;$('credit').hidden=!books.some(YID);$('kobis').hidden=!books.some(KID)};
 const pool=()=>[...quotes,...books.flatMap(b=>(b.notes||[]).filter(n=>n.t).map(n=>({t:n.t,b:b.id,p:n.p,r:1})))];
-const extras=()=>{if(view==='report')report();const ql=pool();qi=ql.length?qi%ql.length:0;const q=ql[qi],qb=q&&books.find(b=>b.id===q.b);$('quote').innerHTML=q?`<blockquote>${esc(q.t)}</blockquote><p class="by">${esc(qb?qb.title+' · '+qb.author:q.n||'')}${q.p?' · '+esc(q.p)+fm('쪽','분쯤'):''}</p>`:`<p class="by">저장한 ${fm('구절이','대사가')} 없습니다.</p>`;$('q-next').hidden=ql.length<2;$('q-del').hidden=!q||!!q.r;
+const extras=()=>{if(view==='report')report();const ql=pool();qi=ql.length?qi%ql.length:0;const q=ql[qi],qb=q&&books.find(b=>b.id===q.b);$('quote').innerHTML=q?`<blockquote>${esc(q.t)}</blockquote><p class="by">${esc(qb?qb.title+' · '+qb.author:q.n||'')}${q.p?' · '+esc(PGN(q.p)):''}</p>`:`<p class="by">${fm(_t('저장한 구절이 없습니다.'),_t('저장한 대사가 없습니다.'))}</p>`;$('q-next').hidden=ql.length<2;$('q-del').hidden=!q||!!q.r;
 const v=$('q-book').value;$('q-book').innerHTML=books.map(b=>`<option value="${esc(b.id)}">${esc(b.title)}</option>`).join('');if(books.some(b=>b.id===v))$('q-book').value=v;
 const Y=String(new Date().getFullYear()),l=books.filter(b=>b.status==='done'&&b.end.startsWith(Y)),mm={};l.forEach(b=>{const m=+b.end.slice(5,7);mm[m]=(mm[m]||0)+1});const best=Object.entries(mm).sort((a,b)=>b[1]-a[1])[0];
 const gg={};l.forEach(b=>{if(b.genre)gg[b.genre]=(gg[b.genre]||0)+1});const top=Object.entries(gg).sort((a,b)=>b[1]-a[1])[0];
-$('y-title').textContent=Y+fm('년 독서 목표','년 영화 목표');$('y-n').textContent=l.length;if(document.activeElement!==$('goal'))$('goal').value=goal;$('y-dot').innerHTML=Array.from({length:Math.min(100,goal)},(_,i)=>`<i${i<Math.round(l.length/goal*Math.min(100,goal))?' class="f"':''}></i>`).join('');$('credit').hidden=!books.some(YID);$('shots').hidden=kind==='film'||!books.some(own);$('kobis').hidden=!books.some(KID);$('y-info').textContent=`${Math.round(l.length/goal*100)}% 달성, ${fm(l.reduce((s,b)=>s+b.pages,0).toLocaleString()+'쪽',Math.round(l.reduce((s,b)=>s+b.pages,0)/60)+'시간')}`+(best?`. 가장 많이 ${fm('읽은','본')} 달은 ${best[0]}월 (${best[1]}${fm('권','편')})`:'')+(top?`, ${fm('분야','장르')}는 ${top[0]} (${top[1]}${fm('권','편')})`:'')};
+$('y-title').textContent=fm(_t`${Y}년 독서 목표`,_t`${Y}년 영화 목표`);$('y-n').textContent=l.length;if(document.activeElement!==$('goal'))$('goal').value=goal;$('y-dot').innerHTML=Array.from({length:Math.min(100,goal)},(_,i)=>`<i${i<Math.round(l.length/goal*Math.min(100,goal))?' class="f"':''}></i>`).join('');$('credit').hidden=!books.some(YID);$('shots').hidden=kind==='film'||!books.some(own);$('kobis').hidden=!books.some(KID);$('y-info').textContent=_t`${Math.round(l.length/goal*100)}% 달성, ${fm(AMT(l.reduce((s,b)=>s+b.pages,0).toLocaleString()),_t`${Math.round(l.reduce((s,b)=>s+b.pages,0)/60)}시간`)}`+(best?fm(_t`. 가장 많이 읽은 달은 ${best[0]}월 (${CNT(best[1])})`,_t`. 가장 많이 본 달은 ${best[0]}월 (${CNT(best[1])})`):'')+(top?fm(_t`, 분야는 ${_g(top[0])} (${CNT(top[1])})`,_t`, 장르는 ${_g(top[0])} (${CNT(top[1])})`):'')};
 const go=n=>{const k=rm==='m'?1:12;cm=n?new Date(cm.getFullYear(),cm.getMonth()+n*k,1):new Date(new Date().getFullYear(),new Date().getMonth(),1);report()};
 $('c-prev').onclick=()=>go(-1);$('c-next').onclick=()=>go(1);$('c-now').onclick=()=>go(0);
 $('r-mode').onclick=e=>{const m=e.target.dataset.m;if(m){rm=m;report()}};
 $('report').addEventListener('click',e=>{const t=e.target.closest('[data-go],[data-id],[data-mon]');if(!t)return;if(t.dataset.mon){cm=new Date(cm.getFullYear(),+t.dataset.mon,1);rm='m';report();scrollTo(0,0);return}open=t.dataset.go||t.dataset.id;goShelf();$('q').value=at=gen='';setY([]);if(/year|stars/.test(group))group='status';save();draw();[...document.querySelectorAll('#shelves .book')].find(x=>x.dataset.id===open)?.scrollIntoView({block:'center'})});
 $('q-next').onclick=()=>{qi++;extras()};$('q-add').onclick=()=>{$('q-form').hidden=!$('q-form').hidden;if(!$('q-form').hidden)$('q-text').focus()};
-$('q-del').onclick=()=>{const q=quotes.splice(qi,1)[0];undo=()=>quotes.push(q);save();extras();toast(fm('구절을','대사를')+' 지웠습니다',true)};
+$('q-del').onclick=()=>{const q=quotes.splice(qi,1)[0];undo=()=>quotes.push(q);save();extras();toast(fm(_t('구절을 지웠습니다'),_t('대사를 지웠습니다')),true)};
 $('q-form').onsubmit=e=>{e.preventDefault();const t=$('q-text').value.trim();if(!t)return;const b=books.find(b=>b.id===$('q-book').value);quotes.push({t,b:b?.id,n:b?.title,p:$('q-page').value});qi=quotes.length-1;e.target.reset();e.target.hidden=true;save();extras()};
 $('goal').oninput=e=>{const n=Math.round(+e.target.value);if(n>0){goal=Math.min(999,n);save();extras()}};
-const NONE='정하지 않음',GEN=['한국소설','외국소설','시','에세이','인문','사회','과학','경제경영','예술','자기계발','종교','전공서적','만화'];
+const NONE=_t('정하지 않음'),GEN=['한국소설','외국소설','시','에세이','인문','사회','과학','경제경영','예술','자기계발','종교','전공서적','만화'];
 const GENF=['드라마','코미디','로맨스','액션','스릴러','범죄','공포','SF','판타지','애니메이션','다큐멘터리','음악','가족','역사','전쟁'];
 const genres=()=>[...new Set([...fm(GEN,GENF),...books.map(b=>b.genre).filter(Boolean)])];
 const groups=()=>{if(group==='status')return SH().map(([k,n])=>[k,n,books.filter(b=>b.status===k)]);
-if(group==='year'){const y=b=>b.status==='done'?(b.end.slice(0,4)||'날짜 없음'):'';return[...new Set(books.map(y).filter(Boolean))].sort().reverse().map(v=>['y'+v,/^\d/.test(v)?v+'년':v,books.filter(b=>y(b)===v)])}
-if(group==='stars'){const d=books.filter(b=>b.status==='done');return[5,4,3,2,1,0].map(n=>['p'+n,n?'★'.repeat(n):'별점 없음',d.filter(b=>sf(b)===n),crit[n-1]]).filter(x=>x[2].length)}
-const l=group==='place'?cases:genres(),g=l.map(v=>[v,v,books.filter(b=>b[group]===v)]).filter(x=>group==='place'?!at||x[0]===at:x[2].length),z=books.filter(b=>!l.includes(b[group]));if(z.length&&!(group==='place'&&at))g.push(['-',NONE,z]);return g};
-const opts=(l,v)=>`<option value="">${NONE}</option>`+l.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')+'<option value="+">새로 만들기</option>';
+if(group==='year'){const y=b=>b.status==='done'?(b.end.slice(0,4)||_t('날짜 없음')):'';return[...new Set(books.map(y).filter(Boolean))].sort().reverse().map(v=>['y'+v,/^\d/.test(v)?YEAR(v):v,books.filter(b=>y(b)===v)])}
+if(group==='stars'){const d=books.filter(b=>b.status==='done');return[5,4,3,2,1,0].map(n=>['p'+n,n?'★'.repeat(n):_t('별점 없음'),d.filter(b=>sf(b)===n),crit[n-1]]).filter(x=>x[2].length)}
+const l=group==='place'?cases:genres(),g=l.map(v=>[v,_g(v),books.filter(b=>b[group]===v)]).filter(x=>group==='place'?!at||x[0]===at:x[2].length),z=books.filter(b=>!l.includes(b[group]));if(z.length&&!(group==='place'&&at))g.push(['-',NONE,z]);return g};
+const opts=(l,v)=>`<option value="">${NONE}</option>`+l.map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(_g(x))}</option>`).join('')+_t('<option value="+">새로 만들기</option>');
 const bar=()=>{if(at&&!cases.includes(at))at='';const g=genres().filter(v=>books.some(b=>b.genre===v));if(gen&&!g.includes(gen))gen='';
-$('tabs').innerHTML=`<button data-at="" aria-pressed="${!at}">전체<sup>${books.length}</sup></button>`+cases.map(c=>`<button data-at="${esc(c)}" aria-pressed="${at===c}">${esc(c)}<sup>${books.filter(b=>b.place===c).length}</sup></button>`).join('');
-$('gen').innerHTML='<option value="">모든 장르</option>'+g.map(v=>`<option${v===gen?' selected':''}>${esc(v)}</option>`).join('');$('group').value=group;const ys=[...new Set(books.map(yr).filter(Boolean))].sort();if(yrs.some(y=>!ys.includes(y)))setY(yrs.filter(y=>ys.includes(y)));$('yrs').hidden=!ys.length;$('yrs').innerHTML=`<button data-y="" aria-pressed="${!yrs.length}">전체 연도</button>`+ys.map(y=>`<button data-y="${y}" aria-pressed="${yrs.includes(y)}">${y}년</button>`).join('')};
+$('tabs').innerHTML=_t`<button data-at="" aria-pressed="${!at}">전체<sup>${books.length}</sup></button>`+cases.map(c=>`<button data-at="${esc(c)}" aria-pressed="${at===c}">${esc(_g(c))}<sup>${books.filter(b=>b.place===c).length}</sup></button>`).join('');
+$('gen').innerHTML=_t('<option value="">모든 장르</option>')+g.map(v=>`<option value="${esc(v)}"${v===gen?' selected':''}>${esc(_g(v))}</option>`).join('');$('group').value=group;const ys=[...new Set(books.map(yr).filter(Boolean))].sort();if(yrs.some(y=>!ys.includes(y)))setY(yrs.filter(y=>ys.includes(y)));$('yrs').hidden=!ys.length;$('yrs').innerHTML=_t`<button data-y="" aria-pressed="${!yrs.length}">전체 연도</button>`+ys.map(y=>`<button data-y="${y}" aria-pressed="${yrs.includes(y)}">${YEAR(y)}</button>`).join('')};
 $('yrs').onclick=e=>{const y=e.target.dataset.y;if(y===undefined)return;const x=$('yrs').scrollLeft;setY(!y?[]:yrs.includes(y)?yrs.filter(v=>v!==y):[...yrs,y].sort());draw();$('yrs').scrollLeft=x;refocus(`#yrs [data-y="${y}"]`)};
 const goShelf=()=>{if(view==='report')view=shelfV};
-const draw=()=>{guide();sum();extras();const rp=view==='report';$('home').hidden=rp;$('h1').textContent=rp?fm('독서 정산','영화 정산'):fm('나의 책장','나의 영화관');$('nav').querySelectorAll('button').forEach(e=>{if(e.id!=='add')e.setAttribute('aria-pressed',e.dataset.nav?!rp&&e.dataset.nav===kind:rp)});$('report').hidden=!rp;$('sort').value=sort;$('view').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===view));
+const draw=()=>{guide();sum();extras();const rp=view==='report';$('home').hidden=rp;$('h1').textContent=rp?fm(_t('독서 정산'),_t('영화 정산')):fm(_t('나의 책장'),_t('나의 영화관'));$('nav').querySelectorAll('button').forEach(e=>{if(e.id!=='add')e.setAttribute('aria-pressed',e.dataset.nav?!rp&&e.dataset.nav===kind:rp)});$('report').hidden=!rp;$('sort').value=sort;$('view').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===view));
 bar();$('shelves').innerHTML=groups().map(([k,n,all,why])=>{const l=all.filter(hit).sort(SORT[sort]);
-return`<section data-s="${esc(k)}"><div class="head"><h2>${esc(n)}</h2><span>${l.length}${fm('권','편')}${why?' · '+esc(why):''}</span></div><div class="row${view==='stack'?' pile':view==='cover'?' four':''}">${l.map(b=>`<div class="slot" style="--dx:${hash(b.title)%13-6}px">${face(b,view==='cover'||b.id===open)}</div>`).join('')||`<span class="none">${$('q').value||at||gen||yrs.length?fm('찾는 책이 없습니다.','찾는 영화가 없습니다.'):fm('아직 꽂힌 책이 없습니다.','아직 넣은 영화가 없습니다.')}</span>`}</div><div class="detail"></div></section>`}).join('');detail();fit()};
+return`<section data-s="${esc(k)}"><div class="head"><h2>${esc(n)}</h2><span>${CNT(l.length)}${why?' · '+esc(why):''}</span></div><div class="row${view==='stack'?' pile':view==='cover'?' four':''}">${l.map(b=>`<div class="slot" style="--dx:${hash(b.title)%13-6}px">${face(b,view==='cover'||b.id===open)}</div>`).join('')||`<span class="none">${$('q').value||at||gen||yrs.length?fm(_t('찾는 책이 없습니다.'),_t('찾는 영화가 없습니다.')):fm(_t('아직 꽂힌 책이 없습니다.'),_t('아직 넣은 영화가 없습니다.'))}</span>`}</div><div class="detail"></div></section>`}).join('');detail();fit()};
 const detail=()=>{document.querySelectorAll('.detail').forEach(e=>e.innerHTML='');document.querySelectorAll('#shelves .book').forEach(e=>{const o=e.dataset.id===open;e.classList.toggle('open',o||view==='cover');e.setAttribute('aria-expanded',o)});
 const b=books.find(b=>b.id===open),s=b&&hit(b)&&[...document.querySelectorAll('#shelves .book')].find(e=>e.dataset.id===b.id)?.closest('section').querySelector('.detail');if(s){s.innerHTML=note(b)+recs(b);fillPh()}};
 const fit=()=>{if(view==='cover')return;for(const e of document.querySelectorAll('#shelves .spine:not(.pic) b')){const p=e.parentNode,flat=!!e.closest('.flat'),over=()=>e.scrollWidth>e.clientWidth||e.scrollHeight>e.clientHeight+(flat?1:0)||(flat?e.offsetHeight>p.clientHeight-2:e.offsetWidth>p.clientWidth-1);
@@ -467,17 +1196,17 @@ if(d.id){const y=t.getBoundingClientRect().top;open=open===d.id?null:d.id;wide=f
 else if(!b)return;
 else if(d.status){b.status=d.status;if(d.status!=='wish')b.start||=today();if(d.status==='done')b.end||=today();else b.end='';if(kind==='film'&&b.end)b.start=b.end;save();draw();refocus(`[data-status="${d.status}"]`)}
 else if(d.star){const q=t.getBoundingClientRect(),v=+d.star-(e.detail&&e.clientX<q.left+q.width/2-1?.5:0);b.stars=b.stars===v?0:v;save();draw();refocus(`[data-star="${d.star}"]`)}
-else if('paste'in d){if(b.posts.length>=12)return toast('한 권에 열두 장까지 붙일 수 있습니다');if(small()&&!wide){wide=true;detail()}const n=b.posts.length,W=document.querySelector('.stage').clientWidth-132,SP=[[W,20],[W,160],[W,300],[12,344],[146,344],[W/2+40,250],[W-60,90],[W-60,230]],[px,py]=SP.find(q=>!b.posts.some(o=>Math.hypot(Math.min(o.x,W)-q[0],o.y-q[1])<50))||[20+n*14,30+n*22];b.posts.push({t:'',c:+d.paste,x:Math.round(px),y:py,r:[3,-3,2,-2][n%4]});save();draw();document.getElementById('p-'+n).focus({preventScroll:true})}
+else if('paste'in d){if(b.posts.length>=12)return toast(_t('한 권에 열두 장까지 붙일 수 있습니다'));if(small()&&!wide){wide=true;detail()}const n=b.posts.length,W=document.querySelector('.stage').clientWidth-132,SP=[[W,20],[W,160],[W,300],[12,344],[146,344],[W/2+40,250],[W-60,90],[W-60,230]],[px,py]=SP.find(q=>!b.posts.some(o=>Math.hypot(Math.min(o.x,W)-q[0],o.y-q[1])<50))||[20+n*14,30+n*22];b.posts.push({t:'',c:+d.paste,x:Math.round(px),y:py,r:[3,-3,2,-2][n%4]});save();draw();document.getElementById('p-'+n).focus({preventScroll:true})}
 else if('unpost'in d){b.posts.splice(+d.unpost,1);if(!b.posts.length)wide=false;save();draw();up()}
 else if('rec'in d)recOpen(b,d.rec);
 else if('see'in d)see(b,d.see);
 else if('wide'in d){wide=!wide;detail();up()}
 else if('crit'in d)rates();
 else if('close'in d){open=null;detail();refocus(`[data-id="${b.id}"]`)}
-else if('del'in d){const i=books.indexOf(b),t={b,at:Date.now()};bin.unshift(t);undo=()=>{bin=bin.filter(x=>x!==t);books.splice(i,0,b);open=b.id};books=books.filter(x=>x!==b);open=null;save();draw();toast(`'${b.title.slice(0,12)}' 휴지통으로 옮겼습니다`,true)}};
+else if('del'in d){const i=books.indexOf(b),t={b,at:Date.now()};bin.unshift(t);undo=()=>{bin=bin.filter(x=>x!==t);books.splice(i,0,b);open=b.id};books=books.filter(x=>x!==b);open=null;save();draw();toast(_t`'${b.title.slice(0,12)}' 휴지통으로 옮겼습니다`,true)}};
 $('shelves').oninput=e=>{const k=e.target.dataset.k,b=books.find(b=>b.id===open),pi=e.target.dataset.post;if(b&&pi!==undefined){b.posts[+pi].t=e.target.value;save();return}if(!k||!b)return;
 b[k]=k==='at'?Math.max(0,Math.min(b.pages||3000,+e.target.value||0)):e.target.value;if((k==='maker'||k==='open')&&KID(b)&&!b.mine?.includes(k))(b.mine||=[]).push(k);if(kind==='film'&&k==='end')b.start=b.end;save();
-if(k==='at'){document.querySelector('.bar i').style.width=pct(b)+'%';$('pct').textContent=pct(b)+fm('% 읽음','% 봄')}};
+if(k==='at'){document.querySelector('.bar i').style.width=pct(b)+'%';$('pct').textContent=PCT(b)}};
 // 표지 사진: 줄여서 저장하고, 가장 넓은 색으로 책등을 칠한다
 const load=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
 const shot=im=>{const k=Math.min(1,480/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
@@ -490,7 +1219,7 @@ const shade=h=>'#'+n(h).map(x=>Math.round(lum(h)<70?x+(255-x)*.35:x*.62).toStrin
 return{c,col:[base,lum(base)>128?'#111111':'#ffffff',acc]}};
 const setCover=async file=>{const b=books.find(b=>b.id===open);if(!b||!file)return;try{const im=await new Promise((ok,no)=>{const i=new Image,u=URL.createObjectURL(file);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=no;i.src=u});
 const {c,col}=shot(im);
-const old=[b.img,b.ratio,b.col];b.col0||=b.col;b.img=c.toDataURL('image/jpeg',.82);b.ratio=c.width/c.height;b.col=col;if(!save()){[b.img,b.ratio,b.col]=old}else toast(fm('실제 표지를','포스터를')+' 넣었습니다');draw()}catch{toast('이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요')}};
+const old=[b.img,b.ratio,b.col];b.col0||=b.col;b.img=c.toDataURL('image/jpeg',.82);b.ratio=c.width/c.height;b.col=col;if(!save()){[b.img,b.ratio,b.col]=old}else toast(fm(_t('실제 표지를 넣었습니다'),_t('포스터를 넣었습니다')));draw()}catch{toast(_t('이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요'))}};
 $('shelves').onchange=e=>{if(e.target.dataset.pick){const k=e.target.dataset.pick,v=e.target.value,n=e.target.nextElementSibling;n.hidden=v!=='+';if(v==='+')n.focus();else{books.find(b=>b.id===open)[k]=v;save();draw();refocus('#n-'+k)}}
 else if(e.target.dataset.made){const k=e.target.dataset.made,v=e.target.value.trim();if(v&&v!=='+'){books.find(b=>b.id===open)[k]=v;if(k==='place'&&!cases.includes(v))cases.push(v);save();draw();refocus('#n-'+k)}}
 else if(/^(maker|open)$/.test(e.target.dataset.k||''))draw();
@@ -498,55 +1227,55 @@ else if(/^(start|end|at)$/.test(e.target.dataset.k||''))extras()};
 $('shelves').addEventListener('error',e=>{const z=e.target.dataset?.side;if(z&&!badS.has(z)){badS.add(z);draw();return}const y=e.target.dataset?.yes;if(y&&!bad.has(y)){bad.add(y);draw()}},true);
 // 사진 넣기 창: 추가 창의 표지나 상세 화면의 표지를 누르면 열린다. 파일에서 고르거나 붙여넣는다
 let snap=null,into='add';const imgIn=d=>[...(d?.files||[])].find(f=>f.type.startsWith('image/'));
-const askPhoto=w=>{into=w;$('pt').textContent=fm('표지 넣기','포스터 넣기');$('p-say').textContent='';$('p-box').textContent='';$('p-del').hidden=w!=='add'||!snap;{const b=w==='note'&&books.find(b=>b.id===open);$('p-more').hidden=!b;if(b){$('pt').textContent=fm('표지 바꾸기','포스터 바꾸기');$('p-art').hidden=!pic(b);$('p-art').textContent=fm('그림 표지로 바꾸기','그림으로 바꾸기');$('p-sl').hidden=kind==='film';$('p-sn').textContent=spic(b)?'책등 바꾸기':'책등 사진 넣기'}}$('photo').showModal()};
+const askPhoto=w=>{into=w;$('pt').textContent=fm(_t('표지 넣기'),_t('포스터 넣기'));$('p-say').textContent='';$('p-box').textContent='';$('p-del').hidden=w!=='add'||!snap;{const b=w==='note'&&books.find(b=>b.id===open);$('p-more').hidden=!b;if(b){$('pt').textContent=fm(_t('표지 바꾸기'),_t('포스터 바꾸기'));$('p-art').hidden=!pic(b);$('p-art').textContent=fm(_t('그림 표지로 바꾸기'),_t('그림으로 바꾸기'));$('p-sl').hidden=kind==='film';$('p-sn').textContent=spic(b)?_t('책등 바꾸기'):_t('책등 사진 넣기')}}$('photo').showModal()};
 const addPhoto=async f=>{const u=URL.createObjectURL(f);try{const im=await load(u),{c,col}=shot(im);snap={img:c.toDataURL('image/jpeg',.82),ratio:c.width/c.height,col};color='';preview();return true}catch{return false}finally{URL.revokeObjectURL(u)}};
-const usePhoto=async f=>{if(!f)return;$('p-say').textContent='넣는 중입니다';if(into==='add'){if(!await addPhoto(f)){$('p-say').textContent='이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요';return}}else await setCover(f);$('photo').close()};
+const usePhoto=async f=>{if(!f)return;$('p-say').textContent=_t('넣는 중입니다');if(into==='add'){if(!await addPhoto(f)){$('p-say').textContent=_t('이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요');return}}else await setCover(f);$('photo').close()};
 $('shelves').addEventListener('click',e=>{if(small()&&!wide&&e.target.matches('.post')){wide=true;detail();up()}else if(e.target.closest('.big')&&!e.target.closest('[data-post],button'))askPhoto('note')});
 $('p-file').onchange=e=>{const f=e.target.files[0];e.target.value='';usePhoto(f)};
-$('p-paste').onclick=async()=>{let l;try{l=await navigator.clipboard.read()}catch{$('p-say').textContent='이 화면에서는 단추로 붙여넣을 수 없습니다. 위 점선 칸에 직접 붙여넣어 주세요.';$('p-box').focus();return}
+$('p-paste').onclick=async()=>{let l;try{l=await navigator.clipboard.read()}catch{$('p-say').textContent=_t('이 화면에서는 단추로 붙여넣을 수 없습니다. 위 점선 칸에 직접 붙여넣어 주세요.');$('p-box').focus();return}
 for(const x of l){const t=x.types.find(t=>t.startsWith('image/'));if(t)return usePhoto(await x.getType(t))}$('p-say').textContent=NOIMG};
-const NOIMG='복사된 사진이 없습니다. 사진 주소가 아니라 사진 자체를 복사해 주세요.';
+const NOIMG=_t('복사된 사진이 없습니다. 사진 주소가 아니라 사진 자체를 복사해 주세요.');
 $('p-box').oninput=e=>{e.target.textContent='';$('p-say').textContent=NOIMG};$('p-del').onclick=()=>{snap=null;color=pick?.col?'':PAL[6];preview();$('photo').close()};$('p-no').onclick=()=>$('photo').close();
 $('p-art').onclick=()=>{const b=books.find(b=>b.id===open);$('photo').close();if(!b)return;if(b.img)b.img='';else b.noc=1;if(b.col0)b.col=b.col0;save();draw()};$('p-side').onchange=e=>{const f=e.target.files[0];e.target.value='';$('photo').close();setSide(f)};
 document.onpaste=e=>{const f=imgIn(e.clipboardData);if($('rec').open){if(f){e.preventDefault();recPhoto(f)}}else if($('photo').open){e.preventDefault();if(f)usePhoto(f);else $('p-say').textContent=NOIMG}else if($('dlg').open){if(f){e.preventDefault();addPhoto(f)}}else if(f&&open&&!document.querySelector('dialog[open]')){e.preventDefault();setCover(f)}};
-const setSide=async f=>{const b=books.find(b=>b.id===open);if(!b||!f)return;try{const u=URL.createObjectURL(f),im=await load(u);URL.revokeObjectURL(u);const q=im.naturalWidth/im.naturalHeight;if(q>.45)return toast('책등만 세로로 길게 잘린 사진을 넣어 주세요');const old=[b.side,b.sr];b.side=shot(im).c.toDataURL('image/jpeg',.85);b.sr=q;if(!save())[b.side,b.sr]=old;else toast('책등 사진을 넣었습니다');draw()}catch{toast('이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요')}};
+const setSide=async f=>{const b=books.find(b=>b.id===open);if(!b||!f)return;try{const u=URL.createObjectURL(f),im=await load(u);URL.revokeObjectURL(u);const q=im.naturalWidth/im.naturalHeight;if(q>.45)return toast(_t('책등만 세로로 길게 잘린 사진을 넣어 주세요'));const old=[b.side,b.sr];b.side=shot(im).c.toDataURL('image/jpeg',.85);b.sr=q;if(!save())[b.side,b.sr]=old;else toast(_t('책등 사진을 넣었습니다'));draw()}catch{toast(_t('이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요'))}};
 const place=(el,p,x,y)=>{p.x=Math.max(0,Math.min(el.parentNode.clientWidth-124,Math.round(x)));p.y=Math.max(0,Math.min(356,el.parentNode.clientHeight-124,Math.round(y)));el.style.left=p.x+'px';el.style.top=p.y+'px'};
 $('shelves').onpointerdown=e=>{const g=e.target.closest('.grip');if(!g)return;const el=g.parentNode,p=books.find(b=>b.id===open).posts[+el.dataset.i],x=e.clientX-el.offsetLeft,y=e.clientY-el.offsetTop;g.setPointerCapture(e.pointerId);g.onpointermove=m=>place(el,p,m.clientX-x,m.clientY-y);g.onpointerup=g.onpointercancel=()=>{g.onpointermove=g.onpointerup=g.onpointercancel=null;save()}};
 $('shelves').onkeydown=e=>{if(e.target.matches('.big')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return askPhoto('note')}if(e.target.matches('[data-star]')&&/^Arrow(Left|Right)$/.test(e.key)){e.preventDefault();const b=books.find(b=>b.id===open);b.stars=Math.max(0,Math.min(5,(b.stars||0)+(e.key==='ArrowRight'?.5:-.5)));save();draw();return refocus(`[data-star="${Math.max(1,Math.ceil(b.stars))}"]`)}const gr=e.target.closest('.grip'),mv={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-10],ArrowDown:[0,10]}[e.key];if(gr&&mv){e.preventDefault();const el=gr.parentNode,p=books.find(b=>b.id===open).posts[+el.dataset.i];place(el,p,el.offsetLeft+mv[0],el.offsetTop+mv[1]);save();return}const b=e.target.closest('.book');if(b&&/^Arrow(Left|Right)$/.test(e.key)){const l=[...document.querySelectorAll('#shelves .book')],n=l[l.indexOf(b)+(e.key==='ArrowRight'?1:-1)];if(n){e.preventDefault();n.focus()}}};
 const toast=(m,u)=>{clearTimeout(timer);const t=$('toast');t.hidden=false;t.firstChild.textContent=m;t.lastChild.hidden=!u;timer=setTimeout(()=>t.hidden=true,7000)};
 $('toast').lastChild.onclick=()=>{if(!undo)return;if(typeof undo==='function')undo();else if(Array.isArray(undo[0]))books=undo[0];else{books.splice(undo[1],0,undo[0]);open=undo[0].id}undo=null;save();draw();$('toast').hidden=true};
-$('reset').onclick=()=>{const o=[books,quotes,goal,cases,crit];undo=()=>{[books,quotes,goal,cases,crit]=o};crit=['','','','',''];cases=CASES();at=gen='';setY([]);books=fm(seed,seedF)();quotes=fm(QSEED,()=>[])();goal=fm(20,30);qi=0;open=null;save();draw();toast(fm('예시 책으로','예시 영화로')+' 되돌렸습니다',true)};
+$('reset').onclick=()=>{const o=[books,quotes,goal,cases,crit];undo=()=>{[books,quotes,goal,cases,crit]=o};crit=['','','','',''];cases=CASES();at=gen='';setY([]);books=fm(seed,seedF)();quotes=fm(QSEED,()=>[])();goal=fm(20,30);qi=0;open=null;save();draw();toast(fm(_t('예시 책으로 되돌렸습니다'),_t('예시 영화로 되돌렸습니다')),true)};
 // 예시와 내 기록 나누기: 예시는 s0, f0 같은 번호를 쓰고 직접 추가한 것은 b로 시작한다
 const sample=b=>/^[sf]\d+$/.test(b.id),HID=()=>'my-shelf-demo-'+kind;
 const guide=()=>{let h=0;try{h=localStorage.getItem(HID())}catch{}$('demo').hidden=!!h||!books.some(sample);$('empty').hidden=!!books.length;$('shelves').hidden=!books.length;document.querySelectorAll('.tools,.line,.yrs').forEach(e=>e.hidden=!books.length);$('reset').hidden=books.some(b=>!sample(b))};
 $('d-hide').onclick=()=>{try{localStorage.setItem(HID(),'1')}catch{}$('demo').hidden=true};
-$('d-go').onclick=()=>{const n=books.filter(sample).length,m=books.length-n;$('ft-say').textContent=fm(`예시 책 ${n}권과 거기에 적은 메모, 예시 구절을 지웁니다.`,`예시 영화 ${n}편과 거기에 적은 메모를 지웁니다.`)+(m?` 직접 추가한 ${m}${fm('권은','편은')} 그대로 남습니다.`:'');$('fresh').showModal()};
+$('d-go').onclick=()=>{const n=books.filter(sample).length,m=books.length-n;$('ft-say').textContent=fm(_t`예시 책 ${n}권과 거기에 적은 메모, 예시 구절을 지웁니다.`,_t`예시 영화 ${n}편과 거기에 적은 메모를 지웁니다.`)+(m?fm(_t` 직접 추가한 ${m}권은 그대로 남습니다.`,_t` 직접 추가한 ${m}편은 그대로 남습니다.`):'');$('fresh').showModal()};
 $('ft-no').onclick=()=>$('fresh').close();
-$('ft-yes').onclick=()=>{const o=[books,quotes,cases];undo=()=>{[books,quotes,cases]=o};bin=bin.filter(x=>!/^[sf]\d+$/.test(x.b?.id||x.o));books=books.filter(b=>!sample(b));quotes=quotes.filter(q=>q.b?!/^[sf]\d+$/.test(q.b):!QSEED().some(x=>x.t===q.t));if(kind==='book')cases=[...new Set(books.map(b=>b.place).filter(Boolean))];at=gen='';setY([]);qi=0;open=null;$('q').value='';$('fresh').close();save();draw();scrollTo(0,0);toast(fm('내 책장을','내 영화관을')+' 시작합니다',true)};
+$('ft-yes').onclick=()=>{const o=[books,quotes,cases];undo=()=>{[books,quotes,cases]=o};bin=bin.filter(x=>!/^[sf]\d+$/.test(x.b?.id||x.o));books=books.filter(b=>!sample(b));quotes=quotes.filter(q=>q.b?!/^[sf]\d+$/.test(q.b):!QSEED().some(x=>x.t===q.t));if(kind==='book')cases=[...new Set(books.map(b=>b.place).filter(Boolean))];at=gen='';setY([]);qi=0;open=null;$('q').value='';$('fresh').close();save();draw();scrollTo(0,0);toast(fm(_t('내 책장을 시작합니다'),_t('내 영화관을 시작합니다')),true)};
 $('e-imp').onclick=()=>impOpen();$('e-add').onclick=()=>$('add').click();$('e-demo').onclick=()=>$('reset').click();
 $('q').oninput=draw;$('gen').onchange=e=>{gen=e.target.value;draw()};$('group').onchange=e=>{group=e.target.value;save();draw()};
 $('tabs').onclick=e=>{const t=e.target.closest('button');if(!t)return;{at=t.dataset.at;draw();document.querySelector('#tabs [aria-pressed=true]').focus({preventScroll:true})}};
 $('menu').onclick=e=>{const d=e.target.dataset;if('imp'in d)impOpen();else if('edit'in d){manage();$('cases').showModal()}else if('rate'in d)rates();else if('trash'in d){bins();$('trash').showModal()}else if('back'in d){$('b-ask').hidden=true;last();$('back').showModal()}};
-const HINT=()=>fm(['끝까지 읽기 힘들었던 책','기대보다 아쉬웠던 책','한 번 읽기에 괜찮은 책','남에게 권하고 싶은 책','오래 두고 다시 읽을 책'],['끝까지 보기 힘들었던 영화','기대보다 아쉬웠던 영화','한 번 보기에 괜찮은 영화','남에게 권하고 싶은 영화','몇 번이고 다시 볼 영화']);
-const rates=()=>{$('r-list').innerHTML=[5,4,3,2,1].map(n=>`<label class="rate"><span>${'★'.repeat(n)}</span> ${books.filter(b=>b.status==='done'&&sf(b)===n).length}${fm('권','편')}<input id="k-${n}" data-k="${n}" value="${esc(crit[n-1])}" maxlength="80" placeholder="예: ${HINT()[n-1]}" aria-label="별점 ${n}점 기준"></label>`).join('');$('rates').showModal()};
+const HINT=()=>fm([_t('끝까지 읽기 힘들었던 책'),_t('기대보다 아쉬웠던 책'),_t('한 번 읽기에 괜찮은 책'),_t('남에게 권하고 싶은 책'),_t('오래 두고 다시 읽을 책')],[_t('끝까지 보기 힘들었던 영화'),_t('기대보다 아쉬웠던 영화'),_t('한 번 보기에 괜찮은 영화'),_t('남에게 권하고 싶은 영화'),_t('몇 번이고 다시 볼 영화')]);
+const rates=()=>{$('r-list').innerHTML=[5,4,3,2,1].map(n=>_t`<label class="rate"><span>${'★'.repeat(n)}</span> ${CNT(books.filter(b=>b.status==='done'&&sf(b)===n).length)}<input id="k-${n}" data-k="${n}" value="${esc(crit[n-1])}" maxlength="80" placeholder="예: ${HINT()[n-1]}" aria-label="별점 ${n}점 기준"></label>`).join('');$('rates').showModal()};
 $('r-list').oninput=e=>{crit[e.target.dataset.k-1]=e.target.value;save()};$('r-done').onclick=()=>$('rates').close();$('rates').onclose=draw;
 // 파일 저장: claude.ai 안에서는 정해진 저장 기능을 쓰고, 그 밖에서는 브라우저 내려받기를 쓴다
 let DL=null;const inC=!!window.claude?.use;if(inC)Promise.resolve(window.claude.use('downloads')).then(d=>DL=d,()=>{});
-const put=async(name,blob)=>{if(inC){if(!DL){toast('이 화면에서는 파일을 저장할 수 없습니다');return false}try{await DL.save({filename:name,data:blob});return true}catch(e){if(e?.code!=='declined')toast('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요');return false}}
+const put=async(name,blob)=>{if(inC){if(!DL){toast(_t('이 화면에서는 파일을 저장할 수 없습니다'));return false}try{await DL.save({filename:name,data:blob});return true}catch(e){if(e?.code!=='declined')toast(_t('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요'));return false}}
 const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return true};
 // 백업: 예스24에서 받은 쪽수, 출판사 같은 상품 정보는 파일에 넣지 않고, 불러온 뒤 상품번호로 다시 조회한다
 const part=d=>({sort:d.sort,quotes:d.quotes,goal:d.goal,cases:d.cases,group:d.group,crit:d.crit,line:d.line,books:d.books.map(b=>{if(!YID(b))return slim(b);const{pub,year,tall,got,price,...x}=b;if(!b.mine?.includes('pages'))delete x.pages;return x})});
 const saved=k=>{if(k===kind)return{books,sort,quotes,goal,cases,group,crit,line};try{const s=JSON.parse(localStorage.getItem(KEYS[k]));return Array.isArray(s?.books)?s:null}catch{return null}};
 const pack=async()=>{const b=saved('book'),f=saved('film'),ph={};let lost=0;for(const x of[...(b?.books||[]),...(f?.books||[])])for(const n of x.notes||[])if(n.ph){const v=await phGet(n.ph).catch(()=>'');if(v)ph[n.ph]=v;else lost++}return[JSON.stringify({app:'my-bookshelf',v:3,at:new Date().toISOString(),...(b?part(b):{}),...(f?{film:part(f)}:{}),ph}),lost]};
-const last=()=>$('b-last').textContent=bk?`마지막 백업: ${bk}`:'아직 백업한 적이 없습니다.';
-$('b-out').onclick=async()=>{const[j,lost]=await pack();if(await put(`나의책장-백업-${today()}.json`,new Blob([j],{type:'application/json'}))){bk=today();save();last();if(lost)toast(`사진 ${lost}장은 이 기기에 없어 백업에 넣지 못했습니다`)}};
+const last=()=>$('b-last').textContent=bk?_t`마지막 백업: ${bk}`:_t('아직 백업한 적이 없습니다.');
+$('b-out').onclick=async()=>{const[j,lost]=await pack();if(await put(_t`나의책장-백업-${today()}.json`,new Blob([j],{type:'application/json'}))){bk=today();save();last();if(lost)toast(_t`사진 ${lost}장은 이 기기에 없어 백업에 넣지 못했습니다`)}};
 const clean=(b,i)=>{b=b&&typeof b==='object'?b:{};const S=(v,n)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,n):'',N=(v,a,z,d)=>Number.isFinite(+v)&&v!==''&&v!==null&&v!==undefined?Math.min(z,Math.max(a,+v)):d,D=v=>/^\d{4}-\d\d-\d\d$/.test(v||'')?v:'',C=c=>Array.isArray(c)&&c.length===3&&c.every(x=>HEX.test(x))&&c[0].length===7?c:null,at=Math.round(N(b.at,0,3000,0));
-const o={id:S(b.id,40)||'i'+i,title:S(b.title,80)||'제목 없음',author:S(b.author,60),pages:Math.round(N(b.pages,1,3000,Math.max(280,at))),col:C(b.col)||pal(PAL[6]),style:Math.round(N(b.style,0,4,0)),font:Math.round(N(b.font,0,3,0)),art:Object.hasOwn(ART,b.art)?b.art:'rings',status:/^(now|wish|done)$/.test(b.status)?b.status:'wish',genre:S(b.genre,20),place:S(b.place,20),start:D(b.start),end:D(b.end),stars:Math.round(N(b.stars,0,5,0)*2)/2,memo:S(b.memo,300),at,img:safe(b.img),ratio:N(b.ratio,0,5,0),posts:(Array.isArray(b.posts)?b.posts:[]).slice(0,12).map(p=>({t:S(p?.t,80),c:Math.round(N(p?.c,0,3,0)),x:N(p?.x,0,400,0),y:N(p?.y,0,356,0),r:N(p?.r,-10,10,0)}))};
+const o={id:S(b.id,40)||'i'+i,title:S(b.title,80)||_t('제목 없음'),author:S(b.author,60),pages:Math.round(N(b.pages,1,3000,Math.max(280,at))),col:C(b.col)||pal(PAL[6]),style:Math.round(N(b.style,0,4,0)),font:Math.round(N(b.font,0,3,0)),art:Object.hasOwn(ART,b.art)?b.art:'rings',status:/^(now|wish|done)$/.test(b.status)?b.status:'wish',genre:S(b.genre,20),place:S(b.place,20),start:D(b.start),end:D(b.end),stars:Math.round(N(b.stars,0,5,0)*2)/2,memo:S(b.memo,300),at,img:safe(b.img),ratio:N(b.ratio,0,5,0),posts:(Array.isArray(b.posts)?b.posts:[]).slice(0,12).map(p=>({t:S(p?.t,80),c:Math.round(N(p?.c,0,3,0)),x:N(p?.x,0,400,0),y:N(p?.y,0,356,0),r:N(p?.r,-10,10,0)}))};
 if(o.status!=='done')o.end='';if(safe(b.side))o.side=b.side;if(b.sr)o.sr=N(b.sr,0,.45,0);if(b.tall)o.tall=N(b.tall,50,500,210);if(/^\d{13}$/.test(b.isbn||''))o.isbn=b.isbn;if(YID(b))o.yes=String(b.yes);if(b.pub)o.pub=S(b.pub,60);if(b.year)o.year=S(b.year,4);o.notes=(Array.isArray(b.notes)?b.notes:[]).slice(0,300).map(cleanNote);if(b.find)o.find=1;if(b.nop)o.nop=1;if(b.noc)o.noc=1;if(b.nos)o.nos=1;if(C(b.col0))o.col0=b.col0;if(KID(b)){o.kobis=b.kobis;if(!b.mine?.includes?.('pages'))o.pages=0}if(b.maker)o.maker=S(b.maker,80);if(D(b.open))o.open=b.open;if(Array.isArray(b.mine))o.mine=b.mine.filter(k=>/^(title|author|pages|maker|open)$/.test(k));return o};
 let bag=null,bagPh={};const ask1=(t,ok)=>{$('b-ask').hidden=false;$('b-say').textContent=t;$('b-yes').hidden=$('b-no').hidden=!ok};
 // 책 속 기록: 사진은 용량이 커서 IndexedDB에, 글은 다른 기록과 함께 저장한다
 // 0~2 형광펜, 3~5 볼펜
-const HL=['#ffe45c','#b5efbd','#ffc2da','#111111','#d92d20','#1d5fd1'],HN=['노랑','초록','분홍','검정','빨강','파랑'],PH=/^p[a-z0-9]{6,30}$/,phs=new Map;
+const HL=['#ffe45c','#b5efbd','#ffc2da','#111111','#d92d20','#1d5fd1'],HN=[_t('노랑'),_t('초록'),_t('분홍'),_t('검정'),_t('빨강'),_t('파랑')],PH=/^p[a-z0-9]{6,30}$/,phs=new Map;
 const box=()=>new Promise((ok,no)=>{const r=indexedDB.open('my-shelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=async(m,f)=>{const d=await box();try{return await new Promise((ok,no)=>{const t=d.transaction('ph',m),q=f(t.objectStore('ph'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}};
 const phSet=async o=>{await tx('readwrite',s=>{for(const k in o)s.put(o[k],k)});for(const k in o)phs.set(k,o[k])};
@@ -554,68 +1283,69 @@ const phGet=async k=>{if(!phs.has(k)){const v=safe(await tx('readonly',s=>s.get(
 const fillPh=()=>document.querySelectorAll('img[data-ph]:not([src])').forEach(async e=>{const v=await phGet(e.dataset.ph).catch(()=>'');if(v)e.src=v;else e.closest('.shot')?.classList.add('gone')});
 const marks=(t,hl)=>{const cut=[...new Set([0,t.length,...hl.flatMap(h=>[h[0],h[1]])])].sort((a,b)=>a-b);let o='';for(let i=0;i<cut.length-1;i++){const s=esc(t.slice(cut[i],cut[i+1])),f=p=>hl.findLastIndex(h=>h[0]<=cut[i]&&h[1]>=cut[i+1]&&h[2]>2===p),n=f(false),m=f(true);o+=n<0&&m<0?s:`<mark data-m="${m<0?n:m}" style="background:${n<0?'none;color:inherit':HL[hl[n][2]]}${m<0?'':`;text-decoration:underline 2px ${m>=0&&hl[m][2]===3&&n<0?'currentColor':HL[hl[m][2]]};text-underline-offset:5px`}">${s}</mark>`}return o};
 const inkOf=(st,r)=>['hi','pn'].map((k,j)=>`<svg class="${k}" viewBox="0 0 1000 ${Math.round(1000/(r||1))}" aria-hidden="true">${st.filter(s=>s[0]>2==j).map(s=>`<polyline points="${s[1].join(' ')}" stroke="${HL[s[0]]}"/>`).join('')}</svg>`).join('');
-const shotOf=n=>n.ph?`<div class="shot" style="aspect-ratio:${+n.r||1}"><img data-ph="${n.ph}"${phs.has(n.ph)?` src="${phs.get(n.ph)}"`:''} alt="기록한 사진">${inkOf(n.st||[],n.r)}</div>`:'';
+const shotOf=n=>n.ph?_t`<div class="shot" style="aspect-ratio:${+n.r||1}"><img data-ph="${n.ph}"${phs.has(n.ph)?` src="${phs.get(n.ph)}"`:''} alt="기록한 사진">${inkOf(n.st||[],n.r)}</div>`:'';
 // 목록에서는 사진을 정사각형으로 자르되, 처음 표시한 곳이 보이게 맞춘다
 const cropAt=n=>{const h=1/(+n.r||1);if(h<=1||!n.st?.length)return 0;const y=n.st[0][1].filter((_,i)=>i%2),m=y.reduce((a,b)=>a+b,0)/y.length/1000;return-Math.round(Math.max(0,Math.min(h-1,m-.5))*100)};
-const when=n=>[n.p&&esc(n.p)+fm('쪽','분쯤'),n.d&&esc(n.d.replaceAll('-','.'))].filter(Boolean).join(' · ');
-let Vn='';const see=(b,id)=>{const n=b.notes.find(n=>n.id===id);if(!n)return;Vn=id;$('rv-b').innerHTML=`<p class="by">${esc(b.title)}${when(n)?' · '+when(n):''}</p>${shotOf(n)}${n.t?`<blockquote>${marks(n.t,n.hl||[])}</blockquote>`:''}${n.m?`<p class="rm">${esc(n.m)}</p>`:''}${n.w?`<p class="rw"><b>기록한 이유</b>${esc(n.w)}</p>`:''}`;$('rv').showModal();$('rv').scrollTop=0;fillPh()};
-const recs=b=>{const l=[...(b.notes||[])].sort((x,y)=>(+x.p||1e9)-(+y.p||1e9));return`<div class="recs"><div class="rh"><h3>${fm('책 속 기록','장면 기록')} <small>${l.length}</small></h3><button class="main" data-rec="new">기록 추가</button></div>${l.length?`<div class="rl">${l.map(n=>`<button class="rc" data-see="${esc(n.id)}">${n.ph?`<span class="crop" style="aspect-ratio:${Math.max(1,+n.r||1)}"><span style="margin-top:${cropAt(n)}%">${shotOf(n)}</span></span>`:''}${n.t?`<span class="qt">${marks(n.t,n.hl||[])}</span>`:''}${n.m?`<span class="mm">${esc(n.m)}</span>`:''}<small>${when(n)||'기록'}</small></button>`).join('')}</div>`:`<p class="by">${fm('마음에 남은 문장을 적거나 사진으로 남겨 보세요.','마음에 남은 대사나 장면을 적어 보세요.')}</p>`}</div>`};
+const when=n=>[n.p&&esc(PGN(n.p)),n.d&&esc(n.d.replaceAll('-','.'))].filter(Boolean).join(' · ');
+let Vn='';const see=(b,id)=>{const n=b.notes.find(n=>n.id===id);if(!n)return;Vn=id;$('rv-b').innerHTML=`<p class="by">${esc(b.title)}${when(n)?' · '+when(n):''}</p>${shotOf(n)}${n.t?`<blockquote>${marks(n.t,n.hl||[])}</blockquote>`:''}${n.m?`<p class="rm">${esc(n.m)}</p>`:''}${n.w?_t`<p class="rw"><b>기록한 이유</b>${esc(n.w)}</p>`:''}`;$('rv').showModal();$('rv').scrollTop=0;fillPh()};
+const recs=b=>{const l=[...(b.notes||[])].sort((x,y)=>(+x.p||1e9)-(+y.p||1e9));return _t`<div class="recs"><div class="rh"><h3>${fm(_t('책 속 기록'),_t('장면 기록'))} <small>${l.length}</small></h3><button class="main" data-rec="new">기록 추가</button></div>${l.length?`<div class="rl">${l.map(n=>`<button class="rc" data-see="${esc(n.id)}">${n.ph?`<span class="crop" style="aspect-ratio:${Math.max(1,+n.r||1)}"><span style="margin-top:${cropAt(n)}%">${shotOf(n)}</span></span>`:''}${n.t?`<span class="qt">${marks(n.t,n.hl||[])}</span>`:''}${n.m?`<span class="mm">${esc(n.m)}</span>`:''}<small>${when(n)||_t('기록')}</small></button>`).join('')}</div>`:`<p class="by">${fm(_t('마음에 남은 문장을 적거나 사진으로 남겨 보세요.'),_t('마음에 남은 대사나 장면을 적어 보세요.'))}</p>`}</div>`};
 let RN=null,Rb=null,Rf=null,Rc=-1,Rink=false,Rd=false,Rs='',Rt=0;
 const recSay=t=>$('rc-say').textContent=t;
-const recDraw=()=>{$('rc-pic').innerHTML=RN.ph?shotOf(RN):'';$('rc-pic').classList.toggle('inking',Rink);$('rc-pt').hidden=!RN.ph;$('rc-un').disabled=!RN.st.length;$('rc-ic').hidden=!RN.ph;$('rc-ocr').hidden=!RN.ph||!API;$('rc-ocr').textContent=RN.st.some(s=>s[0]<3)?'그은 부분만 글자로 읽기':'사진에서 글자 읽기';$('rc-fl').firstChild.data=RN.ph?'사진 바꾸기':'사진 찍기·고르기';$('rc-view').innerHTML=RN.hl.length?marks(RN.t,RN.hl):'';$('rc-view').hidden=!RN.hl.length;
-for(const id of['rc-c1','rc-c2'])$(id).innerHTML=['형광펜','볼펜'].map((k,j)=>`<span class="pg"><small>${k}</small>${HL.slice(j*3,j*3+3).map((c,i)=>`<button type="button" data-hc="${i+j*3}" class="${j?'pen':''}" style="--k:${c}" aria-label="${HN[i+j*3]} ${k}"${id==='rc-c2'?` aria-pressed="${Rink&&i+j*3===Rc}"`:''}></button>`).join('')}</span>`).join('');fillPh()};
-const recOpen=(b,id)=>{Rb=b;JT=[];joints();const n=b.notes?.find(n=>n.id===id);RN=n?JSON.parse(JSON.stringify(n)):{id:'n'+Date.now().toString(36),p:'',t:'',m:'',w:'',d:today()};RN.hl||=[];RN.st||=[];Rf=null;Rink=Rd=false;Rt++;$('rc-h').textContent=n?'기록 고치기':fm('책 속 기록 남기기','장면 기록 남기기');for(const k of'ptmw')$('rc-'+k).value=RN[k]||'';Rs=RN.t||'';$('rc-del').hidden=!n;recSay('');recDraw();$('rec').showModal()};
+const recDraw=()=>{$('rc-pic').innerHTML=RN.ph?shotOf(RN):'';$('rc-pic').classList.toggle('inking',Rink);$('rc-pt').hidden=!RN.ph;$('rc-un').disabled=!RN.st.length;$('rc-ic').hidden=!RN.ph;$('rc-ocr').hidden=!RN.ph||!API;$('rc-ocr').textContent=RN.st.some(s=>s[0]<3)?_t('그은 부분만 글자로 읽기'):_t('사진에서 글자 읽기');$('rc-fl').firstChild.data=RN.ph?_t('사진 바꾸기'):_t('사진 찍기·고르기');$('rc-view').innerHTML=RN.hl.length?marks(RN.t,RN.hl):'';$('rc-view').hidden=!RN.hl.length;
+for(const id of['rc-c1','rc-c2'])$(id).innerHTML=[_t('형광펜'),_t('볼펜')].map((k,j)=>`<span class="pg"><small>${k}</small>${HL.slice(j*3,j*3+3).map((c,i)=>`<button type="button" data-hc="${i+j*3}" class="${j?'pen':''}" style="--k:${c}" aria-label="${HN[i+j*3]} ${k}"${id==='rc-c2'?` aria-pressed="${Rink&&i+j*3===Rc}"`:''}></button>`).join('')}</span>`).join('');fillPh()};
+const recOpen=(b,id)=>{Rb=b;JT=[];joints();const n=b.notes?.find(n=>n.id===id);RN=n?JSON.parse(JSON.stringify(n)):{id:'n'+Date.now().toString(36),p:'',t:'',m:'',w:'',d:today()};RN.hl||=[];RN.st||=[];Rf=null;Rink=Rd=false;Rt++;$('rc-h').textContent=n?_t('기록 고치기'):fm(_t('책 속 기록 남기기'),_t('장면 기록 남기기'));for(const k of'ptmw')$('rc-'+k).value=RN[k]||'';Rs=RN.t||'';$('rc-del').hidden=!n;recSay('');recDraw();$('rec').showModal()};
 const newId=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const recPhoto=async f=>{if(!f)return;recSay('사진을 넣는 중입니다');const me=++Rt,u=URL.createObjectURL(f);try{const im=await load(u),k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);if(me!==Rt)return;const id=newId();phs.set(id,c.toDataURL('image/jpeg',.8));RN.ph=id;RN.r=+(c.width/c.height).toFixed(4);RN.st=[];Rf=im;Rd=true;recSay('');recDraw()}catch{if(me===Rt)recSay('이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요')}finally{URL.revokeObjectURL(u)}};
+const recPhoto=async f=>{if(!f)return;recSay(_t('사진을 넣는 중입니다'));const me=++Rt,u=URL.createObjectURL(f);try{const im=await load(u),k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);if(me!==Rt)return;const id=newId();phs.set(id,c.toDataURL('image/jpeg',.8));RN.ph=id;RN.r=+(c.width/c.height).toFixed(4);RN.st=[];Rf=im;Rd=true;recSay('');recDraw()}catch{if(me===Rt)recSay(_t('이미지를 읽지 못했습니다. JPG나 PNG로 다시 시도해 주세요'))}finally{URL.revokeObjectURL(u)}};
 $('rc-file').onchange=e=>{const f=e.target.files[0];e.target.value='';recPhoto(f)};
-$('rc-rm').onclick=()=>{$('su-say').textContent=(RN.st.length?`사진과 그 위에 그은 표시 ${RN.st.length}개가 사라집니다.`:'이 기록에서 사진이 사라집니다.')+' 적어 둔 글은 그대로 남습니다.';asks('사진을 뺄까요?','사진 빼기',()=>{delete RN.ph;delete RN.r;RN.st=[];Rf=null;Rink=false;Rd=true;Rt++;recDraw()})};$('su-no').onclick=()=>$('sure').close();let sureDo;const asks=(h,ok,f)=>{$('su-h').textContent=h;$('su-ok').textContent=ok;sureDo=f;$('sure').showModal()};$('su-ok').onclick=()=>{$('sure').close();sureDo()};
+$('rc-rm').onclick=()=>{$('su-say').textContent=(RN.st.length?_t`사진과 그 위에 그은 표시 ${RN.st.length}개가 사라집니다.`:_t('이 기록에서 사진이 사라집니다.'))+_t(' 적어 둔 글은 그대로 남습니다.');asks(_t('사진을 뺄까요?'),_t('사진 빼기'),()=>{delete RN.ph;delete RN.r;RN.st=[];Rf=null;Rink=false;Rd=true;Rt++;recDraw()})};$('su-no').onclick=()=>$('sure').close();let sureDo;const asks=(h,ok,f)=>{$('su-h').textContent=h;$('su-ok').textContent=ok;sureDo=f;$('sure').showModal()};$('su-ok').onclick=()=>{$('sure').close();sureDo()};
 $('rc-un').onclick=()=>{RN.st.pop();Rd=true;recDraw()};
-$('rc-c2').onclick=e=>{const c=e.target.dataset.hc;if(c===undefined)return;Rink=!(Rink&&Rc===+c);Rc=+c;recSay(Rink?'사진 위를 그으세요. 같은 색을 다시 누르면 꺼집니다.':'');recDraw()};
+$('rc-c2').onclick=e=>{const c=e.target.dataset.hc;if(c===undefined)return;Rink=!(Rink&&Rc===+c);Rc=+c;recSay(Rink?_t('사진 위를 그으세요. 같은 색을 다시 누르면 꺼집니다.'):'');recDraw()};
 // 사진 위 형광펜: 좌표는 사진 너비를 1000으로 보고 저장해 화면 크기가 달라도 맞는다
-$('rc-pic').onpointerdown=e=>{const s=e.target.closest('.shot');if(!Rink||!s||e.button)return;e.preventDefault();const q=s.getBoundingClientRect(),at=v=>[Math.round(Math.max(0,Math.min(1,(v.clientX-q.left)/q.width))*1000),Math.round(Math.max(0,Math.min(1,(v.clientY-q.top)/q.height))*1000/RN.r)],st=[Rc,at(e)];if(RN.st.length>=200)return recSay('한 사진에 200번까지 그을 수 있습니다');RN.st.push(st);const pen=Rc>2,v=s.querySelector(pen?'.pn':'.hi'),pl=document.createElementNS('http://www.w3.org/2000/svg','polyline');pl.setAttribute('stroke',HL[Rc]);v.append(pl);
+$('rc-pic').onpointerdown=e=>{const s=e.target.closest('.shot');if(!Rink||!s||e.button)return;e.preventDefault();const q=s.getBoundingClientRect(),at=v=>[Math.round(Math.max(0,Math.min(1,(v.clientX-q.left)/q.width))*1000),Math.round(Math.max(0,Math.min(1,(v.clientY-q.top)/q.height))*1000/RN.r)],st=[Rc,at(e)];if(RN.st.length>=200)return recSay(_t('한 사진에 200번까지 그을 수 있습니다'));RN.st.push(st);const pen=Rc>2,v=s.querySelector(pen?'.pn':'.hi'),pl=document.createElementNS('http://www.w3.org/2000/svg','polyline');pl.setAttribute('stroke',HL[Rc]);v.append(pl);
 const mv=v=>{const p=at(v),n=st[1].length;if(n<800&&Math.hypot(p[0]-st[1][n-2],p[1]-st[1][n-1])>(pen?3:6)){st[1].push(...p);pl.setAttribute('points',st[1].join(' '))}},up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(st[1].length<4)RN.st=RN.st.filter(x=>x!==st);else Rd=true;recDraw()};addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)};
 // 글을 고치면 바뀐 자리만큼 형광펜 위치를 옮긴다
 const retext=v=>{const a=Rs;let i=0,j=0;while(i<a.length&&i<v.length&&a[i]===v[i])i++;while(j<a.length-i&&j<v.length-i&&a[a.length-1-j]===v[v.length-1-j])j++;const end=a.length-j,d=v.length-a.length,mv=x=>x<=i?x:x>=end?x+d:i;RN.hl=RN.hl.map(h=>[mv(h[0]),mv(h[1]),h[2]]).filter(h=>h[1]>h[0]);RN.t=Rs=v;Rd=true;recDraw()};
 $('rc-t').oninput=e=>retext(e.target.value);for(const k of'pmw')$('rc-'+k).oninput=e=>{RN[k]=e.target.value;Rd=true};
 $('rc-c1').onpointerdown=e=>e.preventDefault();
-$('rc-c1').onclick=e=>{const c=e.target.dataset.hc;if(c===undefined)return;const t=$('rc-t');let s=t.selectionStart,n=t.selectionEnd;while(s<n&&/\s/.test(RN.t[s]))s++;while(n>s&&/\s/.test(RN.t[n-1]))n--;if(n<=s)return recSay('문장에서 표시할 부분을 먼저 선택해 주세요.');RN.hl=RN.hl.flatMap(h=>h[1]<=s||h[0]>=n||h[2]>2!==+c>2?[h]:[[h[0],s,h[2]],[n,h[1],h[2]]].filter(x=>x[1]>x[0]));if(RN.hl.length>=60)return recSay('한 문장에 60곳까지 칠할 수 있습니다');RN.hl.push([s,n,+c]);Rd=true;recSay('표시한 곳을 누르면 지워집니다.');recDraw()};
+$('rc-c1').onclick=e=>{const c=e.target.dataset.hc;if(c===undefined)return;const t=$('rc-t');let s=t.selectionStart,n=t.selectionEnd;while(s<n&&/\s/.test(RN.t[s]))s++;while(n>s&&/\s/.test(RN.t[n-1]))n--;if(n<=s)return recSay(_t('문장에서 표시할 부분을 먼저 선택해 주세요.'));RN.hl=RN.hl.flatMap(h=>h[1]<=s||h[0]>=n||h[2]>2!==+c>2?[h]:[[h[0],s,h[2]],[n,h[1],h[2]]].filter(x=>x[1]>x[0]));if(RN.hl.length>=60)return recSay(_t('한 문장에 60곳까지 칠할 수 있습니다'));RN.hl.push([s,n,+c]);Rd=true;recSay(_t('표시한 곳을 누르면 지워집니다.'));recDraw()};
 $('rc-view').onclick=e=>{const m=e.target.dataset.m;if(m!==undefined){RN.hl.splice(+m,1);Rd=true;recDraw()}};
-$('rec').oncancel=e=>{if(Rd){e.preventDefault();recSay('저장하지 않은 내용이 있습니다. 저장하거나, 버리려면 취소를 누르세요.')}};
+$('rec').oncancel=e=>{if(Rd){e.preventDefault();recSay(_t('저장하지 않은 내용이 있습니다. 저장하거나, 버리려면 취소를 누르세요.'))}};
 $('rv-x').onclick=()=>$('rv').close();$('rv-e').onclick=()=>{$('rv').close();const b=books.find(b=>b.id===open);if(b)recOpen(b,Vn)};
 $('rc-no').onclick=()=>{Rt++;$('rec').close()};
-$('rc-del').onclick=()=>{const b=Rb,i=b.notes.findIndex(n=>n.id===RN.id),n=b.notes.splice(i,1)[0];const t={n,o:b.id,ot:b.title,at:Date.now()};bin.unshift(t);undo=()=>{bin=bin.filter(x=>x!==t);b.notes.splice(i,0,n)};Rt++;$('rec').close();save();detail();extras();toast('기록을 휴지통으로 옮겼습니다',true)};
-$('rec-f').onsubmit=async e=>{e.preventDefault();const r=RN,b=Rb;for(const k of'ptmw')r[k]=$('rc-'+k).value.trim()===''?'':$('rc-'+k).value;if(!r.t&&!r.ph&&!r.m)return recSay(fm('문장, 사진, 메모','대사, 사진, 메모')+' 가운데 하나는 넣어 주세요.');
-if(r.ph)try{await phSet({[r.ph]:phs.get(r.ph)||await phGet(r.ph)})}catch{return recSay('이 화면에서는 사진을 저장할 수 없거나 저장 공간이 부족합니다. 사진을 빼고 저장해 주세요.')}
-if(!books.includes(b))return $('rec').close();const l=b.notes||=[],i=l.findIndex(n=>n.id===r.id),o=l[i];if(i<0){if(l.length>=300)return recSay('한 권에 300개까지 기록할 수 있습니다');l.push(r)}else l[i]=r;if(!save()){i<0?l.pop():l[i]=o;return recSay('저장 공간이 부족해 저장하지 못했습니다.')}Rt++;$('rec').close();detail();extras();toast('기록을 저장했습니다')};
+$('rc-del').onclick=()=>{const b=Rb,i=b.notes.findIndex(n=>n.id===RN.id),n=b.notes.splice(i,1)[0];const t={n,o:b.id,ot:b.title,at:Date.now()};bin.unshift(t);undo=()=>{bin=bin.filter(x=>x!==t);b.notes.splice(i,0,n)};Rt++;$('rec').close();save();detail();extras();toast(_t('기록을 휴지통으로 옮겼습니다'),true)};
+$('rec-f').onsubmit=async e=>{e.preventDefault();const r=RN,b=Rb;for(const k of'ptmw')r[k]=$('rc-'+k).value.trim()===''?'':$('rc-'+k).value;if(!r.t&&!r.ph&&!r.m)return recSay(fm(_t('문장, 사진, 메모 가운데 하나는 넣어 주세요.'),_t('대사, 사진, 메모 가운데 하나는 넣어 주세요.')));
+if(r.ph)try{await phSet({[r.ph]:phs.get(r.ph)||await phGet(r.ph)})}catch{return recSay(_t('이 화면에서는 사진을 저장할 수 없거나 저장 공간이 부족합니다. 사진을 빼고 저장해 주세요.'))}
+if(!books.includes(b))return $('rec').close();const l=b.notes||=[],i=l.findIndex(n=>n.id===r.id),o=l[i];if(i<0){if(l.length>=300)return recSay(_t('한 권에 300개까지 기록할 수 있습니다'));l.push(r)}else l[i]=r;if(!save()){i<0?l.pop():l[i]=o;return recSay(_t('저장 공간이 부족해 저장하지 못했습니다.'))}Rt++;$('rec').close();detail();extras();toast(_t('기록을 저장했습니다'))};
 // 사진 속 줄바꿈 잇기: 책은 낱말 가운데서도 줄을 바꾸므로, 앞뒤 글자를 보고 붙일지 띄울지 짐작한다
 const JOSA=/^(을|를|이|가|은|는|의|에|와|과|도|만|로|으로|에서|에게|에는|에도|에서는|에서도|에서부터|에게서|이나|이며|이고|이다|이라|이라고|라는|라고|이라는|이란|까지|까지도|부터|조차|조차도|마저|처럼|보다|밖에|들이|들은|들을|들의|들도|들에게|인|인데|이었다|였다|입니다|이지만|일|한테|께서|커녕|뿐만|대로|만큼|요|다|며|고|서|면|지|니|게|던|든|야|나)$/,TAIL=/^(성[이을은의과도]|적[인으이]|화[하되된]|하[는고여게지며면던]|해서|했|한다|합니|되[는고어었며면지]|된다|됐|됩니|당하|당한|시키|시킨|스러|스런|스럽|롭|로운|로워|들[이은을의도에과]|졌|였|었|았|겠|습니|답[게고다]|다운|거리|러[운웠]|리[는고며]|으[로며면니])/,ALONE=/^(이|그|저|한|두|세|네|몇|더|또|및|등|것|수|중|때|뿐|안|못|잘|다|온|각|첫|새|맨|큰|할|될|한|된|볼|줄|채|듯|바|적|데|곧|왜|꼭|늘|좀|참|막|갓|단|전|후|내|제|네|나|너|책|말|집|몸|힘|물|빛|눈|손|길|밤|날|꿈|일|글|시|삶|곳|뒤|앞|옆|속|밖|위|돈|술|밥|병|땅|산|꽃|문|방|간|번|명|개|년|월|분|쪽|권)$/;
 // 앞 낱말이 조사나 어미로 끝나면 낱말이 끝난 것으로 본다
 const DONE=/[이가야해어여져은는을를의에도고며면서게지로와과든던까만나요다]$/,BAT=x=>{const c=(x.charCodeAt(x.length-1)-44032)%28;return c===4||c===8};
 const glued=(a,b,mid)=>{const x=a.replace(/^["'“‘「『(<《〈]+/,''),y=b.replace(/["'”’」』)>》〉.,!?…:;·]+$/,'');if(/^[.,!?…”’」』)》〉]/.test(b))return true;if(!/[가-힣]$/.test(a)||!/^[가-힣]/.test(b))return false;if(JOSA.test(y)&&!/^(이|일|한|만|나|지|게)$/.test(y))return true;if(x.length===1)return!ALONE.test(x);if(y.length===1&&!ALONE.test(y))return true;if(TAIL.test(y)&&!DONE.test(x))return true;return!!mid&&!DONE.test(x)&&!(x.length>1&&BAT(x))};
 const glue=p=>{const l=p.split('\n').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean),c=l.slice(1).map((n,i)=>[l[i].match(/\S+$/)[0],n.match(/^\S+/)[0]]),k=c.filter(q=>/[가-힣]$/.test(q[0])&&/^[가-힣]/.test(q[1])),mid=k.filter(q=>glued(...q)).length>=Math.max(1,k.length*.2),j=[];let o=l[0]||'';c.forEach(([a,b],i)=>{const g=glued(a,b,mid);if(k.includes(c[i]))j.push([a.slice(-6),b.slice(0,6),g]);o+=(g?'':' ')+l[i+1]});return[o,j]};
-let JT=[];const joints=()=>{$('rc-j').hidden=!JT.length;$('rc-j').innerHTML=JT.length?'<p class="by tip">줄이 바뀐 곳입니다. 잘못된 곳을 누르면 붙이거나 띄웁니다.</p>'+JT.map((j,i)=>`<button type="button" data-j="${i}" aria-label="${esc(j[0]+(j[2]?'':' ')+j[1])}, 누르면 ${j[2]?'띄우기':'붙이기'}">${esc(j[0])}${j[2]?'':'<i></i>'}${esc(j[1])}</button>`).join(''):''};
-$('rc-j').onclick=e=>{const j=JT[e.target.closest('[data-j]')?.dataset.j];if(!j)return;const was=j[0]+(j[2]?'':' ')+j[1],i=RN.t.indexOf(was);if(i<0)return recSay('이 부분은 이미 고쳐져 있습니다.');j[2]=!j[2];const v=RN.t.slice(0,i)+j[0]+(j[2]?'':' ')+j[1]+RN.t.slice(i+was.length);$('rc-t').value=v;retext(v);joints()};
+let JT=[];const joints=()=>{$('rc-j').hidden=!JT.length;$('rc-j').innerHTML=JT.length?_t('<p class="by tip">줄이 바뀐 곳입니다. 잘못된 곳을 누르면 붙이거나 띄웁니다.</p>')+JT.map((j,i)=>_t`<button type="button" data-j="${i}" aria-label="${esc(j[0]+(j[2]?'':' ')+j[1])}, 누르면 ${j[2]?_t('띄우기'):_t('붙이기')}">${esc(j[0])}${j[2]?'':'<i></i>'}${esc(j[1])}</button>`).join(''):''};
+$('rc-j').onclick=e=>{const j=JT[e.target.closest('[data-j]')?.dataset.j];if(!j)return;const was=j[0]+(j[2]?'':' ')+j[1],i=RN.t.indexOf(was);if(i<0)return recSay(_t('이 부분은 이미 고쳐져 있습니다.'));j[2]=!j[2];const v=RN.t.slice(0,i)+j[0]+(j[2]?'':' ')+j[1]+RN.t.slice(i+was.length);$('rc-t').value=v;retext(v);joints()};
 // 사진에서 글자 읽기: 인식기는 처음 쓸 때만 내려받고, 사진은 이 기기 밖으로 보내지 않는다
-let reader;const CD='https://cdn.jsdelivr.net/npm/',getReader=()=>reader||=(async()=>{await new Promise((ok,no)=>{const s=document.createElement('script');s.src=CD+'tesseract.js@7.0.0/dist/tesseract.min.js';s.integrity='sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM';s.crossOrigin='anonymous';s.onload=ok;s.onerror=no;document.head.append(s)});return Tesseract.createWorker('kor',1,{workerPath:CD+'tesseract.js@7.0.0/dist/worker.min.js',corePath:CD+'tesseract.js-core@7.0.0',langPath:CD+'@tesseract.js-data/kor@1.0.0/4.0.0_best_int'})})().catch(e=>{reader=null;throw e});
-$('rc-ocr').onclick=async()=>{const me=++Rt,r=RN;$('rc-ocr').disabled=true;recSay('글자를 읽는 중입니다. 처음에는 조금 더 걸립니다.');try{const im=Rf||await load(await phGet(r.ph)),W=im.naturalWidth,H=im.naturalHeight;let x=0,y=0,w=W,h=H;
+const OL={ko:'kor',en:'eng',ja:'jpn',zh:'chi_sim'}[LG],CJ='[\\u3000-\\u30ff\\u3400-\\u9fff\\uff00-\\uffef]',flow=p=>[p.split('\n').map(s=>s.trim()).filter(Boolean).reduce((a,b)=>/[a-z]-$/.test(a)&&/^[a-z]/.test(b)?a.slice(0,-1)+b:a+' '+b,'').trim().replace(RegExp('(?<='+CJ+')\\s+(?='+CJ+')','g'),''),[]];
+let reader;const CD='https://cdn.jsdelivr.net/npm/',getReader=()=>reader||=(async()=>{await new Promise((ok,no)=>{const s=document.createElement('script');s.src=CD+'tesseract.js@7.0.0/dist/tesseract.min.js';s.integrity='sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM';s.crossOrigin='anonymous';s.onload=ok;s.onerror=no;document.head.append(s)});return Tesseract.createWorker(OL,1,{workerPath:CD+'tesseract.js@7.0.0/dist/worker.min.js',corePath:CD+'tesseract.js-core@7.0.0',langPath:CD+'@tesseract.js-data/'+OL+'@1.0.0/4.0.0_best_int'})})().catch(e=>{reader=null;throw e});
+$('rc-ocr').onclick=async()=>{const me=++Rt,r=RN;$('rc-ocr').disabled=true;recSay(_t('글자를 읽는 중입니다. 처음에는 조금 더 걸립니다.'));try{const im=Rf||await load(await phGet(r.ph)),W=im.naturalWidth,H=im.naturalHeight;let x=0,y=0,w=W,h=H;
 const hs=r.st.filter(s=>s[0]<3);if(hs.length){const X=hs.flatMap(s=>s[1].filter((_,i)=>i%2===0)),Y=hs.flatMap(s=>s[1].filter((_,i)=>i%2)),k=W/1000,p=26;x=Math.max(0,(Math.min(...X)-p)*k);y=Math.max(0,(Math.min(...Y)-p)*k);w=Math.min(W,(Math.max(...X)+p)*k)-x;h=Math.min(H,(Math.max(...Y)+p)*k)-y}
 const k=Math.min(3,Math.max(1,1600/w),Math.sqrt(9e6/(w*h))),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.filter='grayscale(1)';g.drawImage(im,x,y,w,h,0,0,c.width,c.height);
-const o=await(await getReader()).recognize(c),ps=o.data.text.split(/\n\s*\n/).filter(p=>p.trim()).map(glue),t=ps.map(p=>p[0]).join('\n').slice(0,2000);if(me!==Rt)return;JT=ps.flatMap(p=>p[1]).slice(0,60);joints();if(!t)recSay('글자를 찾지 못했습니다. 밝은 곳에서 가까이, 반듯하게 찍어 보세요.');else{const v=(RN.t.trim()?RN.t.trimEnd()+'\n':'')+t;$('rc-t').value=v.slice(0,2000);retext($('rc-t').value);recSay('읽은 글자는 틀릴 수 있으니 확인하고 고쳐 주세요.')}}catch{if(me===Rt)recSay('글자를 읽지 못했습니다. 인터넷 연결을 확인하거나 직접 적어 주세요.')}finally{$('rc-ocr').disabled=false}};
+const o=await(await getReader()).recognize(c),ps=o.data.text.split(/\n\s*\n/).filter(p=>p.trim()).map(LG==='ko'?glue:flow),t=ps.map(p=>p[0]).join('\n').slice(0,2000);if(me!==Rt)return;JT=ps.flatMap(p=>p[1]).slice(0,60);joints();if(!t)recSay(_t('글자를 찾지 못했습니다. 밝은 곳에서 가까이, 반듯하게 찍어 보세요.'));else{const v=(RN.t.trim()?RN.t.trimEnd()+'\n':'')+t;$('rc-t').value=v.slice(0,2000);retext($('rc-t').value);recSay(_t('읽은 글자는 틀릴 수 있으니 확인하고 고쳐 주세요.'))}}catch{if(me===Rt)recSay(_t('글자를 읽지 못했습니다. 인터넷 연결을 확인하거나 직접 적어 주세요.'))}finally{$('rc-ocr').disabled=false}};
 // 쓰지 않는 사진 정리: 두 기록을 모두 제대로 읽었을 때만, 하루 넘게 지난 것만 지운다
 // 휴지통: 책을 되돌리면 별점, 포스트잇, 책 속 기록이 함께 돌아온다
 const left=x=>Math.max(1,Math.ceil((x.at+KEEP-Date.now())/864e5));
-const bins=()=>{bin=fresh30(bin);$('tr-all').hidden=!bin.length;$('tr-l').innerHTML=bin.map((x,i)=>{const t=x.b?x.b.title:x.n.t||'사진 기록',m=x.b?fm('책','영화')+(x.b.notes?.length?` · 기록 ${x.b.notes.length}개`:''):`${x.ot||''} 속 기록`;return`<div class="ti"><span><b>${esc(t.slice(0,80))}</b><small>${left(x)}일 남음 · ${esc(m)}</small></span><button type="button" class="text" data-tb="${i}" aria-label="${esc(t.slice(0,30))} 되돌리기">되돌리기</button><button type="button" class="text" data-tx="${i}" aria-label="${esc(t.slice(0,30))} 완전히 삭제">완전 삭제</button></div>`}).join('')||'<p class="none">휴지통이 비어 있습니다.</p>'};
+const bins=()=>{bin=fresh30(bin);$('tr-all').hidden=!bin.length;$('tr-l').innerHTML=bin.map((x,i)=>{const t=x.b?x.b.title:x.n.t||_t('사진 기록'),m=x.b?fm(_t('책'),_t('영화'))+(x.b.notes?.length?_t` · 기록 ${x.b.notes.length}개`:''):_t`${x.ot||''} 속 기록`;return _t`<div class="ti"><span><b>${esc(t.slice(0,80))}</b><small>${left(x)}일 남음 · ${esc(m)}</small></span><button type="button" class="text" data-tb="${i}" aria-label="${esc(t.slice(0,30))} 되돌리기">되돌리기</button><button type="button" class="text" data-tx="${i}" aria-label="${esc(t.slice(0,30))} 완전히 삭제">완전 삭제</button></div>`}).join('')||_t('<p class="none">휴지통이 비어 있습니다.</p>')};
 const putBook=x=>{const b=x.b,old=b.id;while(books.some(v=>v.id===b.id))b.id+='_';if(b.id!==old)bin.forEach(v=>{if(v.o===old)v.o=b.id});if(b.place&&!cases.includes(b.place))cases.push(b.place);books.push(b)};
 const wipe=f=>{const o=bin;bin=bin.filter(f);if(!save())bin=o;undo=null;$('toast').hidden=true;bins()};
-$('tr-l').onclick=e=>{const d=e.target.dataset,x=bin[d.tb??d.tx];if(!x)return;const nm=(x.b?x.b.title:'이 기록').slice(0,16);
-if(d.tx!==undefined){$('su-say').textContent=(x.b?`'${nm}'의 별점과 포스트잇${x.b.notes?.length?`, ${fm('책 속','영화')} 기록 ${x.b.notes.length}개`:''}까지`:nm+'이')+' 완전히 없어지고 되돌릴 수 없습니다.';return asks('완전히 삭제할까요?','완전 삭제',()=>wipe(v=>v!==x&&!(x.b&&v.o===x.b.id)))}
-let m;if(x.b)putBook(x);else{let b=books.find(b=>b.id===x.o);if(!b){const y=bin.find(v=>v.b?.id===x.o);if(!y){$('su-say').textContent=`'${(x.ot||'').slice(0,16)}'이(가) 목록에 없어 이 기록을 되돌릴 자리가 없습니다.`;return asks('되돌릴 수 없습니다','확인',()=>{})}putBook(y);bin=bin.filter(v=>v!==y);b=y.b;m=`'${b.title.slice(0,12)}'도 함께 되돌렸습니다`}(b.notes||=[]).push(x.n)}
-bin=bin.filter(v=>v!==x);undo=null;save();draw();bins();refresh();toast(m||(x.b?`'${nm}' 되돌렸습니다`:'기록을 되돌렸습니다'),false)};
-$('tr-all').onclick=()=>{$('su-say').textContent=`${bin.length}개가 완전히 없어지고 되돌릴 수 없습니다.`;asks('휴지통을 비울까요?','비우기',()=>wipe(()=>false))};$('tr-no').onclick=()=>$('trash').close();
+$('tr-l').onclick=e=>{const d=e.target.dataset,x=bin[d.tb??d.tx];if(!x)return;const nm=(x.b?x.b.title:_t('이 기록')).slice(0,16);
+if(d.tx!==undefined){$('su-say').textContent=!x.b?_t('이 기록이 완전히 없어지고 되돌릴 수 없습니다.'):x.b.notes?.length?fm(_t`'${nm}'의 별점과 포스트잇, 책 속 기록 ${x.b.notes.length}개까지 완전히 없어지고 되돌릴 수 없습니다.`,_t`'${nm}'의 별점과 포스트잇, 영화 기록 ${x.b.notes.length}개까지 완전히 없어지고 되돌릴 수 없습니다.`):_t`'${nm}'의 별점과 포스트잇까지 완전히 없어지고 되돌릴 수 없습니다.`;return asks(_t('완전히 삭제할까요?'),_t('완전 삭제'),()=>wipe(v=>v!==x&&!(x.b&&v.o===x.b.id)))}
+let m;if(x.b)putBook(x);else{let b=books.find(b=>b.id===x.o);if(!b){const y=bin.find(v=>v.b?.id===x.o);if(!y){$('su-say').textContent=_t`'${(x.ot||'').slice(0,16)}'이(가) 목록에 없어 이 기록을 되돌릴 자리가 없습니다.`;return asks(_t('되돌릴 수 없습니다'),_t('확인'),()=>{})}putBook(y);bin=bin.filter(v=>v!==y);b=y.b;m=_t`'${b.title.slice(0,12)}'도 함께 되돌렸습니다`}(b.notes||=[]).push(x.n)}
+bin=bin.filter(v=>v!==x);undo=null;save();draw();bins();refresh();toast(m||(x.b?_t`'${nm}' 되돌렸습니다`:_t('기록을 되돌렸습니다')),false)};
+$('tr-all').onclick=()=>{$('su-say').textContent=_t`${bin.length}개가 완전히 없어지고 되돌릴 수 없습니다.`;asks(_t('휴지통을 비울까요?'),_t('비우기'),()=>wipe(()=>false))};$('tr-no').onclick=()=>$('trash').close();
 const sweep=async()=>{try{const use=new Set;for(const k in KEYS){const v=localStorage.getItem(KEYS[k]);if(v){const s=JSON.parse(v),l=fresh30(s.bin);for(const b of[...s.books,...l.map(x=>x.b).filter(Boolean)])for(const n of b.notes||[])if(n.ph)use.add(n.ph);for(const x of l)if(x.n?.ph)use.add(x.n.ph)}}const all=await tx('readonly',s=>s.getAllKeys()),old=all.filter(k=>!use.has(k)&&Date.now()-parseInt(String(k).slice(1,9),36)>864e5);if(old.length)await tx('readwrite',s=>{old.forEach(k=>s.delete(k))})}catch{}};
 const cleanNote=(n,i)=>{const S=(v,m)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,m):'',I=(v,z)=>Number.isInteger(v)&&v>=0&&v<=z,t=S(n?.t,2000),o={id:/^[\w-]{1,40}$/.test(n?.id||'')?n.id:'n'+i,p:S(n?.p,6),t,m:S(n?.m,1000),w:S(n?.w,500),d:/^\d{4}-\d\d-\d\d$/.test(n?.d||'')?n.d:'',hl:(Array.isArray(n?.hl)?n.hl:[]).filter(h=>Array.isArray(h)&&I(h[0],t.length)&&I(h[1],t.length)&&h[1]>h[0]&&I(h[2],5)).slice(0,60).map(h=>h.slice(0,3)),st:[]};if(PH.test(n?.ph||'')){o.ph=n.ph;o.r=Math.max(.2,Math.min(5,+n.r||1));o.st=(Array.isArray(n.st)?n.st:[]).filter(s=>Array.isArray(s)&&I(s[0],5)&&Array.isArray(s[1])&&s[1].length>=4&&s[1].length%2===0&&s[1].every(v=>I(v,5000))).slice(0,200).map(s=>[s[0],s[1].slice(0,802)])}return o};
 // 다른 앱 기록 가져오기: 파일은 이 기기에서만 읽고, 열 이름으로 어떤 칸인지 짐작한 뒤 확인을 받는다
-const COL=()=>[['title','제목',['제목','책제목','도서명','책이름','서명','영화제목','영화명','title','booktitle','name','이름']],['author',fm('저자','감독'),fm(['저자','지은이','작가','글쓴이','저자명','author','authors'],['감독','감독명','director'])],...fm([['isbn','ISBN',['isbn13','isbn']]],[]),['status','상태',['상태','독서상태','읽기상태','읽음상태','exclusiveshelf','readstatus','status','shelf']],['start',fm('시작한 날','보기 시작한 날'),['시작일','독서시작일','읽기시작한날','시작한날','시작날짜','독서기간','읽은기간','기간','시작날짜','읽기시작날짜','readperiod','startdate','datestarted','started']],['end',fm('다 읽은 날','본 날'),['완독일','종료일','종료날짜','finisheddate','독서종료일','다읽은날','읽은날','읽은날짜','완독날짜','끝난날','본날','관람일','감상일','dateread','enddate','datefinished','lastdateread','finished','날짜','date']],['stars','별점',['별점','평점','내별점','내평점','myrating','starrating','starratings','rating','점수']],['memo','한줄평',['한줄평','한줄감상','코멘트','후기','감상','감상평','리뷰','서평','소감','myreview','review','comment']],['pages',fm('쪽수','상영 시간(분)'),fm(['쪽수','페이지수','전체페이지','총페이지','총쪽수','numberofpages','pagecount','pages'],['상영시간','러닝타임','runtime'])],['genre','장르',['장르','분야','카테고리','분류','genre','category','genres']],['quote',fm('기록한 문장','기록한 대사'),['기록한문장','문장','밑줄','구절','인용','인용문','하이라이트','책속문장','대사','quote','highlight','노트','노트내용']],['qpage',fm('문장이 있는 쪽','대사가 나온 때(분)'),['페이지','쪽','노트페이지','문장페이지','page','location']],['qmemo','문장 메모',['메모','생각','내생각','노트메모','note','memo','notes']]];
+const COL=()=>[['title','제목',['제목','책제목','도서명','책이름','서명','영화제목','영화명','title','booktitle','書名','タイトル','本のタイトル','作品名','书名','标题','片名','電影名','name','이름']],['author',fm('저자','감독'),fm(['저자','지은이','작가','글쓴이','저자명','author','authors','著者','著者名','作者'],['감독','감독명','director','監督','导演'])],...fm([['isbn','ISBN',['isbn13','isbn']]],[]),['status','상태',['상태','독서상태','읽기상태','읽음상태','exclusiveshelf','状態','ステータス','状态','阅读状态','readstatus','status','shelf']],['start',fm('시작한 날','보기 시작한 날'),['시작일','독서시작일','읽기시작한날','시작한날','시작날짜','독서기간','읽은기간','기간','시작날짜','읽기시작날짜','readperiod','開始日','読書開始日','开始日期','开始阅读','startdate','datestarted','started']],['end',fm('다 읽은 날','본 날'),['완독일','종료일','종료날짜','finisheddate','読了日','終了日','鑑賞日','读完日期','结束日期','完成日期','观看日期','독서종료일','다읽은날','읽은날','읽은날짜','완독날짜','끝난날','본날','관람일','감상일','dateread','enddate','datefinished','lastdateread','finished','날짜','date']],['stars','별점',['별점','평점','내별점','내평점','myrating','評価','評点','评分','我的评分','starrating','starratings','rating','점수']],['memo','한줄평',['한줄평','한줄감상','코멘트','후기','감상','감상평','리뷰','서평','소감','myreview','感想','レビュー','评论','短评','review','comment']],['pages',fm('쪽수','상영 시간(분)'),fm(['쪽수','페이지수','전체페이지','총페이지','총쪽수','numberofpages','ページ数','页数','pagecount','pages'],['상영시간','러닝타임','runtime','上映時間','片长'])],['genre','장르',['장르','분야','카테고리','분류','genre','category','ジャンル','类型','分类','genres']],['quote',fm('기록한 문장','기록한 대사'),['기록한문장','문장','밑줄','구절','인용','인용문','하이라이트','책속문장','대사','quote','highlight','노트','노트내용']],['qpage',fm('문장이 있는 쪽','대사가 나온 때(분)'),['페이지','쪽','노트페이지','문장페이지','page','location']],['qmemo','문장 메모',['메모','생각','내생각','노트메모','note','memo','notes']]];
 const key=s=>String(s??'').toLowerCase().replace(/[\s_\-./()[\]:·*]/g,'');
 const guess=h=>{const used=new Set,m={};for(const pass of[0,1])for(const[k,,al]of COL()){if(m[k]!==undefined)continue;for(const a of al){const i=h.findIndex((x,i)=>{const t=key(x);return t&&!used.has(i)&&(pass?a.length>1&&!/^(날짜|date|page|name|이름|기간)$/.test(a)&&t.includes(a):t===a)});if(i>=0){m[k]=i;used.add(i);break}}}if(m.pages===undefined&&m.quote===undefined&&m.qpage!==undefined){m.pages=m.qpage;delete m.qpage}return m};
 const headOf=rows=>{let best=[-1,0];rows.slice(0,15).forEach((r,i)=>{const al=COL().flatMap(c=>c[2]),n=r.filter(x=>al.includes(key(x))).length;if(n>best[1])best=[i,n]});return best};
@@ -627,12 +1357,12 @@ const ss=await X('xl/sharedStrings.xml'),S=ss?A(ss,'si').map(tx):[],names=[...z.
 for(const n of names){const d=await X(n);o.push(A(d,'row').slice(0,20001).map(r=>{const l=[];A(r,'c').forEach(c=>{let i=0;const ref=(c.getAttribute('r')||'').match(/^[A-Z]+/)?.[0];if(ref){for(const ch of ref)i=i*26+ch.charCodeAt(0)-64;i--}else i=l.length;if(i>200)return;const t=c.getAttribute('t'),v=A(c,'v')[0]?.textContent??'';l[i]=t==='s'?S[+v]??'':t==='inlineStr'?tx(c):v});return Array.from(l,x=>x??'')}).filter(r=>r.some(x=>x.trim())))}return o};
 const sheets=async(u,deep=0)=>{if(u[0]===0x50&&u[1]===0x4b){const z=unzip(u);if(z.has('xl/workbook.xml'))return xlsx(z);const o=[];for(const[n,f]of z){if(/(^|\/)(__MACOSX|\.)/.test(n))continue;if(/\.csv$/i.test(n)&&(/_all\.csv$/i.test(n)||!z.has(n.replace(/\.csv$/i,'_all.csv'))))o.push(csv(text(await f())));else if(/\.(zip|xlsx)$/i.test(n)&&deep<1)o.push(...await sheets(await f(),deep+1))}return o}if(u[0]===0xd0&&u[1]===0xcf)throw'xls';return[csv(text(u))]};
 const EN='january february march april may june july august september october november december'.split(' ');
-const dateOf=s=>{s=String(s??'').trim();const ok=(y,m,d)=>{const t=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,x=new Date(t+'T00:00:00Z');return!isNaN(x)&&x.toISOString().startsWith(t)&&y>1900&&y<2100?t:''};let m;if(/^\d{5}(\.\d+)?$/.test(s)&&+s>20000&&+s<60000)return new Date(Date.UTC(1899,11,30)+Math.floor(+s)*864e5).toISOString().slice(0,10);if(m=s.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/))return ok(+m[1],+m[2],+m[3]);if(m=s.match(/^(\d{4})(\d\d)(\d\d)$/))return ok(+m[1],+m[2],+m[3]);if(m=s.match(/(\d{1,2})[/.](\d{1,2})[/.](\d{4})/))return+m[1]>12?ok(+m[3],+m[2],+m[1]):ok(+m[3],+m[1],+m[2]);if(m=s.match(/([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/i)){const i=EN.findIndex(x=>x.startsWith(m[1].toLowerCase().slice(0,3)));return i<0?'':ok(+m[3],i+1,+m[2])}return''};
+const dateOf=s=>{s=String(s??'').trim();const ok=(y,m,d)=>{const t=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,x=new Date(t+'T00:00:00Z');return!isNaN(x)&&x.toISOString().startsWith(t)&&y>1900&&y<2100?t:''};let m;if(/^\d{5}(\.\d+)?$/.test(s)&&+s>20000&&+s<60000)return new Date(Date.UTC(1899,11,30)+Math.floor(+s)*864e5).toISOString().slice(0,10);if(m=s.match(/(\d{4})\s*[-./년年]\s*(\d{1,2})\s*[-./월月]\s*(\d{1,2})/))return ok(+m[1],+m[2],+m[3]);if(m=s.match(/^(\d{4})(\d\d)(\d\d)$/))return ok(+m[1],+m[2],+m[3]);if(m=s.match(/(\d{1,2})[/.](\d{1,2})[/.](\d{4})/))return+m[1]>12?ok(+m[3],+m[2],+m[1]):ok(+m[3],+m[1],+m[2]);if(m=s.match(/([a-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/i)){const i=EN.findIndex(x=>x.startsWith(m[1].toLowerCase().slice(0,3)));return i<0?'':ok(+m[3],i+1,+m[2])}return''};
 const RG=/→|~|～|–|—|\sto\s|\s-(?:\s|$)/,range=s=>{const t=String(s??''),l=t.split(RG).map(dateOf);return RG.test(t)?[l[0]||'',l[1]||'']:[l[0]||'',l[0]||'']};
-const stateOf=s=>{const t=key(s);if(!t)return'';if(/toread|want|wish|unread|notread|읽고싶|보고싶|읽을|볼책|위시|찜|예정|시작전|안읽|notstarted|미독/.test(t))return'wish';if(/current|reading|didnotfinish|dnf|gaveup|pause|abandon|포기|읽고있|보고있|읽는|보는|독서중|진행|읽는중|중단|중지|멈춤|일시|paused|inprogress|dropped|stopped/.test(t))return'now';if(/readitall|완독|완료|다읽|읽음|읽은|봤|본영화|감상|관람|^read$|finish|done|complete/.test(t))return'done';return''};
+const stateOf=s=>{const t=key(s);if(!t)return'';if(/想读|想看|未读|未看|読みたい|観たい|見たい|未読|積読|toread|want|wish|unread|notread|읽고싶|보고싶|읽을|볼책|위시|찜|예정|시작전|안읽|notstarted|미독/.test(t))return'wish';if(/在读|在看|读中|読書中|読んでいる|読みかけ|視聴中|current|reading|didnotfinish|dnf|gaveup|pause|abandon|포기|읽고있|보고있|읽는|보는|독서중|진행|읽는중|중단|중지|멈춤|일시|paused|inprogress|dropped|stopped/.test(t))return'now';if(/已读|读完|读过|看过|已看|読了|読んだ|読み終|観た|見た|鑑賞済|readitall|완독|완료|다읽|읽음|읽은|봤|본영화|감상|관람|^read$|finish|done|complete/.test(t))return'done';return''};
 const starOf=s=>{s=String(s??'').trim();const k=(s.match(/[★⭐]/g)||[]).length;return k?k+(/½/.test(s)?.5:0):parseFloat((s.match(/\d+(\.\d+)?/)||[0])[0])||0};
 let IM=null;const same=b=>key(b.title)+'|'+key(b.author).slice(0,4);
-const impRead=l=>{const s=l.map(r=>{const[h,n]=headOf(r);return h<0?null:{h:r[h],rows:r.slice(h+1),n,m:guess(r[h])}}).filter(x=>x&&x.m.title!==undefined&&x.rows.length);const sc=x=>['status','stars','end','start','isbn','author'].filter(k=>x.m[k]!==undefined).length;s.sort((a,b)=>sc(b)-sc(a));IM=s[0]?{...s[0],more:s.slice(1).filter(x=>x.m.quote!==undefined||x.m.qmemo!==undefined)}:null;if(!IM){const r=l.find(r=>r.length>1);if(r)IM={h:r[0],rows:r.slice(1),m:guess(r[0]),more:[]}}if(!IM){$('i-map').hidden=true;$('i-ok').disabled=true;return impSay('표를 찾지 못했습니다. 첫 줄에 제목, 저자 같은 이름이 있는지 확인해 주세요.')}impSay('');impDraw()};
+const impRead=l=>{const s=l.map(r=>{const[h,n]=headOf(r);return h<0?null:{h:r[h],rows:r.slice(h+1),n,m:guess(r[h])}}).filter(x=>x&&x.m.title!==undefined&&x.rows.length);const sc=x=>['status','stars','end','start','isbn','author'].filter(k=>x.m[k]!==undefined).length;s.sort((a,b)=>sc(b)-sc(a));IM=s[0]?{...s[0],more:s.slice(1).filter(x=>x.m.quote!==undefined||x.m.qmemo!==undefined)}:null;if(!IM){const r=l.find(r=>r.length>1);if(r)IM={h:r[0],rows:r.slice(1),m:guess(r[0]),more:[]}}if(!IM){$('i-map').hidden=true;$('i-ok').disabled=true;return impSay(_t('표를 찾지 못했습니다. 첫 줄에 제목, 저자 같은 이름이 있는지 확인해 주세요.'))}impSay('');impDraw()};
 const impSay=t=>$('i-say').textContent=t;
 const impMake=()=>{const{rows,m,more}=IM,rep=k=>IM.h.map((x,i)=>i).filter(i=>key(IM.h[i])===key(IM.h[m[k]])),RP=Object.fromEntries(['start','end','stars','memo'].filter(k=>m[k]!==undefined&&key(IM.h[m[k]])).map(k=>[k,rep(k)])),g=(r,k,mm=m)=>mm[k]===undefined?'':String((mm===m&&RP[k]?.length>1?RP[k].map(i=>r[i]).filter(v=>String(v??'').trim()).at(-1):r[mm[k]])??'').trim(),mx=Math.max(0,...rows.map(r=>starOf(g(r,'stars')))),div=mx>10?20:mx>5?2:1,all=new Map,have=new Set(books.filter(b=>!sample(b)).map(same)),none=$('i-none').value;let dup=0,cutN=0;
 const addN=(b,r,mm)=>{const t=g(r,'quote',mm),q=g(r,'qmemo',mm);if(!t&&!q)return;if(b.notes.length>=300){cutN++;return}b.notes.push(cleanNote({id:'i'+b.notes.length,p:(g(r,'qpage',mm).match(/\d+/)||[''])[0],t,m:q},b.notes.length))};
@@ -641,34 +1371,34 @@ const a=range(g(r,'start')),z=range(g(r,'end'));let start=a[0],end=m.end===undef
 let st=stateOf(g(r,'status'));const stars=Math.min(5,Math.round(starOf(g(r,'stars'))/div*2)/2);if(!st)st=end||stars?'done':start?'now':none;if(st==='done'&&start&&end&&start>end)start='';const pg=Math.round(parseFloat(g(r,'pages').replace(/,/g,''))||0),isbn=(g(r,'isbn').replace(/[^\dXx]/g,'').match(/97[89]\d{10}/)||[''])[0],h=hash(author+title);
 b=clean({id:'b'+Date.now().toString(36)+'i'+i,title,author,pages:pg||fm(280,110),col:pal(PAL[h%PAL.length]),style:h%5,font:h%4,art:Object.keys(ART)[h%9],status:st,genre:g(r,'genre').split(/[,;/|]/)[0].trim(),place:'',start:st==='wish'?'':fm(start,st==='done'?end||start:start),end:st==='done'?end:'',stars:st==='done'?stars:0,memo:g(r,'memo').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,''),img:'',ratio:0,posts:[],isbn});b.notes=[];if(!pg)b.nop=1;if(kind==='book')b.find=1;all.set(k,b)}addN(b,r,m)});
 const byT=new Map([...all.values()].map(b=>[key(b.title),b]));for(const s of more)for(const r of s.rows){const b=byT.get(key(g(r,'title',s.m)));if(b)addN(b,r,s.m)}return{l:[...all.values()],dup,div,cutN}};
-const impDraw=()=>{$('i-map').hidden=false;$('i-cols').innerHTML=COL().map(([k,n])=>`<label>${n}<select data-col="${k}"><option value="">없음</option>${IM.h.map((h,i)=>`<option value="${i}"${IM.m[k]===i?' selected':''}>${esc(String(h).slice(0,24)||(i+1)+'번째 칸')}</option>`).join('')}</select></label>`).join('');impSum()};
-const impSum=()=>{const u=fm('권','편'),{l,dup,div,cutN}=IM.m.title===undefined?{l:[]}:impMake(),c=s=>l.filter(b=>b.status===s).length,n=l.reduce((s,b)=>s+b.notes.length,0);IM.l=l;$('i-sum').innerHTML=l.length?`<b>${l.length}${u}을 찾았습니다.</b> ${SH().map(s=>`${s[1]} ${c(s[0])}${u}`).join(', ')}${n?`, 문장·메모 ${n}개`:''}.${dup?` 이미 있는 ${dup}줄은 건너뜁니다.`:''}${div>1?` 별점은 ${div===2?10:100}점 만점으로 보고 5점 만점으로 바꿉니다.`:''}${cutN?` 한 권에 300개가 넘는 기록 ${cutN}개는 빠집니다.`:''}`:dup?'모두 이미 있는 기록입니다.':'제목 칸을 골라 주세요.';$('i-prev').innerHTML=l.slice(0,4).map(b=>`<li><b>${esc(b.title)}</b><small>${[b.author,SH().find(s=>s[0]===b.status)[1],b.end||b.start,sta(b.stars),b.notes.length&&`기록 ${b.notes.length}개`].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('');$('i-ok').disabled=!l.length;$('i-ok').textContent=l.length?`${l.length}${u} 가져오기`:'가져오기'};
+const impDraw=()=>{$('i-map').hidden=false;$('i-cols').innerHTML=COL().map(([k,n])=>_t`<label>${_t(n)}<select data-col="${k}"><option value="">없음</option>${IM.h.map((h,i)=>`<option value="${i}"${IM.m[k]===i?' selected':''}>${esc(String(h).slice(0,24)||_t`${i+1}번째 칸`)}</option>`).join('')}</select></label>`).join('');impSum()};
+const impSum=()=>{const{l,dup,div,cutN}=IM.m.title===undefined?{l:[]}:impMake(),c=s=>l.filter(b=>b.status===s).length,n=l.reduce((s,b)=>s+b.notes.length,0);IM.l=l;$('i-sum').innerHTML=l.length?`<b>${fm(_t`${l.length}권을 찾았습니다.`,_t`${l.length}편을 찾았습니다.`)}</b> ${SH().map(s=>`${s[1]} ${CNT(c(s[0]))}`).join(', ')}${n?_t`, 문장·메모 ${n}개`:''}.${dup?_t` 이미 있는 ${dup}줄은 건너뜁니다.`:''}${div>1?_t` 별점은 ${div===2?10:100}점 만점으로 보고 5점 만점으로 바꿉니다.`:''}${cutN?_t` 한 권에 300개가 넘는 기록 ${cutN}개는 빠집니다.`:''}`:dup?_t('모두 이미 있는 기록입니다.'):_t('제목 칸을 골라 주세요.');$('i-prev').innerHTML=l.slice(0,4).map(b=>`<li><b>${esc(b.title)}</b><small>${[b.author,SH().find(s=>s[0]===b.status)[1],b.end||b.start,sta(b.stars),b.notes.length&&_t`기록 ${b.notes.length}개`].filter(Boolean).map(esc).join(' · ')}</small></li>`).join('');$('i-ok').disabled=!l.length;$('i-ok').textContent=l.length?fm(_t`${l.length}권 가져오기`,_t`${l.length}편 가져오기`):_t('가져오기')};
 $('i-cols').onchange=e=>{const k=e.target.dataset.col,v=e.target.value;if(v==='')delete IM.m[k];else IM.m[k]=+v;impSum()};$('i-none').onchange=impSum;
-const impOpen=()=>{IM=null;$('i-map').hidden=true;$('i-text').value='';$('i-ok').disabled=true;$('i-ok').textContent='가져오기';document.querySelectorAll('#imp [data-bk]').forEach(e=>e.hidden=kind==='film');$('i-none').innerHTML=SH().map(s=>`<option value="${s[0]}"${s[0]==='done'?' selected':''}>${s[1]}</option>`).join('');impSay('');$('imp').showModal()};
-$('i-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;clearTimeout(iT);$('i-map').hidden=true;$('i-ok').disabled=true;impSay('파일을 읽는 중입니다');try{if(f.size>5e7)throw 0;impRead(await sheets(new Uint8Array(await f.arrayBuffer())))}catch(x){impSay(x==='xls'?'예전 엑셀 파일(.xls)입니다. 엑셀에서 .xlsx나 CSV로 다시 저장해 주세요.':'파일을 읽지 못했습니다. 엑셀(.xlsx), CSV, 노션 내보내기(.zip) 파일인지 확인해 주세요.')}};
+const impOpen=()=>{IM=null;$('i-map').hidden=true;$('i-text').value='';$('i-ok').disabled=true;$('i-ok').textContent=_t('가져오기');document.querySelectorAll('#imp [data-bk]').forEach(e=>e.hidden=kind==='film');$('i-none').innerHTML=SH().map(s=>`<option value="${s[0]}"${s[0]==='done'?' selected':''}>${s[1]}</option>`).join('');impSay('');$('imp').showModal()};
+$('i-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;clearTimeout(iT);$('i-map').hidden=true;$('i-ok').disabled=true;impSay(_t('파일을 읽는 중입니다'));try{if(f.size>5e7)throw 0;impRead(await sheets(new Uint8Array(await f.arrayBuffer())))}catch(x){impSay(x==='xls'?_t('예전 엑셀 파일(.xls)입니다. 엑셀에서 .xlsx나 CSV로 다시 저장해 주세요.'):_t('파일을 읽지 못했습니다. 엑셀(.xlsx), CSV, 노션 내보내기(.zip) 파일인지 확인해 주세요.'))}};
 let iT;$('i-text').oninput=()=>{clearTimeout(iT);$('i-ok').disabled=true;iT=setTimeout(()=>{const v=$('i-text').value;if(v.trim())impRead([csv(v)]);else{$('i-map').hidden=true;impSay('')}},80)};$('i-no').onclick=()=>$('imp').close();
-$('i-ok').onclick=()=>{const l=IM?.l;if(!l?.length)return;const o=[books,quotes,cases],hadS=books.some(sample);books=[...books.filter(b=>!sample(b)),...l];quotes=quotes.filter(q=>!/^[sf]\d+$/.test(q.b||'')&&!QSEED().some(x=>x.t===q.t));if(!save()){[books,quotes,cases]=o;return impSay('저장 공간이 부족해 가져오지 못했습니다. 지금 있던 기록은 그대로입니다.')}undo=()=>{[books,quotes,cases]=o};at=gen='';setY([]);$('q').value='';open=null;view=shelfV;$('imp').close();bin=bin.filter(x=>!/^[sf]\d+$/.test(x.b?.id||x.o));save();draw();scrollTo(0,0);toast(`${l.length}${fm('권','편')} 가져왔습니다${hadS?'. 예시는 뺐습니다':''}`,true);if(API&&kind==='book')workOpen(l);refresh()};
+$('i-ok').onclick=()=>{const l=IM?.l;if(!l?.length)return;const o=[books,quotes,cases],hadS=books.some(sample);books=[...books.filter(b=>!sample(b)),...l];quotes=quotes.filter(q=>!/^[sf]\d+$/.test(q.b||'')&&!QSEED().some(x=>x.t===q.t));if(!save()){[books,quotes,cases]=o;return impSay(_t('저장 공간이 부족해 가져오지 못했습니다. 지금 있던 기록은 그대로입니다.'))}undo=()=>{[books,quotes,cases]=o};at=gen='';setY([]);$('q').value='';open=null;view=shelfV;$('imp').close();bin=bin.filter(x=>!/^[sf]\d+$/.test(x.b?.id||x.o));save();draw();scrollTo(0,0);toast(fm(_t`${l.length}권 가져왔습니다`,_t`${l.length}편 가져왔습니다`)+(hadS?_t('. 예시는 뺐습니다'):''),true);if(API&&kind==='book')workOpen(l);refresh()};
 // 표지를 찾는 동안 책이 한 권씩 꽂히는 화면
 let WK=null;const workOpen=l=>{WK={n:l.length,ids:new Set(l.map(b=>b.id)),i:0,hit:0};$('w-row').innerHTML='';workStep();$('work').showModal()};
-const workStep=b=>{if(!WK)return;if(b){WK.i++;if(YID(b))WK.hit++;const r=$('w-row');r.insertAdjacentHTML('beforeend',`<i class="ws" style="--h:${70+hash(b.title)%36}%;background:${esc(tone(b)[0])}"></i>`);if(r.children.length>40)r.firstChild.remove()}$('w-say').textContent=`${WK.n}권 중 ${WK.i}권째 · ${WK.hit}권 찾았습니다`;$('w-bar').style.width=WK.i/WK.n*100+'%'};
-const workEnd=()=>{if(!WK)return;const w=WK;WK=null;$('work').close();toast(w.i<w.n?`${w.hit}권의 표지를 찾았습니다. 나머지는 다음에 열 때 이어서 찾습니다`:`${w.n}권 중 ${w.hit}권의 표지를 찾았습니다`)};
+const workStep=b=>{if(!WK)return;if(b){WK.i++;if(YID(b))WK.hit++;const r=$('w-row');r.insertAdjacentHTML('beforeend',`<i class="ws" style="--h:${70+hash(b.title)%36}%;background:${esc(tone(b)[0])}"></i>`);if(r.children.length>40)r.firstChild.remove()}$('w-say').textContent=_t`${WK.n}권 중 ${WK.i}권째 · ${WK.hit}권 찾았습니다`;$('w-bar').style.width=WK.i/WK.n*100+'%'};
+const workEnd=()=>{if(!WK)return;const w=WK;WK=null;$('work').close();toast(w.i<w.n?_t`${w.hit}권의 표지를 찾았습니다. 나머지는 다음에 열 때 이어서 찾습니다`:_t`${w.n}권 중 ${w.hit}권의 표지를 찾았습니다`)};
 $('w-no').onclick=()=>{WK=null;$('work').close()};$('work').oncancel=()=>{WK=null};
 const T=(v,n)=>String(v??'').slice(0,n);
 const norm=(d,k)=>{const ids=new Set,wk=k==='book';return{books:d.books.map((b,i)=>{const o=clean(b,i);while(ids.has(o.id))o.id+='_';ids.add(o.id);return wk?real(o):o}),quotes:(Array.isArray(d.quotes)?d.quotes:[]).filter(q=>q?.t).map(q=>({t:T(q.t,600),b:T(q.b,40),n:T(q.n,80),p:T(q.p,5)})),goal:Math.max(1,Math.min(999,Math.round(+d.goal)||20)),cases:[...new Set((Array.isArray(d.cases)?d.cases:[]).map(c=>T(c,20)).filter(Boolean))],crit:[0,1,2,3,4].map(i=>T(d.crit?.[i],80)),line:T(d.line,24),sort:Object.hasOwn(SORT,d.sort)?d.sort:'date',group:/^(status|place|genre|year|stars)$/.test(d.group)?d.group:'status',view:shelfV,bk}};
 $('b-in').onchange=async e=>{const f=e.target.files[0];e.target.value='';bag=null;if(!f)return;try{if(f.size>2e8)throw 0;const j=JSON.parse(await f.text()),B=Array.isArray(j?.books),M=Array.isArray(j?.film?.books);if(j?.app!=='my-bookshelf'||!B&&!M)throw 0;bag={};if(B)bag.book=norm(j,'book');if(M)bag.film=norm(j.film,'film');bagPh=Object.fromEntries(Object.entries(j.ph&&typeof j.ph==='object'?j.ph:{}).filter(([k,v])=>PH.test(k)&&safe(v)));
-const w=[B&&`책 ${bag.book.books.length}권`,M&&`영화 ${bag.film.books.length}편`].filter(Boolean).join(', ');ask1(`${/^\d{4}-\d\d-\d\d/.test(j.at||'')?j.at.slice(0,10)+'에 만든 ':''}백업입니다. ${w}이 들어 있습니다. 지금 이 기기에 있는 ${[B&&'책',M&&'영화'].filter(Boolean).join('과 ')} 기록은 백업 내용으로 바뀝니다.`,true)}catch{bag=null;ask1('이 앱에서 만든 백업 파일이 아니거나 파일이 손상되었습니다.',false)}};
+const w=[B&&_t`책 ${bag.book.books.length}권`,M&&_t`영화 ${bag.film.books.length}편`].filter(Boolean).join(', ');ask1((/^\d{4}-\d\d-\d\d/.test(j.at||'')?_t`${j.at.slice(0,10)}에 만든 백업입니다.`:_t('백업입니다.'))+_t` ${w}이 들어 있습니다. `+(B&&M?_t('지금 이 기기에 있는 책과 영화 기록은 백업 내용으로 바뀝니다.'):B?_t('지금 이 기기에 있는 책 기록은 백업 내용으로 바뀝니다.'):_t('지금 이 기기에 있는 영화 기록은 백업 내용으로 바뀝니다.')),true)}catch{bag=null;ask1(_t('이 앱에서 만든 백업 파일이 아니거나 파일이 손상되었습니다.'),false)}};
 $('b-no').onclick=()=>{bag=null;$('b-ask').hidden=true};$('b-done').onclick=()=>$('back').close();
-$('b-yes').onclick=async()=>{if(!bag)return;if(Object.keys(bagPh).length)try{await phSet(bagPh)}catch{ask1('기록 사진을 저장할 공간이 부족하거나 막혀 있어 불러오지 못했습니다. 지금 있던 기록은 그대로입니다.',false);bag=null;return}if(!bag)return;const ks=Object.keys(bag),n=ks.map(k=>k==='book'?`책 ${bag[k].books.length}권`:`영화 ${bag[k].books.length}편`).join(', ');let was;const redo=()=>{const v=view,sv=shelfV;boot(kind);view=v;shelfV=sv;open=null};
+$('b-yes').onclick=async()=>{if(!bag)return;if(Object.keys(bagPh).length)try{await phSet(bagPh)}catch{ask1(_t('기록 사진을 저장할 공간이 부족하거나 막혀 있어 불러오지 못했습니다. 지금 있던 기록은 그대로입니다.'),false);bag=null;return}if(!bag)return;const ks=Object.keys(bag),n=ks.map(k=>k==='book'?_t`책 ${bag[k].books.length}권`:_t`영화 ${bag[k].books.length}편`).join(', ');let was;const redo=()=>{const v=view,sv=shelfV;boot(kind);view=v;shelfV=sv;open=null};
 const back=()=>{ks.forEach(k=>was[k]===null?localStorage.removeItem(KEYS[k]):localStorage.setItem(KEYS[k],was[k]));redo()};
-try{was=Object.fromEntries(ks.map(k=>[k,localStorage.getItem(KEYS[k])]));ks.forEach(k=>{try{bag[k].bin=fresh30(JSON.parse(was[k])?.bin)}catch{}});ks.forEach(k=>localStorage.removeItem(KEYS[k]));ks.forEach(k=>localStorage.setItem(KEYS[k],JSON.stringify(bag[k])))}catch{try{if(was)back()}catch{}bag=null;draw();ask1('이 기기의 저장 공간이 부족하거나 막혀 있어 불러오지 못했습니다. 지금 있던 기록은 그대로입니다.',false);return}
-bag=null;$('q').value='';redo();undo=back;$('back').close();draw();toast(`${n} 불러왔습니다`,true);refresh()};
+try{was=Object.fromEntries(ks.map(k=>[k,localStorage.getItem(KEYS[k])]));ks.forEach(k=>{try{bag[k].bin=fresh30(JSON.parse(was[k])?.bin)}catch{}});ks.forEach(k=>localStorage.removeItem(KEYS[k]));ks.forEach(k=>localStorage.setItem(KEYS[k],JSON.stringify(bag[k])))}catch{try{if(was)back()}catch{}bag=null;draw();ask1(_t('이 기기의 저장 공간이 부족하거나 막혀 있어 불러오지 못했습니다. 지금 있던 기록은 그대로입니다.'),false);return}
+bag=null;$('q').value='';redo();undo=back;$('back').close();draw();toast(_t`${n} 불러왔습니다`,true);refresh()};
 // 공유 이미지: 1080x1920. 인스타그램 화면 요소가 겹치는 위 280px과 아래 330px은 비워 둔다
-const FN='"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif',CW=1080,CH=1920,TOP=280,BOT=330,L=90,R=990;let dark=false,png=null,turn=0;
-const EX=()=>fm(['권의 책과 보낸 한 해','권의 세계를 지나온 해','권을 곁에 둔 한 해','권만큼 넓어진 한 해'],['편의 영화와 보낸 한 해','편의 세계를 지나온 해','편의 장면을 모은 해','번의 불 꺼진 극장']);
+const FN=(LG==='ja'?'"Pretendard JP Variable",':'')+'"Pretendard Variable",Pretendard,'+({ja:'"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",',zh:'"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",'}[LG]||'')+'"Apple SD Gothic Neo",sans-serif',CW=1080,CH=1920,TOP=280,BOT=330,L=90,R=990;let dark=false,png=null,turn=0;
+const EX=()=>fm([_t('권의 책과 보낸 한 해'),_t('권의 세계를 지나온 해'),_t('권을 곁에 둔 한 해'),_t('권만큼 넓어진 한 해')],[_t('편의 영화와 보낸 한 해'),_t('편의 세계를 지나온 해'),_t('편의 장면을 모은 해'),_t('번의 불 꺼진 극장')]);
 const words=()=>line||EX()[0];
 const card=async()=>{const me=++turn,usePic=$('s-pic').checked,ink=dark?'#f4f4f4':'#111',sub=dark?'#a3a3a3':'#6b6b6b',rule=dark?'#383838':'#e2e2e2',paper=dark?'#111':'#fff',l=fin(rm==='m'?Mo():Yr()),x=stat(l),wk=rm==='m'?weeks():[];
-const used=[...new Set([...l,...wk.flatMap(w=>w.bars.map(q=>q.b))])],txt='나의책장년월일권쪽화수목금토완독한평균별점쌓은두께가장많이읽분야을준보기도서정제공예스24cm.,–…0123456789영화상시간날장르감독대사편의과함께포터KOBIS영화진흥위원회: '+words()+used.map(b=>b.title+b.genre).join('');
-await Promise.all([400,500,600,700].map(w=>document.fonts.load(`${w} 40px "Pretendard Variable"`,txt).catch(()=>{})));
+const used=[...new Set([...l,...wk.flatMap(w=>w.bars.map(q=>q.b))])],txt='나의책장년월일권쪽화수목금토완독한평균별점쌓은두께가장많이읽분야을준보기도서정제공예스24cm.,–…0123456789영화상시간날장르감독대사편의과함께포터KOBIS영화진흥위원회'+(LG==='ko'?'':[...three(x).flat(),...facts(l).flat(),..._t('월,화,수,목,금,토,일').split(','),...[...Array(12)].map((_,i)=>MON(i+1)),YEAR(1),CNT(2),AMT(2)].join(''))+words()+used.map(b=>b.title+b.genre).join('');
+await Promise.all([400,500,600,700].map(w=>document.fonts.load(`${w} 40px "${LG==='ja'?'Pretendard JP Variable':'Pretendard Variable'}"`,txt).catch(()=>{})));
 const im=new Map;if(usePic)await Promise.all(l.flatMap(b=>[pic(b),rm==='a'&&kind==='book'?spic(b):'']).filter(Boolean).map(u=>load(u).then(i=>im.set(u,i),()=>{})));if(me!==turn)return;
 const c=document.createElement('canvas');c.width=CW;c.height=CH-TOP-BOT;const g=c.getContext('2d');
 const t=(s,X,Y,z,w=500,col=ink,al='left',mw=0)=>{g.font=`${w} ${z}px ${FN}`;g.fillStyle=col;g.textAlign=al;g.textBaseline='alphabetic';s=String(s);if(mw&&g.measureText(s).width>mw){while(s.length>1&&g.measureText(s+'…').width>mw)s=s.slice(0,-1);s+='…'}g.fillText(s,X,Y);return g.measureText(s).width};
@@ -677,28 +1407,28 @@ const cov=(b,X,Y,w,h)=>{const i=im.get(pic(b)),m=tone(own(b)||b);g.save();g.begi
 const ratio=b=>spic(b)&&sr(b)?sr(b):thick(b.pages)/(b.tall||210);
 const spn=(b,X,Y,w,h)=>{const i=im.get(spic(b)),m=tone(own(b)||b);if(i)g.drawImage(i,X,Y,w,h);else{g.fillStyle=m[0];g.fillRect(X,Y,w,h);g.fillStyle=m[2];g.fillRect(X,Y+h*.84,w,h*.05);const z=Math.min(w*.62,28);if(z>=9){g.save();g.translate(X+w/2-z*.35,Y+h*.07);g.rotate(Math.PI/2);t(b.title,0,0,z,600,m[1],'left',h*.7);g.restore()}}edge(X,Y,w,h)};
 const nums=(Y,a)=>a.forEach(([k,v,u],i)=>{const X=L+i*(R-L)/a.length;t(k,X,Y+28,28,400,sub);const w=t(v,X,Y+92,60,600);t(u,X+w+6,Y+92,30,400,sub)});let y=0;
-const N3=three(x).slice(0,3),U=fm('권','편');
-if(rm==='m'){t(`${Yr()}년 ${cm.getMonth()+1}월`,L,y+76,84,700);y+=126;nums(y,N3);y+=142;line(y,ink,3);const cw=(R-L)/7,ch=Math.min(152,Math.floor((c.height-y-100)/wk.length));'월화수목금토일'.split('').forEach((d,i)=>t(d,L+i*cw+6,y+40,26,400,sub));y+=58;
+const N3=three(x).slice(0,3),_u=0;
+if(rm==='m'){t(_t`${Yr()}년 ${cm.getMonth()+1}월`,L,y+76,84,700);y+=126;nums(y,N3);y+=142;line(y,ink,3);const cw=(R-L)/7,ch=Math.min(152,Math.floor((c.height-y-100)/wk.length));_t('월,화,수,목,금,토,일').split(',').forEach((d,i)=>t(d,L+i*cw+6,y+40,26,400,sub));y+=58;
 for(const w of wk){line(y);w.days.forEach((d,i)=>t(d.n,L+i*cw+6,y+30,25,d.off?400:500,d.off?rule:ink));w.bars.forEach(({b,a,z,l})=>{g.globalAlpha=.75;g.fillStyle=tone(own(b)||b)[0];g.fillRect(L+a*cw,y+44+l*14,(z-a+1)*cw,10);g.globalAlpha=1;g.strokeStyle=rule;g.lineWidth=1;g.strokeRect(L+a*cw,y+44+l*14,(z-a+1)*cw,10)});
 w.days.forEach((d,i)=>{if(d.off)return;const f=d.fin.slice(0,2),h=ch-32,cwv=h*.68;f.forEach((b,j)=>cov(b,L+i*cw+cw-cwv-6-(f.length-1-j)*22,y+ch-h-8,cwv,h));if(d.fin.length>2)t('+'+(d.fin.length-2),L+i*cw+6,y+ch-14,24,600)});y+=ch}}
-else if(rm==='y'){t(Yr()+'년',L,y+76,84,700);t(`${x.n}${U} · ${fm(num(x.p)+'쪽',Math.round(x.p/60)+'시간')}`,R,y+72,34,500,sub,'right');y+=112;line(y,ink,3);y+=3;const h=94;for(let i=1;i<=12;i++){const m=l.filter(b=>+b.end.slice(5,7)===i);t(i+'월',L,y+60,34,m.length?600:400,m.length?ink:sub);const w=55,step=Math.min(w+8,m.length>1?(610-w)/(m.length-1):w);m.forEach((b,j)=>cov(b,L+110+j*step,y+7,w,80));t(m.length+U,R,y+(m.length?44:60),32,m.length?600:400,m.length?ink:sub,'right');if(m.length)t(num(stat(m).p)+fm('쪽','분'),R,y+76,24,400,sub,'right');y+=h;line(y)}y+=4}
-else{t(Yr()+'년',L,y+76,84,700);y+=110;const w=t(x.n,L-6,y+190,220,300);t(words(),L+w+14,y+186,40,500,ink,'left',R-L-w-14);y+=230;
+else if(rm==='y'){t(YEAR(Yr()),L,y+76,84,700);t(`${CNT(x.n)} · ${fm(AMT(num(x.p)),_t`${Math.round(x.p/60)}시간`)}`,R,y+72,34,500,sub,'right');y+=112;line(y,ink,3);y+=3;const h=94;for(let i=1;i<=12;i++){const m=l.filter(b=>+b.end.slice(5,7)===i);t(MON(i),L,y+60,34,m.length?600:400,m.length?ink:sub);const w=55,step=Math.min(w+8,m.length>1?(610-w)/(m.length-1):w);m.forEach((b,j)=>cov(b,L+110+j*step,y+7,w,80));t(CNT(m.length),R,y+(m.length?44:60),32,m.length?600:400,m.length?ink:sub,'right');if(m.length)t(AMT(num(stat(m).p)),R,y+76,24,400,sub,'right');y+=h;line(y)}y+=4}
+else{t(YEAR(Yr()),L,y+76,84,700);y+=110;const w=t(x.n,L-6,y+190,220,300);t(words(),L+w+14,y+186,40,500,ink,'left',R-L-w-14);y+=230;
 if(l.length&&kind==='film'){let H=440,w,per;for(;H>30;H-=2){w=H*.68;per=Math.floor((R-L+10)/(w+10));if(per&&Math.ceil(l.length/per)*(H+10)<=470)break}l.forEach((b,i)=>cov(b,L+i%per*(w+10),y+Math.floor(i/per)*(H+10),w,H));y+=Math.ceil(l.length/per)*(H+10)+14}
 else if(l.length){let H=440,rows;for(;H>=60;H-=6){rows=[[]];let X=0;for(const b of l){const w=Math.max(6,H*ratio(b));if(X+w>R-L){rows.push([]);X=0}rows.at(-1).push([b,X,w]);X+=w+2}if(rows.length*(H+22)<=462)break}
 const tx=Math.max(...l.map(b=>b.tall||210));for(const q of rows){q.forEach(([b,X,w])=>{const h=H*(b.tall||210)/tx;spn(b,L+X,y+H-h,w,h)});y+=H;line(y,ink,3);y+=22}y+=14}
-nums(y,three(x).slice(1));y+=128;const f=facts(l).slice(0,2);f.forEach(([k,v])=>{line(y);t(k,L,y+44,30,400,sub);t(v,R,y+44,32,600,ink,'right',520);y+=64});const five=l.filter(b=>b.stars===5).slice(-6);if(five.length){line(y);y+=20;t(fm('별점 5점을 준 책','별점 5점을 준 영화'),L,y+30,30,400,sub);y+=52;const h=Math.min(190,c.height-y-40),w=h*.68;five.forEach((b,i)=>cov(b,L+i*(w+14),y,w,h));y+=h}}
-if(kind==='film'&&l.some(KID)){t('영화 정보: 영화진흥위원회 통합전산망 오픈 API',L,y+30,20,400,sub);y+=32}
+nums(y,three(x).slice(1));y+=128;const f=facts(l).slice(0,2);f.forEach(([k,v])=>{line(y);t(k,L,y+44,30,400,sub);t(v,R,y+44,32,600,ink,'right',520);y+=64});const five=l.filter(b=>b.stars===5).slice(-6);if(five.length){line(y);y+=20;t(fm(_t('별점 5점을 준 책'),_t('별점 5점을 준 영화')),L,y+30,30,400,sub);y+=52;const h=Math.min(190,c.height-y-40),w=h*.68;five.forEach((b,i)=>cov(b,L+i*(w+14),y,w,h));y+=h}}
+if(kind==='film'&&l.some(KID)){t(_t('영화 정보: 영화진흥위원회 통합전산망 오픈 API'),L,y+30,20,400,sub);y+=32}
 const o=document.createElement('canvas');o.width=CW;o.height=CH;const G=o.getContext('2d');G.fillStyle=paper;G.fillRect(0,0,CW,CH);G.drawImage(c,0,TOP+Math.max(0,Math.round((c.height-y)/2)));
-const blob=await new Promise(k=>o.toBlob(k,'image/png'));if(me!==turn)return;png=new File([blob],`${fm('나의책장','나의영화관')}-${rm==='m'?Mo():Yr()+(rm==='y'?'-월별':'')}.png`,{type:'image/png'});URL.revokeObjectURL($('s-img').src);$('s-img').src=URL.createObjectURL(png);$('s-save').disabled=false;try{$('s-send').hidden=inC||!navigator.canShare?.({files:[png]})}catch{}
+const blob=await new Promise(k=>o.toBlob(k,'image/png'));if(me!==turn)return;png=new File([blob],`${fm(_t('나의책장'),_t('나의영화관'))}-${rm==='m'?Mo():Yr()+(rm==='y'?_t('-월별'):'')}.png`,{type:'image/png'});URL.revokeObjectURL($('s-img').src);$('s-img').src=URL.createObjectURL(png);$('s-save').disabled=false;try{$('s-send').hidden=inC||!navigator.canShare?.({files:[png]})}catch{}
 $('s-tone').querySelectorAll('button').forEach(e=>e.setAttribute('aria-pressed',(e.dataset.t==='1')===dark))};
-const draws=()=>{$('s-save').disabled=true;card().catch(()=>toast('이미지를 만들지 못했습니다. 다시 시도해 주세요'))};
+const draws=()=>{$('s-save').disabled=true;card().catch(()=>toast(_t('이미지를 만들지 못했습니다. 다시 시도해 주세요')))};
 $('s-line').oninput=e=>{line=e.target.value.trim();save();draws()};
-$('r-share').onclick=()=>{$('s-lab').hidden=rm!=='a';$('s-line').value=line;$('s-line').placeholder=EX()[0];$('s-ex').innerHTML=EX().map(x=>`<option value="${x}">`).join('');$('s-src').hidden=!fin(rm==='m'?Mo():Yr()).some(b=>YID(b)||KID(b));$('s-src').textContent=fm('도서 정보 제공: 예스24','영화 정보 제공: 영화진흥위원회 통합전산망(KOBIS) 오픈 API');$('s-img').removeAttribute('src');$('share').showModal();draws()};$('s-pic').onchange=draws;$('s-tone').onclick=e=>{if(e.target.dataset.t){dark=e.target.dataset.t==='1';draws()}};
-$('s-close').onclick=()=>$('share').close();$('s-save').onclick=()=>png&&put(png.name,png);$('s-send').onclick=()=>navigator.share({files:[png]}).catch(e=>{if(e.name!=='AbortError')toast('공유하지 못했습니다. 저장한 뒤 올려 주세요')});
-const manage=()=>{$('c-list').innerHTML=cases.map((c,i)=>`<div class="case"><input id="c-${i}" data-c="${i}" value="${esc(c)}" maxlength="20" aria-label="이름"><button class="text" data-drop="${i}">삭제</button></div>`).join('')||'<p class="by">목록이 비었습니다. 아래에서 추가하세요.</p>'};
-$('c-list').onchange=e=>{const i=+e.target.dataset.c,o=cases[i],v=e.target.value.trim();if(!v||cases.includes(v)||v==='+'){e.target.value=o;return}cases[i]=v;books.forEach(b=>{if(b.place===o)b.place=v});if(at===o)at=v;save();draw()};
-$('c-list').onclick=e=>{const i=e.target.dataset.drop;if(i===undefined)return;const c=cases[i],l=books.filter(b=>b.place===c),k=[...cases];cases=cases.filter(x=>x!==c);l.forEach(b=>b.place='');undo=()=>{cases=k;l.forEach(b=>b.place=c)};save();manage();draw();toast(fm(`'${c}' 책장을 없앴습니다. 책 ${l.length}권은 그대로 있습니다`,`'${c}' 지웠습니다. 영화 ${l.length}편은 그대로 있습니다`),true)};
-$('c-form').onsubmit=e=>{e.preventDefault();const v=$('c-new').value.trim();if(v&&v!=='+'&&!cases.includes(v)){cases.push(v);save();draw();manage()}$('c-new').value='';$('c-new').focus()};$('c-done').onclick=()=>$('cases').close();$('sort').onchange=e=>{sort=e.target.value;save();draw()};
+$('r-share').onclick=()=>{$('s-lab').hidden=rm!=='a';$('s-line').value=line;$('s-line').placeholder=EX()[0];$('s-ex').innerHTML=EX().map(x=>`<option value="${x}">`).join('');$('s-src').hidden=!fin(rm==='m'?Mo():Yr()).some(b=>YID(b)||KID(b));$('s-src').textContent=fm(_t('도서 정보 제공: 예스24'),_t('영화 정보 제공: 영화진흥위원회 통합전산망(KOBIS) 오픈 API'));$('s-img').removeAttribute('src');$('share').showModal();draws()};$('s-pic').onchange=draws;$('s-tone').onclick=e=>{if(e.target.dataset.t){dark=e.target.dataset.t==='1';draws()}};
+$('s-close').onclick=()=>$('share').close();$('s-save').onclick=()=>png&&put(png.name,png);$('s-send').onclick=()=>navigator.share({files:[png]}).catch(e=>{if(e.name!=='AbortError')toast(_t('공유하지 못했습니다. 저장한 뒤 올려 주세요'))});
+const manage=()=>{$('c-list').innerHTML=cases.map((c,i)=>_t`<div class="case"><input id="c-${i}" data-c="${i}" value="${esc(_g(c))}" maxlength="20" aria-label="이름"><button class="text" data-drop="${i}">삭제</button></div>`).join('')||_t('<p class="by">목록이 비었습니다. 아래에서 추가하세요.</p>')};
+$('c-list').onchange=e=>{const i=+e.target.dataset.c,o=cases[i],v=e.target.value.trim();if(!v||v===_g(o)||cases.some(x=>x===v||_g(x)===v)||v==='+'){e.target.value=_g(o);return}cases[i]=v;books.forEach(b=>{if(b.place===o)b.place=v});if(at===o)at=v;save();draw()};
+$('c-list').onclick=e=>{const i=e.target.dataset.drop;if(i===undefined)return;const c=cases[i],l=books.filter(b=>b.place===c),k=[...cases];cases=cases.filter(x=>x!==c);l.forEach(b=>b.place='');undo=()=>{cases=k;l.forEach(b=>b.place=c)};save();manage();draw();toast(fm(_t`'${_g(c)}' 책장을 없앴습니다. 책 ${l.length}권은 그대로 있습니다`,_t`'${_g(c)}' 지웠습니다. 영화 ${l.length}편은 그대로 있습니다`),true)};
+$('c-form').onsubmit=e=>{e.preventDefault();const v=$('c-new').value.trim();if(v&&v!=='+'&&!cases.some(x=>x===v||_g(x)===v)){cases.push(v);save();draw();manage()}$('c-new').value='';$('c-new').focus()};$('c-done').onclick=()=>$('cases').close();$('sort').onchange=e=>{sort=e.target.value;save();draw()};
 $('view').onclick=e=>{const v=e.target.closest('button')?.dataset.v;if(v){view=shelfV=v;save();draw()}};
 // 책과 영화는 같은 화면을 쓰고 기록만 따로 저장한다
 const label=()=>{document.body.classList.toggle('film',kind==='film');document.querySelectorAll('[data-f]').forEach(e=>{e.dataset.b??=e.textContent;e.textContent=fm(e.dataset.b,e.dataset.f)});document.querySelectorAll('[data-fp]').forEach(e=>{e.dataset.bp??=e.placeholder;e.placeholder=fm(e.dataset.bp,e.dataset.fp)});$('l-film').hidden=kind!=='film';$('l-style').hidden=$('o-start').hidden=$('o-start').disabled=kind==='film';const p=$('f-pages'),same=p.value===p.defaultValue;p.defaultValue=fm('280','110');if(same)p.value=p.defaultValue};
@@ -706,15 +1436,15 @@ const turnTo=k=>{if(k===kind)return;const v=view,sv=shelfV;boot(k);view=v;shelfV
 $('nav').onclick=e=>{const t=e.target.closest('button');if(!t||t.id==='add')return;const k=t.dataset.nav;if(k){turnTo(k);view=shelfV}else view='report';save();draw();scrollTo(0,0);refresh()};
 $('r-kind').onclick=e=>{const k=e.target.dataset.k;if(k){turnTo(k);save();draw();refresh()}};
 let color=PAL[6],pick=null,found=[],ask;const F=['title','author','pages','status','style','genre','place','genre-new','place-new'];
-const made=k=>{const v=$('f-'+k).value;return v==='+'?$('f-'+k+'-new').value.trim().replace(/^\+$/,''):v};
+const made=k=>{const v=$('f-'+k).value;if(v!=='+')return v;const n=$('f-'+k+'-new').value.trim().replace(/^\+$/,'');return(k==='place'?cases:genres()).find(x=>_g(x)===n)||n};
 const fillPick=(g=$('f-genre').value,p=$('f-place').value||at)=>{const l=genres();if(g&&g!=='+'&&!l.includes(g))l.push(g);$('f-genre').innerHTML=opts(l,g);$('f-place').innerHTML=opts(cases,p);if(g==='+')$('f-genre').value=g;if(p==='+')$('f-place').value=p};
-const draft=()=>{const v=i=>$('f-'+i).value.trim(),t=v('title')||fm('책 제목','영화 제목');return{id:'new',title:t,author:v('author'),pages:Math.max(1,Math.min(3000,Math.round(+v('pages'))||fm(280,110))),col:color?pal(color):snap?.col||pick?.col||pal(PAL[6]),style:+v('style'),font:hash(t)%4,art:Object.keys(ART)[hash(t)%9],status:v('status'),genre:made('genre'),place:made('place'),start:'',end:'',stars:0,memo:'',at:0,img:'',ratio:0,posts:[],...fm({},{maker:v('maker'),open:v('open')}),...(pick&&kind==='film'?{kobis:pick.id,year:pick.year,live:1,mine:['title','author','pages','maker','open'].filter(k=>String(v(k))!==String(pick[k]||'').slice(0,k==='author'?60:80).trim())}:pick?{yes:pick.id,pub:pick.publisher,year:pick.year,ratio:pick.ratio||0,noc:pick.ratio?0:1,got:Date.now(),price:pick.price,tall:pick.tall||0,sr:pick.sr||0,nos:pick.sr?0:1,mine:['title','author','pages'].filter(k=>String(v(k))!==String(pick[k]||''))}:{}),...(snap?{img:snap.img,ratio:snap.ratio,noc:0,col0:pick?.col||pal(PAL[6])}:{})}};
-const preview=()=>{for(const k of['genre','place'])$('f-'+k+'-new').hidden=$('f-'+k).value!=='+';$('paint').hidden=!!pick?.sr;$('sw').innerHTML=PAL.map((c,i)=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="색 ${i+1}" aria-pressed="${c===color}"></button>`).join('');const b=draft();$('f-mm').textContent=kind==='book'&&$('f-pages').value?'('+mm(b)+')':'';$('prev').innerHTML=(face(b)+face(b,true)).replaceAll('<button','<span').replaceAll('</button','</span').replaceAll('aria-expanded','data-x').replaceAll('</span></button>','</span></span>');const w=(snap?fm('표지','포스터')+' 바꾸기':fm('표지','포스터')+'를 눌러 사진 넣기');$('pvt').textContent=w;$('prev').setAttribute('aria-label',w)};
+const draft=()=>{const v=i=>$('f-'+i).value.trim(),t=v('title')||fm(_t('책 제목'),_t('영화 제목'));return{id:'new',title:t,author:v('author'),pages:Math.max(1,Math.min(3000,Math.round(+v('pages'))||fm(280,110))),col:color?pal(color):snap?.col||pick?.col||pal(PAL[6]),style:+v('style'),font:hash(t)%4,art:Object.keys(ART)[hash(t)%9],status:v('status'),genre:made('genre'),place:made('place'),start:'',end:'',stars:0,memo:'',at:0,img:'',ratio:0,posts:[],...fm({},{maker:v('maker'),open:v('open')}),...(pick&&kind==='film'?{kobis:pick.id,year:pick.year,live:1,mine:['title','author','pages','maker','open'].filter(k=>String(v(k))!==String(pick[k]||'').slice(0,k==='author'?60:80).trim())}:pick?{yes:pick.id,pub:pick.publisher,year:pick.year,ratio:pick.ratio||0,noc:pick.ratio?0:1,got:Date.now(),price:pick.price,tall:pick.tall||0,sr:pick.sr||0,nos:pick.sr?0:1,mine:['title','author','pages'].filter(k=>String(v(k))!==String(pick[k]||''))}:{}),...(snap?{img:snap.img,ratio:snap.ratio,noc:0,col0:pick?.col||pal(PAL[6])}:{})}};
+const preview=()=>{for(const k of['genre','place'])$('f-'+k+'-new').hidden=$('f-'+k).value!=='+';$('paint').hidden=!!pick?.sr;$('sw').innerHTML=PAL.map((c,i)=>_t`<button type="button" data-c="${c}" style="background:${c}" aria-label="색 ${i+1}" aria-pressed="${c===color}"></button>`).join('');const b=draft();$('f-mm').textContent=kind==='book'&&$('f-pages').value?'('+mm(b)+')':'';$('prev').innerHTML=(face(b)+face(b,true)).replaceAll('<button','<span').replaceAll('</button','</span').replaceAll('aria-expanded','data-x').replaceAll('</span></button>','</span></span>');const w=(snap?fm(_t('표지 바꾸기'),_t('포스터 바꾸기')):fm(_t('표지를 눌러 사진 넣기'),_t('포스터를 눌러 사진 넣기')));$('pvt').textContent=w;$('prev').setAttribute('aria-label',w)};
 $('finder').hidden=!API;$('manual').hidden=API;
 // 예스24 검색: 고르면 제목, 저자, 쪽수, 표지가 채워진다
 const say=t=>{$('res').innerHTML='<p></p>';$('res').firstChild.textContent=t};
-const list=()=>{$('res').innerHTML=found.map((b,i)=>`<button type="button" data-n="${i}" aria-pressed="${pick===b}">${fm(`<img src="api/cover?id=${b.id}" alt="" loading="lazy">`,'')}<span><b>${esc(b.title)}</b><small>${[b.author,b.publisher||b.maker,b.year,b.pages?b.pages+fm('쪽','분'):''].filter(Boolean).map(esc).join(' · ')}</small></span></button>`).join('')+fm('<p class="src">도서 정보 제공: <a href="https://www.yes24.com" target="_blank" rel="noopener">예스24</a></p>','<p class="src">영화 정보 제공: <a href="https://www.kobis.or.kr" target="_blank" rel="noopener">영화진흥위원회 통합전산망(KOBIS) 오픈 API</a></p>')};
-const search=async()=>{const q=$('f-q').value.trim();if(!q)return;ask?.abort();const me=ask=new AbortController;say('찾는 중입니다');try{const x=await fetch(fm('api/books?q=','api/films?q=')+encodeURIComponent(q),{signal:me.signal}),j=await x.json();if(me!==ask)return;if(!x.ok)return say(j.error||'검색하지 못했습니다');found=(j.items||[]).filter(b=>fm(/^\d+$/,/^[0-9A-Z]{6,12}$/).test(b.id));pick=null;if(!snap)color||=PAL[6];found.length?list():say(fm('찾는 책이','찾는 영화가')+' 없습니다. 아래에 직접 입력해 주세요')}catch(e){if(e.name!=='AbortError')say('검색하지 못했습니다. 잠시 뒤 다시 눌러 주세요')}};
+const list=()=>{$('res').innerHTML=found.map((b,i)=>`<button type="button" data-n="${i}" aria-pressed="${pick===b}">${fm(`<img src="api/cover?id=${b.id}" alt="" loading="lazy">`,'')}<span><b>${esc(b.title)}</b><small>${[b.author,b.publisher||b.maker,b.year,b.pages?AMT(b.pages):''].filter(Boolean).map(esc).join(' · ')}</small></span></button>`).join('')+fm(_t('<p class="src">도서 정보 제공: <a href="https://www.yes24.com" target="_blank" rel="noopener">예스24</a></p>'),_t('<p class="src">영화 정보 제공: <a href="https://www.kobis.or.kr" target="_blank" rel="noopener">영화진흥위원회 통합전산망(KOBIS) 오픈 API</a></p>'))};
+const search=async()=>{const q=$('f-q').value.trim();if(!q)return;ask?.abort();const me=ask=new AbortController;say(_t('찾는 중입니다'));try{const x=await fetch(fm('api/books?q=','api/films?q=')+encodeURIComponent(q),{signal:me.signal}),j=await x.json();if(me!==ask)return;if(!x.ok)return say(_t(j.error||'')||_t('검색하지 못했습니다'));found=(j.items||[]).filter(b=>fm(/^\d+$/,/^[0-9A-Z]{6,12}$/).test(b.id));pick=null;if(!snap)color||=PAL[6];found.length?list():say(fm(_t('찾는 책이 없습니다. 아래에 직접 입력해 주세요'),_t('찾는 영화가 없습니다. 아래에 직접 입력해 주세요')))}catch(e){if(e.name!=='AbortError')say(_t('검색하지 못했습니다. 잠시 뒤 다시 눌러 주세요'))}};
 $('f-go').onclick=search;$('f-q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search()}};
 $('res').addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.replaceWith(document.createElement('i'))},true);
 $('res').onclick=async e=>{const t=e.target.closest('[data-n]');if(!t)return;const b=pick=found[+t.dataset.n];if(kind==='film'&&!b.full){try{const x=await fetch('api/films?id='+b.id),i=(await x.json()).items?.[0];if(i){for(const k of['author','pages','genre','maker','open','year'])b[k]=i[k]||b[k];b.full=1}}catch{}if(pick!==b||kind!=='film')return}
@@ -727,7 +1457,7 @@ $('add').onclick=()=>{fillPick();preview();$('dlg').showModal()};$('cancel').onc
 $('form').oninput=preview;$('prev').onclick=()=>askPhoto('add');$('pvt').onclick=()=>askPhoto('add');$('sw').onclick=e=>{const c=e.target.dataset.c;if(c){color=c;preview();refocus(`[data-c="${c}"]`)}};
 $('form').onsubmit=e=>{e.preventDefault();if(!$('f-title').value.trim()){$('f-title').value='';$('f-title').reportValidity();return}
 const b=draft();b.id='b'+Date.now().toString(36);if(b.status!=='wish')b.start=today();if(b.status==='done')b.end=today();
-if(b.place&&!cases.includes(b.place))cases.push(b.place);books.push(b);open=b.id;$('q').value=gen='';if(yrs.length&&!yrs.includes(yr(b)))setY([]);if(at!==b.place)at='';if(/year|stars/.test(group)&&b.status!=='done')group='status';goShelf();const full=!save()&&b.img;if(full){b.img='';b.ratio=0;if(b.col0)b.col=b.col0;save()}draw();const had=!!snap;snap=null;$('form').reset();pick=null;color=PAL[6];found=[];$('res').innerHTML='';$('dlg').close();toast(full?'저장 공간이 부족해 사진 없이 넣었습니다':fm('책장에 꽂았습니다',had?'영화를 넣었습니다':'영화를 넣었습니다. 포스터 넣기에서 포스터를 고르세요'));document.querySelector(`[data-id="${b.id}"]`).scrollIntoView({block:'center'})};
+if(b.place&&!cases.includes(b.place))cases.push(b.place);books.push(b);open=b.id;$('q').value=gen='';if(yrs.length&&!yrs.includes(yr(b)))setY([]);if(at!==b.place)at='';if(/year|stars/.test(group)&&b.status!=='done')group='status';goShelf();const full=!save()&&b.img;if(full){b.img='';b.ratio=0;if(b.col0)b.col=b.col0;save()}draw();const had=!!snap;snap=null;$('form').reset();pick=null;color=PAL[6];found=[];$('res').innerHTML='';$('dlg').close();toast(full?_t('저장 공간이 부족해 사진 없이 넣었습니다'):fm(_t('책장에 꽂았습니다'),had?_t('영화를 넣었습니다'):_t('영화를 넣었습니다. 포스터 넣기에서 포스터를 고르세요')));document.querySelector(`[data-id="${b.id}"]`).scrollIntoView({block:'center'})};
 // 예스24에서 받은 정보는 임시로만 둔다: 7일이 지나면 상품번호나 ISBN으로 다시 조회하고, 직접 고친 값(mine)은 지킨다
 // 네 권씩 함께 조회하고, 받는 즉시 그 책만 바꿔 그린다
 const swap=b=>{const e=[...document.querySelectorAll('#shelves .book')].find(e=>e.dataset.id===b.id);if(!e)return;const f=e===document.activeElement;e.outerHTML=face(b,b.id===open||view==='cover');const n=[...document.querySelectorAll('#shelves .book')].find(e=>e.dataset.id===b.id);n.setAttribute('aria-expanded',b.id===open);if(f)n.focus({preventScroll:true});fit();
