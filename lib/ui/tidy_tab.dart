@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/models.dart';
 import '../data/gallery.dart';
+import '../data/reminder.dart';
 import '../data/tidy_model.dart';
 import 'album_screen.dart';
 import 'duplicates_screen.dart';
@@ -11,8 +12,8 @@ import 'junk_screen.dart';
 import 'large_screen.dart';
 import 'make_albums_screen.dart';
 import 'scan.dart';
-import 'scan_show.dart';
 import 'style.dart';
+import 'swipe_screen.dart';
 import 'thumb.dart';
 
 class TidyTab extends StatefulWidget {
@@ -26,12 +27,16 @@ class _TidyTabState extends State<TidyTab> {
   // 처음에는 300장만 해보도록 기본값을 둔다.
   ScanRange? _picked;
 
-  Future<void> _start(ScanRange range) async {
-    final m = ModelScope.read(context);
-    // 휴대폰에서 '동작 줄이기'를 켰으면 애니메이션을 띄우지 않는다.
-    final show = m.animate && !MediaQuery.disableAnimationsOf(context);
-    await (show ? ScanShow.open(context, range) : scanAwake(m, range));
+  Future<void> _start([ScanRange? range]) async {
+    await scanAwake(ModelScope.read(context), range);
     if (mounted) setState(() => _picked = null);
+  }
+
+  var _adding = false;
+  Future<void> _addToPhone(List<Album> gaps) async {
+    setState(() => _adding = true);
+    await makeOnPhone(context, gaps);
+    if (mounted) setState(() => _adding = false);
   }
 
   void _open(Widget screen) =>
@@ -45,6 +50,9 @@ class _TidyTabState extends State<TidyTab> {
     final junk = m.junk.values.fold(0, (n, ids) => n + ids.length);
     final large = m.large(video: true).length + m.large(video: false).length;
     final trips = m.trips;
+    final fresh = m.newItems.length, pending = m.pendingIn(ScanRange.all) - fresh;
+    final unseen = m.unseen.length, tossed = m.tossed.length;
+    final gaps = m.phoneGaps;
     final albums = m.categories.entries.toList()
       ..sort((a, b) {
         // '기타'는 많아도 맨 뒤에 둔다.
@@ -77,51 +85,57 @@ class _TidyTabState extends State<TidyTab> {
         if (m.hasResults) ...[
           if (!m.scanning)
             SliverList.list(
-              children: [
-                ListRow(
-                  icon: CupertinoIcons.square_on_square,
-                  title: '비슷한 사진',
-                  value: count(similar),
-                  trailing: CupertinoIcons.chevron_forward,
-                  onTap: similar == 0 ? null : () => _open(const DuplicatesScreen()),
+              children: _rows([
+                if (fresh > 0) (CupertinoIcons.sparkles, '새 사진 ${count(fresh)}장', '정리하기', _start),
+                (
+                  CupertinoIcons.square_stack,
+                  '한 장씩 정리',
+                  unseen == 0 ? '모두 봄' : count(unseen),
+                  () => _open(const SwipeScreen()),
                 ),
-                ListRow(
-                  icon: CupertinoIcons.trash,
-                  title: '지워도 될 사진',
-                  value: count(junk),
-                  trailing: CupertinoIcons.chevron_forward,
-                  onTap: junk == 0 ? null : () => _open(const JunkScreen()),
+                if (tossed > 0)
+                  (CupertinoIcons.tray, '지우려고 모아 둔 사진', count(tossed), () => reviewTossed(context)),
+                (
+                  CupertinoIcons.square_on_square,
+                  '비슷한 사진',
+                  count(similar),
+                  similar == 0 ? null : () => _open(const DuplicatesScreen()),
                 ),
-                ListRow(
-                  icon: CupertinoIcons.chart_bar,
-                  title: '용량이 큰 사진·동영상',
-                  value: count(large),
-                  trailing: CupertinoIcons.chevron_forward,
-                  onTap: large == 0 ? null : () => _open(const LargeScreen()),
-                  last: m.pendingIn(ScanRange.all) == 0 && m.access != GalleryAccess.limited,
+                (
+                  CupertinoIcons.trash,
+                  '지워도 될 사진',
+                  count(junk),
+                  junk == 0 ? null : () => _open(const JunkScreen()),
                 ),
-                if (m.pendingIn(ScanRange.all) case final n when n > 0)
-                  ListRow(
-                    icon: CupertinoIcons.clock,
-                    title: '아직 정리하지 않은 사진',
-                    value: count(n),
-                    trailing: CupertinoIcons.chevron_forward,
-                    onTap: () => _more(context),
-                    last: m.access != GalleryAccess.limited,
+                (
+                  CupertinoIcons.chart_bar,
+                  '용량이 큰 사진·동영상',
+                  count(large),
+                  large == 0 ? null : () => _open(const LargeScreen()),
+                ),
+                if (pending > 0)
+                  (CupertinoIcons.clock, '아직 정리하지 않은 사진', count(pending), () => _more(context)),
+                if (gaps.isNotEmpty)
+                  (
+                    CupertinoIcons.rectangle_stack_badge_plus,
+                    '휴대폰 앨범에 더할 사진',
+                    count({for (final a in gaps) ...a.ids}.length),
+                    _adding ? null : () => _addToPhone(gaps),
                   ),
                 if (m.access == GalleryAccess.limited)
-                  ListRow(
-                    icon: CupertinoIcons.lock,
-                    title: '일부 사진만 허용됨',
-                    value: '설정',
-                    trailing: CupertinoIcons.chevron_forward,
-                    onTap: m.gallery.openSettings,
-                    last: true,
-                  ),
-              ],
+                  (CupertinoIcons.lock, '일부 사진만 허용됨', '설정', m.gallery.openSettings),
+              ]),
             ),
           if (trips.isNotEmpty) ...[
-            _heading('여행'),
+            _heading(
+              '여행',
+              action: m.scanning
+                  ? null
+                  : TextButton(
+                      onPressed: () => _open(const MakeAlbumsScreen(trips: true)),
+                      child: const Text('휴대폰에 만들기'),
+                    ),
+            ),
             _grid([
               for (final t in trips)
                 _Album(
@@ -137,24 +151,56 @@ class _TidyTabState extends State<TidyTab> {
             action: m.scanning
                 ? null
                 : TextButton(
-                    onPressed: () => _open(const MakeAlbumsScreen()),
+                    onPressed: () => _open(const MakeAlbumsScreen(trips: false)),
                     child: const Text('휴대폰에 만들기'),
                   ),
           ),
           _grid([
             for (final a in albums)
               _Album(
-                title: a.key.label,
+                title: m.labelOf(a.key),
                 note: count(a.value.length),
                 ids: a.value,
                 onTap: () => _open(AlbumScreen.category(a.key)),
               ),
           ]),
+          _heading('알림'),
+          SliverToBoxAdapter(
+            child: MergeSemantics(
+              child: ListRow(
+                title: '새 사진 알림',
+                note: '마지막 정리 뒤 새 사진이 ${TidyModel.remindAt}장 쌓이면 알려드려요',
+                plain: true,
+                last: true,
+                action: CupertinoSwitch(
+                  value: m.remind,
+                  activeTrackColor: context.ink,
+                  thumbColor: context.paper,
+                  onChanged: (on) async {
+                    await m.setRemind(on);
+                    await Reminder.sync(m);
+                  },
+                ),
+              ),
+            ),
+          ),
         ],
         SliverPadding(padding: EdgeInsets.only(bottom: inset.bottom + 24)),
       ],
     );
   }
+
+  List<Widget> _rows(List<(IconData, String, String, VoidCallback?)> rows) => [
+    for (final (i, (icon, title, value, onTap)) in rows.indexed)
+      ListRow(
+        icon: icon,
+        title: title,
+        value: value,
+        trailing: CupertinoIcons.chevron_forward,
+        onTap: onTap,
+        last: i == rows.length - 1,
+      ),
+  ];
 
   Widget _heading(String text, {Widget? action}) => SliverPadding(
     padding: const EdgeInsets.fromLTRB(20, 24, 12, 8),
@@ -254,23 +300,6 @@ class _TidyTabState extends State<TidyTab> {
                   last: r == ScanRange.values.last,
                 ),
               ),
-            const SizedBox(height: 14),
-            MergeSemantics(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 16, 4),
-                child: Row(
-                  children: [
-                    const Expanded(child: Text('정리 애니메이션', style: body)),
-                    CupertinoSwitch(
-                      value: ModelScope.of(context).animate,
-                      activeTrackColor: context.ink,
-                      thumbColor: context.paper,
-                      onChanged: m.setAnimate,
-                    ),
-                  ],
-                ),
-              ),
-            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Column(

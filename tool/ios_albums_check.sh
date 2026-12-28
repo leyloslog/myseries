@@ -26,6 +26,10 @@ func albums() -> [String: Int] {
 }
 setbuf(stdout, nil)
 do {
+  // 권한은 스크립트가 미리 허용해 둔다. 요청해야 그 값이 앱에 전해진다.
+  let asked = DispatchSemaphore(value: 0)
+  PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in asked.signal() }
+  _ = asked.wait(timeout: .now() + 20)
   print("사진 권한: \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue) (3이면 허용)")
   var all = PHAsset.fetchAssets(with: nil)
   // 넣은 사진이 보관함에 나타나기까지 시간이 걸린다.
@@ -72,5 +76,7 @@ xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl addmedia "$phone" test/fixtures/{cat,coffee,bike,rocket}.jpg
 xcrun simctl install "$phone" "$app"
 xcrun simctl privacy "$phone" grant photos "$id"
+sqlite3 "$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/TCC/TCC.db" \
+  "select service, client, auth_value from access where client = '$id'" || true
 xcrun simctl launch --console-pty "$phone" "$id" | tee build/ios_check/out.txt
 grep -q '^통과' build/ios_check/out.txt

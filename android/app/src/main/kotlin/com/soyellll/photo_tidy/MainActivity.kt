@@ -49,6 +49,20 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        MethodChannel(messenger, "photo_tidy/reminder").setMethodCallHandler { call, result ->
+            if (call.method == "set") {
+                NewPhotosJob.set(
+                    this,
+                    call.argument<Boolean>("on") ?: false,
+                    call.argument<Number>("since")?.toLong() ?: 0,
+                    call.argument<Int>("atLeast") ?: 50,
+                )
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
+
         MethodChannel(messenger, "photo_tidy/albums").setMethodCallHandler { call, result ->
             if (call.method == "make" && moving == null) {
                 startMoving(call.arguments(), result)

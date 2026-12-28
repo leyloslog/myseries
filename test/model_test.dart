@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:photo_tidy/core/album_book.dart';
 import 'package:photo_tidy/core/history.dart';
 import 'package:photo_tidy/core/models.dart';
 import 'package:photo_tidy/core/trips.dart';
@@ -162,7 +163,8 @@ void main() {
 
   test('저장 파일 끝이 깨져도 나머지를 읽는다', () async {
     await (await open()).scan(ScanRange.all);
-    File('${dir.path}/analyses.jsonl').writeAsStringSync('{"v":2,"id":"x', mode: FileMode.append);
+    File('${dir.path}/private/analyses.jsonl')
+        .writeAsStringSync('{"v":3,"id":"x', mode: FileMode.append);
     expect((await open()).analyzedCount, 6);
   });
 
@@ -263,5 +265,183 @@ void main() {
     expect(m.kindOf('coffee'), SubKind.cafe);
     expect(m.albums.expand((a) => a.ids).toSet(), {for (final p in m.items) p.id});
     expect((await open()).analyzedCount, 6, reason: '다시 켜도 남는다');
+  });
+
+  /// [where]에서 [from]부터 [days]일 동안 하루 3장.
+  List<String> visit(String tag, (double, double) where, DateTime from, int days) => [
+    for (var i = 0; i < days * 3; i++)
+      () {
+        final id = '$tag$i';
+        gallery.photos.add(
+          photo(
+            id,
+            at: from.add(Duration(days: i ~/ 3, hours: 9 + i % 3)),
+          ),
+        );
+        gallery.places[id] = where;
+        analyzer.files[id] = 'coffee';
+        return id;
+      }(),
+  ];
+  const nagoya = (35.17, 136.9), osaka = (34.69, 135.5), paris = (48.86, 2.35);
+
+  test('여행 이름을 바꾸면 다시 켜도 남고, 나중에 분석한 같은 여행 사진도 그 앨범에 들어간다', () async {
+    analyzer = FakeAnalyzer({...files});
+    final trip = visit('n', nagoya, DateTime(2026, 6, 1), 4);
+    final late = trip.sublist(6);
+    analyzer.failing.addAll(late);
+    final m = await open();
+    await m.scan(ScanRange.all);
+    expect(m.trips.single.ids, hasLength(6));
+    expect(m.nameProblem('카페', now: '26나고야'), isNotNull, reason: '이미 있는 앨범 이름');
+    expect(m.nameProblem('', now: '26나고야'), isNotNull);
+    expect(m.nameProblem('나고야 가족여행', now: '26나고야'), isNull);
+    await m.renameTrip('26나고야', '나고야 가족여행');
+
+    analyzer.failing.clear();
+    final again = await open();
+    expect(again.trips.single.name, '나고야 가족여행');
+    await again.scan(ScanRange.all);
+    expect(again.trips.single.name, '나고야 가족여행');
+    expect(again.trips.single.ids, hasLength(12));
+
+    await again.resetTrip('나고야 가족여행');
+    expect(again.trips.single.name, '26나고야');
+    expect(again.trips.single.edited, isFalse);
+  });
+
+  test('여행을 합치고, 나누고, 처음 묶음으로 되돌린다', () async {
+    analyzer = FakeAnalyzer({...files});
+    final a = visit('n', nagoya, DateTime(2026, 6, 1), 3);
+    final b = visit('o', osaka, DateTime(2026, 6, 4), 2);
+    final c = visit('p', paris, DateTime(2026, 9, 1), 2);
+    final m = await open();
+    await m.scan(ScanRange.all);
+    expect(m.trips.map((t) => t.name), ['26파리', '26나고야·오사카']);
+
+    // 나누면 각각의 도시로 이름을 다시 짓는다.
+    expect(await m.splitTrip('26나고야·오사카', DateTime(2026, 6, 4)), '26오사카');
+    expect(
+      {for (final t in m.trips) t.name: t.ids.toSet()},
+      {'26파리': c.toSet(), '26오사카': b.toSet(), '26나고야': a.toSet()},
+    );
+    // 같은 도시 안에서 나누면 날짜로 구분한다.
+    expect(await m.splitTrip('26나고야', DateTime(2026, 6, 2)), '26나고야 6월 2일');
+
+    await m.mergeTrips('26파리', '26오사카');
+    expect(m.trips.firstWhere((t) => t.name == '26파리').ids.toSet(), {...b, ...c});
+    expect((await open()).trips, hasLength(3));
+
+    // 한쪽만 되돌려도 얽힌 여행이 모두 처음으로 돌아간다. 사진은 한 장도 빠지지 않는다.
+    await m.resetTrip('26나고야');
+    expect(m.trips.map((t) => t.name), ['26파리', '26나고야·오사카']);
+    expect(m.trips.expand((t) => t.ids).toSet(), {...a, ...b, ...c});
+    expect(m.trips.any((t) => t.edited), isFalse);
+  });
+
+  test('종류별 앨범 이름도 바꾸고, 휴대폰에는 바꾼 이름으로 만든다', () async {
+    final m = await open();
+    await m.scan(ScanRange.all);
+    await m.renameCategory(PhotoCategory.pet, null, '우리 고양이');
+    await m.renameCategory(PhotoCategory.food, SubKind.cafe, '커피');
+    await m.renameCategory(PhotoCategory.screenshot, null, '캡처');
+    final names = (await open()).albums.map((a) => a.name);
+    expect(names, containsAll(['우리 고양이', '커피', '캡처 인증번호']));
+    await m.renameCategory(PhotoCategory.pet, null, '동물');
+    expect(m.albums.map((a) => a.name), contains('동물'));
+  });
+
+  test('새로 찍은 사진만 이어서 정리하고, 이미 만든 휴대폰 앨범에 더할 사진을 안다', () async {
+    var clock = now;
+    analyzer = FakeAnalyzer({...files});
+    final m = TidyModel(gallery: gallery, analyzer: analyzer, store: Store(dir), now: () => clock);
+    await m.start();
+    expect(m.newItems, isEmpty, reason: '한 번도 정리하지 않았으면 새 사진이 아니라 전부다');
+    await m.scan(ScanRange.all);
+    await m.makeAlbums(m.albums.where((a) => a.name == '카페').toList());
+    expect(m.phoneGaps, isEmpty);
+
+    clock = now.add(const Duration(days: 3));
+    gallery.photos.add(photo('latte', at: now.add(const Duration(days: 1))));
+    gallery.photos.add(photo('kitty', at: now.add(const Duration(days: 2))));
+    analyzer.files.addAll({'latte': 'coffee', 'kitty': 'cat'});
+    analyzer.read_.clear();
+    await m.refresh();
+    expect(m.newItems.map((p) => p.id), ['kitty', 'latte']);
+    await m.scanNew();
+    expect(analyzer.read_.toSet(), {'kitty', 'latte'});
+    expect(m.newItems, isEmpty);
+    expect(m.phoneGaps.single.name, '카페', reason: '동물 앨범은 만든 적이 없다');
+    expect(m.phoneGaps.single.ids, ['latte']);
+    await m.makeAlbums(m.phoneGaps);
+    expect(m.phoneGaps, isEmpty);
+    expect((await open()).phoneGaps, isEmpty);
+  });
+
+  test('파일을 옮기는 기기에서 여행 앨범에 넣은 사진을 종류별 앨범이 빼 가지 않는다', () async {
+    analyzer = FakeAnalyzer({...files});
+    final trip = visit('n', nagoya, DateTime(2026, 6, 1), 2);
+    gallery.albumsMoveFiles = true;
+    final m = await open();
+    await m.scan(ScanRange.all);
+    await m.makeAlbums(m.tripAlbums);
+    await m.makeAlbums(m.albumsBy());
+    expect(gallery.made['카페'], ['coffee']);
+    expect(gallery.made['26나고야']!.toSet(), trip.toSet());
+    expect(m.phoneGaps, isEmpty);
+    // 반대로, 종류별 앨범에 먼저 넣었어도 여행 앨범을 만들면 여행으로 옮긴다.
+    expect(await m.makeAlbums([(name: '카페', ids: trip)]), 0, reason: '옮길 사진이 없으면 묻지 않는다');
+  });
+
+  test('사진 속 글자, 앨범, 여행 이름으로 찾고, 지우면 글자도 지워진다', () async {
+    analyzer = FakeAnalyzer({...files});
+    final trip = visit('n', nagoya, DateTime(2026, 6, 1), 2);
+    final m = await open();
+    expect(m.search('인증번호'), isEmpty);
+    await m.scan(ScanRange.all);
+    expect(m.search('인증 번호'), ['otp'], reason: '띄어쓰기는 상관없다');
+    expect(m.search('482913'), ['otp']);
+    expect(m.search('인증번호 없는말'), isEmpty);
+    expect(m.search('나고야').toSet(), trip.toSet());
+    expect(m.search('나고야 카페').toSet(), trip.toSet());
+    expect(m.search('동물').toSet(), {'cat1', 'cat2'});
+    expect(m.search('나고ㅇ'), m.search('나고'), reason: '치는 중인 낱자');
+    expect(m.search(' '), isEmpty);
+    expect((await open()).search('482913'), ['otp']);
+
+    final texts = File('${dir.path}/private/texts.jsonl');
+    expect(texts.readAsStringSync(), contains('482913'));
+    await m.trash(['otp']);
+    expect(m.search('482913'), isEmpty);
+    await m.refresh();
+    expect(texts.readAsStringSync(), isNot(contains('482913')));
+    await m.restore({'otp'});
+    expect(m.search('482913'), ['otp']);
+    expect((await open()).search('482913'), ['otp']);
+  });
+
+  test('한 장씩 내린 결정은 다시 켜도 이어지고, 남기기로 한 사진은 삭제 후보에서 빠진다', () async {
+    final m = await open();
+    await m.scan(ScanRange.all);
+    expect(m.unseen, hasLength(6));
+    await m.judge('movie', Verdict.seen);
+    await m.judge('otp', Verdict.keep);
+    await m.judge('blurry', Verdict.toss);
+    await m.judge('blurry', Verdict.seen);
+    expect(m.junk[JunkReason.code], isNull);
+    final again = await open();
+    expect(
+      again.unseen,
+      ['coffee', 'cat1', 'cat2']..sort(
+        (a, b) =>
+            again.items.indexWhere((p) => p.id == a) - again.items.indexWhere((p) => p.id == b),
+      ),
+    );
+    expect(again.tossed, ['blurry'], reason: '그냥 넘겨도 앞서 내린 결정은 그대로다');
+    expect(gallery.trashCalls, isEmpty, reason: '모으기만 하고 지우지 않는다');
+    final gone = (await again.trash(again.tossed)).ids;
+    expect(again.tossed, isEmpty);
+    await again.restore(gone);
+    expect(again.tossed, isEmpty, reason: '되돌린 사진은 남기기로 바뀐다');
   });
 }

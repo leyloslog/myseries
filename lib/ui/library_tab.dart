@@ -1,6 +1,8 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import 'photo_grid.dart';
+import 'search_screen.dart';
 import 'style.dart';
 
 /// 갤러리 전체. 최신 사진이 맨 아래에 오고, 위로 올릴수록 예전 사진이다.
@@ -84,6 +86,18 @@ class LibraryTab extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (!selecting) ...[
+                  Glass(
+                    onTap: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
+                    child: const Padding(
+                      padding: EdgeInsets.all(11),
+                      child: Icon(CupertinoIcons.search, size: 21, semanticLabel: '검색'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 Glass(
                   onTap: () => onSelecting(!selecting),
                   child: Padding(

@@ -9,7 +9,26 @@ import Vision
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     BackgroundScan.shared.register()
+    NewPhotos.register()
+    keepPrivateFolderOffBackup()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// 읽은 글자와 찍은 곳이 담긴 폴더는 iCloud 백업에 올리지 않는다(store.dart).
+  private func keepPrivateFolderOffBackup() {
+    let files = FileManager.default
+    guard
+      var folder = files.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+        .appendingPathComponent("private", isDirectory: true)
+    else { return }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    do {
+      try files.createDirectory(at: folder, withIntermediateDirectories: true)
+      try folder.setResourceValues(values)
+    } catch {
+      NSLog("백업 제외 실패: \(error)")
+    }
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -42,6 +61,18 @@ import Vision
         case "finish": BackgroundScan.shared.finish()
         default: return result(FlutterMethodNotImplemented)
         }
+        result(nil)
+      }
+
+    FlutterMethodChannel(name: "photo_tidy/reminder", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        guard call.method == "set", let values = call.arguments as? [String: Any] else {
+          return result(FlutterMethodNotImplemented)
+        }
+        NewPhotos.set(
+          on: values["on"] as? Bool ?? false,
+          since: (values["since"] as? NSNumber)?.doubleValue ?? 0,
+          atLeast: values["atLeast"] as? Int ?? 50)
         result(nil)
       }
 

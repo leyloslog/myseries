@@ -33,9 +33,6 @@ enum SubKind {
   const SubKind(this.parent, this.label);
   final PhotoCategory parent;
   final String label;
-
-  /// 휴대폰 갤러리에 만들 앨범 이름.
-  String get albumName => parent == PhotoCategory.screenshot ? '스크린샷 $label' : label;
 }
 
 /// "지워도 될 것"으로 고른 이유.
@@ -103,7 +100,7 @@ class ImageMetrics {
   final double highlight;
 }
 
-/// 휴대폰 안의 AI가 읽어낸 원본 신호. 저장하지 않고 분류에만 쓴다.
+/// 휴대폰 안의 AI가 읽어낸 원본 신호. 글자만 검색용으로 따로 저장한다.
 class Signals {
   const Signals({
     this.labels = const {},
@@ -122,7 +119,7 @@ class Signals {
   final ImageMetrics? metrics;
 }
 
-/// 기기에 저장하는 분석 결과. 읽은 글자 원문은 저장하지 않는다.
+/// 기기에 저장하는 분석 결과. 읽은 글자는 여기 넣지 않고 Store가 따로 둔다.
 class Analysis {
   const Analysis({
     required this.id,
@@ -138,7 +135,7 @@ class Analysis {
   });
 
   /// 분류 규칙이 바뀌면 올린다. 이전 버전 결과는 다시 분석한다.
-  static const version = 2;
+  static const version = 3;
 
   final String id;
   final DateTime modifiedAt;

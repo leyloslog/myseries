@@ -1,11 +1,12 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:photo_tidy/core/album_book.dart';
 import 'package:photo_tidy/core/models.dart';
 import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/gallery.dart';
@@ -85,8 +86,6 @@ void main() {
       cities: () async => Cities.parse(File('assets/cities.tsv').readAsStringSync()),
     );
   });
-  // 애니메이션을 끈 흐름이 기본이고, 켠 흐름은 따로 확인한다.
-  setUp(() => File('${dir.path}/plain').writeAsStringSync(''));
   tearDown(() => dir.deleteSync(recursive: true));
 
   /// 이미지 디코딩·파일 쓰기는 진짜 시간이 필요하다.
@@ -171,62 +170,6 @@ void main() {
     await t.drag(find.byType(CustomScrollView).last, const Offset(0, 3000));
     await settle(t, 6);
   }
-
-  Future<void> startShow(WidgetTester t) async {
-    await launch(t);
-    await tap(t, find.text('정리'));
-    await tap(t, find.byType(CupertinoSwitch));
-    expect(File('${dir.path}/plain').existsSync(), isFalse, reason: '고른 설정이 저장된다');
-    await t.tap(find.text('정리 시작'));
-    await t.pump();
-  }
-
-  testWidgets('정리 애니메이션은 읽기와 앨범 나누기만 하고 바로 결과로 넘어간다', (t) async {
-    await startShow(t);
-    final seen = <String>{};
-    for (
-      var i = 0;
-      i < 200 &&
-          (i < 5 ||
-              find.textContaining('보기').evaluate().isNotEmpty ||
-              find.text('건너뛰기').evaluate().isNotEmpty);
-      i++
-    ) {
-      await settle(t, 1);
-      expect(t.takeException(), isNull);
-      for (final w in t.widgetList<Text>(find.byType(Text))) {
-        if (w.data case final s? when seen.add(s)) await shot(t, 'show_${seen.length}');
-      }
-    }
-    expect(seen, containsAll(['내용 읽는 중', '앨범으로 나누는 중']));
-    expect(seen.where((s) => s.contains('발견') || s.contains('스크린샷도')), isEmpty);
-    expect(gallery.trashCalls, isEmpty);
-    await settle(t, 8);
-    expect(find.text('건너뛰기'), findsNothing);
-    expect(find.text('앨범'), findsOneWidget);
-  });
-
-  testWidgets('애니메이션을 작게 보기로 닫아도 분석은 이어진다', (t) async {
-    await startShow(t);
-    await settle(t, 6);
-    await tap(t, find.text('작게 보기'));
-    await settle(t, 60);
-    expect(find.text('작게 보기'), findsNothing);
-    expect(model.analyzedCount, 16);
-    expect(find.text('앨범'), findsOneWidget);
-  });
-
-  testWidgets('작은 화면·큰 글자에서도 애니메이션이 넘치지 않는다', (t) async {
-    await startShow(t);
-    t.view.physicalSize = const Size(640, 1136);
-    t.platformDispatcher.textScaleFactorTestValue = 1.6;
-    addTearDown(t.platformDispatcher.clearAllTestValues);
-    for (var i = 0; i < 90; i++) {
-      await settle(t, 1);
-      expect(t.takeException(), isNull);
-    }
-    expect(find.text('건너뛰기'), findsNothing);
-  });
 
   testWidgets('보관함: 분석하지 않아도 골라서 지우고, 크게 보다가 지우고 되돌린다', (t) async {
     await launch(t);
@@ -362,8 +305,14 @@ void main() {
     model.mark(['cat-0']);
     await settle(t);
     expect(t.takeException(), isNull);
-    for (final (row, reason) in [('비슷한 사진', '비슷한 사진'), ('휴대폰에 만들기', '앨범 만들기'), ('정리 기록', '기록')]) {
-      if (row == '정리 기록') await toTop(t);
+    for (final (row, reason) in [
+      ('비슷한 사진', '비슷한 사진'),
+      ('휴대폰에 만들기', '앨범 만들기'),
+      ('동물', '앨범'),
+      ('한 장씩 정리', '한 장씩'),
+      ('정리 기록', '기록'),
+    ]) {
+      if (row == '정리 기록' || row == '한 장씩 정리') await toTop(t);
       await tap(t, find.text(row));
       expect(t.takeException(), isNull, reason: reason);
       await t.pageBack();
@@ -393,26 +342,196 @@ void main() {
     await settle(t, 6);
 
     await tap(t, find.text('27나고야'));
-    expect(find.text('1월 1일 – 6일'), findsOneWidget);
+    expect(find.text('1월 1일 – 6일 · 6장'), findsOneWidget);
     expect(find.byType(PhotoTile), findsNWidgets(6));
     await shot(t, '15_trip');
     await t.pageBack();
     await settle(t, 6);
 
-    await tap(t, find.text('휴대폰에 만들기'));
+    await settle(t, 8);
+    // 여행 제목 옆 버튼은 여행만, 앨범 제목 옆 버튼은 종류별 앨범만.
+    await toTop(t);
+    await tap(t, find.text('휴대폰에 만들기').first);
+    expect(find.text('휴대폰에 여행 앨범 만들기'), findsOneWidget);
+    expect(find.text('카페'), findsNothing);
+    await tap(t, find.text('앨범 1개 만들기'));
+    expect(gallery.made.keys, ['27나고야']);
+    expect(gallery.made['27나고야'], hasLength(6));
+
+    await settle(t, 8);
+    await tap(t, find.text('휴대폰에 만들기').last);
     await shot(t, '16_make');
-    expect(gallery.made, isEmpty);
     await tap(t, find.text('카페'));
     await tap(t, find.textContaining('개 만들기'));
-    expect(gallery.made['27나고야'], hasLength(6));
     expect(gallery.made.keys, isNot(contains('카페')), reason: '고르지 않은 앨범');
     expect(gallery.made.keys, isNot(contains('기타')), reason: '분류 못 한 것은 처음에 빼 둔다');
 
     await settle(t, 40);
     await toTop(t);
     await tap(t, find.text('정리 기록'));
-    expect(find.text('휴대폰에 앨범 ${gallery.made.length}개 만듦'), findsOneWidget);
+    expect(find.text('휴대폰에 앨범 ${gallery.made.length - 1}개 만듦'), findsOneWidget);
     expect(find.text('사진 23장 정리'), findsOneWidget);
     await shot(t, '17_history');
+  });
+
+  testWidgets('한 장씩: 위는 삭제, 아래는 남기기, 옆은 넘기기. 확인해야 지워진다', (t) async {
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await tap(t, find.text('정리'));
+    final ids = [for (final p in model.items) p.id];
+    await tap(t, find.text('한 장씩 정리'));
+    expect(find.text('16장 남음'), findsOneWidget);
+    await shot(t, '18_swipe');
+
+    final page = find.byType(PageView);
+    // 조금 밀었다 놓으면 아무 일도 없다.
+    await t.drag(page, const Offset(0, -60));
+    await settle(t, 4);
+    expect(model.verdictOf(ids[0]), isNull);
+
+    final hold = await t.startGesture(t.getCenter(page));
+    for (var i = 0; i < 6; i++) {
+      await hold.moveBy(const Offset(0, -40));
+    }
+    await settle(t, 2);
+    await shot(t, '19_swipe_up');
+    await hold.up();
+    await settle(t, 6);
+    expect(model.verdictOf(ids[0]), Verdict.toss);
+
+    await t.drag(page, const Offset(0, 300));
+    await settle(t, 6);
+    expect(model.verdictOf(ids[1]), Verdict.keep);
+
+    await t.fling(page, const Offset(-300, 0), 1500);
+    await settle(t, 6);
+    expect(model.verdictOf(ids[2]), Verdict.seen);
+
+    // 옆으로 돌아가 마음을 바꿀 수 있다.
+    await t.fling(page, const Offset(300, 0), 1500);
+    await settle(t, 6);
+    await t.drag(page, const Offset(0, -300));
+    await settle(t, 6);
+    expect(model.verdictOf(ids[2]), Verdict.toss);
+    await tap(t, find.byTooltip('삭제'));
+    expect(model.tossed, [ids[0], ids[2], ids[3]]);
+    expect(gallery.trashCalls, isEmpty);
+    expect(find.text('12장 남음'), findsOneWidget);
+
+    // 나갔다 오면 하던 곳부터.
+    await t.pageBack();
+    await settle(t, 6);
+    expect(find.text('지우려고 모아 둔 사진'), findsOneWidget);
+    await tap(t, find.text('한 장씩 정리'));
+    expect(find.byKey(ValueKey(ids[4])), findsOneWidget);
+
+    await tap(t, find.text('지울 사진 3장 확인'));
+    await tap(t, find.byKey(ValueKey(ids[3])).last);
+    await tap(t, find.text('사진 2장 삭제'));
+    await tap(t, find.text('완료'));
+    expect(gallery.trashBin.map((p) => p.id).toSet(), {ids[0], ids[2]});
+    expect(model.verdictOf(ids[3]), Verdict.keep, reason: '확인 화면에서 뺀 사진은 남긴다');
+    expect(model.marked, isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('한 장씩: 끝까지 보면 마무리 화면이 나온다', (t) async {
+    await launch(t);
+    await tap(t, find.text('정리'));
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await settle(t, 3);
+    await tap(t, find.text('동물'));
+    await tap(t, find.byTooltip('더 보기'));
+    await shot(t, '20_menu');
+    await tap(t, find.text('한 장씩 정리'));
+    final n = model.inCategory(PhotoCategory.pet).length;
+    for (var i = 0; i < n; i++) {
+      await tap(t, find.byTooltip('남기기'));
+    }
+    expect(find.text('끝까지 봤어요'), findsOneWidget);
+    await shot(t, '21_end');
+    await tap(t, find.text('완료'));
+    expect(find.byType(AlbumScreen), findsOneWidget);
+  });
+
+  testWidgets('여행 이름 바꾸기·나누기·합치기와 여행 화면의 휴대폰에 만들기', (t) async {
+    void trip(String tag, (double, double) where, DateTime from) {
+      for (var i = 0; i < 6; i++) {
+        final id = '$tag$i';
+        gallery.files[id] = ['rocket', 'coffee', 'cat'][i % 3];
+        gallery.photos.add(photo(id, at: from.add(Duration(days: i ~/ 2, hours: 9))));
+        gallery.places[id] = where;
+      }
+    }
+
+    trip('n', (35.17, 136.9), DateTime(2026, 6));
+    trip('p', (48.86, 2.35), DateTime(2026, 9));
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await tap(t, find.text('정리'));
+    await tap(t, find.text('26나고야'));
+    await tap(t, find.byTooltip('더 보기'));
+    await shot(t, '22_trip_menu');
+    await tap(t, find.text('이름 바꾸기'));
+    await t.enterText(find.byType(TextField), '26파리');
+    await tap(t, find.text('바꾸기'));
+    expect(find.text('이미 있는 이름이에요'), findsOneWidget);
+    await t.enterText(find.byType(TextField), '나고야 가족여행');
+    await shot(t, '23_rename');
+    await tap(t, find.text('바꾸기'));
+    expect(find.text('나고야 가족여행'), findsOneWidget);
+
+    await tap(t, find.text('휴대폰에 만들기'));
+    await shot(t, '24_phone');
+    expect(gallery.made, isEmpty);
+    await tap(t, find.text('만들기'));
+    expect(gallery.made['나고야 가족여행'], hasLength(6));
+
+    await tap(t, find.byTooltip('더 보기'));
+    await tap(t, find.text('여행 둘로 나누기'));
+    await shot(t, '25_split');
+    await tap(t, find.text('6월 3일'));
+    expect(
+      {for (final x in model.trips) x.name: x.ids.length},
+      {'26파리': 6, '26나고야': 2, '나고야 가족여행': 4},
+    );
+
+    await tap(t, find.text('26파리'));
+    await tap(t, find.byTooltip('더 보기'));
+    await tap(t, find.text('다른 여행과 합치기'));
+    await tap(t, find.text('26나고야').last);
+    expect(model.trips.firstWhere((x) => x.name == '26파리').ids, hasLength(8));
+    expect(find.text('6월 3일 – 9월 3일 · 8장'), findsOneWidget);
+    await tap(t, find.byTooltip('더 보기'));
+    await tap(t, find.text('처음 묶음으로 되돌리기'));
+    expect({for (final x in model.trips) x.name: x.ids.length}, {'26파리': 6, '26나고야': 6});
+  });
+
+  testWidgets('검색과 새 사진 이어서 정리', (t) async {
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await settle(t, 3);
+    await tap(t, find.byIcon(CupertinoIcons.search));
+    await t.enterText(find.byType(TextField), '인증번호');
+    await settle(t, 3);
+    expect(find.text('1장'), findsOneWidget);
+    expect(find.byKey(const ValueKey('otp-0')), findsWidgets);
+    await shot(t, '26_search');
+    await t.enterText(find.byType(TextField), '없는말');
+    await settle(t, 3);
+    expect(find.text('찾은 사진이 없어요.'), findsOneWidget);
+    await t.pageBack();
+    await settle(t, 6);
+
+    gallery.photos.add(photo('fresh', at: now.add(const Duration(hours: 1))));
+    gallery.files['fresh'] = 'cat';
+    await t.runAsync(model.refresh);
+    await settle(t, 3);
+    await tap(t, find.text('정리'));
+    await shot(t, '27_new');
+    await tap(t, find.text('새 사진 1장'));
+    await settle(t, 20);
+    expect(model.categoryOf('fresh'), PhotoCategory.pet);
+    expect(find.text('새 사진 1장'), findsNothing);
   });
 }

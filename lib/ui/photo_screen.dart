@@ -64,7 +64,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
               for (final c in PhotoCategory.values)
                 if (c != PhotoCategory.video)
                   ListRow(
-                    title: c.label,
+                    title: m.labelOf(c),
                     trailing: c == now ? CupertinoIcons.checkmark_alt : null,
                     onTap: () => Navigator.pop(context, c),
                     last: c == PhotoCategory.unsure,
@@ -132,7 +132,10 @@ class _PhotoScreenState extends State<PhotoScreen> {
               Text('${d.year}년 ${d.month}월 ${d.day}일'),
               Text(
                 [
-                  m.categoryOf(id)?.label ?? '정리 전',
+                  switch (m.categoryOf(id)) {
+                    final c? => m.labelOf(c),
+                    null => '정리 전',
+                  },
                   if (m.trips.where((t) => t.ids.contains(id)).firstOrNull case final t?) t.name,
                   if (item.isVideo) '동영상',
                   if (bytes > 0) size(bytes),
@@ -167,36 +170,17 @@ class _PhotoScreenState extends State<PhotoScreen> {
           children: [
             item.isVideo
                 ? const SizedBox(width: 48)
-                : _Tool(CupertinoIcons.folder, '앨범 바꾸기', () => _move(id)),
+                : ToolButton(CupertinoIcons.folder, '앨범 바꾸기', () => _move(id)),
             widget.selecting
-                ? _Tool(
+                ? ToolButton(
                     marked ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
                     marked ? '선택 해제' : '선택',
                     () => m.toggle(id),
                   )
-                : _Tool(CupertinoIcons.trash, '삭제', _busy ? null : () => _trash(id)),
+                : ToolButton(CupertinoIcons.trash, '삭제', _busy ? null : () => _trash(id)),
           ],
         ),
       ),
     );
   }
-}
-
-class _Tool extends StatelessWidget {
-  const _Tool(this.icon, this.label, this.onTap);
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Glass(
-    child: IconButton(
-      tooltip: label,
-      iconSize: 23,
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-      onPressed: onTap,
-      icon: Icon(icon),
-    ),
-  );
 }

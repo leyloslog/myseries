@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'album_book.dart';
+
 /// 여행 이름에 쓸 도시.
 class City {
   const City(this.lat, this.lng, this.people, this.country, this.name);
@@ -54,7 +56,13 @@ class Cities {
 typedef Spot = ({String id, DateTime at, double lat, double lng});
 
 class Trip {
-  const Trip({required this.name, required this.start, required this.end, required this.ids});
+  const Trip({
+    required this.name,
+    required this.start,
+    required this.end,
+    required this.ids,
+    this.edited = false,
+  });
 
   /// '27나고야'
   final String name;
@@ -63,8 +71,11 @@ class Trip {
   /// 최신순.
   final List<String> ids;
 
+  /// 내가 이름을 바꾸거나 합치고 나눈 여행인지.
+  final bool edited;
+
   Trip keepOnly(bool Function(String id) test) =>
-      Trip(name: name, start: start, end: end, ids: ids.where(test).toList());
+      Trip(name: name, start: start, end: end, ids: ids.where(test).toList(), edited: edited);
 }
 
 const _awayKm = 50.0;
@@ -137,8 +148,7 @@ List<Trip> findTrips(List<Spot> spots, Cities cities) {
   groups.removeWhere((g) => g.length < _fewest);
 
   final names = [
-    for (final g in groups)
-      '${(sorted[g.first].at.year % 100).toString().padLeft(2, '0')}${_placeName([for (final i in g) city[i]?.name])}',
+    for (final g in groups) tripName([for (final i in g) sorted[i]], cities),
   ];
   final used = <String, int>{};
   return [
@@ -156,6 +166,64 @@ List<Trip> findTrips(List<Spot> spots, Cities cities) {
         );
       }(),
   ].reversed.toList();
+}
+
+/// '27나고야'. [spots]는 비어 있지 않아야 한다.
+String tripName(List<Spot> spots, Cities cities) {
+  final first = spots.map((s) => s.at).reduce((a, b) => a.isBefore(b) ? a : b);
+  return '${(first.year % 100).toString().padLeft(2, '0')}'
+      '${_placeName([for (final s in spots) cities.near(s.lat, s.lng)?.name])}';
+}
+
+/// 자동으로 묶은 여행에 내가 고친 것을 덮어쓴다.
+///
+/// 고친 여행과 같은 여행에서 나중에 더 분석된 사진은, 찍은 때가 가장 가까운 쪽에 넣는다.
+List<Trip> applyEdits(List<Trip> auto, List<TripEdit> edits, DateTime? Function(String id) at) {
+  final owner = <String, int>{};
+  for (final (k, e) in edits.indexed) {
+    for (final id in e.ids) {
+      if (at(id) != null) owner.putIfAbsent(id, () => k);
+    }
+  }
+  final out = <Trip>[];
+  final loose = <Trip>[];
+  for (final t in auto) {
+    final pinned = [
+      for (final id in t.ids)
+        if (owner.containsKey(id)) id,
+    ];
+    if (pinned.isEmpty) {
+      loose.add(t);
+      continue;
+    }
+    // 둘 다 최신순이라 나란히 훑으면 된다.
+    var k = 0;
+    for (final id in t.ids) {
+      if (owner.containsKey(id)) continue;
+      Duration gap(int i) => at(pinned[i])!.difference(at(id)!).abs();
+      while (k + 1 < pinned.length && gap(k + 1) <= gap(k)) {
+        k++;
+      }
+      owner[id] = owner[pinned[k]]!;
+    }
+  }
+  final members = List.generate(edits.length, (_) => <String>[]);
+  owner.forEach((id, k) => members[k].add(id));
+  final used = <String>{};
+  for (final (k, e) in edits.indexed) {
+    final ids = members[k]..sort((a, b) => at(b)!.compareTo(at(a)!));
+    if (ids.isEmpty) continue;
+    used.add(e.name);
+    out.add(Trip(name: e.name, start: at(ids.last)!, end: at(ids.first)!, ids: ids, edited: true));
+  }
+  for (final t in loose) {
+    var name = t.name;
+    for (var n = 2; !used.add(name); n++) {
+      name = '${t.name} ($n)';
+    }
+    out.add(Trip(name: name, start: t.start, end: t.end, ids: t.ids));
+  }
+  return out..sort((a, b) => b.start.compareTo(a.start));
 }
 
 /// 가장 많이 찍은 도시. 두 번째 도시도 많으면 함께 적는다.

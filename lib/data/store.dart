@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../core/album_book.dart';
 import '../core/history.dart';
 import '../core/models.dart';
 
@@ -8,16 +9,24 @@ import '../core/models.dart';
 /// 덕분에 다음 번에는 새 사진만 분석한다.
 class Store {
   Store(Directory dir)
-    : _analyses = File('${dir.path}/analyses.jsonl'),
+    : _private = Directory('${dir.path}/private')..createSync(recursive: true),
       _choices = File('${dir.path}/choices.json'),
-      _plain = File('${dir.path}/plain'),
+      _book = File('${dir.path}/albums.json'),
+      _verdicts = File('${dir.path}/verdicts.jsonl'),
       _history = File('${dir.path}/history.jsonl');
 
-  final File _analyses;
+  /// 찍은 곳과 사진에서 읽은 글자가 들어 있어 클라우드 백업에서 뺀다
+  /// (AppDelegate.swift, backup_rules.xml).
+  final Directory _private;
+  late final _analyses = File('${_private.path}/analyses.jsonl');
+  late final _texts = File('${_private.path}/texts.jsonl');
   final File _choices;
 
-  /// 이 파일이 있으면 정리 애니메이션을 끈 것이다.
-  final File _plain;
+  /// 바꾼 앨범 이름, 고친 여행, 휴대폰에 만든 앨범.
+  final File _book;
+
+  /// 한 장씩 넘기며 내린 결정. 한 장마다 한 줄씩 덧붙이고, 같은 사진은 마지막 줄이 맞다.
+  final File _verdicts;
 
   /// 언제 무엇을 정리했는지.
   final File _history;
@@ -53,6 +62,41 @@ class Store {
   Future<void> addHistory(HistoryEntry e) =>
       _history.writeAsString('\n${jsonEncode(e.toJson())}\n', mode: FileMode.append, flush: true);
 
+  /// 사진 id → 읽은 글자.
+  Future<Map<String, String>> loadTexts() async => {
+    await for (final json in _lines(_texts))
+      if (json case {'id': final String id, 't': final String text}) id: text,
+  }..removeWhere((_, text) => text.isEmpty);
+
+  Future<void> appendTexts(Map<String, String> texts) =>
+      _texts.writeAsString('\n${_textLines(texts)}', mode: FileMode.append, flush: true);
+
+  Future<void> rewriteTexts(Map<String, String> texts) => _replace(_texts, _textLines(texts));
+
+  static String _textLines(Map<String, String> texts) =>
+      texts.entries.map((e) => '${jsonEncode({'id': e.key, 't': e.value})}\n').join();
+
+  Future<Map<String, Verdict>> loadVerdicts() async => {
+    await for (final json in _lines(_verdicts))
+      if (json case {'id': final String id, 'v': final String v}) id: Verdict.values.byName(v),
+  };
+
+  Future<void> addVerdict(String id, Verdict v) => _verdicts.writeAsString(
+    '\n${jsonEncode({'id': id, 'v': v.name})}\n',
+    mode: FileMode.append,
+    flush: true,
+  );
+
+  Future<AlbumBook> loadBook() async {
+    try {
+      return AlbumBook.fromJson(jsonDecode(await _book.readAsString()));
+    } catch (_) {
+      return AlbumBook();
+    }
+  }
+
+  Future<void> saveBook(AlbumBook book) => _replace(_book, jsonEncode(book.toJson()));
+
   Future<void> append(List<Analysis> items) => _analyses.writeAsString(
     '\n${items.map((a) => jsonEncode(a.toJson())).join('\n')}\n',
     mode: FileMode.append,
@@ -85,16 +129,6 @@ class Store {
       'kept': kept.toList(),
     }),
   );
-
-  Future<bool> loadAnimate() async => !await _plain.exists();
-
-  Future<void> saveAnimate(bool on) async {
-    if (!on) {
-      await _plain.writeAsString('');
-    } else if (await _plain.exists()) {
-      await _plain.delete();
-    }
-  }
 
   Future<void> _replace(File target, String text) async {
     final temp = File('${target.path}.tmp');

@@ -55,7 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             MarkBar(last: selecting, onDone: () => setState(() => _selecting = false)),
-            if (!selecting) _Tabs(_tab, (i) => setState(() => _tab = i)),
+            if (!selecting) _Tabs(_tab, m.newItems.isNotEmpty, (i) => setState(() => _tab = i)),
           ],
         ),
       ),
@@ -64,9 +64,12 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _Tabs extends StatelessWidget {
-  const _Tabs(this.index, this.onTap);
+  const _Tabs(this.index, this.fresh, this.onTap);
 
   final int index;
+
+  /// 새 사진이 있으면 정리 탭에 점을 찍는다.
+  final bool fresh;
   final ValueChanged<int> onTap;
 
   @override
@@ -98,7 +101,16 @@ class _Tabs extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        Icon(icon, size: 25, color: i == index ? context.ink : context.dim),
+                        Badge(
+                          isLabelVisible: i == 1 && fresh,
+                          smallSize: 7,
+                          backgroundColor: context.ink,
+                          child: Icon(
+                            icon,
+                            size: 25,
+                            color: i == index ? context.ink : context.dim,
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         MediaQuery.withClampedTextScaling(
                           maxScaleFactor: 1.3,

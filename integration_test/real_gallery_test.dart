@@ -12,6 +12,7 @@ import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/device_analyzer.dart';
 import 'package:photo_tidy/data/device_gallery.dart';
 import 'package:photo_tidy/data/gallery.dart';
+import 'package:photo_tidy/data/reminder.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
 import 'package:photo_tidy/ui/app.dart';
@@ -121,6 +122,15 @@ void main() {
     final album = paths.firstWhere((p) => p.name == '26나고야');
     expect({for (final e in await album.getAssetListRange(start: 0, end: 99)) e.id}, trip);
     expect(model.history.map((e) => e.deed.name), ['albums', 'restore', 'trash', 'scan']);
+
+    // 옮긴 사진은 휴대폰 앨범에 더할 것이 없고, 진짜로 읽은 글자로 찾을 수 있다.
+    expect(model.phoneGaps, isEmpty);
+    expect(model.search('인증번호'), [id('otp')]);
+    expect(model.search('아메리카노'), [id('receipt')]);
+    expect(model.search('나고야').toSet(), trip);
+
+    // 새 사진 알림: 스크립트가 사진 두 장을 더 넣고 하루치 확인을 앞당겨 돌린다.
+    await Reminder.sync(model, atLeast: 2);
 
     // ignore: avoid_print
     print('E2E 통과 (${Platform.operatingSystemVersion})');

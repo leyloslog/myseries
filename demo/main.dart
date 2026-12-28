@@ -1,11 +1,9 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:js_interop';
-import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:photo_tidy/core/album_book.dart';
 import 'package:photo_tidy/core/history.dart';
 import 'package:photo_tidy/core/models.dart';
 import 'package:photo_tidy/core/trips.dart';
@@ -14,7 +12,6 @@ import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
 import 'package:photo_tidy/ui/app.dart';
 import 'package:photo_tidy/ui/style.dart';
-import 'package:photo_tidy/ui/thumb.dart';
 
 /// 브라우저에서 앱을 만져보는 체험판. 화면·분류 규칙·중복 판정은 앱과 같은 코드이고,
 /// 갤러리와 AI가 읽은 라벨만 미리 준비한 예시다. 빌드: tool/build_demo.sh
@@ -27,25 +24,15 @@ Future<void> main() async {
 
   final cities = Cities.parse(await rootBundle.loadString('assets/cities.tsv'));
 
-  TidyModel? running;
-  // 버전을 누를 때마다 처음 상태로 돌아가, 정리되는 모습을 다시 볼 수 있다.
-  void restart(bool animate) {
-    running?.stopScan();
-    ThumbCache.clear();
-    final navigator = GlobalKey<NavigatorState>();
-    final model = running = TidyModel(
-      gallery: _DemoGallery(samples, navigator),
-      analyzer: _DemoAnalyzer(samples),
-      store: _MemoryStore(animate),
-      cities: () async => cities,
-    );
-    runApp(TidyApp(key: UniqueKey(), model: model, navigatorKey: navigator));
-    unawaited(model.start());
-  }
-
-  // 페이지의 버전 버튼이 부른다.
-  globalContext['showVersion'] = restart.toJS;
-  restart(true);
+  final navigator = GlobalKey<NavigatorState>();
+  final model = TidyModel(
+    gallery: _DemoGallery(samples, navigator),
+    analyzer: _DemoAnalyzer(samples),
+    store: _MemoryStore(),
+    cities: () async => cities,
+  );
+  runApp(TidyApp(model: model, navigatorKey: navigator));
+  await model.start();
 }
 
 class _Sample {
@@ -188,10 +175,6 @@ class _DemoAnalyzer implements Analyzer {
 }
 
 class _MemoryStore implements Store {
-  _MemoryStore(this._animate);
-
-  final bool _animate;
-
   @override
   Future<Map<String, Analysis>> loadAnalyses() async => {};
   @override
@@ -206,9 +189,19 @@ class _MemoryStore implements Store {
   Future<(Map<String, PhotoCategory>, Set<String>)> loadChoices() async =>
       (<String, PhotoCategory>{}, <String>{});
   @override
-  Future<bool> loadAnimate() async => _animate;
+  Future<Map<String, String>> loadTexts() async => {};
   @override
-  Future<void> saveAnimate(bool on) async {}
+  Future<void> appendTexts(Map<String, String> texts) async {}
+  @override
+  Future<void> rewriteTexts(Map<String, String> texts) async {}
+  @override
+  Future<Map<String, Verdict>> loadVerdicts() async => {};
+  @override
+  Future<void> addVerdict(String id, Verdict v) async {}
+  @override
+  Future<AlbumBook> loadBook() async => AlbumBook();
+  @override
+  Future<void> saveBook(AlbumBook book) async {}
   @override
   Future<void> saveChoices(Map<String, PhotoCategory> moved, Set<String> kept) async {}
 }

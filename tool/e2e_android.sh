@@ -62,3 +62,16 @@ flutter test integration_test/real_gallery_test.dart -d emulator-5554
 # 앱의 기억이 아니라 파일 위치로 확인한다.
 adb shell ls -R /sdcard/Pictures/사진정리
 [[ "$(adb shell 'ls /sdcard/Pictures/사진정리/26나고야' | grep -c trip_)" == 5 ]]
+
+# 새 사진 알림. 사진 세 장을 더 넣고, 하루에 한 번 도는 확인을 앞당겨 돌린다.
+reminder() { adb shell dumpsys notification --noredact | grep -o '새 사진 [0-9,]*장이 있어요' | head -1; }
+app=com.soyellll.photo_tidy
+adb shell cmd jobscheduler run -f $app 7304
+sleep 3
+[[ -z "$(reminder)" ]] || { echo "새 사진이 없는데 알렸다" >&2; exit 1; }
+for f in cat coffee bike; do adb push "test/fixtures/$f.jpg" "/sdcard/DCIM/Camera/new_$f.jpg" >/dev/null; done
+adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
+adb shell cmd jobscheduler run -f $app 7304
+sleep 5
+echo "알림: $(reminder)"
+[[ "$(reminder)" == "새 사진 3장이 있어요" ]]

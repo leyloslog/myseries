@@ -177,6 +177,26 @@ class Glass extends StatelessWidget {
   );
 }
 
+/// 화면 아래에 떠 있는 동그란 버튼.
+class ToolButton extends StatelessWidget {
+  const ToolButton(this.icon, this.label, this.onTap, {super.key});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Glass(
+    child: IconButton(
+      tooltip: label,
+      iconSize: 23,
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      onPressed: onTap,
+      icon: Icon(icon),
+    ),
+  );
+}
+
 /// 설정 앱 같은 목록 한 줄.
 class ListRow extends StatelessWidget {
   const ListRow({
@@ -189,6 +209,7 @@ class ListRow extends StatelessWidget {
     this.last = false,
     this.note,
     this.plain = false,
+    this.action,
   });
 
   final String title;
@@ -203,6 +224,9 @@ class ListRow extends StatelessWidget {
 
   /// 누르는 줄이 아니라 읽기만 하는 줄. 흐리게 하지 않는다.
   final bool plain;
+
+  /// 오른쪽에 놓는 스위치 같은 것.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -237,6 +261,7 @@ class ListRow extends StatelessWidget {
                         ),
                       ),
                       if (value != null) Text(value!, style: body.copyWith(color: context.dim)),
+                      ?action,
                       if (trailing != null) ...[
                         const SizedBox(width: 6),
                         Icon(trailing, size: 17, color: context.faint),

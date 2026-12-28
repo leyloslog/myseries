@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -45,6 +47,10 @@ class _TidyAppState extends State<TidyApp> {
       title: '사진정리',
       debugShowCheckedModeBanner: false,
       navigatorKey: widget.navigatorKey,
+      // 체험판을 컴퓨터에서 볼 때 마우스로도 밀 수 있게 한다.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: PointerDeviceKind.values.toSet(),
+      ),
       // 앱바가 없는 화면에서도 상태 표시줄 글자가 보이게 한다.
       builder: (context, child) => AnnotatedRegion(
         value: Theme.of(context).brightness == Brightness.dark
