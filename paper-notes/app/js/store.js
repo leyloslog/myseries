@@ -140,7 +140,7 @@ const Store = (() => {
     const r = await fetch('/_blob/' + it.asset); if (!r.ok) throw new Error('원본을 불러오지 못했습니다 (' + r.status + ')');
     const buf = await r.arrayBuffer(); L.set('blobs', it.id, buf).catch(() => {}); return buf;
   }
-  const live = () => [...items.values()].filter(i => !i.del && i.kind !== 'settings' && i.kind !== 'word');
+  const live = () => [...items.values()].filter(i => !i.del && !['settings', 'word', 'cat'].includes(i.kind));
   const settings = () => items.get('settings') || { id: 'settings', kind: 'settings', topics: [], research: '' };
   return { init, items, live, settings, putItem, removeItem, openAnn, readAnn, writeAnn, putPDF, getPDF, state, onchange: f => subs.add(f), misc: L, mergeAnn };
 })();

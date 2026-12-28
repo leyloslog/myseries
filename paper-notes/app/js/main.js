@@ -32,7 +32,7 @@ const App = (() => {
   let opening;
   async function open(it, to) {
     if (!it) return toast('그 자료는 서재에 없습니다'); if (V.it) leave();
-    it.op = Date.now(); if (!it.op1) { it.op1 = it.op; if (it.hasPdf && ['안 읽음', '연습 전'].includes(it.st)) it.st = TYPES[it.kind].st[1]; } Store.putItem(it);
+    it.op = Date.now(); if (!it.op1) { it.op1 = it.op; if (it.hasPdf && it.st === TYPES[it.kind].st[0] && it.kind !== 'exam') it.st = TYPES[it.kind].st[1]; } Store.putItem(it);
     closeMenu(); $('#library').hidden = true; $('#reader').hidden = false; $('#reader').classList.toggle('nopanel', innerWidth <= 1000 || !pref.get('panel', true)); V.sel = null; const my = opening = {}; pref.set('at', { i: it.id, ...(to || {}) });
     V.cur = null; $('#rtitle').textContent = titleOf(it); $('#bpage').textContent = ''; const p = V.open(it, to || (it.pos && { p: it.pos[0], y: it.pos[1] }));
     try { await p; } catch (e) { console.error(e); $('#vload').hidden = false; $('#vload').textContent = e?.name === 'PasswordException' ? '암호가 걸린 PDF라 열 수 없습니다.' : 'PDF를 열지 못했습니다: ' + (e?.message || ''); }
@@ -58,17 +58,13 @@ const App = (() => {
     if (innerWidth <= 1000) Panel.toggle(false);
     const it = V.it, cur = V.cur, T = TYPES[it.kind], fin = V.finger ?? !V.penSeen;
     menu(e.currentTarget, [{ label: '손가락으로도 쓰기', on: fin, do: () => { V.finger = !fin; pref.set('finger', V.finger); toast(V.finger ? '손가락으로도 씁니다. 두 손가락으로 넘깁니다.' : '손가락은 넘기기에만 씁니다'); } }, '-',
-      { label: '필기한 PDF 저장', do: Exp.pdf }, { label: '정리 노트 저장 (글)', do: Exp.notes }, T.cite && { label: 'EndNote로 내보내기', do: () => Exp.library([it]) }, it.hasPdf && { label: '원본 PDF 저장', do: Exp.original }, '-',
-      { label: '이 쪽 뒤에 빈 쪽 넣기', do: () => V.addBlank(cur?.key || '') }, cur && !cur.n && V.pages.length > 1 && { label: '이 빈 쪽 지우기', do: async () => { if (!cur.objs.size || await ask('빈 쪽을 지울까요?', '이 쪽에 쓴 필기도 지워지고 되돌릴 수 없습니다.', '지우기', true)) V.delBlank(cur.key); } }, cur && !hidden('fold') && { label: '이 쪽 접기', do: () => V.fold(cur, 0, cur, cur.h) }, { label: it.hasPdf ? 'PDF 바꾸기' : 'PDF 넣기', do: async () => { if (!it.hasPdf || await ask('PDF를 바꿀까요?', '필기는 같은 쪽 번호의 같은 자리에 남습니다. 쪽 구성이 다르면 어긋날 수 있습니다.', 'PDF 고르기')) Lib.attach(it); } }, '-', { label: '설정', do: settings }, { label: '사용법', do: help }]);
+      { label: '내보내기', do: Exp.share }, '-',
+      { label: '이 쪽 뒤에 빈 쪽 넣기', do: () => V.addBlank(cur?.key || '') }, cur && !cur.n && V.pages.length > 1 && { label: '이 빈 쪽 지우기', do: async () => { if (!cur.objs.size || await ask('빈 쪽을 지울까요?', '이 쪽에 쓴 필기도 지워지고 되돌릴 수 없습니다.', '지우기', true)) V.delBlank(cur.key); } }, cur && !hidden('fold') && { label: '이 쪽 접기', do: () => V.fold(cur, 0, cur, cur.h) }, { label: it.hasPdf ? 'PDF 바꾸기' : 'PDF 넣기', do: async () => { if (!it.hasPdf || await ask('PDF를 바꿀까요?', '필기는 같은 쪽 번호의 같은 자리에 남습니다. 쪽 구성이 다르면 어긋날 수 있습니다.', 'PDF 고르기')) Lib.attach(it); } }, '-', { label: '메모 글자 크기', do: settings }, { label: '사용법', do: help }]);
   }
   // 설정은 계정에 저장되어 다른 기기에도 똑같이 적용된다
   function settings() {
-    const box = h('div'), save = o => { Store.putItem({ ...Store.settings(), ...o }); draw(); if (V.it) V.layout(); Lib.render(); };
-    const draw = () => { const on = shown(), n = s => Store.live().filter(i => SPACES[s].kinds.includes(i.kind)).length; fill(box,
-      h('h3', {}, '홈 화면에 보이기'), PARTS.map(s => { const y = on.includes(s); return toggle(SPACES[s].name, y, () => save({ hide: PARTS.filter(x => x === s ? y : !on.includes(x)) }), `자료 ${n(s)}개${y ? '' : ' · 숨김'}`, y && on.length === 1); }),
-      h('p', { class: 'dim' }, '끄면 홈 화면의 메뉴와 목록에서만 사라집니다. 자료와 필기는 지워지지 않고, 다시 켜면 그대로 보입니다. 하나는 켜 두어야 합니다.'),
-      h('h3', {}, '메모 글자 크기'), segs([['s', '작게'], ['m', '보통'], ['l', '크게']], Store.settings().memo || 'm', v => save({ memo: v }), '메모 글자 크기')); };
-    draw(); modal('설정', box);
+    const box = h('div'), draw = () => fill(box, h('p', { class: 'dim' }, '종이 위에 붙인 메모의 글자 크기입니다. 모든 기기에 함께 적용됩니다.'), segs([['s', '작게'], ['m', '보통'], ['l', '크게']], Store.settings().memo || 'm', v => { Store.putItem({ ...Store.settings(), memo: v }); draw(); if (V.it) V.layout(); }, '메모 글자 크기'));
+    draw(); modal('메모 글자 크기', box);
   }
 
   // 노트: 종이 모양, 줄 간격, 좌우 너비
@@ -83,7 +79,7 @@ const App = (() => {
     draw(); const r = e.currentTarget.getBoundingClientRect(); pop.style.left = clamp(r.right - pop.offsetWidth, 8, innerWidth - pop.offsetWidth - 8) + 'px';
   }
   function help() {
-    modal('사용법', h('dl', { class: 'help' }, [['쓰기', '펜슬로 쓰고 손가락으로 넘깁니다. 펜슬이 없으면 더 보기에서 ‘손가락으로도 쓰기’를 켭니다. 선 끝에서 잠깐 멈추면 직선이 됩니다.'], ['확대', '두 손가락으로 벌리거나 오므립니다. 오른쪽 아래 단추를 누르면 화면에 다시 맞춥니다. 두 손가락으로 톡 치면 되돌리기, 세 손가락은 다시 하기입니다.'], ['접기', '접기 도구에서 안 읽을 부분을 끌거나, 두 손가락으로 위아래를 짚고 꼬집습니다. 여러 쪽에 걸쳐도 됩니다. 접은 곳을 누르면 펴지고, 옆의 ‘접기’를 누르면 다시 접힙니다.'], ['노트', '위쪽 노트 단추에서 줄·도트·모눈·민노트를 고르고, PDF 왼쪽과 오른쪽 너비를 정합니다. PDF와 이어진 한 장이라 선을 걸쳐 그을 수 있습니다.'], ['모르는 단어', '글자 도구로 단어를 톡 누르고 ‘단어 담기’를 누르면 그 문장과 함께 정리 칸의 ‘단어’에 모입니다. ‘AI로 뜻·예문 채우기’에서 요청문을 복사해 쓰는 AI에 묻고, 받은 답을 붙여넣으면 뜻과 예문이 채워집니다. 그다음 ‘단어장으로 보내기’로 복사해 나의 단어장에 붙여넣습니다. 여러 자료의 단어는 홈 화면의 ‘모은 단어’에서 한꺼번에 봅니다.'], ['기출문제', '위쪽 OMR 단추나 작은 창을 누르면 답안지가 열립니다. 시험지를 누르면 다시 작은 창으로 줄고, 작은 창은 끌어 옮길 수 있습니다. 번호를 누르면 다시 볼 문제로 표시합니다. ‘문항 설정’에서 배점과 모두 고르기·주관식 문항을 정합니다. 끝낸 뒤 정답을 넣으면 채점됩니다.'], ['연결', '연결 도구로 두 곳을 차례로 누릅니다. 처음 자리를 누른 뒤 서재로 나가 다른 자료를 열어도 이어집니다.'], ['옮길 문장', '글자 도구로 문장을 고르면 쪽수와 함께 모입니다. 서지에 시작 쪽이 있으면 실제 학술지 쪽 번호로 적힙니다.'], ['메모에 글씨 쓰기', '메모 칸에 펜슬로 쓰면 아이패드의 손글씨 입력이 글자로 바꿔 줍니다(설정 ▸ Apple Pencil에서 켠 경우).']].map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
+    modal('사용법', h('dl', { class: 'help' }, [['쓰기', '펜슬로 쓰고 손가락으로 넘깁니다. 펜슬이 없으면 더 보기에서 ‘손가락으로도 쓰기’를 켭니다. 선 끝에서 잠깐 멈추면 직선이 됩니다.'], ['확대', '두 손가락으로 벌리거나 오므립니다. 오른쪽 아래 단추를 누르면 화면에 다시 맞춥니다. 두 손가락으로 톡 치면 되돌리기, 세 손가락은 다시 하기입니다.'], ['접기', '접기 도구에서 안 읽을 부분을 끌거나, 두 손가락으로 위아래를 짚고 꼬집습니다. 여러 쪽에 걸쳐도 됩니다. 접은 곳을 누르면 펴지고, 옆의 ‘접기’를 누르면 다시 접힙니다.'], ['노트', '위쪽 노트 단추에서 줄·도트·모눈·민노트를 고르고, PDF 왼쪽과 오른쪽 너비를 정합니다. PDF와 이어진 한 장이라 선을 걸쳐 그을 수 있습니다.'], ['모르는 단어', '글자 도구로 단어를 톡 누르고 ‘단어 담기’를 누르면 그 문장과 함께 정리 칸의 ‘단어’에 모입니다. ‘AI로 뜻·예문 채우기’에서 요청문을 복사해 쓰는 AI에 묻고, 받은 답을 붙여넣으면 뜻과 예문이 채워집니다. 그다음 ‘단어장으로 보내기’로 복사해 나의 단어장에 붙여넣습니다. 여러 자료의 단어는 설정의 ‘모은 단어’에서 월별이나 날짜별로 봅니다. 단어를 누르면 문장과 예문이 펼쳐집니다.'], ['나만의 카테고리', '설정의 ‘카테고리 편집’에서 실험노트, 수술 기록처럼 쓰임에 맞는 카테고리를 만들고, 정리 칸에 적을 항목도 정합니다.'], ['여러 개를 한꺼번에', '설정의 ‘자료 여러 개 고르기’를 누르고 자료를 고르면 카테고리 옮기기, 주제 정하기, EndNote로 내보내기, 삭제를 한 번에 합니다.'], ['기출문제', '위쪽 OMR 단추나 작은 창을 누르면 답안지가 열립니다. 시험지를 누르면 다시 작은 창으로 줄고, 작은 창은 끌어 옮길 수 있습니다. 번호를 누르면 다시 볼 문제로 표시합니다. ‘문항 설정’에서 배점과 모두 고르기·주관식 문항을 정합니다. 끝낸 뒤 정답을 넣으면 채점됩니다.'], ['연결', '연결 도구로 두 곳을 차례로 누릅니다. 처음 자리를 누른 뒤 서재로 나가 다른 자료를 열어도 이어집니다.'], ['옮길 문장', '글자 도구로 문장을 고르면 쪽수와 함께 모입니다. 서지에 시작 쪽이 있으면 실제 학술지 쪽 번호로 적힙니다.'], ['메모에 글씨 쓰기', '메모 칸에 펜슬로 쓰면 아이패드의 손글씨 입력이 글자로 바꿔 줍니다(설정 ▸ Apple Pencil에서 켠 경우).']].map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
   }
 
   async function start() {

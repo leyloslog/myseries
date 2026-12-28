@@ -9,7 +9,7 @@ const Exp = (() => {
   }
   // 정리 칸에 적은 내용을 EndNote의 노트 칸으로 함께 보낸다
   async function withNotes(i) {
-    const T = TYPES[i.kind], L = T.f.filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${i.f[k].replace(/\n+/g, ' / ')}`); if (i.st) L.unshift(`[상태] ${i.st}`);
+    const L = fieldsOf(i).filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${i.f[k].replace(/\n+/g, ' / ')}`); if (i.st) L.unshift(`[상태] ${i.st}`);
     for (const [k, d] of [...await Store.readAnn(i.id)].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) if (k.startsWith('a~')) for (const o of d.o) if (o.t === 'q' && !o.x1 && o.r) L.push(`[옮길 문장, ${i.first ? +i.first + +k.split('~')[1].slice(1) - 1 : k.split('~')[1].slice(1)}쪽] ${o.x}${o.v ? ' → ' + o.v : ''}`);
     return { ...i.bib, title: titleOf(i), keywords: [...new Set([...(i.bib?.keywords || []), ...(i.topics || [])])], notes: L.join('\n') };
   }
@@ -22,7 +22,7 @@ const Exp = (() => {
   function notesText(i, quotes, memos, rf) {
     const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
-    for (const [k, n] of T.f) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
+    for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
     const ws = Words.of(i.id); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
     if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
@@ -76,7 +76,16 @@ const Exp = (() => {
   async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast('원본 PDF가 이 기기에 없습니다'); }
 
   // ── 백업: 서지·정리·필기 전부. PDF 원본은 크기 때문에 넣지 않는다
-  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (i.kind !== 'word') o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`여백 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
-  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (i.kind !== 'word') n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
-  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, refs, library, notes, pdf, original, annotated, backup, restore, notesText, withNotes };
+  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`여백 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
+  // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
+  function backupDlg(pick) {
+    const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. PDF 원본은 크기 때문에 들어가지 않습니다.'), btn('백업 저장', () => { m.done(); backup(); }, 'primary'),
+      h('h3', {}, '불러오기'), h('p', { class: 'dim' }, '저장해 둔 백업 파일(.json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.'), btn('백업 불러오기', () => { m.done(); pick(); })));
+  }
+  // 읽기 화면의 내보내기: 어떤 자료든 같은 자리에서 고른다
+  function share() {
+    const it = V.it, m = modal('내보내기', h('div', { class: 'opts' }, [['필기한 PDF 저장', 'PDF에 필기와 메모를 그려 넣습니다', pdf], ['정리 노트 저장 (글)', '정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다', notes], it.hasPdf && ['원본 PDF 저장', '필기가 없는 처음 파일입니다', original], TYPES[it.kind].cite && ['EndNote로 내보내기', '서지와 정리 내용을 EndNote용 파일로 만듭니다', () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')))));
+  }
+  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
+  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, refs, library, notes, pdf, original, annotated, backup, backupDlg, share, restore, notesText, withNotes };
 })();

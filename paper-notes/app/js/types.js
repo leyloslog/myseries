@@ -1,8 +1,8 @@
 'use strict';
 // 쓰임새(SPACES)로 화면을 나누고, 자료 종류(TYPES)마다 칸과 도구를 정한다.
-// 새 종류는 TYPES에 한 줄 더하고 알맞은 쓰임새에 넣으면 된다.
+// 기본 종류는 여기에 있고, 사용자가 만든 카테고리(cats.js)는 저장소에서 읽어 같은 모양으로 보여 준다.
 const RD = ['안 읽음', '읽는 중', '다 읽음', '다시 볼 것'];
-const TYPES = {
+const BASE_T = {
   paper: { name: '논문', st: RD, ml: 0, mr: 300, paper: 'line', cite: 1, tabs: ['info', 'quote', 'word', 'ref', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'pmid'],
     f: [['motive', '학습동기', '이 논문을 읽는 이유, 이 연구가 시작된 까닭'], ['summary', '핵심 요약', '무엇을 물었고 무엇을 알아냈는지'], ['method', '연구방법', '시료, 설계, 분석 방법'], ['mine', '내 연구와 이어지는 점', '가져다 쓸 방법, 비교할 결과, 반박할 점']] },
   book: { name: '전공서적', st: RD, ml: 0, mr: 260, paper: 'line', cite: 1, tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'edition', 'publisher'],
@@ -15,7 +15,7 @@ const TYPES = {
   score: { name: '악보', st: ['연습 전', '연습 중', '완성'], ml: 0, mr: 0, paper: 'staff', turn: 1, hide: ['text', 'fold'], tabs: ['info', 'memo'], bib: ['title', 'authors', 'key'],
     f: [['spots', '연습할 곳', '마디 번호와 주의할 점']] },
 };
-const SPACES = {
+const BASE_S = {
   all: { name: '전체', ic: 'home' },
   paper: { name: '논문', ic: 'file', kinds: ['paper'] },
   study: { name: '공부', ic: 'book', kinds: ['book', 'note', 'etc'] },
@@ -23,12 +23,22 @@ const SPACES = {
   score: { name: '악보', ic: 'music', kinds: ['score'] },
 };
 // 홈 화면에서 숨긴 쓰임새. 자료는 그대로 있고 서재에서만 보이지 않는다
-const PARTS = Object.keys(SPACES).filter(s => s !== 'all');
-const shown = () => { const off = Store.settings().hide || [], on = PARTS.filter(s => !off.includes(s)); return on.length ? on : PARTS; };
+const catOf = k => { const c = typeof k === 'string' ? Store.items.get(k) : null; return c?.kind === 'cat' ? c : null; }, made = new WeakMap();
+const cats = () => [...Store.items.values()].filter(c => c.kind === 'cat' && !c.del && !c.off).sort((a, b) => a.at - b.at);
+function catType(k) { const c = catOf(k); if (!c) return BASE_T.etc; if (!made.has(c)) made.set(c, { name: c.name, st: ['시작 전', '하는 중', '끝남'], ml: 0, mr: 220, paper: 'line', tabs: BASE_T.etc.tabs, bib: ['title', 'date'], f: c.f.map(([k, n]) => [k, n, '']) }); return made.get(c); }
+// 모르는 종류(아직 덜 받아 온 카테고리 등)는 기타 자료로 보여 준다
+const TYPES = new Proxy(BASE_T, { get: (o, k) => Object.hasOwn(o, k) ? o[k] : catType(k) });
+const SPACES = new Proxy(BASE_S, { get: (o, k) => { if (Object.hasOwn(o, k)) return o[k]; const c = catOf(k); return c && !c.off && !c.del ? { name: c.name, ic: c.ic, kinds: [k] } : undefined; } });
+const parts = () => [...Object.keys(BASE_S).filter(s => s !== 'all'), ...cats().map(c => c.id)], kinds = () => [...Object.keys(BASE_T), ...cats().map(c => c.id)];
+const shown = () => { const off = Store.settings().hide || [], all = parts(), on = all.filter(s => !off.includes(s)); return on.length ? on : all; };
 const kindsOf = s => s === 'all' ? shown().flatMap(x => SPACES[x].kinds) : SPACES[s].kinds;
 // 메모 글자 크기(종이 위 포인트). 논문 본문이 보통 9~10.5pt라 그보다 조금 작게 둔다
 const MEMO = { s: 6.5, m: 8, l: 10 }, memoPt = () => MEMO[Store.settings().memo] || MEMO.m;
-const spaceOf = k => Object.keys(SPACES).find(s => s !== 'all' && SPACES[s].kinds.includes(k));
+const spaceOf = k => Object.keys(BASE_S).find(s => s !== 'all' && BASE_S[s].kinds.includes(k)) || (SPACES[k] ? k : 'study');
+function setKind(it, k) { it.kind = k; if (!TYPES[k].st.includes(it.st)) it.st = TYPES[k].st[0]; it.turn = TYPES[k].turn || 0; if (k === 'exam') it.ex ||= { c: 5 }; Store.putItem(it); }
+// 정리 칸: 지금 종류의 칸에, 다른 종류일 때 적어 둔 글이 있으면 뒤에 붙인다
+const fieldName = k => Object.values(BASE_T).flatMap(t => t.f).find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || '메모';
+const fieldsOf = i => { const f = TYPES[i.kind].f; return [...f, ...Object.keys(i.f || {}).filter(k => i.f[k] && !f.some(x => x[0] === k)).map(k => [k, fieldName(k), ''])]; };
 const TABS = { info: '정리', quote: '옮길 문장', word: '단어', ref: '참고문헌', memo: '메모', ai: '번역·요약', toc: '목차' };
 const BIBN = { title: '제목', authors: '저자', year: '연도', journal: '학술지', volume: '권', issue: '호', pages: '쪽', doi: 'DOI', pmid: 'PMID', edition: '판', publisher: '출판사', key: '조성', subject: '과목', date: '날짜' };
 const titleOf = i => i.bib?.title || i.title || '제목 없음';

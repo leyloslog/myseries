@@ -135,8 +135,11 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
   }
 
   // ── 목록. it이 있으면 그 자료의 단어만
+  // 여러 자료의 단어는 담은 날(보낸 단어는 보낸 날)로 묶어 접고 편다. 줄에는 단어·발음·품사·뜻만 두고, 누르면 나머지가 펴진다
   function view(box, it, leave) {
-    let tab = 'new'; const mine = () => it ? of(it.id) : all(), inTab = () => mine().filter(w => !!w.sent === (tab === 'sent'));
+    let tab = 'new', by = pref.get('wby', 'm'); const mine = () => it ? of(it.id) : all(), inTab = () => mine().filter(w => !!w.sent === (tab === 'sent')), opened = new Set(), fold = new Map();
+    const when = w => new Date(tab === 'sent' && w.sent > 1 ? w.sent : w.at), gkey = d => `${d.getFullYear()}-${d.getMonth()}${by === 'd' ? '-' + d.getDate() : ''}`;
+    const gname = d => `${d.getFullYear() === new Date().getFullYear() && by === 'd' ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월${by === 'd' ? ` ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})` : ''}`;
     const draw = () => {
       const a = mine(), l = inTab(), todo = l.filter(empty), nw = h('input', { placeholder: '단어 직접 넣기', 'aria-label': '단어 직접 넣기', enterKeyHint: 'done', autocapitalize: 'off' }), more = () => { const f = tidy(nw.value); if (!f) return; if (have(f, it?.id || '')) return toast('이미 담은 단어입니다'); put(f.slice(0, MAX), it); tab = 'new'; draw(); $('input', box)?.focus(); };
       nw.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) more(); });
@@ -145,14 +148,21 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
         a.some(w => w.sent) && segs([['new', `보낼 단어 ${a.filter(w => !w.sent).length}`], ['sent', `보낸 단어 ${a.filter(w => w.sent).length}`]], tab, v => { tab = v; draw(); }, '보낸 상태'),
         l.length > 0 && h('div', { class: 'link wacts' }, tab === 'new' ? [ai, btn('단어장으로 보내기', () => send(inTab(), draw), ai ? '' : 'primary')] : btn('다시 보낼 단어로', () => { l.forEach(w => upd(w.id, { sent: 0 })); tab = 'new'; draw(); })),
         !l.length && h('p', { class: 'empty' }, tab === 'sent' || a.length ? '모두 보냈습니다. 새로 담은 단어가 여기에 모입니다.' : '글자 도구로 모르는 단어를 톡 누르고 ‘단어 담기’를 누르면, 그 단어가 든 문장과 함께 여기에 모입니다.'),
-        group(l).map(([g, ws]) => [g && h('h3', { class: 'wg' }, g), ws.map(w => row(w, draw))]));
+        it ? l.map(row) : l.length > 0 && [h('div', { class: 'wby' }, h('span', { class: 'dim' }, tab === 'sent' ? '보낸 날' : '담은 날'), segs([['m', '월별'], ['d', '날짜별']], by, v => { by = v; pref.set('wby', v); draw(); }, '묶는 방법')), groups(l)]);
     };
-    const group = l => { if (it) return [['', l]]; const m = new Map(); for (const w of l) { const g = w.src || '직접 넣은 단어'; m.has(g) || m.set(g, []); m.get(g).push(w); } return [...m]; };
-    const row = (w, redo) => {
+    const groups = l => {
+      const m = new Map(); for (const w of [...l].sort((a, b) => when(b) - when(a))) { const d = when(w), k = gkey(d); m.has(k) || m.set(k, [gname(d), []]); m.get(k)[1].push(w); }
+      return [...m].map(([k, [n, ws]], i) => { const id = tab + k, on = fold.get(id) ?? i === 0; return h('section', { class: 'wm' }, h('button', { type: 'button', class: 'wg', 'aria-expanded': on, onclick: () => { fold.set(id, !on); draw(); } }, h('b', {}, n), h('small', {}, ws.length), icon('chev')), on && ws.map(row)); });
+    };
+    const row = w => {
+      const on = opened.has(w.id), el = h('article', { class: 'wd', data: { id: w.id } }, h('button', { type: 'button', class: 'wr', 'aria-expanded': on, onclick: () => { on ? opened.delete(w.id) : opened.add(w.id); el.replaceWith(row(Store.items.get(w.id))); } }, h('b', {}, w.f), (w.pr || w.ps) && h('small', {}, [w.pr, w.ps].filter(Boolean).join(' · ')), h('span', { class: w.b ? '' : 'none' }, w.b || '뜻 없음')), on && more(w)); return el;
+    };
+    const more = w => {
       const src = Store.items.get(w.i), go = w.p && src && !src.del && h('button', { type: 'button', class: 'at', onclick: () => leave(w, src) }, w.pg ? w.pg + '쪽' : '빈 쪽');
-      const inp = (k, ph, big) => h('input', { class: big ? 'wf' : 'wb', value: w[k] || '', placeholder: ph, 'aria-label': ph, autocapitalize: 'off', onchange: e => { const v = e.target.value.trim(); if (k === 'f' && !v) return void (e.target.value = w.f); w = { ...w, [k]: v }; upd(w.id, { [k]: v }); } });
-      return h('article', { class: 'wd', data: { id: w.id } }, h('div', { class: 'wh' }, inp('f', '단어', true), dict(w.f, 'at', '사전'), go, ibtn('빼기', 'x', () => { drop(w.id); redo(); }, 'tiny')), (w.pr || w.ps) && h('p', { class: 'dim' }, [w.pr, w.ps].filter(Boolean).join(' · ')), inp('b', '뜻'),
-        w.s && h('p', { class: 'ws1' }, w.s, w.sx && h('small', {}, w.sx)), w.e && h('p', { class: 'ws1' }, w.e, w.ex && h('small', {}, w.ex)), (w.k || w.tip) && h('p', { class: 'dim' }, [w.k, w.tip].filter(Boolean).join(' · ')));
+      const inp = (k, ph) => h('input', { class: k === 'f' ? 'wf' : 'wb', value: w[k] || '', placeholder: ph, 'aria-label': ph, autocapitalize: 'off', onchange: e => { const v = e.target.value.trim(); if (k === 'f' && !v) return void (e.target.value = w.f); w = { ...w, [k]: v }; upd(w.id, { [k]: v }); const r = e.target.closest('.wd'), s = $(k === 'f' ? '.wr b' : '.wr span', r); s.textContent = v || '뜻 없음'; if (k === 'b') s.className = v ? '' : 'none'; } });
+      return h('div', { class: 'wx' }, h('div', { class: 'row2' }, h('label', {}, '단어', inp('f', '단어')), h('label', {}, '뜻', inp('b', '뜻'))),
+        w.s && h('p', { class: 'ws1' }, w.s, w.sx && h('small', {}, w.sx)), w.e && h('p', { class: 'ws1' }, w.e, w.ex && h('small', {}, w.ex)), (w.k || w.tip) && h('p', { class: 'dim' }, [w.k, w.tip].filter(Boolean).join(' · ')),
+        h('div', { class: 'wh' }, dict(w.f, 'at', '사전'), go, h('span', { class: 'dim' }, it ? '' : w.src || '직접 넣은 단어'), ibtn('빼기', 'trash', () => { drop(w.id); draw(); }, 'tiny')));
     };
     draw();
   }

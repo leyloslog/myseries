@@ -2,8 +2,8 @@
 // 서재: 종류·주제·상태로 묶어 보기, 불러오기, PubMed 찾기
 const Lib = (() => {
   const S = { by: 'none', byx: 'exam', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '' }, picked = new Set(); let picking = false, thumbs = new Map();
-  if (!SPACES[S.sp]) S.sp = 'all';
-  const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, byx: S.byx, sort: S.sort }), inSp = i => kindsOf(S.sp).includes(i.kind);
+  S.sp ||= 'all';
+  const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, byx: S.byx, sort: S.sort }), inSp = i => S.sp === 'all' ? shown().includes(spaceOf(i.kind)) : spaceOf(i.kind) === S.sp;
   const by = () => S.sp === 'exam' ? S.byx : S.by; // 기출은 처음부터 시험별로 묶는다
   const hay = i => [titleOf(i), i.ex?.name, i.ex?.round, i.ex?.subj, ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
   const list = () => Store.live().filter(i => inSp(i) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
@@ -12,27 +12,32 @@ const Lib = (() => {
     const B = by(); if (B === 'none') return [['', l]]; const m = new Map(), put = (k, i) => { m.has(k) || m.set(k, []); m.get(k).push(i); };
     for (const i of l) if (B === 'exam') put(i.ex?.name || '시험 이름 없음', i); else if (B === 'topic') { const t = S.topic ? [S.topic] : i.topics?.length ? i.topics : ['주제 없음']; t.forEach(k => put(k, i)); } else if (B === 'st') put(i.st || '상태 없음', i); else put(i.bib?.year || '연도 없음', i);
     if (B === 'exam') { const D = a => { const n = Exam.dleft(a[1].find(i => i.ex?.date)?.ex.date); return n == null ? 1e6 : n < 0 ? 1e5 - n : n; }; return [...m].sort((a, b) => D(a) - D(b) || a[0].localeCompare(b[0], 'ko')); } // 가까운 시험부터
-    const ord = B === 'st' ? [...new Set(Object.values(TYPES).flatMap(t => t.st))] : null; return [...m].sort((a, b) => /없음$/.test(a[0]) - /없음$/.test(b[0]) || (ord ? ord.indexOf(a[0]) - ord.indexOf(b[0]) : B === 'year' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0], 'ko')));
+    const ord = B === 'st' ? [...new Set(kinds().flatMap(k => TYPES[k].st))] : null; return [...m].sort((a, b) => /없음$/.test(a[0]) - /없음$/.test(b[0]) || (ord ? ord.indexOf(a[0]) - ord.indexOf(b[0]) : B === 'year' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0], 'ko')));
   }
   const set = o => { Object.assign(S, o); keep(); render(); };
 
+  let seen; function select(k) { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '' }); $('.shelf').scrollTop = 0; }
   // 아래 메뉴는 쓰임새 하나만 고른다. 쓰임새를 바꾸면 주제와 상태는 처음으로 돌아간다.
   function side() {
     const vis = shown(), tabs = vis.length > 1 ? ['all', ...vis] : vis; if (!tabs.includes(S.sp)) { S.sp = tabs[0]; S.topic = S.st = ''; } // 하나만 켜면 '전체'는 필요 없다
     const all = Store.live().filter(inSp), T = [...new Set(all.flatMap(i => i.topics || []))].sort((a, b) => a.localeCompare(b, 'ko')); if (S.topic && !T.includes(S.topic)) S.topic = '';
-    fill($('#kinds'), tabs.map(k => [k, SPACES[k]]).map(([k, s]) => h('button', { type: 'button', 'aria-pressed': S.sp === k, onclick: () => { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '' }); $('.shelf').scrollTop = 0; } }, icon(s.ic), s.name)), h('button', { type: 'button', id: 'badd', onclick: addMenu }, icon('plus'), '추가'));
+    const nav = $('#kinds'), at = nav.scrollLeft; $('#dock').style.setProperty('--n', tabs.length);
+    fill(nav, tabs.map(k => h('button', { type: 'button', 'aria-pressed': S.sp === k, onclick: () => select(k) }, icon(SPACES[k].ic), h('span', {}, SPACES[k].name)))); nav.scrollLeft = at; if (seen !== S.sp + tabs) { seen = S.sp + tabs; const e = $('[aria-pressed=true]', nav), l = e.offsetLeft - nav.offsetLeft; if (l < nav.scrollLeft || l + e.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = l - 40; }
     fill($('#tlist'), T.length ? [['', '모두'], ...T.map(t => [t, t])].map(([v, n]) => h('button', { type: 'button', 'aria-pressed': S.topic === v, onclick: () => set({ topic: v }) }, n, h('sup', {}, v ? all.filter(i => i.topics?.includes(v)).length : all.length))) : null); $('#tlist').hidden = !T.length;
-    fill($('#tmenu'), h('button', { type: 'button', id: 'bmore', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: setMenu }, icon('gear'), '설정'));
+    if (!$('#bmore')) fill($('#tmenu'), h('button', { type: 'button', id: 'bmore', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: setMenu }, icon('gear'), '설정'));
   }
-  const addMenu = e => { const can = k => S.sp === 'all' ? shown().includes(k) : S.sp === k; menu(e.currentTarget, [{ label: S.sp === 'score' ? '악보 PDF 불러오기' : S.sp === 'exam' ? '기출문제 PDF 불러오기' : 'PDF 불러오기', do: pick }, can('paper') && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, can('paper') && { label: 'EndNote 파일 불러오기', do: pick }, can('study') && { label: '빈 노트 만들기', do: () => blankDlg('note') }, can('score') && { label: '빈 오선지 만들기', do: () => blankDlg('score') }]); };
-  // 가끔 쓰는 것은 모두 설정 안에 둔다. PubMed와 EndNote는 논문에서만 보인다
-  const setMenu = e => { const cite = S.sp === 'paper'; menu(e.currentTarget, [cite && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, cite && { label: 'EndNote 파일 불러오기', do: pick }, cite && { label: '보이는 논문 EndNote로 내보내기', do: () => Exp.library(list()) }, cite && '-', { label: '모은 단어', do: Words.open }, { label: '여러 개 고르기', do: () => { picking = true; render(); } }, '-', { label: '전체 백업 저장', do: Exp.backup }, { label: '백업 불러오기', do: pick }, '-', { label: '예시로 연습하기', do: () => Sample.open() }, { label: '사용법', do: App.help }, { label: '홈 화면과 메모 글자', do: App.settings }]); };
+  // '추가'와 '설정'의 목록은 어느 카테고리에서 눌러도 같다. 논문을 꺼 두면 논문 전용 두 줄만 빠진다
+  const paper = () => shown().includes('paper');
+  const addMenu = e => menu(e.currentTarget, [{ label: 'PDF 불러오기', do: pick }, { label: '빈 노트 만들기', do: blankDlg }, paper() && '-', paper() && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, paper() && { label: 'EndNote 파일 불러오기', do: pick }]);
+  const setMenu = e => menu(e.currentTarget, [{ label: '카테고리 편집', do: Cats.settings }, { label: '메모 글자 크기', do: App.settings }, '-', { label: '모은 단어', do: Words.open }, { label: '자료 여러 개 고르기', do: () => { picking = true; render(); } }, paper() && { label: '논문 목록을 EndNote로', do: papersOut }, '-', { label: '백업', do: () => Exp.backupDlg(pick) }, { label: '사용법', do: App.help }]);
+  // 논문이나 전체를 보고 있으면 지금 보이는 논문만, 다른 카테고리에서는 모든 논문
+  const papersOut = () => Exp.library((['all', 'paper'].includes(S.sp) ? list() : Store.live()).filter(i => i.kind === 'paper'));
   function render() {
     if ($('#library').hidden) return; side(); status();
     const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(kindsOf(S.sp).flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
     fill($('#stf'), ['', ...sts].map(s => h('option', { value: s, selected: S.st === s }, s || '모든 상태')));
-    $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], S.sp !== 'exam' && ['year', '연도별']].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
-    const box = $('#items'), words = !picking && ['all', 'paper', 'study'].includes(S.sp); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
+    $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], ['year', '연도별']].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
+    const box = $('#items'), words = !picking && (S.sp === 'all' || shown().length === 1); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
     if (!mine.length) return fill(box, Store.state.remote === 'wait' ? h('p', { class: 'dim' }, '서재를 불러오는 중') : welcome());
     if (!l.length) return fill(box, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));
     fill(box, words && !S.q && Words.bar(), groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), a.map(row)))); lazy();
@@ -40,14 +45,14 @@ const Lib = (() => {
   const dates = a => { const d = a.find(i => i.ex?.date)?.ex.date; return d ? h('span', { class: 'gd' }, h('b', { class: 'dd' }, Exam.dday(d)), Exam.day(d)) : null; };
   function row(i) {
     const T = TYPES[i.kind], b = i.bib || {}, open = () => picking ? (picked.has(i.id) ? picked.delete(i.id) : picked.add(i.id), render()) : App.open(i);
-    const line = [!['paper', 'score', 'exam'].includes(S.sp) && T.name, ...exLine(i), byOf(i), b.year, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
+    const line = [['all', 'study'].includes(S.sp) && T.name, ...exLine(i), byOf(i), b.year, catOf(i.kind) && b.date, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
     return h('article', { class: 'it' + (picking && picked.has(i.id) ? ' on' : '') }, h('button', { type: 'button', class: 'cover', data: { id: i.id }, 'aria-label': titleOf(i) + ' 열기', onclick: open }, h('span', {}, T.name)),
       h('button', { type: 'button', class: 'main', onclick: open }, h('strong', {}, titleOf(i)), h('span', {}, line), i.f?.summary ? h('em', {}, i.f.summary.slice(0, 160)) : i.topics?.length ? h('em', {}, i.topics.join(', ')) : null),
       h('select', { class: 'st s' + T.st.indexOf(i.st), 'aria-label': '상태', onchange: e => { i.st = e.target.value; Store.putItem(i); render(); } }, T.st.map(s => h('option', { selected: s === i.st }, s))),
       ibtn('더 보기', 'more', e => rowMenu(e.currentTarget, i), 'tiny'));
   }
   function rowMenu(at, i) {
-    menu(at, [{ label: '열기', do: () => App.open(i) }, { label: '주제 정하기', do: () => topicDlg([i]) }, i.kind === 'paper' && PM.on() && { label: 'PubMed에서 서지 채우기', do: () => pubmed(i) }, TYPES[i.kind].cite && { label: 'EndNote로 내보내기', do: () => Exp.library([i]) }, '-', { label: '삭제', do: () => del([i]) }]);
+    menu(at, [{ label: '열기', do: () => App.open(i) }, { label: '카테고리 옮기기', do: () => Cats.move([i], stopPick) }, { label: '주제 정하기', do: () => topicDlg([i]) }, '-', { label: '삭제', do: () => del([i]) }]);
   }
   async function del(a) { if (!await ask('삭제할까요?', `${a.length === 1 ? `‘${titleOf(a[0])}’` : a.length + '개 자료'}의 PDF 원본, 필기, 정리 내용이 모든 기기에서 지워지고 되돌릴 수 없습니다.`, '삭제', true)) return; for (const i of a) await Store.removeItem(i.id); stopPick(); toast('삭제했습니다'); }
   function topicDlg(a) {
@@ -65,9 +70,9 @@ const Lib = (() => {
 
   const ART = { all: 'M30 18h62v112H30zM92 18h62v112H92zM42 36h38M42 48h38M42 60h26M42 84h38M42 96h38M42 108h20M104 40h38M104 58h38M104 76h38M104 94h38M104 112h38', study: 'M95 34C76 22 52 20 26 24v98c26-4 50-2 69 10 19-12 43-14 69-10V24c-26-4-50-2-69 10zM95 34v98M42 48c12-1 24 1 36 6M42 66c12-1 24 1 36 6M112 54c12-5 24-7 36-6M112 72c12-5 24-7 36-6', exam: 'M36 14h118v122H36zM52 34h14M52 56h14M52 78h14M52 100h14M84 27a5 7 0 100 14 5 7 0 000-14zM106 27a5 7 0 100 14 5 7 0 000-14zM128 27a5 7 0 100 14 5 7 0 000-14zM84 49a5 7 0 100 14 5 7 0 000-14zM106 49a5 7 0 100 14 5 7 0 000-14zM128 49a5 7 0 100 14 5 7 0 000-14zM84 71a5 7 0 100 14 5 7 0 000-14zM106 71a5 7 0 100 14 5 7 0 000-14zM128 71a5 7 0 100 14 5 7 0 000-14zM84 93a5 7 0 100 14 5 7 0 000-14zM106 93a5 7 0 100 14 5 7 0 000-14zM128 93a5 7 0 100 14 5 7 0 000-14z', score: 'M20 40h150M20 54h150M20 68h150M20 82h150M20 96h150M62 88a9 7 0 11-18 0 9 7 0 0118 0zM62 88V36l52-10v52M114 78a9 7 0 11-18 0 9 7 0 0118 0z' };
   function welcome() {
-    const W = { all: ['읽을 자료를 넣어 보세요', '논문은 서지와 참고문헌까지, 전공서적은 목차와 단원 정리, 악보는 메트로놈과 연습 기록이 함께 열립니다.'], paper: ['첫 논문을 넣어 보세요', 'PDF를 고르면 저자·연도·제목을 PubMed에서 채웁니다. EndNote에서 내보낸 파일도 넣을 수 있습니다.'], study: ['공부할 자료를 넣어 보세요', '전공서적과 수업 자료를 넣거나, 빈 노트를 만들어 바로 쓸 수 있습니다.'], exam: ['첫 기출문제를 넣어 보세요', '시험일과 제한 시간을 적어 두면 디데이와 남은 시간이 보이고, OMR에 답을 표시한 뒤 채점할 수 있습니다.'], score: ['첫 악보를 넣어 보세요', '한 쪽씩 넘기며 보고, 메트로놈과 연습 기록을 함께 씁니다.'] }[S.sp];
+    const W = { all: ['읽을 자료를 넣어 보세요', '논문은 서지와 참고문헌까지, 전공서적은 목차와 단원 정리, 악보는 메트로놈과 연습 기록이 함께 열립니다.'], paper: ['첫 논문을 넣어 보세요', 'PDF를 고르면 저자·연도·제목을 PubMed에서 채웁니다. EndNote에서 내보낸 파일도 넣을 수 있습니다.'], study: ['공부할 자료를 넣어 보세요', '전공서적과 수업 자료를 넣거나, 빈 노트를 만들어 바로 쓸 수 있습니다.'], exam: ['첫 기출문제를 넣어 보세요', '시험일과 제한 시간을 적어 두면 디데이와 남은 시간이 보이고, OMR에 답을 표시한 뒤 채점할 수 있습니다.'], score: ['첫 악보를 넣어 보세요', '한 쪽씩 넘기며 보고, 메트로놈과 연습 기록을 함께 씁니다.'] }[S.sp] || [`첫 ${SPACES[S.sp].name} 자료를 넣어 보세요`, 'PDF를 넣거나 빈 노트를 만들어 바로 쓸 수 있습니다.'];
     const s = icon(''); s.setAttribute('viewBox', '0 0 190 150'); s.removeAttribute('class'); s.firstChild.setAttribute('d', ART[S.sp] || ART.all);
-    return h('div', { class: 'welcome' }, s, h('h2', {}, W[0]), h('p', {}, W[1]), h('div', { class: 'link' }, btn('PDF 불러오기', pick, 'primary'), S.sp === 'paper' && PM.on() && btn('PubMed에서 찾기', () => pubmed()), S.sp === 'study' && btn('빈 노트', () => blankDlg('note')), S.sp === 'score' && btn('빈 오선지', () => blankDlg('score')), ['all', 'paper'].includes(S.sp) && btn('예시로 연습하기', () => Sample.open())));
+    return h('div', { class: 'welcome' }, s, h('h2', {}, W[0]), h('p', {}, W[1]), h('div', { class: 'link' }, btn('PDF 불러오기', pick, 'primary'), btn('빈 노트 만들기', blankDlg), !Store.live().length && btn('예시로 연습하기', () => Sample.open())));
   }
 
   // ── 불러오기: PDF, EndNote/PubMed 파일, 백업을 내용으로 구분한다
@@ -83,9 +88,9 @@ const Lib = (() => {
   }
   // 먼저 쓰임새를 고르고, 공부 자료만 한 번 더 나눈다
   function kindDlg(files) {
-    const guess = n => S.sp === 'exam' ? 'exam' : /기출|모의고사|모의평가|시험지|문제지|past.?paper/i.test(n) ? 'exam' : /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', vis = shown(), ks = files.map(f => { const k = guess(f.name); return vis.includes(spaceOf(k)) ? k : SPACES[vis[0]].kinds[0]; }), box = h('div', { class: 'klist' });
-    const say = k => TYPES[k].f.map(x => x[1]).join(', ') + ({ paper: ', 옮길 문장, 참고문헌, 서지', score: ', 메트로놈, 연습 기록', exam: ', OMR, 타이머, 디데이, 채점', etc: ', 옮길 문장', book: ', 목차, 옮길 문장', note: ', 목차' })[k];
-    const draw = () => fill(box, files.map((f, n) => { const pickK = k => { ks[n] = k; draw(); }, sp = spaceOf(ks[n]); return h('fieldset', {}, h('legend', {}, f.name.replace(/\.pdf$/i, '')), vis.length > 1 && segs(vis.map(k => [k, SPACES[k].name]), sp, k => pickK(SPACES[k].kinds[0]), '쓰임새'), sp === 'study' && segs(SPACES.study.kinds.map(k => [k, TYPES[k].name]), ks[n], pickK, '종류'), h('p', { class: 'dim' }, say(ks[n]))); }), ks.includes('exam') && h('fieldset', { class: 'exbox' }, h('legend', {}, files.length > 1 ? '시험 정보 (기출문제에 함께 적용)' : '시험 정보'), xf)); const ex = { c: 5 }, xf = Exam.form(ex, () => {}); draw();
+    const guess = n => S.sp === 'exam' ? 'exam' : catOf(S.sp) ? S.sp : /기출|모의고사|모의평가|시험지|문제지|past.?paper/i.test(n) ? 'exam' : /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', vis = shown(), ks = files.map(f => { const k = guess(f.name); return vis.includes(spaceOf(k)) ? k : SPACES[vis[0]].kinds[0]; }), box = h('div', { class: 'klist' });
+    const say = k => TYPES[k].f.map(x => x[1]).join(', ') + (({ paper: ', 옮길 문장, 참고문헌, 서지', score: ', 메트로놈, 연습 기록', exam: ', OMR, 타이머, 디데이, 채점', etc: ', 옮길 문장', book: ', 목차, 옮길 문장', note: ', 목차' })[k] || '');
+    const draw = () => fill(box, files.map((f, n) => { const pickK = k => { ks[n] = k; draw(); }, sp = spaceOf(ks[n]); return h('fieldset', {}, h('legend', {}, f.name.replace(/\.pdf$/i, '')), vis.length > 1 && Cats.choose(vis.map(k => [k, SPACES[k].name]), sp, k => pickK(SPACES[k].kinds[0]), '카테고리'), sp === 'study' && segs(SPACES.study.kinds.map(k => [k, TYPES[k].name]), ks[n], pickK, '종류'), h('p', { class: 'dim' }, say(ks[n]))); }), ks.includes('exam') && h('fieldset', { class: 'exbox' }, h('legend', {}, files.length > 1 ? '시험 정보 (기출문제에 함께 적용)' : '시험 정보'), xf)); const ex = { c: 5 }, xf = Exam.form(ex, () => {}); draw();
     const tp = h('input', { id: 'imptopic', list: 'topics', placeholder: '주제 (없어도 됩니다)', value: S.topic });
     const m = modal(files.length === 1 ? '어떤 자료인가요?' : `자료 ${files.length}개의 종류`, [box, tp], [btn('불러오기', async () => { m.done(); const made = []; for (let i = 0; i < files.length; i++) made.push(await addPDF(files[i], ks[i], tp.value, ex)); render(); if (made.length === 1 && made[0]) App.open(made[0]); }, 'primary')]);
   }
@@ -111,21 +116,23 @@ const Lib = (() => {
   function pubmed(target) {
     if (!PM.on()) return toast('PubMed 커넥터를 쓸 수 없는 화면입니다'); const q = h('input', { type: 'search', id: 'pmq', placeholder: '제목, 저자, DOI, PMID', value: target ? target.bib?.doi || target.bib?.pmid || titleOf(target) : '', enterKeyHint: 'search' }), box = h('div', { class: 'pml' }), go = async () => {
       if (!q.value.trim()) return; fill(box, h('p', { class: 'dim' }, '찾는 중'));
-      try { const r = await PM.search(q.value); fill(box, !r.length && h('p', { class: 'empty' }, '결과가 없습니다. 낱말을 줄이거나 DOI로 찾아 보세요.'), r.map(b => { const have = Store.live().find(i => Bib.same(i.bib || {}, b)); return h('article', { class: 'ref' }, h('div', {}, h('strong', {}, b.title), h('p', {}, [Bib.byline(b), b.year, b.journal].filter(Boolean).join(' · ')), h('div', { class: 'acts' }, target ? h('button', { type: 'button', onclick: () => { target.bib = { ...target.bib, ...b }; target.first = firstPage(b.pages) || target.first; Store.putItem(target); m.done(); if (V.it === target) { Panel.show(); App.title(); App.page(); } render(); toast('서지를 채웠습니다'); } }, '이 서지로 채우기') : have ? h('button', { type: 'button', onclick: () => { m.done(); App.open(have); } }, '서재에서 열기') : h('button', { type: 'button', onclick: e => { const n = newItem('paper', b); if (S.topic) n.topics = [S.topic]; Store.putItem(n); e.currentTarget.disabled = true; e.currentTarget.textContent = '담았습니다'; render(); } }, '서재에 담기'), b.doi && h('a', { href: 'https://doi.org/' + encodeURI(b.doi), target: '_blank', rel: 'noopener' }, 'DOI')), b.abstract && h('details', {}, h('summary', {}, '초록'), h('p', { class: 'abs' }, b.abstract)))); }), r.length ? h('p', { class: 'dim' }, '출처: PubMed. PDF 원문은 학술지나 도서관에서 받아 넣어 주세요.') : null); }
+      try { const r = await PM.search(q.value); fill(box, !r.length && h('p', { class: 'empty' }, '결과가 없습니다. 낱말을 줄이거나 DOI로 찾아 보세요.'), r.map(b => { const have = Store.live().find(i => Bib.same(i.bib || {}, b)); return h('article', { class: 'ref' }, h('div', {}, h('strong', {}, b.title), h('p', {}, [Bib.byline(b), b.year, b.journal].filter(Boolean).join(' · ')), h('div', { class: 'acts' }, target ? h('button', { type: 'button', onclick: () => { target.bib = { ...target.bib, ...b }; target.first = firstPage(b.pages) || target.first; Store.putItem(target); m.done(); if (V.it === target) { Panel.show(); App.title(); App.page(); } render(); toast('서지를 채웠습니다'); } }, '이 서지로 채우기') : have ? h('button', { type: 'button', onclick: () => { m.done(); App.open(have); } }, '서재에서 열기') : h('button', { type: 'button', onclick: e => { const n = newItem('paper', b); if (S.topic && ['all', 'paper'].includes(S.sp)) n.topics = [S.topic]; Store.putItem(n); e.currentTarget.disabled = true; e.currentTarget.textContent = '담았습니다'; render(); } }, '서재에 담기'), b.doi && h('a', { href: 'https://doi.org/' + encodeURI(b.doi), target: '_blank', rel: 'noopener' }, 'DOI')), b.abstract && h('details', {}, h('summary', {}, '초록'), h('p', { class: 'abs' }, b.abstract)))); }), r.length ? h('p', { class: 'dim' }, '출처: PubMed. PDF 원문은 학술지나 도서관에서 받아 넣어 주세요.') : null); }
       catch (e) { fill(box, h('p', { class: 'empty' }, PM.why(e))); }
     };
     q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); }); const m = modal(target ? 'PubMed에서 서지 채우기' : 'PubMed에서 찾기', [h('div', { class: 'inline' }, q, btn('찾기', go, 'primary')), box]); m.classList.add('tall'); if (target) go(); else q.focus();
   }
-  function blankDlg(kind) {
-    let paper = newItem(kind).paper; const t = h('input', { id: 'nbt', placeholder: kind === 'score' ? '오선지 이름' : '노트 이름' }), box = h('div'), draw = () => fill(box, App.papers(kind, paper, k => { paper = k; draw(); })); draw();
-    const m = modal(kind === 'score' ? '빈 오선지' : '빈 노트', [t, box], [btn('만들기', () => { const it = newItem(kind, { title: t.value.trim() || (kind === 'score' ? '오선지 ' : '노트 ') + today() }); it.paper = paper; it.ml = it.mr = 0; it.blanks = [{ id: uid(), after: '', w: 595, h: 842 }]; Store.putItem(it); m.done(); App.open(it); }, 'primary')]);
+  function blankDlg() {
+    const can = shown().map(s => ({ study: 'note', paper: '', exam: '' })[s] ?? s).filter(Boolean); if (!can.length) can.push('note'); let kind = [S.sp, S.sp === 'study' ? 'note' : ''].find(k => can.includes(k)) || can[0], paper = newItem(kind).paper;
+    const t = h('input', { id: 'nbt', placeholder: '이름 (없으면 날짜로)', 'aria-label': '이름' }), box = h('div'), draw = () => fill(box, can.length > 1 && [h('h3', {}, '카테고리'), Cats.choose(can.map(k => [k, TYPES[k].name]), kind, k => { kind = k; paper = newItem(k).paper; draw(); }, '카테고리')], h('h3', {}, '노트 모양'), App.papers(kind, paper, k => { paper = k; draw(); })); draw();
+    const m = modal('빈 노트 만들기', [t, box], [btn('만들기', () => { const it = newItem(kind, { title: t.value.trim() || TYPES[kind].name + ' ' + today() }); if (TYPES[kind].bib.includes('date')) it.bib.date = today(); if (S.topic && spaceOf(kind) === S.sp) it.topics = [S.topic]; it.paper = paper; it.ml = it.mr = 0; it.blanks = [{ id: uid(), after: '', w: 595, h: 842 }]; Store.putItem(it); m.done(); App.open(it); }, 'primary')]);
   }
   function init() {
+    add($('#badd'), [icon('plus'), h('span', {}, '추가')]); $('#badd').onclick = addMenu;
     $('#file').addEventListener('change', e => take([...e.target.files])); $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
     $('#sby').onchange = e => set({ [S.sp === 'exam' ? 'byx' : 'by']: e.target.value }); $('#ssort').onchange = e => set({ sort: e.target.value }); $('#stf').onchange = e => set({ st: e.target.value });
-    const P = () => [...picked].map(i => Store.items.get(i)).filter(Boolean); $('#ptopic').onclick = () => picked.size && topicDlg(P()); $('#pexp').onclick = () => Exp.library(P().filter(i => TYPES[i.kind].cite)); $('#pdel').onclick = () => picked.size && del(P()); $('#pend').onclick = stopPick;
+    const P = () => [...picked].map(i => Store.items.get(i)).filter(Boolean); $('#ptopic').onclick = () => picked.size && topicDlg(P()); $('#pexp').onclick = () => Exp.library(P().filter(i => TYPES[i.kind].cite)); $('#pmove').onclick = () => picked.size && Cats.move(P(), stopPick); $('#pdel').onclick = () => picked.size && del(P()); $('#pend').onclick = stopPick;
     const L = $('#library'); L.addEventListener('dragover', e => e.preventDefault()); L.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
     let t; Store.onchange(() => { clearTimeout(t); t = setTimeout(() => { status(); if (!$('#library').contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') render(); }, 80); });
   }
-  return { init, render, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
+  return { init, render, select, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
 })();
