@@ -1,5 +1,6 @@
 // 나의 책장: 화면을 보여 주고, 책 검색을 예스24 공식 API로 대신 물어봅니다.
-// 인증키는 이 파일에 적지 말고 Cloudflare 설정의 비밀 값 YES24_API_KEY 에 넣으세요.
+// 영화 검색은 TMDB 공식 API로 대신 물어봅니다.
+// 인증키는 이 파일에 적지 말고 Cloudflare 설정의 비밀 값에 넣으세요. 책: YES24_API_KEY, 영화: TMDB_TOKEN (API 읽기 액세스 토큰)
 const PAGE = 'https://raw.githubusercontent.com/soyellll/-/claude/awesome-cray-xw9wqj/index.html';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -47,6 +48,42 @@ async function cover(id, part) {
   return new Response(data, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' } });
 }
 
+const toFilm = m => ({
+  id: String(m.id),
+  title: m.title || m.original_title || '',
+  author: (m.credits?.crew || []).filter(c => c.job === 'Director').map(c => c.name).join(', '),
+  year: String(m.release_date || '').slice(0, 4),
+  pages: m.runtime > 0 ? m.runtime : 0, // 상영 시간(분)
+  genre: m.genres?.[0]?.name || '',
+  poster: /^\/[\w-]{1,80}\.(jpg|png)$/.test(m.poster_path || '') ? m.poster_path : '',
+});
+
+async function films(q, id, token) {
+  if (!q && !/^\d{1,12}$/.test(id)) return json({ items: [] });
+  if (!token) return json({ error: '영화 검색 인증키가 아직 등록되지 않았습니다' }, 503);
+  const path = id
+    ? `/3/movie/${id}?` + new URLSearchParams({ language: 'ko-KR', append_to_response: 'credits' })
+    : '/3/search/movie?' + new URLSearchParams({ query: q.slice(0, 80), language: 'ko-KR', region: 'KR', include_adult: 'false' });
+  const res = await fetch('https://api.themoviedb.org' + path, {
+    headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+    cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '300-599': 0 } },
+  });
+  if (res.status === 401 || res.status === 403) return json({ error: '영화 검색 인증키를 확인해 주세요' }, 502);
+  if (res.status === 429) return json({ error: '검색이 너무 잦습니다. 잠시 뒤 다시 시도해 주세요' }, 429);
+  if (res.status === 404) return json({ items: [] });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) return json({ error: '영화 검색이 응답하지 않습니다' }, 502);
+  return json({ items: (id ? [body] : (body.results || []).slice(0, 12)).filter(m => m.id).map(toFilm) });
+}
+
+async function poster(path, w) {
+  if (!/^\/[\w-]{1,80}\.(jpg|png)$/.test(path || '')) return new Response('', { status: 400 });
+  const res = await fetch(`https://image.tmdb.org/t/p/${w === '154' ? 'w154' : 'w500'}${path}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+  const type = res.headers.get('Content-Type') || '';
+  if (!res.ok || !type.startsWith('image/')) return new Response('', { status: 404 });
+  return new Response(res.body, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -55,6 +92,8 @@ export default {
         const from = request.headers.get('Sec-Fetch-Site');
         if (from && from !== 'same-origin') return json({ error: '이 책장에서만 검색할 수 있습니다' }, 403);
         if (url.pathname === '/api/books') return await books((url.searchParams.get('q') || '').trim(), url.searchParams.get('id') || '', env.YES24_API_KEY);
+        if (url.pathname === '/api/films') return await films((url.searchParams.get('q') || '').trim(), url.searchParams.get('id') || '', env.TMDB_TOKEN);
+        if (url.pathname === '/api/poster') return await poster(url.searchParams.get('path'), url.searchParams.get('w'));
         if (url.pathname === '/api/cover') return await cover(url.searchParams.get('id'), url.searchParams.get('part'));
       }
       if (url.pathname !== '/') return new Response('없는 주소입니다', { status: 404 });
