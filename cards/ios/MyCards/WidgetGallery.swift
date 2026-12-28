@@ -14,7 +14,7 @@ struct WidgetGallery: View {
         }
         var s = Shuffle(data?.pool(deck: nil, first: true) ?? [])
         let n = s.words.count, seen = Set((0..<n).compactMap { s.word(n * 7 + $0)?.i }).count
-        print("CHECK widgets words=\(data?.words.count ?? -1) pool=\(n) seen=\(seen) decks=\(data?.decks.count ?? -1) days=\(data?.days.count ?? -1) font=\(UIFont(name: "Pretendard-Bold", size: 10) != nil)")
+        print("CHECK widgets words=\(data?.words.count ?? -1) pool=\(n) seen=\(seen) decks=\(data?.decks.count ?? -1) days=\(data?.days.count ?? -1) choices=\(data?.choices.map(\.name).joined(separator: "|") ?? "") picked=\(data?.pool(deck: data?.decks.first?.id, first: false).count ?? -1) every=\(data?.pool(deck: Snapshot.everything, first: false).count ?? -1) font=\(UIFont(name: "Pretendard-Bold", size: 10) != nil)")
         fflush(stdout)
     }
 
@@ -36,6 +36,7 @@ struct WidgetGallery: View {
                     WordView(word: a, hidden: true, show: data.t.show, family: .accessoryRectangular).frame(width: 90, height: 66)
                     GoalView(day: .init(from: 0, done: 12, goal: day.goal, run: "", left: ""), title: "", family: .accessoryCircular).frame(width: 66, height: 66)
                 }
+                GoalView(day: .init(from: 0, done: 12, goal: day.goal, run: day.run, left: ""), title: "", family: .accessoryRectangular).frame(width: 160, height: 66)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.secondarySystemBackground))

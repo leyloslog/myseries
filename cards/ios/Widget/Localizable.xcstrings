@@ -233,35 +233,6 @@
         }
       }
     },
-    "단어와 뜻이 15분마다 바뀝니다.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "단어와 뜻이 15분마다 바뀝니다."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A new word and its meaning every 15 minutes."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每 15 分钟更换一个单词和释义。"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "単語と意味が15分ごとに変わります。"
-          }
-        }
-      }
-    },
     "오늘 목표": {
       "extractionState": "manual",
       "localizations": {
@@ -291,31 +262,60 @@
         }
       }
     },
-    "오늘 외운 횟수와 남은 카드를 보여 줍니다.": {
+    "단어와 뜻이 10분마다 바뀝니다.": {
       "extractionState": "manual",
       "localizations": {
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오늘 외운 횟수와 남은 카드를 보여 줍니다."
+            "value": "단어와 뜻이 10분마다 바뀝니다."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See today’s progress and cards left."
+            "value": "A new word and its meaning every 10 minutes."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "显示今天的背诵次数和剩余卡片。"
+            "value": "每 10 分钟更换一个单词和释义。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "今日覚えた回数と残りのカードを表示します。"
+            "value": "単語と意味が10分ごとに変わります。"
+          }
+        }
+      }
+    },
+    "오늘 외운 횟수와 며칠째 이어서 외웠는지 보여 줍니다.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오늘 외운 횟수와 며칠째 이어서 외웠는지 보여 줍니다."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See today’s progress and your streak."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示今天的背诵次数和连续学习天数。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日覚えた回数と連続日数を表示します。"
           }
         }
       }

@@ -33,7 +33,7 @@ for l in ko ja; do
   xcrun simctl terminate "$dev" $id
   SIMCTL_CHILD_CARDS_WIDGETS=$([ $l = ko ] && echo light || echo dark) xcrun simctl launch --stdout="$PWD/shots/6-$l.txt" --stderr="$PWD/shots/6-$l.err" "$dev" $id -AppleLanguages "($l)"; shot 6-widget-$l 6-$l
   echo "::notice title=widget-$l::$(cat "shots/6-$l.txt")"
-  grep -q "words=12 pool=1[0-2] seen=1[0-2] decks=1 days=7 font=true" "shots/6-$l.txt" || { echo "::error::위젯 요약이 다름 $(tail -c 500 "shots/6-$l.err")"; exit 1; }
+  grep -q "words=12 pool=1[0-2] seen=1[0-2] decks=1 days=7 choices=[^|]*|.* picked=12 every=12 font=true" "shots/6-$l.txt" || { echo "::error::위젯 요약이 다름 $(tail -c 500 "shots/6-$l.err")"; exit 1; }
 done
 card=$(sed -n 's/.*id=\([^ ]*\) f=.*/\1/p' shots/5-ko.txt | head -1); word=$(sed -n 's/.* f=\(.*\))$/\1/p' shots/5-ko.txt | head -1)
 SIMCTL_CHILD_CARDS_OPEN="mycards://card/$card" run 7-open ko "$wait await until(() => document.querySelector('#k-f')); return 'opened=' + document.querySelector('#k-f').value" "opened=$word"

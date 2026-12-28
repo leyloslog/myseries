@@ -18,9 +18,11 @@ struct DeckEntity: AppEntity {
 }
 
 struct DeckQuery: EntityQuery {
-    private var all: [DeckEntity] { (Snapshot.load()?.decks ?? []).map { DeckEntity(id: $0.id, name: $0.name) } }
+    private var all: [DeckEntity] { (Snapshot.load()?.choices ?? []).map { DeckEntity(id: $0.id, name: $0.name) } }
     func entities(for ids: [String]) async throws -> [DeckEntity] { all.filter { ids.contains($0.id) } }
     func suggestedEntities() async throws -> [DeckEntity] { all }
+    /// 처음에는 전체
+    func defaultResult() async -> DeckEntity? { all.first }
 }
 
 enum WordPick: String, AppEnum {
@@ -31,7 +33,6 @@ enum WordPick: String, AppEnum {
 
 struct WordConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "단어"
-    /// 고르지 않으면 모든 단어장
     @Parameter(title: "단어장") var deck: DeckEntity?
     @Parameter(title: "보여 줄 단어", default: .first) var pick: WordPick
     @Parameter(title: "뜻 가리기", default: false) var hide: Bool
@@ -55,9 +56,9 @@ struct WordProvider: AppIntentTimelineProvider {
         return context.isPreview && entry.word == nil ? placeholder(in: context) : entry
     }
 
-    /// 여덟 시간치 단어를 15분 간격으로 미리 정해 둔다. 다 쓰면 다시 만든다.
+    /// 여덟 시간치 단어를 10분 간격으로 미리 정해 둔다. 다 쓰면 다시 만든다.
     func timeline(for config: WordConfig, in context: Context) async -> Timeline<WordEntry> {
-        Timeline(entries: entries(config, count: 32), policy: .atEnd)
+        Timeline(entries: entries(config, count: 48), policy: .atEnd)
     }
 
     private func entries(_ config: WordConfig, count: Int) -> [WordEntry] {
@@ -77,7 +78,7 @@ struct WordWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "word", intent: WordConfig.self, provider: WordProvider()) { WordEntryView(entry: $0) }
             .configurationDisplayName("단어")
-            .description("단어와 뜻이 15분마다 바뀝니다.")
+            .description("단어와 뜻이 10분마다 바뀝니다.")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
@@ -132,8 +133,8 @@ struct GoalWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "goal", provider: GoalProvider()) { GoalEntryView(entry: $0) }
             .configurationDisplayName("오늘 목표")
-            .description("오늘 외운 횟수와 남은 카드를 보여 줍니다.")
-            .supportedFamilies([.systemSmall, .accessoryCircular])
+            .description("오늘 외운 횟수와 며칠째 이어서 외웠는지 보여 줍니다.")
+            .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular])
     }
 }
 

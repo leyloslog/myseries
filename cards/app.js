@@ -1138,7 +1138,7 @@ function widgetData() {
   const start = C.dayStart(), R = record(), all = [...cards.values()], by = new Map(), key = C.dayKey(start), end = start + C.DAY;
   const days = Array.from({ length: 7 }, (_, i) => {
     const run = i === 0 || i === 1 && R.today ? R.run : 0, left = sum(C.plan(all, deckOf, i ? shift(start, i) : Date.now(), all));
-    return { from: i ? shift(start, i) : 0, done: i ? 0 : R.today, goal: goalOf(), run: run ? T`${run}일째` : '', left: left ? T`남은 카드 ${num(left)}장` : '' };
+    return { from: i ? shift(start, i) : 0, done: i ? 0 : R.today, goal: goalOf(), run: T`${run}일 연속`, left: left ? T`남은 카드 ${num(left)}장` : '' };
   });
   const cut = (t, n) => { const v = C.bare(t).replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n - 1) + '…' : v; };
   const mark = id => { let h = 5381; for (const ch of id + key) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return h; };
@@ -1152,7 +1152,7 @@ function widgetData() {
     const [e, x] = C.examples(c)[0] || [];
     words.push({ i: c.id, d: c.d, f: cut(c.f, 80), b: cut(c.b, 120), p: cut(c.p || '', 60), e: cut(e || '', 140), x: cut(x || '', 140), l: langOf(c) || '', w: first ? 1 : 0 });
   }
-  return { v: 1, days, words, decks: sorted().map(d => ({ id: d.id, name: d.name.split('::').join(' › '), in: [...family(d)] })), t: { goal: T`오늘 목표`, show: T`뜻 보기`, none: T`단어장에 카드를 넣으면 여기에 나옵니다` } };
+  return { v: 1, days, words, decks: sorted().map(d => ({ id: d.id, name: d.name.split('::').join(' › '), in: [...family(d)] })), t: { all: T`전체`, goal: T`오늘 목표`, show: T`뜻 보기`, none: T`단어장에 카드를 넣으면 여기에 나옵니다` } };
 }
 let widgetTimer = 0, widgetSent = '';
 function widget(now) {

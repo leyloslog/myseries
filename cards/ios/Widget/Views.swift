@@ -76,12 +76,29 @@ struct GoalView: View {
 
     private var part: Double { min(1, Double(day.done) / Double(max(1, day.goal))) }
 
+    private var bar: some View {
+        GeometryReader { g in
+            Capsule().fill(.primary.opacity(0.12))
+                .overlay(alignment: .leading) { Capsule().fill(.primary).frame(width: day.done == 0 ? 0 : max(6, g.size.width * part)) }
+        }
+        .frame(height: 6)
+    }
+
     var body: some View {
         if family == .accessoryCircular {
             Gauge(value: part) { EmptyView() } currentValueLabel: {
                 Text("\(day.done)").font(.pretendard("Bold", 18))
             }
             .gaugeStyle(.accessoryCircularCapacity)
+        } else if family == .accessoryRectangular {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(day.run).font(.pretendard("Bold", 17)).lineLimit(1).minimumScaleFactor(0.7)
+                HStack(spacing: 6) {
+                    bar
+                    Text("\(day.done)/\(day.goal)").font(.pretendard("SemiBold", 13)).fixedSize()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.pretendard("SemiBold", 13)).foregroundStyle(.secondary).lineLimit(1)
@@ -90,14 +107,10 @@ struct GoalView: View {
                     Text("/\(day.goal)").font(.pretendard("SemiBold", 16)).foregroundStyle(.secondary)
                 }
                 .lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4)
-                GeometryReader { g in
-                    Capsule().fill(.primary.opacity(0.12))
-                        .overlay(alignment: .leading) { Capsule().fill(.primary).frame(width: day.done == 0 ? 0 : max(6, g.size.width * part)) }
-                }
-                .frame(height: 6).padding(.top, 6)
+                bar.padding(.top, 6)
                 Spacer(minLength: 6)
                 VStack(alignment: .leading, spacing: 2) {
-                    if !day.run.isEmpty { Text(day.run) }
+                    Text(day.run).font(.pretendard("Bold", 16))
                     if !day.left.isEmpty { Text(day.left).foregroundStyle(.secondary) }
                 }
                 .font(.pretendard("SemiBold", 13)).lineLimit(1).minimumScaleFactor(0.8)
