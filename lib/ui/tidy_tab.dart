@@ -180,7 +180,6 @@ class _TidyTabState extends State<TidyTab> {
                 title: tr('새 사진 알림'),
                 note: tr('마지막 정리 뒤 새 사진이 {0}장 쌓이면 알려드려요', [TidyModel.remindAt]),
                 plain: true,
-                last: m.notTrips.isEmpty,
                 action: CupertinoSwitch(
                   value: m.remind,
                   activeTrackColor: context.ink,
@@ -200,9 +199,16 @@ class _TidyTabState extends State<TidyTab> {
                 value: count(m.notTrips.length),
                 trailing: CupertinoIcons.chevron_forward,
                 onTap: () => _notTrips(m),
-                last: true,
               ),
             ),
+          SliverToBoxAdapter(
+            child: ListRow(
+              title: tr('오픈소스 라이선스'),
+              trailing: CupertinoIcons.chevron_forward,
+              onTap: () => showLicensePage(context: context, applicationName: tr('사진정리')),
+              last: true,
+            ),
+          ),
         ],
         SliverPadding(padding: EdgeInsets.only(bottom: inset.bottom + 24)),
       ],

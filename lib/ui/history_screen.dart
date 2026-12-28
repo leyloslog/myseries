@@ -46,17 +46,8 @@ class HistoryScreen extends StatelessWidget {
             )
           : ListView.builder(
               padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-              itemCount: all.length + 1,
+              itemCount: all.length,
               itemBuilder: (context, i) {
-                if (i == all.length) {
-                  return Center(
-                    child: TextButton(
-                      onPressed: () =>
-                          showLicensePage(context: context, applicationName: tr('사진정리')),
-                      child: Text(tr('오픈소스 라이선스'), style: note.copyWith(color: context.dim)),
-                    ),
-                  );
-                }
                 final e = all[i];
                 final (icon, title, detail) = _words(e);
                 final first = i == 0 || fullDate(all[i - 1].at) != fullDate(e.at);

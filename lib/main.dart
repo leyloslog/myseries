@@ -22,11 +22,14 @@ Future<void> main() async {
     store: Store(await getApplicationSupportDirectory()),
     cities: () async => Cities.parse(await rootBundle.loadString('assets/cities.tsv')),
   );
-  LicenseRegistry.addLicense(
-    () => Stream.value(
-      LicenseEntryWithLineBreaks(['GeoNames'], tr('도시 이름과 위치: GeoNames (geonames.org), CC BY 4.0')),
-    ),
-  );
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'Pretendard',
+    ], await rootBundle.loadString('assets/fonts/LICENSE.txt'));
+    yield LicenseEntryWithLineBreaks(const [
+      'GeoNames',
+    ], tr('도시 이름과 위치: GeoNames (geonames.org), CC BY 4.0'));
+  });
   runApp(TidyApp(model: model));
   await model.start();
 }

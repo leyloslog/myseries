@@ -530,6 +530,24 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('오픈소스 라이선스는 정리 기록이 아니라 설정에 있다', (t) async {
+    await launch(t);
+    await tap(t, find.text('정리'));
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await settle(t, 3);
+    await tap(t, find.text('정리 기록'));
+    expect(find.text('오픈소스 라이선스'), findsNothing);
+    await tap(t, find.byTooltip('뒤로'));
+    final row = find.text('오픈소스 라이선스');
+    await t.dragUntilVisible(row, find.byType(CustomScrollView).last, const Offset(0, -200));
+    await t.drag(find.byType(CustomScrollView).last, const Offset(0, -500));
+    await settle(t, 3);
+    await shot(t, '40_settings');
+    await tap(t, row);
+    expect(find.byType(LicensePage), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('크게 보기: 두 손가락으로 벌리거나 확대한 채 밀어도 지울 사진이 되지 않는다', (t) async {
     await launch(t);
     await tap(t, find.byKey(const ValueKey('rocket-0')));
