@@ -56,7 +56,7 @@ const Lib = (() => {
     const draw = () => fill(box, [...known].map(t => h('button', { type: 'button', class: 'chip', 'aria-pressed': cur.has(t), onclick: () => { cur.has(t) ? cur.delete(t) : cur.add(t); draw(); } }, t))), more = () => { const t = inp.value.trim(); if (t) { known.add(t); cur.add(t); inp.value = ''; draw(); } }; draw();
     const m = modal('주제 정하기', [box, h('div', { class: 'inline' }, inp, btn('더하기', more))], [btn('저장', () => { more(); a.forEach(i => setTopics(i, [...cur])); m.done(); stopPick(); }, 'primary')]);
   }
-  function exLine(i) { if (i.kind !== 'exam') return []; const x = i.ex || {}, t = i.tries?.find(t => t.of); return [by() !== 'exam' && x.name, by() !== 'exam' && Exam.dday(x.date), x.round, x.subj, x.n && x.n + '문항', x.min && x.min + '분', t && `최근 ${t.pt}점`]; }
+  function exLine(i) { if (i.kind !== 'exam') return []; const x = i.ex || {}, t = i.tries?.find(t => t.of); return [by() !== 'exam' && x.name, by() !== 'exam' && Exam.dday(x.date), x.round, x.subj, x.n && x.n + '문항', x.min && x.min + '분', t && `최근 ${Exam.ptText(t)}`]; }
   const stopPick = () => { picking = false; picked.clear(); render(); };
 
   let io; function lazy() {
