@@ -36,7 +36,7 @@ test('안키 파일(옛 형식과 새 형식)', async () => {
   a.run('insert into col values(?,?)', [JSON.stringify({ 5: { flds: [{ ord: 0, name: 'Front' }, { ord: 1, name: 'Back' }, { ord: 2, name: 'Etc' }] } }), JSON.stringify({ 9: { name: '토익::1' } })]);
   a.run('insert into notes values(1,5,?,?)', ['<b>run</b>[sound:a.mp3]\x1f달리다<br>뛰다&amp;\x1f참고', ' v ']);
   a.run('insert into cards values(1,9)');
-  eq(C.readAnki(a), { cards: [{ t: 'v', g: '토익::1', f: 'run', b: '달리다\n뛰다&', n: '참고' }], media: 1 });
+  eq(C.readAnki(a), { cards: [{ t: 'v', g: '토익::1', a: 'a.mp3', f: 'run', b: '달리다\n뛰다&', n: '참고' }] });
   const b = new SQL.Database();
   b.run('create table fields(ntid,ord,name); create table decks(id,name); create table col(models,decks); create table notes(id,mid,flds,tags); create table cards(nid,did)');
   b.run('insert into fields values(1700000000001,0,"Text"),(1700000000001,1,"Back Extra")'); b.run('insert into decks values(1700000000002,?)', ['가\x1f나']);
@@ -74,3 +74,20 @@ test('두 기기의 기록은 카드마다 나중 것', () => {
   eq(m, { cards: { a: { m: 2, del: 1 }, b: { m: 5, f: 'keep' }, c: { m: 1 } } });
 });
 test('새 카드는 복습 사이에 고르게', () => eq(C.weave(['r', 'r', 'r', 'r'], ['n', 'n']).join(''), 'rnrrnr'));
+test('안키의 그림과 소리', async () => {
+  const SQL = await require('../vendor/sql-asm.js')(), d = new SQL.Database();
+  d.run('create table fields(ntid,ord,name); create table decks(id,name); create table col(models,decks); create table notes(id,mid,flds,tags); create table cards(nid,did)');
+  d.run('insert into fields values(1,0,"Front"),(1,1,"Back")'); d.run("insert into notes values(1,1,?,'')", ['<img class=x src="a%20b.png">\x1f고양이[sound:c.mp3]']);
+  eq(C.readAnki(d).cards, [{ t: '', g: '', b: '고양이', i: 'a b.png', front: 1, a: 'c.mp3', f: '그림을 보고 답하세요' }]);
+  eq(C.ankiMedia(Buffer.from('{"0":"a.png"}')), { 0: 'a.png' });
+  eq(C.ankiMedia(Buffer.concat([Buffer.from([10, 9, 10, 5]), Buffer.from('a.png'), Buffer.from([16, 5, 10, 7, 10, 5]), Buffer.from('b.mp3')])), { 0: 'a.png', 1: 'b.mp3' });
+});
+test('AI가 채운 자세한 칸과 목적 짐작', () => {
+  eq(C.toCards(C.readText('단어,뜻,품사,함께 쓰는 말,유의어,반의어,도움말,그림,분류\nhire,고용하다,동사,hire staff,employ,fire,fire와 짝,🤝,인사')), [{ f: 'hire', b: '고용하다', o: '동사', k: 'hire staff', y: 'employ\nfire', h: 'fire와 짝', i: '🤝', t: '인사' }]);
+  eq(['토익 빈출 동사', '공항에서 쓰는 영어', '통계 용어', '아무거나'].map(C.guessUse), ['exam', 'travel', 'study', '']);
+  ok(C.isEmoji('🤝') && C.isEmoji('🇰🇷') && !C.isEmoji('a.png') && !C.isEmoji('고양이'));
+});
+test('일부만 외워도 하루 새 카드 수를 넘기지 않음', () => {
+  const now = Date.now(), L = [1, 2, 3].map(id => ({ id, d: 'd', f: 'w' + id })); L[0].s = { f: C.preview(null, .9, now)[4] };
+  eq(C.plan(L.slice(1), () => ({ day: 1 }), now, L).fresh, []);
+});

@@ -14,14 +14,16 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 첫 줄에 칸 이름을 적은 CSV·TSV·엑셀(xlsx)·JSON, 마크다운 표, 안키(apkg). 단어와 뜻만 있어도 된다.
 
 ```
-단어,뜻,발음,예문,예문뜻,메모,태그,단어장
+단어,뜻,품사,발음,예문,예문뜻,함께 쓰는 말,비슷한 말,도움말,그림,소리,분류,메모,단어장
 ```
 
-안키 파일은 글만 가져온다. 그림, 소리, 외운 기록은 가져오지 않는다.
+그림 칸에는 그림문자(🎫)나 파일 이름(cat.jpg)을, 소리 칸에는 파일 이름(cat.mp3)을 적는다. 파일은 표와 함께 고르거나 zip 하나로 묶는다.
+
+안키 파일은 글, 카드마다 그림 하나와 소리 하나를 가져온다(한 번에 그림 40MB, 소리 20MB까지). 외운 기록은 가져오지 않는다.
 
 ## 검사
 
 ```
 node --test test/core.test.js
-PART=1 node test/app.test.js & PART=2 node test/app.test.js & wait   # playwright 필요
+PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & wait   # playwright 필요
 ```

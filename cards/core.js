@@ -11,10 +11,17 @@
     p: '발음 발음기호 읽기 읽는법 병음 요미가나 히라가나 후리가나 pronunciation reading ipa phonetic pinyin kana furigana',
     e: '예문 예시 example examplesentence sentence 例文',
     x: '예문뜻 예문해석 예문번역 예문의미 examplemeaning exampletranslation sentencemeaning sentencetranslation',
-    n: '메모 비고 노트 참고 품사 note notes memo extra backextra pos partofspeech hint',
-    t: '태그 분류 tag tags category',
+    n: '메모 비고 노트 참고 note notes memo extra backextra',
+    o: '품사 pos partofspeech wordclass',
+    k: '함께쓰는말 어울리는말 자주쓰는표현 연어 collocation collocations phrase phrases',
+    y: '비슷한말 반대말 비슷한말반대말 유의어 동의어 반의어 synonym synonyms antonym antonyms',
+    h: '도움말 외우는법 암기법 암기팁 팁 어원 헷갈리는점 주의 tip tips mnemonic hint etymology usage',
+    i: '그림 이미지 사진 그림문자 이모지 image picture photo img emoji',
+    a: '소리 음성 녹음 audio sound voice pronunciationaudio',
+    t: '태그 분류 주제 카테고리 tag category topic tags category',
     g: '단어장 덱 deck deckname',
   };
+  const MANY = 'nkyht'; // 칸이 여럿이어도 이어 붙이는 것
   const ROLE = {};
   for (const r in NAMES) for (const w of NAMES[r].split(' ')) ROLE[w] = r;
   const roleOf = s => ROLE[String(s).toLowerCase().replace(/[\s_\-()·.:*]/g, '')] || '';
@@ -98,7 +105,7 @@
     const known = hasHead || roles.includes('f') || roles.filter(Boolean).length >= 2;
     const head = known ? all[0] : null, rows = known ? all.slice(1) : all;
     if (!known) roles = roles.map(() => '');
-    roles = roles.map((r, i) => r && roles.indexOf(r) !== i ? '' : r);
+    roles = roles.map((r, i) => r && !MANY.includes(r) && roles.indexOf(r) !== i ? '' : r);
     const col = i => rows.slice(0, 40).map(r => r[i]).filter(Boolean);
     const free = () => roles.findIndex((r, i) => !r && col(i).length);
     if (!roles.includes('f') && free() >= 0) roles[free()] = 'f';
@@ -159,7 +166,20 @@
     .replace(/<br\s*\/?>|<\/(div|p|li|tr)>/gi, '\n').replace(/<[^>]+>/g, ''))
     .replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 
-  /** 안키 파일(sql.js로 연 데이터베이스) → 카드. 그림과 소리 파일은 가져오지 않는다. */
+  /** 안키의 그림·소리 목록: {zip 안의 이름: 원래 이름}. 옛 형식은 JSON, 새 형식은 protobuf. */
+  function ankiMedia(bytes) {
+    if (bytes[0] === 0x7b) return JSON.parse(new TextDecoder().decode(bytes));
+    const out = {}; let at = 0, n = 0;
+    const int = () => { let v = 0, k = 1, b; do { b = bytes[at++]; v += (b & 127) * k; k *= 128; } while (b & 128); return v; };
+    while (at < bytes.length) {
+      int(); const end = int() + at;
+      while (at < end) { const t = int(); if (t % 8 === 2) { const l = int(); if (t >> 3 === 1) out[n] = new TextDecoder().decode(bytes.subarray(at, at + l)); at += l; } else int(); }
+      n++;
+    }
+    return out;
+  }
+
+  /** 안키 파일(sql.js로 연 데이터베이스) → 카드. 그림(i)과 소리(a)는 파일 이름으로 적어 둔다. */
   function readAnki(db) {
     const q = s => { const r = db.exec(s)[0]; return r ? r.values : []; };
     const tables = q("select name from sqlite_master where type='table'").map(r => r[0]);
@@ -174,25 +194,28 @@
     }
     const home = {};
     for (const [nid, did] of q('select nid, did from cards')) home[nid] = home[nid] || did;
-    let media = 0;
     const cards = q('select id, cast(mid as text), flds, tags from notes').map(([id, mid, flds, tags]) => {
-      if (/\[sound:|<img/i.test(flds)) media++;
-      const vals = flds.split('\x1f').map(plain), names = fields[mid] || [], c = { t: tags.trim(), g: decks[home[id]] || '' };
+      const raw = flds.split('\x1f'), img = flds.match(/<img[^>]*?\ssrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i), snd = flds.match(/\[sound:([^\]]+)\]/);
+      const vals = raw.map(plain), names = fields[mid] || [], c = { t: tags.trim(), g: decks[home[id]] || '' };
       const roles = vals.map((v, i) => roleOf(names[i] || ''));
-      vals.forEach((v, i) => { if (v && roles[i] && !c[roles[i]]) c[roles[i]] = v; });
+      vals.forEach((v, i) => { const k = roles[i]; if (v && k && k !== 'i' && k !== 'a' && (!c[k] || MANY.includes(k))) c[k] = c[k] ? c[k] + '\n' + v : v; });
       const rest = vals.filter((v, i) => v && !roles[i]);
+      const face = Math.max(0, roles.indexOf('f'));
+      if (img) { c.i = unent(img[1] || img[2] || img[3]); try { c.i = decodeURIComponent(c.i); } catch (e) { /* 적힌 그대로 */ } if (/<img/i.test(raw[face])) c.front = 1; }
+      if (snd) c.a = unent(snd[1]);
+      if (!c.f && c.front) c.f = '그림을 보고 답하세요';
       if (!c.f) c.f = rest.shift();
       if (!c.b && !/\{\{c\d+::/.test(c.f || '')) c.b = rest.shift();
       if (rest.length) c.n = [c.n, ...rest].filter(Boolean).join('\n');
       return c;
     }).filter(c => c.f);
-    return { cards, media };
+    return { cards };
   }
 
+  const HEAD = ['단어', '뜻', '품사', '발음', '예문', '예문뜻', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장'];
   function toCsv(cards, deckName) {
     const cell = s => /[",\n\r]/.test(s = String(s ?? '')) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    return '\uFEFF' + [['단어', '뜻', '발음', '예문', '예문뜻', '메모', '태그', '단어장'],
-      ...cards.map(c => [c.f, c.b, c.p, c.e, c.x, c.n, (c.t || []).join(' '), deckName(c)])]
+    return '\uFEFF' + [HEAD, ...cards.map(c => [c.f, c.b, c.o, c.p, c.e, c.x, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.n, deckName(c)])]
       .map(r => r.map(cell).join(',')).join('\r\n');
   }
 
@@ -204,6 +227,12 @@
     if (HAN.test(s)) return 'zh-CN';
     return /[a-z]/i.test(s) ? 'en-US' : 'ko-KR';
   }
+
+  /** 이름만 보고 외우는 목적을 짐작한다. */
+  const guessUse = s => /토익|토플|텝스|오픽|아이엘츠|jlpt|jpt|hsk|toeic|toefl|ielts|수능|내신|시험|자격증|기출|고시|공무원/i.test(s) ? 'exam'
+    : /여행|공항|호텔|관광|travel|trip/i.test(s) ? 'travel' : /회화|일상|대화|인사|speaking/i.test(s) ? 'talk'
+    : /업무|비즈니스|회사|회의|이메일|면접|business/i.test(s) ? 'work' : /전공|학교|수업|강의|통계|의학|법학|생물|화학|물리|경제|역사|한국사|용어/i.test(s) ? 'study' : '';
+  const isEmoji = s => !!s && s.length <= 16 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) && !/[\p{L}]/u.test(s);
 
   /* ---------- 카드에서 나오는 질문 ----------
      f: 단어→뜻, r: 뜻→단어, c1 c2…: 빈칸 */
@@ -243,9 +272,9 @@
   }
 
   /** 오늘 볼 것. 새 카드는 단어장마다 하루 개수까지만, 같은 카드의 다른 질문은 다음 날로 미룬다. */
-  function plan(cards, deckOf, now) {
+  function plan(cards, deckOf, now, all = cards) {
     const start = dayStart(now), end = start + DAY, learn = [], review = [], fresh = [], used = {};
-    for (const c of cards) for (const k in c.s || {}) if (c.s[k].f >= start) used[c.d] = (used[c.d] || 0) + 1;
+    for (const c of all) for (const k in c.s || {}) if (c.s[k].f >= start) used[c.d] = (used[c.d] || 0) + 1;
     for (const c of cards) {
       if (c.z) continue;
       const deck = deckOf(c.d);
@@ -299,6 +328,6 @@
     return newer(a, b);
   }
 
-  const Core = { roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
+  const Core = { HEAD, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);
