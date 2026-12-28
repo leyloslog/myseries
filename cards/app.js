@@ -348,16 +348,18 @@ const screens = {};
 const uiLang = () => { const u = conf().ui; if (T.langs[u]) return u; for (const l of navigator.languages || [navigator.language || '']) { const k = l.toLowerCase().split('-')[0]; if (T.langs[k]) return k; } return 'en'; };
 function useLang() { const l = uiLang(); if (l === T.lang && document.documentElement.lang === LOCALE[l]) return; T.set(l); document.documentElement.lang = LOCALE[l]; document.title = T`나의 단어장`; }
 const calm = () => { if (!onUndo) toastEl.hidden = true; };
-function go(n, o) { calm(); stack.push(V); V = { n, ...o }; render(true); }
+function go(n, o) { calm(); if (sheet.open) sheet.close(); stack.push(V); V = { n, ...o }; render(true); }
 function back() { V = stack.pop() || { n: 'home' }; if (V.id && V.n === 'deck' && !decks.has(V.id)) return back(); render(true, V.y); }
 function tab(n) { calm(); stack.length = 0; V = { n }; render(true); }
 function render(fresh, y) {
   useLang();
   const keep = fresh ? 0 : scrollY;
   app.innerHTML = screens[V.n]();
-  nav.hidden = !TABS.some(t => t[0] === V.n) || !!V.sel;
+  const inside = V.n === 'deck' || V.n === 'group';
+  nav.hidden = !inside && !TABS.some(t => t[0] === V.n) || !!V.sel;
   const tabs = TABS.map(([n, i, l]) => `<button type="button" data-a="tab" data-v="${n}" aria-pressed="${V.n === n}"${n === 'add' ? ' class="add"' : ''}>${ic(i)}${l}</button>`);
-  nav.innerHTML = `<div class="ui-pill">${tabs.slice(0, -1).join('')}</div><div class="ui-pill">${tabs[tabs.length - 1]}</div>`; nav.setAttribute('aria-label', T`메뉴`);
+  // 단어장 안에서는 같은 자리에 학습과 추가를 둔다. 묶음은 여러 단어장에 걸칠 수 있어 학습만 둔다.
+  nav.innerHTML = inside ? `<div class="ui-pill learn"><button type="button" data-a="learnMenu"${pool().length ? '' : ' disabled'}>${ic('cards')}${T`학습`}</button></div>${V.n === 'deck' ? `<div class="ui-pill"><button type="button" class="add" data-a="addMenu">${ic('plus')}${T`추가`}</button></div>` : ''}` : `<div class="ui-pill">${tabs.slice(0, -1).join('')}</div><div class="ui-pill">${tabs[tabs.length - 1]}</div>`; nav.setAttribute('aria-label', T`메뉴`);
   scrollTo(0, y || keep);
   math(); fillPics();
 }
@@ -424,14 +426,13 @@ function studyBox(mine) {
   const { p } = tally(mine), n = sum(p), cf = conf();
   return `<div class="three num"><div><b>${num(p.fresh.length)}</b><span>${T`새 카드`}</span></div><div><b>${num(p.learn.length)}</b><span>${T`외우는 중`}</span></div><div><b>${num(p.review.length)}</b><span>${T`복습`}</span></div></div>
   ${seg('mode', cf.mode, MODES, T`외우는 방법`)}<p class="note" style="margin-top:6px">${MODE_SAY[cf.mode]}</p>
-  <div class="acts">${V.n === 'deck' && mine.some(noMean) ? `<button class="ui-main" data-a="fill" data-v="${V.id}">${ic('spark')}${T`뜻 없는 ${num(mine.filter(noMean).length)}장 AI로 채우기`}</button>` : ''}${n ? `<button class="${V.n === 'deck' && mine.some(noMean) ? 'ui-soft pill' : 'ui-main'}" data-a="study">${T`외우기`}</button>` : `<button class="ui-main" disabled>${T`오늘은 다 봤어요`}</button>`}${mine.some(c => C.forms(c).length) ? `<button class="ui-soft" data-a="drill">${T`활용형 연습`}</button>` : ''}${mine.length ? `<button class="ui-link" data-a="cram">${T`일정과 상관없이 전체 다시 보기`}</button>` : ''}</div>`;
+  ${V.n === 'deck' && mine.some(noMean) ? `<div class="acts"><button class="ui-main" data-a="fill" data-v="${V.id}">${ic('spark')}${T`뜻 없는 ${num(mine.filter(noMean).length)}장 AI로 채우기`}</button></div>` : ''}`;
 }
 screens.deck = () => {
   const d = decks.get(V.id), mine = pool(), tags = tagCount(mine);
   return head('', `<button class="ui-set" data-a="deckMenu" aria-label="${T`단어장 설정`}">${ic('gear')}${T`설정`}</button>`) + `<h1 class="ui-title">${esc(d.name.split('::').pop())}</h1><p class="ui-sub num">${[T`${num(mine.length)}장`, LANGS[d.lang], USES[useOf(d)], d.rev ? T`뜻→단어도 묻기` : ''].filter(Boolean).join(' · ')}</p>${studyBox(mine)}
   ${tags.length ? `<h2>${T`분류`}</h2><div class="chips wrap">${tags.slice(0, 24).map(([t, n]) => `<button data-a="group" data-by="tag" data-v="${esc(t)}" data-id="${d.id}">${esc(t)} <span class="num">${num(n)}</span></button>`).join('')}</div>` : ''}
-  <h2>${T`카드`}</h2>${list([row('newCard', T`직접 쓰기`, { icon: 'pen', data: `data-v="${d.id}"` }), row('ai', T`AI로 더 만들기`, { icon: 'spark', data: `data-v="${d.id}"` }), lacking(mine).length && !mine.some(noMean) ? row('fill', T`빠진 내용 AI로 채우기`, { icon: 'check', data: `data-v="${d.id}"`, note: T`${num(lacking(mine).length)}장에 쓰는 상황, 활용형, 예문을 더합니다` }) : '', row('findIn', T`카드 모두 보기`, { icon: 'find', data: `data-v="${d.id}"`, v: num(mine.length), off: !mine.length })])}
-  ${mine.length ? list(mine.sort((a, b) => b.c - a.c).slice(0, 8).map(cardRow)) : ''}`;
+  <h2>${T`카드`}</h2>${mine.length ? list([...mine.sort((a, b) => b.c - a.c).slice(0, 8).map(cardRow), row('findIn', T`카드 모두 보기`, { icon: 'find', data: `data-v="${d.id}"`, v: num(mine.length) })]) : `<p class="note">${T`아래 추가를 눌러 카드를 넣어 보세요.`}</p>`}`;
 };
 screens.group = () => {
   const mine = pool().sort((a, b) => b.c - a.c), d = V.id && decks.get(V.id), n = V.show || 50;
@@ -1097,6 +1098,18 @@ const act = {
   choose: v => { if (S.shown) return; const c = cards.get(S.cur.c); S.choice = +v; S.right = S.opts[v] === answerOf(c, S.cur.u); reveal(); },
   missed: () => { const list = S.miss.filter(x => cards.has(x.c)), kind = S.drill ? 'drill' : 'miss'; hush(); S = null; back(); startStudy(kind, null, list); },
   say: () => { const c = cards.get(S.cur.c); if (S.cur.u === 'r' && !S.shown || S.cur.u[0] === 'c' && !S.shown) return; if (S.cur.u[0] === 'v' && S.shown) return say(formOf(c, S.cur.u)[1], langOf(c)); sayCard(c); }, sayEx: v => { const c = cards.get(S.cur.c), e = (C.examples(c)[v] || [''])[0]; say(e, langOf(c, e)); }, nextEx: () => { S.exi++; const f = $('#face').scrollTop; render(); $('#face').scrollTop = f; },
+  learnMenu: () => {
+    const mine = pool(), { p } = tally(mine), n = sum(p);
+    openSheet(`<h2>${T`학습`}</h2>${list([
+      row('study', T`학습하기`, { icon: 'cards', off: !n, next: !!n, note: n ? T`오늘 볼 카드 ${num(n)}장` : T`오늘은 다 봤어요` }),
+      row('cram', T`일정과 상관없이 학습하기`, { icon: 'undo', note: T`전체를 다시 봅니다. 복습 날짜는 바뀌지 않습니다` }),
+      mine.some(c => C.forms(c).length) ? row('drill', T`활용형 연습`, { icon: 'pen', note: T`과거형, 복수형 같은 꼴을 묻습니다` }) : ''])}`);
+  },
+  addMenu: () => {
+    const v = `data-v="${V.id}"`, mine = pool(), L = lacking(mine).length;
+    openSheet(`<h2>${T`카드 추가`}</h2>${list([row('newCard', T`직접 쓰기`, { icon: 'pen', data: v }), row('ai', T`AI로 더 만들기`, { icon: 'spark', data: v }),
+      L && !mine.some(noMean) ? row('fill', T`빠진 내용 AI로 채우기`, { icon: 'check', data: v, note: T`${num(L)}장에 쓰는 상황, 활용형, 예문을 더합니다` }) : ''])}`);
+  },
   drill: () => startStudy('drill'), weak: () => startStudy('weak', weakCards().slice(0, 20)), goal: v => { setConf({ goal: +v }); sheet.close(); render(); },
   goalMenu: () => openSheet(`<h2>${T`하루 목표`}</h2><p class="note">${T`답을 누른 횟수로 셉니다.`}</p>${seg('goal', goalOf(), [10, 20, 30, 50, 100].map(n => [n, T`${n}번`]), T`하루 목표`)}<div class="ui-acts"><button class="ui-soft" data-a="close">${T`닫기`}</button></div>`),
   exMode: v => { setConf({ ex: v }); again(); }, part: v => { const h = { ...conf().hide }; h[v] = h[v] ? 0 : 1; setConf({ hide: h }); again(); }, partMenu: () => openSheet(`<h2>${T`답에 보여 줄 것`}</h2>${partBox()}<div class="ui-acts"><button class="ui-main" data-a="close">${T`확인`}</button></div>`),

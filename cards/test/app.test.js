@@ -44,7 +44,10 @@ const cloudMock = store => ({
     if (store) await cloudMock(store).expose(page);
     await page.goto(url); await page.waitForSelector('h1');
     const p = { page, ctx };
-    p.tap = async (a, v) => page.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}`).first().click();
+    // 단어장 안에서는 학습과 추가가 아래 단추의 창에 들어 있다.
+    const under = { study: 'learnMenu', cram: 'learnMenu', drill: 'learnMenu', newCard: 'addMenu', ai: 'addMenu', fill: 'addMenu' };
+    p.tap = async (a, v) => { if (under[a] && !await page.locator(`[data-a="${a}"]:visible`).count() && await page.locator(`[data-a="${under[a]}"]`).count()) await page.locator(`[data-a="${under[a]}"]`).click(); return p.hit(a, v); };
+    p.hit = async (a, v) => page.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}`).first().click();
     p.text = () => page.innerText('body'); p.said = () => page.evaluate(() => window.__said.splice(0));
     p.shot = async n => { if (out) { await page.waitForTimeout(250); await page.screenshot({ path: path.join(out, n + '.png') }); } };
     p.wide = async n => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert(w <= 0, n + ' 화면이 옆으로 넘침 ' + w); };
@@ -102,6 +105,17 @@ const cloudMock = store => ({
   await step('일정과 상관없이 전체 보기는 기록을 바꾸지 않음', async () => {
     const j = () => page.evaluate(() => JSON.stringify([...__cards.docs].filter(d => d[0] !== 'set'))); const a = await j();
     await p.tap('cram'); await has(p, '12장 남음'); for (let i = 0; i < 12; i++) { await p.tap('show'); await p.tap('grade', 3); } await has(p, '다 봤어요', '100%'); await p.shot('10-끝'); await p.tap('quit'); assert.equal(await j(), a);
+  });
+  await step('단어장 안의 학습과 추가 단추', async () => {
+    const q = await open(), { page } = q; await q.tap('sample'); await page.waitForTimeout(3600);
+    assert.equal(await page.innerText('#nav'), '학습\n추가'); for (const a of ['study', 'cram', 'drill', 'newCard', 'ai']) assert.equal(await page.locator(`[data-a=${a}]`).count(), 0, a + '가 화면에 남음');
+    const at = () => page.evaluate(() => { const r = document.querySelector('#nav .add').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }), here = await at(); await q.shot('45-단어장 안');
+    await q.hit('learnMenu'); await has(q, '학습하기', '오늘 볼 카드 12장', '일정과 상관없이 학습하기'); assert(await page.locator('dialog [data-a=study]').isEnabled()); await q.shot('46-학습'); await q.hit('study'); assert.equal(await page.locator('dialog[open]').count(), 0); assert(await page.locator('#nav').isHidden()); await q.tap('quit');
+    await q.hit('addMenu'); await has(q, '카드 추가', '직접 쓰기', 'AI로 더 만들기'); await q.shot('47-추가'); await q.hit('newCard'); assert.equal(await page.locator('dialog[open]').count(), 0); await q.tap('back');
+    await q.tap('study'); for (let i = 0; i < 60 && await page.evaluate(() => !!__cards.S.cur); i++) { await q.tap('show'); await q.tap('grade', 4); } await q.tap('quit');
+    await q.hit('learnMenu'); await has(q, '오늘은 다 봤어요'); assert(await page.locator('dialog [data-a=study]').isDisabled()); assert(await page.locator('dialog [data-a=cram]').isEnabled()); await q.shot('48-다 본 뒤'); await q.hit('cram'); await has(q, '12장 남음'); await q.tap('quit');
+    await page.locator('[data-a=group]').first().click(); assert.equal(await page.innerText('#nav'), '학습'); await q.tap('cram'); await q.tap('quit'); await q.tap('back'); await q.tap('back'); assert.equal(await at(), here, '추가 단추 자리가 첫 화면과 같다');
+    await q.ctx.close();
   });
   await step('카드 쓰기: 빈칸, 수식, 사진, 태그', async () => {
     await p.tap('newCard'); await page.fill('#k-f', '대한민국의 수도는 {{c1::서울::도시}}이다'); await page.fill('#k-t', '지리 한국'); await p.tap('moreFields'); await page.fill('#k-memo', '넓이 \\( x^2 \\)');
@@ -277,7 +291,7 @@ const cloudMock = store => ({
       await page.addInitScript(() => { window.webkit = { messageHandlers: { cards: { postMessage: m => window.__ask(m) } } }; }); await page.addInitScript({ content: bridge(langs) });
       await page.goto(url); await page.waitForSelector('h1'); out.net = net; out.t = (a, v) => page.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}`).first().click(); return out;
     };
-    const disk = { docs: {}, media: {} }, a = await phone(disk, ['ko-KR', 'en']); assert.equal((await a.page.innerText('#nav')).trim().split(/\s/)[0], '단어장', JSON.stringify([errors, await a.page.evaluate(() => [navigator.languages, document.documentElement.className])])); await a.t('sample'); await a.t('study'); assert.deepEqual([a.said[0].lang, a.said[0].voice, a.said[0].rate], ['en-US', 'a', 1]); await a.t('show'); await a.t('grade', 3); await a.t('quit');
+    const disk = { docs: {}, media: {} }, a = await phone(disk, ['ko-KR', 'en']); assert.equal((await a.page.innerText('#nav')).trim().split(/\s/)[0], '단어장', JSON.stringify([errors, await a.page.evaluate(() => [navigator.languages, document.documentElement.className])])); await a.t('sample'); await a.t('learnMenu'); await a.t('study'); assert.deepEqual([a.said[0].lang, a.said[0].voice, a.said[0].rate], ['en-US', 'a', 1]); await a.t('show'); await a.t('grade', 3); await a.t('quit');
     await a.t('back'); await a.t('tab', 'add'); await a.t('newCard'); await a.page.fill('#k-f', '\\( x^2 \\)'); await a.page.fill('#k-b', '제곱'); await a.t('photo'); await a.page.setInputFiles('#file', { name: 'a.png', mimeType: 'image/png', buffer: fs.readFileSync(path.join(root, 'ios/MyCards/Assets.xcassets/AppIcon.appiconset/icon.png')) }); await a.page.waitForSelector('[data-a=noPhoto]'); await a.t('saveCard'); await a.page.waitForTimeout(200);
     assert.equal(Object.keys(disk.media).length, 1); assert(Object.keys(disk.docs).some(k => k.startsWith('k-')) && Object.keys(disk.docs).some(k => k.startsWith('s-')));
     const b = await phone(disk, ['ja']); assert((await b.page.innerText('#nav')).startsWith('単語帳')); assert.equal(await b.page.evaluate(() => __cards.cards.size), 13); await b.t('tab', 'add'); await b.t('ai'); await b.page.fill('#k-topic', 'x'); await b.t('copyPrompt'); await b.page.waitForSelector('dialog[open]'); assert(b.copied.includes('日本語話者')); assert.equal(await b.page.locator('[data-a=aiMake]').count(), 0); await b.t('close'); await b.t('back');
@@ -285,7 +299,7 @@ const cloudMock = store => ({
     // 위젯: 오늘 목표와 앞날, 단어, 언어. 누른 카드가 열린다
     await a.page.waitForTimeout(1300); const w = a.widget, today = w.days[0]; assert.deepEqual([w.days.length, today.done, today.goal, today.run, w.t.goal, w.t.show], [7, 1, 20, '1일 연속', '오늘 목표', '뜻 보기']); assert.match(today.left, /^남은 카드 \d+장$/); assert.deepEqual([w.days[1].done, w.days[1].run, w.days[2].run], [0, '1일 연속', '0일 연속']); assert(w.days[1].from > Date.now() && w.days[2].from - w.days[1].from > 8e7);
     assert.equal(w.words.length, 12, '수식 카드는 위젯에서 뺀다'); assert(w.words.every(x => x.f && x.b && x.l === 'en-US' && !/\{\{|\*\*/.test(x.f + x.b))); assert.equal(w.words.filter(x => x.w).length, 1); assert.equal(w.t.all, '전체'); assert.deepEqual(w.decks[0].in, [w.words[0].d]); assert(await b.page.evaluate(() => true) && b.widget.t.goal === '今日の目標');
-    a.asked = w.words[3].i; await a.page.evaluate(() => window.__opened()); assert.equal(await a.page.inputValue('#k-f'), w.words[3].f); while (await a.page.locator('#nav').isHidden()) await a.t('back'); await a.t('tab', 'home'); await a.t('study'); a.asked = w.words[4].i; await a.page.evaluate(() => window.__opened()); assert.equal(await a.page.inputValue('#k-f'), w.words[4].f); assert.equal(await a.page.locator('.study').count(), 0); a.asked = '없음'; await a.page.evaluate(() => window.__opened()); assert.equal(await a.page.inputValue('#k-f'), w.words[4].f);
+    a.asked = w.words[3].i; await a.page.evaluate(() => window.__opened()); assert.equal(await a.page.inputValue('#k-f'), w.words[3].f); while (!await a.page.locator('#nav [data-a=tab]:visible').count()) await a.t('back'); await a.t('tab', 'home'); await a.t('study'); a.asked = w.words[4].i; await a.page.evaluate(() => window.__opened()); assert.equal(await a.page.inputValue('#k-f'), w.words[4].f); assert.equal(await a.page.locator('.study').count(), 0); a.asked = '없음'; await a.page.evaluate(() => window.__opened()); assert.equal(await a.page.inputValue('#k-f'), w.words[4].f);
     // claude.ai에서 넣은 그림(파일 번호)도 앱으로 옮겨진다
     const ref = Object.keys(file.media)[0]; file.media['asset_1-x'] = file.media[ref]; delete file.media[ref]; for (const k in file.docs) if (k[0] === 'k') for (const c of Object.values(file.docs[k].cards)) if (c.img === ref) c.img = 'asset_1-x';
     const d2 = { docs: {}, media: {} }, c = await phone(d2, ['zh-Hans-CN']); await c.t('pickFile'); await c.page.setInputFiles('#file', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) }); await c.page.waitForSelector('dialog[open]'); await c.t('yes'); await c.page.waitForTimeout(300);
@@ -309,7 +323,7 @@ const cloudMock = store => ({
       };
       await see('00처음'); await t('sample'); await see('01단어장'); await t('deckMenu'); await see('02단어장설정'); await t('close'); await t('study'); await see('03앞'); await t('show'); await see('04답'); await t('studyMenu'); await see('05이카드'); await t('partMenu'); await see('06보여줄것'); await q.page.locator('dialog [data-a=close]').click(); await t('soundMenu'); await see('07발음'); await t('close'); await t('grade', 3); await t('quit');
       for (const m of ['type', 'choice', 'listen']) { await t('mode', m); await t('study'); await see('08' + m); if (m === 'choice') { await t('choose', 0); await see('09고른뒤'); } await t('quit'); } await t('mode', 'flip');
-      for (let i = 0; i < 1; i++) { await t('drill'); await see('10활용형'); await t('quit'); }
+      for (let i = 0; i < 1; i++) { await t('learnMenu'); await see('10학습'); await t('drill'); await see('10활용형'); await t('quit'); await t('addMenu'); await see('10추가'); await q.page.keyboard.press('Escape'); }
       await t('back'); for (const v of ['all', 'lang', 'use', 'tag']) { await t('view', v); await see('11' + v); }
       await t('settings'); await see('12설정'); await q.page.evaluate(() => scrollTo(0, 1e6)); await see('13설정아래'); await t('back');
       for (const n of ['stats', 'add', 'find']) { await t('tab', n); await see('14' + n); } await t('goalMenu').catch(() => 0); await t('filter', 'hard'); await see('15자주틀림'); await t('filter', '').catch(() => 0); await t('tab', 'find'); await t('select'); await t('pick'); await see('16고르기'); await t('bulk', 'move'); await see('17옮기기'); await t('moveTo'); await see('18옮김');

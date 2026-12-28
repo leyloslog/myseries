@@ -153,6 +153,8 @@ details{margin-top:12px}summary{min-height:44px;display:flex;align-items:center;
 .ui-pill{display:flex;flex:1;min-width:0;padding:4px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:var(--float);pointer-events:auto}
 .ui-pill+.ui-pill{flex:none;width:52px}
 .ui-nav button{min-width:0;white-space:nowrap}
+.ui-pill.learn button{color:var(--ink)}.ui-pill.learn button:disabled{color:var(--dim)}
+.ui-dialog .row:disabled small,.ui-dialog .row:disabled .ui-ic{color:var(--dim)}.ui-dialog .row:disabled{opacity:.55}
 /* 아이폰 앱: 내용을 밀어 올려도 시계와 겹치지 않게 맨 위를 가린다 */
 html.app body:not(:has(.study))::before{content:"";position:fixed;inset:0 0 auto;height:var(--top);background:var(--bg);z-index:9}
 /* 설정: 이름은 왼쪽, 지금 값은 오른쪽 */
