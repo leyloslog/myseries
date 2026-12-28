@@ -15,6 +15,16 @@ final class BookshelfUITests: XCTestCase {
         web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    /// 화면이 막 바뀌는 순간에는 위치가 무한대로 나와서, 제대로 잡힐 때까지 다시 묻는다
+    private func titleY(_ web: XCUIElement) -> CGFloat {
+        for _ in 0..<20 {
+            let y = web.staticTexts.matching(NSPredicate(format: "label == '나의 책장'")).firstMatch.frame.minY
+            if y.isFinite { return y }
+            sleep(1)
+        }
+        return .infinity
+    }
+
     private func tap(_ element: XCUIElement, _ wait: TimeInterval = 30) {
         if !element.waitForExistence(timeout: wait) {
             shot("9-missing")
@@ -32,8 +42,9 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
         sleep(2)
         shot("1-home")
-        let top = web.staticTexts["나의 책장"].frame.minY
-        XCTAssertGreaterThan(top, 40, "제목이 시계에 가리면 안 된다")
+        let top = titleY(web)
+        XCTAssertGreaterThan(top, XCUIScreen.main.screenshot().image.size.height > 700 ? 58 : 30, "제목이 시계에 가리면 안 된다")
+        XCTAssertLessThan(top, 200)
         tap(web.buttons["추가"])
         // 켜고 끄는 단추는 iOS 판에 따라 단추가 아닌 스위치로 잡힌다
         tap(any(web, "빠른 입력"))
@@ -58,7 +69,7 @@ final class BookshelfUITests: XCTestCase {
         tap(web.buttons["취소"])
         sleep(2)
         shot("5-cancelled")
-        XCTAssertEqual(web.staticTexts["나의 책장"].frame.minY, top, accuracy: 4, "취소하면 보던 자리 그대로여야 한다")
+        XCTAssertEqual(titleY(web), top, accuracy: 4, "취소하면 보던 자리 그대로여야 한다")
         tap(any(web, "설정"))
         tap(web.buttons["백업"])
         tap(web.buttons["백업 파일 저장"])
