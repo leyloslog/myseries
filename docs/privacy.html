@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사진정리 개인정보 처리방침</title>
+<style>
+@font-face{font-family:Pretendard;font-weight:400;src:url(fonts/regular.woff2) format("woff2")}
+@font-face{font-family:Pretendard;font-weight:700;src:url(fonts/bold.woff2) format("woff2")}
+@font-face{font-family:"Pretendard JP";font-weight:400;src:url(fonts/jp-regular.woff2) format("woff2")}
+@font-face{font-family:"Pretendard JP";font-weight:700;src:url(fonts/jp-bold.woff2) format("woff2")}
+:root{--paper:#fff;--ink:#000;--soft:#f2f2f7;--dim:#6c6c70;--line:#e5e5ea;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--paper:#000;--ink:#fff;--soft:#1c1c1e;--dim:#98989f;--line:#2c2c2e}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:13px/1.6 Pretendard,-apple-system,"Noto Sans KR",sans-serif;letter-spacing:.01em;word-break:keep-all;overflow-wrap:anywhere}
+:lang(ja){font-family:"Pretendard JP",Pretendard,"Hiragino Sans","Noto Sans JP",sans-serif;word-break:normal}
+:lang(zh-Hans){font-family:Pretendard,"PingFang SC","Noto Sans SC",sans-serif;word-break:normal}
+:lang(zh-Hant){font-family:Pretendard,"PingFang TC","Noto Sans TC",sans-serif;word-break:normal}
+main{max-width:720px;margin:auto;padding:20px 20px calc(48px + env(safe-area-inset-bottom))}
+nav{display:flex;flex-wrap:wrap;gap:4px 16px;margin-bottom:22px}
+nav button{height:32px;padding:0;border:0;background:none;color:var(--dim);font-size:13px;font-family:inherit;letter-spacing:0;cursor:pointer}
+nav button[aria-pressed=true]{color:var(--ink);font-weight:700}
+nav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+h2{margin:22px 0 6px;font-size:15px;line-height:1.4}
+p,ul{margin:0 0 6px}ul{padding-left:16px}li{margin-bottom:4px}
+.date{margin-top:8px;color:var(--dim);font-size:12px}
+.sum{margin:16px 0 0;padding:10px 14px;border-radius:16px;background:var(--soft)}
+a{color:inherit;text-underline-offset:3px}
+article[hidden]{display:none}
+@media (min-width:641px){body{font-size:16px;line-height:1.45;letter-spacing:-.018em}main{padding-top:48px}h1{font-size:48px;letter-spacing:-.04em}h2{margin-top:32px;font-size:20px}.date{font-size:15px}.sum{padding:14px 18px;border-radius:20px}nav button{height:44px;font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Language">
+<button data-to="ko">한국어</button><button data-to="en">English</button><button data-to="ja" lang="ja">日本語</button><button data-to="zh-Hans" lang="zh-Hans">简体中文</button><button data-to="zh-Hant" lang="zh-Hant">繁體中文</button>
+</nav>
+
+<article lang="ko">
+<h1>개인정보 처리방침</h1>
+<p class="date">사진정리 · 시행일 0000-00-00</p>
+<p class="sum">사진은 휴대폰 안에서만 분석해요. 사진과 찍은 곳, 사진에서 읽은 글자를 개발자나 다른 곳으로 보내지 않아요. 회원 가입, 광고, 추적도 없어요. 다만 앱에 들어 있는 구글의 분석 도구(ML Kit)가 기기 정보와 성능 기록을 구글에 보내요.</p>
+<h2>1. 휴대폰 안에서만 쓰는 정보</h2>
+<p>사진 접근을 허용하면 아래 정보를 휴대폰 안에서 읽어요. 개발자는 이 정보를 받거나 볼 수 없어요.</p>
+<ul>
+<li>사진과 동영상, 찍은 날짜와 위치, 크기, 즐겨찾기 여부: 종류와 여행별로 나누고, 비슷하거나 흐린 사진을 찾는 데 써요.</li>
+<li>사진 속 글자: 영수증이나 인증번호 캡처를 구별하고, 글자로 사진을 검색하는 데 써요.</li>
+<li>얼굴이 있는지와 그 크기: 인물 사진을 나누는 데 써요. 누구인지는 알아내지 않아요.</li>
+</ul>
+<h2>2. 휴대폰에 저장하는 정보와 기간</h2>
+<ul>
+<li>분석 결과, 찍은 곳, 사진에서 읽은 글자: 다음에 새 사진만 분석하려고 저장해요. 아이클라우드나 구글 클라우드 백업에는 넣지 않아요.</li>
+<li>앨범과 여행 이름, 남기거나 지우기로 고른 내용, 정리 기록, 알림 설정: 휴대폰 백업을 켜 두었다면 내 애플 또는 구글 계정의 백업에 들어갈 수 있어요.</li>
+</ul>
+<p>앱을 지우면 휴대폰에 저장한 정보도 함께 지워져요. 내 계정에 남은 백업은 휴대폰 설정에서 지울 수 있어요.</p>
+<h2>3. 구글 ML Kit이 보내는 정보</h2>
+<p>사진 분석에는 구글의 ML Kit을 써요. 분석은 휴대폰 안에서 하고, 사진과 분석 결과는 구글로 보내지 않아요. ML Kit은 문제를 찾고 사용 현황을 파악하려고 아래 정보를 암호화해서 구글에 보내요.</p>
+<ul>
+<li>기기 정보: 제조사, 모델, 운영체제 버전 등</li>
+<li>앱 정보: 앱 이름과 버전 등</li>
+<li>설치할 때마다 새로 만드는 식별자. 특정한 사람이나 기기를 알아내려는 것이 아니에요.</li>
+<li>기능의 처리 시간, 오류 같은 성능과 사용 기록</li>
+</ul>
+<p>개발자는 이 정보를 받지 않아요. 구글이 보관하는 기간과 다루는 방법은 <a href="https://policies.google.com/privacy">구글 개인정보처리방침</a>과 <a href="https://developers.google.com/ml-kit/terms">ML Kit 약관</a>에 있어요. 이 전송만 따로 끄는 기능은 없어요. 원하지 않으면 앱을 지우면 돼요.</p>
+<h2>4. 사진 삭제와 앨범 만들기</h2>
+<p>사진은 직접 고르고 확인했을 때만 지워요. 휴대폰 앨범도 직접 눌렀을 때만 만들어요. 아이클라우드 사진이나 구글 포토를 쓰고 있다면, 바뀐 내용이 그 서비스에도 반영될 수 있어요.</p>
+<h2>5. 권한</h2>
+<ul>
+<li>사진: 정리, 앨범 만들기, 삭제에 필요해요. 일부 사진만 허용해도 그 사진들로 쓸 수 있어요.</li>
+<li>알림: 정리 진행 상황과 새 사진 알림에 써요. 거절해도 정리할 수 있어요. 알림은 서버를 거치지 않고 휴대폰에서 바로 만들어요.</li>
+</ul>
+<p>권한은 휴대폰 설정에서 언제든 바꿀 수 있어요.</p>
+<h2>6. 제공, 판매, 추적</h2>
+<p>개발자는 개인정보를 모으지 않으므로 팔거나 다른 곳에 넘길 정보도 없어요. 다른 앱이나 웹사이트에서의 활동을 추적하지 않아요.</p>
+<h2>7. 내 권리와 문의</h2>
+<p>개발자가 가진 내 정보가 없어서, 정보는 휴대폰 안에서 직접 보고 고치고 지울 수 있어요. 궁금한 점은 contact@example.com로 보내 주세요. 문의하실 때 적은 이메일 주소와 내용은 답변에만 쓰고, 처리가 끝나면 지워요.</p>
+<h2>8. 바뀔 때</h2>
+<p>내용이 바뀌면 이 페이지에 새 시행일과 함께 올려요.</p>
+</article>
+
+<article lang="en" hidden>
+<h1>Privacy Policy</h1>
+<p class="date">Photo Tidy · Effective 0000-00-00</p>
+<p class="sum">Your photos are analyzed only on your phone. Photos, their locations, and the text read from them are never sent to the developer or anyone else. There are no accounts, ads, or tracking. However, Google’s analysis tool built into the app (ML Kit) sends device information and performance data to Google.</p>
+<h2>1. Information used only on your phone</h2>
+<p>When you allow photo access, the app reads the following on your phone. The developer cannot receive or see it.</p>
+<ul>
+<li>Photos and videos, with their date, location, size, and favorite status: to sort them by type and trip, and to find similar or blurry ones.</li>
+<li>Text in photos: to recognize things like receipts and verification code screenshots, and to let you search photos by text.</li>
+<li>Whether there is a face and how large it is: to sort photos of people. The app does not identify who they are.</li>
+</ul>
+<h2>2. Information stored on your phone, and for how long</h2>
+<ul>
+<li>Analysis results, photo locations, and text read from photos: stored so that only new photos need analyzing next time. These are kept out of iCloud and Google cloud backups.</li>
+<li>Album and trip names, your keep and delete choices, tidy history, and reminder settings: if phone backup is on, these may be included in the backup in your own Apple or Google account.</li>
+</ul>
+<p>Deleting the app also deletes the information stored on your phone. You can delete backups in your account from your phone’s settings.</p>
+<h2>3. Information sent by Google ML Kit</h2>
+<p>The app uses Google’s ML Kit to analyze photos. Analysis happens on your phone, and neither your photos nor the results are sent to Google. For diagnostics and usage analytics, ML Kit sends the following to Google in encrypted form.</p>
+<ul>
+<li>Device information, such as manufacturer, model, and operating system version</li>
+<li>App information, such as the app’s name and version</li>
+<li>An identifier created for each installation. It is not intended to identify a specific person or device.</li>
+<li>Performance and usage data, such as processing time and errors</li>
+</ul>
+<p>The developer does not receive this information. How Google handles it and how long it is kept are described in the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and the <a href="https://developers.google.com/ml-kit/terms">ML Kit terms</a>. There is no separate switch to turn this off. If you do not want it, delete the app.</p>
+<h2>4. Deleting photos and creating albums</h2>
+<p>Photos are deleted only after you choose and confirm them. Albums are created on your phone only when you ask. If you use iCloud Photos or Google Photos, these changes may also apply there.</p>
+<h2>5. Permissions</h2>
+<ul>
+<li>Photos: needed to sort, create albums, and delete. You can allow only some photos and use the app with those.</li>
+<li>Notifications: used for tidy progress and new photo reminders. You can decline and still tidy. Notifications are created on your phone, without a server.</li>
+</ul>
+<p>You can change permissions at any time in your phone’s settings.</p>
+<h2>6. Sharing, selling, and tracking</h2>
+<p>The developer does not collect personal information, so there is nothing to sell or share. The app does not track your activity across other apps or websites.</p>
+<h2>7. Your rights and contact</h2>
+<p>The developer holds no information about you. You can view, change, and delete your information directly on your phone. For questions, write to contact@example.com. Your email address and message are used only to reply, and are deleted once the matter is closed.</p>
+<h2>8. Changes</h2>
+<p>If this policy changes, the new version will be posted on this page with a new effective date.</p>
+</article>
+
+<article lang="ja" hidden>
+<h1>プライバシーポリシー</h1>
+<p class="date">写真整理 · 施行日 0000-00-00</p>
+<p class="sum">写真の分析は端末の中だけで行います。写真、撮影場所、写真から読み取った文字を開発者や他の相手に送ることはありません。会員登録、広告、トラッキングもありません。ただし、アプリに含まれるGoogleの分析ツール（ML Kit）が、端末情報と性能の記録をGoogleに送信します。</p>
+<h2>1. 端末の中だけで使う情報</h2>
+<p>写真へのアクセスを許可すると、次の情報を端末の中で読み取ります。開発者がこの情報を受け取ったり見たりすることはできません。</p>
+<ul>
+<li>写真と動画、撮影日時と場所、サイズ、お気に入りかどうか：種類や旅行ごとに分け、似ている写真やぼやけた写真を探すために使います。</li>
+<li>写真の中の文字：レシートや認証コードのスクリーンショットを見分け、文字で写真を検索するために使います。</li>
+<li>顔があるかどうかとその大きさ：人物の写真を分けるために使います。誰であるかは判別しません。</li>
+</ul>
+<h2>2. 端末に保存する情報と期間</h2>
+<ul>
+<li>分析結果、撮影場所、写真から読み取った文字：次回、新しい写真だけを分析するために保存します。iCloudやGoogleのクラウドバックアップには含めません。</li>
+<li>アルバムと旅行の名前、残す・削除の選択、整理の記録、通知の設定：端末のバックアップをオンにしている場合、ご自身のAppleまたはGoogleアカウントのバックアップに含まれることがあります。</li>
+</ul>
+<p>アプリを削除すると、端末に保存した情報も削除されます。アカウントに残ったバックアップは、端末の設定から削除できます。</p>
+<h2>3. Google ML Kitが送信する情報</h2>
+<p>写真の分析にはGoogleのML Kitを使っています。分析は端末の中で行い、写真と分析結果がGoogleに送られることはありません。ML Kitは、不具合の診断と利用状況の分析のため、次の情報を暗号化してGoogleに送信します。</p>
+<ul>
+<li>端末情報：メーカー、機種、OSのバージョンなど</li>
+<li>アプリ情報：アプリ名とバージョンなど</li>
+<li>インストールごとに作られる識別子。特定の個人や端末を識別するためのものではありません。</li>
+<li>処理時間やエラーなど、性能と利用の記録</li>
+</ul>
+<p>開発者がこの情報を受け取ることはありません。Googleでの取り扱いと保存期間は、<a href="https://policies.google.com/privacy">Googleプライバシーポリシー</a>と<a href="https://developers.google.com/ml-kit/terms">ML Kitの規約</a>に記載されています。この送信だけをオフにする機能はありません。希望しない場合は、アプリを削除してください。</p>
+<h2>4. 写真の削除とアルバムの作成</h2>
+<p>写真は、ご自身で選んで確認したときだけ削除します。端末のアルバムも、操作したときだけ作成します。iCloud写真やGoogleフォトを使っている場合、変更がそのサービスにも反映されることがあります。</p>
+<h2>5. 権限</h2>
+<ul>
+<li>写真：整理、アルバムの作成、削除に必要です。一部の写真だけを許可しても、その写真で使えます。</li>
+<li>通知：整理の進み具合と新しい写真のお知らせに使います。許可しなくても整理できます。通知はサーバーを通さず、端末で作成します。</li>
+</ul>
+<p>権限は端末の設定からいつでも変更できます。</p>
+<h2>6. 提供、販売、トラッキング</h2>
+<p>開発者は個人情報を収集しないため、販売したり他者に渡したりする情報はありません。他のアプリやウェブサイトでの行動を追跡しません。</p>
+<h2>7. お客様の権利とお問い合わせ</h2>
+<p>開発者はお客様の情報を持っていません。情報は端末の中で直接確認、変更、削除できます。ご質問は contact@example.com までお送りください。いただいたメールアドレスと内容は返信にのみ使い、対応が終わり次第削除します。</p>
+<h2>8. 変更</h2>
+<p>内容が変わる場合は、新しい施行日とともにこのページに掲載します。</p>
+</article>
+
+<article lang="zh-Hans" hidden>
+<h1>隐私政策</h1>
+<p class="date">照片整理 · 生效日期 0000-00-00</p>
+<p class="sum">照片只在手机上分析。照片、拍摄地点以及从照片中读取的文字，都不会发送给开发者或其他任何人。没有账号注册、广告或跟踪。但应用内置的 Google 分析工具（ML Kit）会向 Google 发送设备信息和性能数据。</p>
+<h2>1. 仅在手机上使用的信息</h2>
+<p>允许访问照片后，应用会在手机上读取以下信息。开发者无法接收或查看这些信息。</p>
+<ul>
+<li>照片和视频，及其拍摄日期、地点、大小和收藏状态：用于按类型和旅行分类，并查找相似或模糊的照片。</li>
+<li>照片中的文字：用于识别收据、验证码截图等，并支持按文字搜索照片。</li>
+<li>是否有人脸及其大小：用于分出人物照片。不会识别对方是谁。</li>
+</ul>
+<h2>2. 保存在手机上的信息及期限</h2>
+<ul>
+<li>分析结果、拍摄地点和从照片中读取的文字：保存后，下次只需分析新照片。这些内容不会进入 iCloud 或 Google 云备份。</li>
+<li>相册和旅行名称、保留或删除的选择、整理记录、通知设置：如果已开启手机备份，可能会包含在您自己的 Apple 或 Google 账号备份中。</li>
+</ul>
+<p>删除应用时，保存在手机上的信息也会一并删除。账号中的备份可在手机设置中删除。</p>
+<h2>3. Google ML Kit 发送的信息</h2>
+<p>应用使用 Google 的 ML Kit 分析照片。分析在手机上完成，照片和分析结果不会发送给 Google。为了诊断问题和分析使用情况，ML Kit 会将以下信息加密后发送给 Google。</p>
+<ul>
+<li>设备信息：制造商、型号、操作系统版本等</li>
+<li>应用信息：应用名称和版本等</li>
+<li>每次安装时生成的标识符，并非用于识别特定的人或设备。</li>
+<li>处理时间、错误等性能和使用数据</li>
+</ul>
+<p>开发者不会收到这些信息。Google 的处理方式和保存期限请参阅 <a href="https://policies.google.com/privacy">Google 隐私权政策</a>和 <a href="https://developers.google.com/ml-kit/terms">ML Kit 条款</a>。应用没有单独关闭此项发送的功能。如不希望发送，请删除应用。</p>
+<h2>4. 删除照片和创建相册</h2>
+<p>只有在您选择并确认后，才会删除照片。手机相册也只在您操作时创建。如果您使用 iCloud 照片或 Google 相册，这些更改可能会同步到相应服务。</p>
+<h2>5. 权限</h2>
+<ul>
+<li>照片：整理、创建相册和删除时需要。也可以只允许部分照片，并用这些照片使用应用。</li>
+<li>通知：用于显示整理进度和新照片提醒。拒绝后仍可整理。通知直接在手机上生成，不经过服务器。</li>
+</ul>
+<p>您可以随时在手机设置中更改权限。</p>
+<h2>6. 提供、出售和跟踪</h2>
+<p>开发者不收集个人信息，因此没有可出售或提供给他人的信息。应用不会跟踪您在其他应用或网站上的活动。</p>
+<h2>7. 您的权利和联系方式</h2>
+<p>开发者不持有您的信息。您可以直接在手机上查看、更改和删除信息。如有疑问，请发送邮件至 contact@example.com。您的邮箱地址和邮件内容仅用于回复，处理完毕后即删除。</p>
+<h2>8. 变更</h2>
+<p>如内容有变，将在本页面公布新版本及新的生效日期。</p>
+</article>
+
+<article lang="zh-Hant" hidden>
+<h1>隱私權政策</h1>
+<p class="date">照片整理 · 生效日期 0000-00-00</p>
+<p class="sum">照片只在手機上分析。照片、拍攝地點以及從照片中讀取的文字，都不會傳送給開發者或其他任何人。沒有帳號註冊、廣告或追蹤。但 App 內建的 Google 分析工具（ML Kit）會向 Google 傳送裝置資訊和效能資料。</p>
+<h2>1. 僅在手機上使用的資訊</h2>
+<p>允許取用照片後，App 會在手機上讀取以下資訊。開發者無法接收或查看這些資訊。</p>
+<ul>
+<li>照片和影片，及其拍攝日期、地點、大小和喜好項目狀態：用於依類型和旅行分類，並尋找相似或模糊的照片。</li>
+<li>照片中的文字：用於辨識收據、驗證碼截圖等，並支援以文字搜尋照片。</li>
+<li>是否有人臉及其大小：用於分出人物照片。不會辨識對方是誰。</li>
+</ul>
+<h2>2. 儲存在手機上的資訊及期限</h2>
+<ul>
+<li>分析結果、拍攝地點和從照片中讀取的文字：儲存後，下次只需分析新照片。這些內容不會進入 iCloud 或 Google 雲端備份。</li>
+<li>相簿和旅行名稱、保留或刪除的選擇、整理紀錄、通知設定：如果已開啟手機備份，可能會包含在您自己的 Apple 或 Google 帳號備份中。</li>
+</ul>
+<p>刪除 App 時，儲存在手機上的資訊也會一併刪除。帳號中的備份可在手機設定中刪除。</p>
+<h2>3. Google ML Kit 傳送的資訊</h2>
+<p>App 使用 Google 的 ML Kit 分析照片。分析在手機上完成，照片和分析結果不會傳送給 Google。為了診斷問題和分析使用情況，ML Kit 會將以下資訊加密後傳送給 Google。</p>
+<ul>
+<li>裝置資訊：製造商、型號、作業系統版本等</li>
+<li>App 資訊：App 名稱和版本等</li>
+<li>每次安裝時產生的識別碼，並非用於識別特定的人或裝置。</li>
+<li>處理時間、錯誤等效能和使用資料</li>
+</ul>
+<p>開發者不會收到這些資訊。Google 的處理方式和保存期限請參閱 <a href="https://policies.google.com/privacy">Google 隱私權政策</a>和 <a href="https://developers.google.com/ml-kit/terms">ML Kit 條款</a>。App 沒有單獨關閉此項傳送的功能。如不希望傳送，請刪除 App。</p>
+<h2>4. 刪除照片和建立相簿</h2>
+<p>只有在您選擇並確認後，才會刪除照片。手機相簿也只在您操作時建立。如果您使用 iCloud 照片或 Google 相簿，這些變更可能會同步到相應服務。</p>
+<h2>5. 權限</h2>
+<ul>
+<li>照片：整理、建立相簿和刪除時需要。也可以只允許部分照片，並用這些照片使用 App。</li>
+<li>通知：用於顯示整理進度和新照片提醒。拒絕後仍可整理。通知直接在手機上產生，不經過伺服器。</li>
+</ul>
+<p>您可以隨時在手機設定中變更權限。</p>
+<h2>6. 提供、出售和追蹤</h2>
+<p>開發者不蒐集個人資訊，因此沒有可出售或提供給他人的資訊。App 不會追蹤您在其他 App 或網站上的活動。</p>
+<h2>7. 您的權利和聯絡方式</h2>
+<p>開發者不持有您的資訊。您可以直接在手機上查看、變更和刪除資訊。如有疑問，請寄信至 contact@example.com。您的電子郵件地址和信件內容僅用於回覆，處理完畢後即刪除。</p>
+<h2>8. 變更</h2>
+<p>如內容有變，將在本頁面公布新版本及新的生效日期。</p>
+</article>
+</main>
+<script>
+const all=[...document.querySelectorAll('article')],tabs=[...document.querySelectorAll('nav button')];
+function show(to){
+  for(const a of all)a.hidden=a.lang!==to;
+  for(const b of tabs)b.setAttribute('aria-pressed',b.dataset.to===to);
+  document.documentElement.lang=to;
+  const a=all.find(a=>!a.hidden);
+  document.title=a.querySelector('.date').textContent.split(' · ')[0]+' '+a.querySelector('h1').textContent;
+}
+function pick(){
+  const want=[new URLSearchParams(location.search).get('lang'),...navigator.languages].filter(Boolean);
+  for(const l of want){
+    const s=l.toLowerCase();
+    if(s.startsWith('zh'))return /hant|tw|hk|mo/.test(s)?'zh-Hant':'zh-Hans';
+    for(const k of ['ko','en','ja'])if(s.startsWith(k))return k;
+  }
+  return 'en';
+}
+for(const b of tabs)b.onclick=()=>show(b.dataset.to);
+show(pick());
+</script>
+</body>
+</html>
