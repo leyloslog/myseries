@@ -251,4 +251,17 @@ void main() {
     expect(again[1].bytes, 2 << 20);
     expect(again[1].at, now);
   });
+
+  test('지운 뒤 목록을 새로 읽어도, 되돌린 사진은 분류가 그대로 돌아온다', () async {
+    final m = await open();
+    await m.scan(ScanRange.all);
+    final gone = (await m.trash(['cat2', 'coffee'])).ids;
+    await m.refresh();
+    expect(m.analyzedCount, 4);
+    await m.restore(gone);
+    expect(m.analyzedCount, 6);
+    expect(m.kindOf('coffee'), SubKind.cafe);
+    expect(m.albums.expand((a) => a.ids).toSet(), {for (final p in m.items) p.id});
+    expect((await open()).analyzedCount, 6, reason: '다시 켜도 남는다');
+  });
 }

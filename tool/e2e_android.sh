@@ -52,7 +52,7 @@ rm -f build/service_seen
   done
 ) &
 tapper=$!
-trap 'kill $tapper 2>/dev/null || true' EXIT
+trap 'kill $tapper 2>/dev/null || true; adb logcat -d -s photo_tidy' EXIT
 
 flutter build apk --debug --target integration_test/real_gallery_test.dart --target-platform android-x64
 adb install -r -g build/app/outputs/flutter-apk/app-debug.apk

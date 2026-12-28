@@ -107,6 +107,9 @@ class TidyModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 이번에 지운 사진의 분석 기록. 되돌리면 다시 분석하지 않고 그대로 쓴다.
+  final _trashed = <String, Analysis>{};
+
   Future<void> _reload() async {
     items = await gallery.load();
     _byId = {for (final p in items) p.id: p};
@@ -429,6 +432,9 @@ class TidyModel extends ChangeNotifier {
     }
     final result = TrashResult(gone, knownBytes(gone));
     if (gone.isNotEmpty) {
+      for (final id in gone) {
+        if (_analyses[id] case final a?) _trashed[id] = a;
+      }
       items = [
         for (final p in items)
           if (!gone.contains(p.id)) p,
@@ -455,6 +461,12 @@ class TidyModel extends ChangeNotifier {
       _asking = false;
     }
     if (back.isNotEmpty) {
+      final known = [for (final id in back) ?_trashed.remove(id)];
+      for (final a in known) {
+        _analyses[a.id] = a;
+      }
+      _writes = _writes.then((_) => store.append(known));
+      await _writes;
       await _log(HistoryEntry(at: _now(), deed: Deed.restore, photos: back.length));
       await _reload();
       notifyListeners();

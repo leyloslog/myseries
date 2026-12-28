@@ -111,6 +111,7 @@ void main() {
     final trip = {for (var i = 1; i <= 5; i++) id('trip_$i')};
     expect(model.trips.single.name, '26나고야');
     expect(model.trips.single.ids.toSet(), trip);
+    expect(model.analyzedCount, expected, reason: '되돌린 사진도 분류가 남는다');
     expect(await model.makeAlbums(model.albums), expected);
     await model.refresh();
     expect(model.items, hasLength(expected));
