@@ -11,7 +11,7 @@ const iso = d => { const t = new Date(Date.now() + d * 864e5); return `${t.getFu
   const paper = async () => { const r = await p.locator('#sc').boundingBox(); await p.mouse.click(r.x + 200, r.y + 300); };
 
   await step('기출 메뉴: PubMed·EndNote가 없고, 불러올 때 시험 정보를 적는다', async () => {
-    await p.click('#kinds >> text="기출"'); assert.match(await p.textContent('.welcome'), /첫 기출문제/); assert.doesNotMatch(await p.textContent('#tmenu'), /PubMed|EndNote/); await p.click('#badd'); assert.doesNotMatch(await p.textContent('.menu'), /PubMed|EndNote|오선지/); await p.click('#badd'); await shot('w');
+    await p.click('#kinds >> text="기출"'); assert.match(await p.textContent('.welcome'), /첫 기출문제/); await p.click('#bmore'); assert.doesNotMatch(await p.textContent('.menu'), /PubMed|EndNote/); await p.click('#bmore'); await p.click('#badd'); assert.doesNotMatch(await p.textContent('.menu'), /PubMed|EndNote|오선지/); await p.click('#badd'); await shot('w');
     await p.setInputFiles('#file', await mk('2025 1st.pdf')); await p.fill('#x-name', '정보처리기사 필기'); await p.fill('#x-round', '2025년 1회'); await p.fill('#x-date', iso(12)); await p.fill('#x-min', '150'); await p.fill('#x-n', '20'); await p.click('[aria-label="보기 수"] >> text=4개'); await p.fill('#x-w', '19-20'); await p.fill('#x-pass', '60'); await shot('form');
     await p.click('.modal footer .primary'); await until(p, () => V.pages[0]?.el && !document.querySelector('#pip').hidden); assert.deepEqual(await it('i => [i.kind, i.ex.name, i.ex.min, i.ex.n, i.ex.c, i.ex.pass]'), ['exam', '정보처리기사 필기', 150, 20, 4, 60]);
   });

@@ -32,6 +32,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 node test/unit.js     # 서지·참고문헌·필기 계산
 node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
 node test/words.js    # 단어: 담기, 채우기, 보내기
+node test/design.js   # 디자인: 디자인-지침.md의 크기·자리·색을 다섯 화면에서 잰다
 node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (playwright 필요)
 ```
 

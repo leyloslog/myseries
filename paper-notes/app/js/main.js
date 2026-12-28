@@ -23,8 +23,8 @@ const App = (() => {
   // 맞춤에서 벗어나면 배율을 보여 주고, 누르면 언제든 제자리로 돌아온다
   function zoomInfo() {
     if (!V.it || !V.pages.length) return; const s = V.fitState(), b = $('#bfit');
-    b.textContent = s.off ? (innerWidth <= 600 ? '화면에 맞추기' : s.pct + '%') : s.both ? (s.mode === 'page' ? '노트까지 보기' : '본문만 보기') : '맞춤';
-    $('#zoombar').hidden = innerWidth <= 600 && !s.off && !s.both; b.dataset.do = !s.off && s.both ? 'mode' : 'fit';
+    b.textContent = s.off ? (innerWidth <= 640 ? '화면에 맞추기' : s.pct + '%') : s.both ? (s.mode === 'page' ? '노트까지 보기' : '본문만 보기') : '맞춤';
+    $('#zoombar').hidden = innerWidth <= 640 && !s.off && !s.both; b.dataset.do = !s.off && s.both ? 'mode' : 'fit';
   }
   const title = () => { $('#rtitle').textContent = V.it ? titleOf(V.it) : ''; };
   function page() { const p = V.cur; if (!V.it || !p) return; const n = V.pdf?.numPages || V.pages.length; $('#bpage').textContent = p.n ? `${V.it.first ? V.label(p.key) + '쪽 (' : ''}${p.n}/${n}${V.it.first ? ')' : ''}` : '빈 쪽'; Panel.page(); }

@@ -81,7 +81,7 @@ const until = async (p, f, a, ms = 5000) => { const t = Date.now(); for (;;) { c
     await tab('전체'); await p.click('#tlist >> text=연습'); assert.match(await p.textContent('#tlist [aria-pressed=true]'), /^연습/);
     for (const [n, yes, kinds] of [['공부', false, ['book', 'note', 'etc']], ['악보', false, ['score']], ['논문', true, ['paper']], ['악보', false, ['score']]]) {
       await tab(n); assert.deepEqual(await on(), [n]); assert.deepEqual((await p.$$eval('#tlist [aria-pressed=true]', a => a.map(x => x.textContent))).filter(t => /연습/.test(t)), []);
-      const top = await p.textContent('#tmenu'), more = await add(); for (const w of [/PubMed/, /EndNote/]) { assert.equal(w.test(top), yes, n + top); assert.equal(w.test(more), yes, n + more); }
+      await p.click('#bmore'); const top = await p.textContent('.menu'); await p.click('#bmore'); assert.equal(await p.locator('.menu').count(), 0); const more = await add(); for (const w of [/PubMed/, /EndNote/]) { assert.equal(w.test(top), yes, n + top); assert.equal(w.test(more), yes, n + more); }
       const ids = await p.$$eval('.cover', a => a.map(x => x.dataset.id)); assert(await p.evaluate(([ids, k]) => ids.length > 0 && ids.every(i => k.includes(Store.items.get(i).kind)), [ids, kinds]), n);
       if (OUT) { await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}sp-${kinds[0]}.png` }); }
     }
@@ -100,10 +100,10 @@ const until = async (p, f, a, ms = 5000) => { const t = Date.now(); for (;;) { c
   });
   await step('설정: 분류를 끄면 홈에서만 숨고 자료는 남으며, 다른 기기에도 적용된다', async () => {
     const tabs = P => P.$$eval('#kinds button', a => a.map(x => x.textContent)), sw = n => p.click(`.swrow:has-text("${n}")`), kinds = () => p.evaluate(() => [...new Set([...document.querySelectorAll('.cover')].map(c => Store.items.get(c.dataset.id).kind))]), total = await p.evaluate(() => Store.live().length);
-    await p.click('#kinds >> text="악보"'); await p.click('#tmenu >> text=설정'); await sw('악보'); assert.deepEqual(await tabs(p), ['전체', '논문', '공부', '기출', '추가']); assert(!(await kinds()).includes('score')); if (OUT) await p.screenshot({ path: OUT + 'set.png' });
+    await p.click('#kinds >> text="악보"'); await p.click('#tmenu >> text=설정'); await p.click('.menu >> text=홈 화면과 메모 글자'); await sw('악보'); assert.deepEqual(await tabs(p), ['전체', '논문', '공부', '기출', '추가']); assert(!(await kinds()).includes('score')); if (OUT) await p.screenshot({ path: OUT + 'set.png' });
     await sw('논문'); await sw('기출'); assert.deepEqual(await tabs(p), ['공부', '추가']); assert((await kinds()).every(k => ['book', 'note', 'etc'].includes(k))); assert(await p.locator('.swrow:has-text("공부")').isDisabled()); assert.equal(await p.evaluate(() => Store.live().length), total); await p.click('.modal header .ib');
     await p.click('#badd'); assert.doesNotMatch(await p.textContent('.menu'), /PubMed|EndNote|오선지/); await p.click('#badd'); await until(q, () => (Store.settings().hide || []).length === 3, null, 9000); if (await q.evaluate(() => !document.querySelector('#reader').hidden)) await q.click('#bback'); await until(q, () => document.querySelectorAll('#kinds button').length === 2);
-    await p.click('#tmenu >> text=설정'); await sw('논문'); await sw('기출'); await sw('악보'); await p.click('.modal header .ib'); assert.deepEqual(await tabs(p), ['전체', '논문', '공부', '기출', '악보', '추가']); await p.click('#kinds >> text="전체"'); assert.equal(new Set(await p.$$eval('.cover', a => a.map(c => c.dataset.id))).size, total);
+    await p.click('#tmenu >> text=설정'); await p.click('.menu >> text=홈 화면과 메모 글자'); await sw('논문'); await sw('기출'); await sw('악보'); await p.click('.modal header .ib'); assert.deepEqual(await tabs(p), ['전체', '논문', '공부', '기출', '악보', '추가']); await p.click('#kinds >> text="전체"'); assert.equal(new Set(await p.$$eval('.cover', a => a.map(c => c.dataset.id))).size, total);
   });
   await step('화면 오류 없음', async () => { assert.deepEqual([...p.errors, ...q.errors], []); });
   console.log(`\n브라우저 검사 ${n}개 통과, ${bad}개 실패`); await b.close(); server.close(); process.exit(bad ? 1 : 0);
