@@ -27,11 +27,11 @@ run 2-ja ja "$wait const n = __cards.cards.size; document.querySelector('[data-a
 run 3-zh zh-Hans "$wait document.querySelector('[data-a=settings]').click(); await new Promise(r => setTimeout(r, 500)); return 'saved=' + document.body.innerText.includes('保存在此手机')" "saved=true"
 run 4-en en "$wait document.querySelector('[data-a=tab][data-v=add]').click(); return 'nav=' + document.querySelector('#nav').innerText.split('\\n')[0]" "nav=Decks"
 # 위젯: 앱이 남긴 요약을 공용 폴더에서 읽어 그린다. 위젯이 시스템에 등록됐는지, 누른 카드가 열리는지도 본다.
-shot() { sleep 3; xcrun simctl io "$dev" screenshot "shots/$1.png" >/dev/null 2>&1; }
+shot() { for i in $(seq 40); do grep -q CHECK "shots/$2.txt" 2>/dev/null && break; sleep 1; done; sleep 4; xcrun simctl io "$dev" screenshot "shots/$1.png" >/dev/null 2>&1; }
 for l in ko ja; do
   run 5-$l $l "$wait await new Promise(r => setTimeout(r, 2500)); return 'id=' + [...__cards.cards.keys()][2] + ' f=' + [...__cards.cards.values()][2].f" "id="
   xcrun simctl terminate "$dev" $id
-  SIMCTL_CHILD_CARDS_WIDGETS=1 xcrun simctl launch --stdout="$PWD/shots/6-$l.txt" --stderr="$PWD/shots/6-$l.err" "$dev" $id -AppleLanguages "($l)"; shot 6-widget-$l
+  SIMCTL_CHILD_CARDS_WIDGETS=$([ $l = ko ] && echo light || echo dark) xcrun simctl launch --stdout="$PWD/shots/6-$l.txt" --stderr="$PWD/shots/6-$l.err" "$dev" $id -AppleLanguages "($l)"; shot 6-widget-$l 6-$l
   echo "::notice title=widget-$l::$(cat "shots/6-$l.txt")"
   grep -q "words=12 pool=1[0-2] seen=1[0-2] decks=1 days=7 font=true" "shots/6-$l.txt" || { echo "::error::위젯 요약이 다름 $(tail -c 500 "shots/6-$l.err")"; exit 1; }
 done

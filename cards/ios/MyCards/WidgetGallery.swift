@@ -3,7 +3,7 @@ import CoreText
 import SwiftUI
 import WidgetKit
 
-/// 자동 검사용: 앱이 남긴 요약으로 위젯들을 한 화면에 그려 본다(CARDS_WIDGETS=1).
+/// 자동 검사용: 앱이 남긴 요약으로 위젯들을 한 화면에 그려 본다(CARDS_WIDGETS=light 또는 dark).
 struct WidgetGallery: View {
     let data = Snapshot.load()
 
@@ -19,11 +19,7 @@ struct WidgetGallery: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            page.environment(\.colorScheme, .light)
-            page.environment(\.colorScheme, .dark)
-        }
-        .ignoresSafeArea()
+        page.environment(\.colorScheme, ProcessInfo.processInfo.environment["CARDS_WIDGETS"] == "dark" ? .dark : .light).ignoresSafeArea()
     }
 
     @ViewBuilder private var page: some View {
