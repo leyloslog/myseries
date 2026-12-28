@@ -500,6 +500,7 @@ const VM = new Map(); // 메모 요소
       h('div', { class: 'acts' }, hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
         canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
         AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
+        hasWords() && Words.can(s.x) && Words.dict(s.x),
         h('a', { href: 'https://translate.google.com/?sl=auto&tl=ko&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, '구글 번역')));
   }
   V.pop = pop; V.mid = mid;

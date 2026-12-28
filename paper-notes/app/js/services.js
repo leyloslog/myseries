@@ -62,10 +62,6 @@ const AI = (() => {
       const r = await s.json(`참고문헌 목록을 나눠 JSON 배열로만 답하세요. 원소: {"n":번호,"authors":["성, 이름 약자"],"title":"","journal":"","year":"","volume":"","issue":"","pages":"","doi":""}. 글에 적힌 것만 옮기고 없는 값은 빈 문자열로 두며, 지어내지 마세요. ${DATA}\n${wrap(list.map(x => `${x.n}\t${x.x}`).join('\n'))}`, { signal: start() });
       return Array.isArray(r) ? r : [];
     },
-    // 문장 속 뜻으로 풀이한다. 답의 n으로 짝을 맞춘다
-    async words(list) {
-      return s.json(`논문과 전공 자료를 읽는 한국어 사용자의 단어 카드를 만듭니다. 자료는 [{n, word, sentence}] 목록입니다. 각 항목마다 JSON 객체 하나를 만들어 배열로만 답하세요.\n키: n(자료의 번호 그대로), f(사전에 나오는 기본형. 약어·고유명사·여러 낱말로 된 용어는 그대로), b(sentence에서 쓰인 뜻을 한국어로 짧게. 전문 용어면 그 분야의 번역어. sentence가 없으면 가장 흔한 뜻), ps(품사를 한국어로), pr(발음 기호, 모르면 빈 문자열), sx(sentence의 한국어 번역, sentence가 없으면 빈 문자열), e(같은 뜻으로 쓴 쉬운 예문 하나를 word의 언어로), ex(e의 한국어 번역), k(함께 자주 쓰는 말 1~3개를 쉼표로), tip(어원이나 헷갈리는 점 한 문장, 없으면 빈 문자열).\n값은 n만 숫자이고 나머지는 문자열입니다. 확실하지 않으면 지어내지 말고 빈 문자열로 두세요. ${DATA}\n${wrap(JSON.stringify(list))}`, { signal: start() });
-    },
     async selection(p, sel, cx, cy) {
       const out = h('p', { class: 'trout' }, '번역하는 중'), acts = h('div', { class: 'acts' }); V.pop(cx, cy, out, acts); let text = '';
       try {
