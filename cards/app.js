@@ -282,7 +282,7 @@ function say(text, lang) {
   synth.speak(u);
 }
 const hush = () => { utter = null; player.pause(); if (synth) synth.cancel(); if (claudeTts) try { claudeTts.stop(); } catch (e) { /* 이미 멈춤 */ } };
-const langOf = (c, text) => { const d = decks.get(c.d); return d && d.lang || C.guessLang([text || c.f, c.p || '']); };
+const langOf = (c, text) => { const d = decks.get(c.d); if (d && d.lang) return d.lang; const l = C.guessLang([text || c.f], [c]); return l === 'zh-CN' && !C.hanLang([c]) ? C.hanLang(d ? inDeck(d) : []) || l : l; };
 
 /* ================= 글 그리기 ================= */
 const MATH = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g;
@@ -544,7 +544,7 @@ function toImport(t, o = {}) {
   const got = t.cards || C.toCards(t);
   if (!got.length) { const say = T`넣을 카드를 찾지 못했습니다. 한 줄에 단어와 뜻이 있는지 확인해 주세요.`; if (V.n !== 'paste') return toast(say); V.err = say; return render(); }
   const d = o.to && decks.get(o.to), sum = got.slice(0, 80).flatMap(c => [c.f, c.p || '']);
-  const next = { t, fill: d && o.fill, to: d ? d.id : got.some(c => c.g) ? '*' : '+', name: freeName(o.name || T`새 단어장`), lang: d ? d.lang || '' : o.lang || C.guessLang(sum), use: d ? '' : o.use || C.guessUse(o.name || '') };
+  const next = { t, fill: d && o.fill, to: d ? d.id : got.some(c => c.g) ? '*' : '+', name: freeName(o.name || T`새 단어장`), lang: d ? d.lang || '' : o.lang || C.guessLang(sum, got), use: d ? '' : o.use || C.guessUse(o.name || '') };
   V.err = ''; go('import', next);
 }
 const freeName = n => { n = n.replace(/\s+/g, ' ').trim() || T`새 단어장`; const has = new Set([...decks.values()].map(d => d.name)); let k = n; for (let i = 2; has.has(k); i++) k = `${n} ${i}`; return k; };

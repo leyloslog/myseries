@@ -248,11 +248,16 @@
   }
 
   /* ---------- 말의 종류 ---------- */
-  function guessLang(texts) {
+  /** 한자만 있는 말은 예문과 읽기를 보고 일본어인지 중국어인지 가린다. near: 카드들. 알 수 없으면 '' */
+  function hanLang(near) {
+    for (const c of near) { if (KANA.test(c.e || '')) return 'ja-JP'; if (HAN.test(c.e || '')) return 'zh-CN'; if (/[\u3041-\u309f]/.test(c.p || '')) return 'ja-JP'; if (/[a-zā-ǜ]/i.test(c.p || '')) return 'zh-CN'; }
+    return near.some(c => KANA.test(c.f || '')) ? 'ja-JP' : '';
+  }
+  function guessLang(texts, near = []) {
     const s = texts.join(' ');
     if (KANA.test(s)) return 'ja-JP';
     if (HANGUL.test(s)) return 'ko-KR';
-    if (HAN.test(s)) return 'zh-CN';
+    if (HAN.test(s)) return hanLang(near) || 'zh-CN';
     return /[a-z]/i.test(s) ? 'en-US' : 'ko-KR';
   }
 
@@ -356,6 +361,6 @@
     return newer(a, b);
   }
 
-  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
+  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);

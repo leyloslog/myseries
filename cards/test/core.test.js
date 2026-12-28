@@ -101,3 +101,10 @@ test('예문 여러 개, 쓰는 상황, 활용형', () => {
   const back = C.toCards(C.readText(C.toCsv([c, { f: 'a', b: 'b', e: 'one', x: '하나' }], () => '')));
   eq([C.examples(back[0]), C.forms(back[0]), C.examples(back[1])], [C.examples(c), C.forms(c), [['one', '하나']]]);
 });
+
+test('한자만 있는 말은 예문과 읽기로 일본어와 중국어를 가린다', () => {
+  const g = c => C.guessLang([c.f], [c]);
+  eq(g({ f: '学校', e: '学校に行きます。' }), 'ja-JP'); eq(g({ f: '学校', p: 'がっこう' }), 'ja-JP'); eq(g({ f: '学校', e: '我去学校。' }), 'zh-CN');
+  eq(g({ f: '学校', p: 'xuéxiào' }), 'zh-CN'); eq(g({ f: '学校', p: 'シュエシャオ', e: '我去学校。' }), 'zh-CN'); eq(g({ f: '学校' }), 'zh-CN');
+  eq(C.guessLang(['学校', '食べる'], []), 'ja-JP'); eq(g({ f: '학교', p: 'hakgyo' }), 'ko-KR');
+});
