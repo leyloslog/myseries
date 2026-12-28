@@ -36,7 +36,8 @@ check_reminder() {
   service=none
   while true; do
     # 앱을 나간 채로 정리하는 동안 서비스가 떠 있는지 보고, 끝나면 앱을 다시 연다.
-    if adb shell dumpsys activity services com.soyellll.photo_tidy 2>/dev/null | grep -q 'isForeground=true'; then
+    # (grep -q는 먼저 끝나 앞 명령을 실패로 만들 수 있어 개수로 센다.)
+    if [[ "$(adb shell dumpsys activity services com.soyellll.photo_tidy 2>/dev/null | grep -c 'isForeground=true')" != 0 ]]; then
       [[ $service == none ]] && service=seen && touch build/service_seen && echo "백그라운드 서비스 확인"
     elif [[ $service == seen ]]; then
       service=over
@@ -46,7 +47,8 @@ check_reminder() {
     fi
     # 앱이 알림을 맡겼으면, 하루에 한 번 도는 확인을 앞당겨 새 사진이 없을 때와 있을 때를 본다.
     # (flutter test가 끝나면 앱을 지우므로 그 전에 해야 한다.)
-    if [[ ! -f build/reminder_after ]] && adb logcat -d -s flutter | grep -q 'E2E 알림 준비'; then
+    if [[ ! -f build/reminder_after ]] &&
+      [[ "$(adb logcat -d -s flutter | grep -c 'E2E 알림 준비')" != 0 ]]; then
       check_reminder >build/reminder_before || true
       for f in cat coffee bike; do adb push "test/fixtures/$f.jpg" "/sdcard/DCIM/Camera/new_$f.jpg" >/dev/null; done
       adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
