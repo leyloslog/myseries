@@ -78,7 +78,7 @@ const Doc = (() => {
   }
   // 종이에 붙인 메모·캡처와 옮길 문장을 아래에 모아 보여 준다
   function found() {
-    const at = (p, y, x) => h('button', { type: 'button', class: 'at', onclick: () => V.jump(p.key, y, x) }, p.n ? V.label(p.key) + '쪽' : '빈 쪽'), q = V.all('q'), n = V.all('n').filter(x => x.o.v || x.o.q || x.o.im?.length);
+    const at = (p, y, x) => h('button', { type: 'button', class: 'at', onclick: () => V.jump(p.key, y, x) }, V.name(p)), q = V.all('q'), n = V.all('n').filter(x => x.o.v || x.o.q || x.o.im?.length);
     return [q.length > 0 && h('section', { class: 'dsec' }, h('h2', {}, '옮길 문장'), q.map(x => h('div', { class: 'dq' }, h('p', {}, x.o.x), x.o.v && h('small', {}, x.o.v), at(x.p, x.y, x.o.r[0][0])))),
       n.length > 0 && h('section', { class: 'dsec' }, h('h2', {}, '메모와 캡처'), h('div', { class: 'dgrid' }, n.map(x => h('div', { class: 'dcard' }, (x.o.im || []).map(([i, r]) => { const u = V.ann?.docs.get('im~' + i)?.v; return u && h('img', { src: u, alt: 'PDF 캡처', style: `aspect-ratio:1/${r}` }); }), x.o.q && h('small', {}, x.o.q), x.o.v && h('p', {}, x.o.v), at(x.p, x.o.y, x.o.x)))))];
   }
@@ -106,7 +106,7 @@ const Doc = (() => {
         if (b.t === 'hr') { g.fillStyle = '#c7c7cc'; g.fillRect(M, y + 7, W - M * 2, .7); y += 15; continue; } if (b.t === 'h') { y += 4; put(b.v, { s: 11.5, b: 700 }); continue; }
         if (b.t === 'todo') { g.lineWidth = 1; g.strokeStyle = '#1b1b1f'; g.beginPath(); g.roundRect(M + x + .5, y + 3.5, 9, 9, 2); if (b.on) { g.fillStyle = '#1b1b1f'; g.fill(); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(M + x + 2.6, y + 8); g.lineTo(M + x + 4.4, y + 10); g.lineTo(M + x + 7.6, y + 5.8); } g.stroke(); } else if (b.t !== 'p' && b.t !== 'quote') { g.font = F(10.5); g.fillStyle = '#1b1b1f'; g.fillText(b.t === 'num' ? c[b.n] + '.' : '•', M + x, y + 2.1); } else if (b.t === 'quote') { g.fillStyle = '#1b1b1f'; g.fillRect(M, y + 1, 1.6, 15); }
         put(b.v, { x: b.t === 'p' ? 0 : x + 16, c: b.on || b.t === 'quote' ? '#6c6c70' : undefined, strike: b.on }); } }
-    const q = V.all('q'), n = V.all('n').filter(x => x.o.v || x.o.q || x.o.im?.length), pg = x => x.p.n ? V.label(x.p.key) + '쪽' : '빈 쪽'; if (q.length) { head('옮길 문장'); for (const x of q) { put(x.o.x, { x: 10 }); if (x.o.v) put(x.o.v, { x: 10, s: 9.5, c: '#6c6c70' }); put(pg(x), { x: 10, s: 8.5, c: '#6c6c70' }); y += 5; } }
+    const q = V.all('q'), n = V.all('n').filter(x => x.o.v || x.o.q || x.o.im?.length), pg = x => V.name(x.p); if (q.length) { head('옮길 문장'); for (const x of q) { put(x.o.x, { x: 10 }); if (x.o.v) put(x.o.v, { x: 10, s: 9.5, c: '#6c6c70' }); put(pg(x), { x: 10, s: 8.5, c: '#6c6c70' }); y += 5; } }
     if (n.length) { head('메모와 캡처'); for (const x of n) { for (const m of await V.images(x.o)) { let w = Math.min(W - M * 2, m.width / 2.2), t = w * m.height / m.width; if (t > 420) { w *= 420 / t; t = 420; } room(t + 24); g.drawImage(m, M, y, w, t); g.strokeStyle = '#e5e5ea'; g.lineWidth = .6; g.strokeRect(M, y, w, t); y += t + 5; } if (x.o.q) put(x.o.q, { s: 9, c: '#6c6c70' }); if (x.o.v) put(x.o.v); put(pg(x), { s: 8.5, c: '#6c6c70' }); y += 7; } }
     return out;
   }

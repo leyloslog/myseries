@@ -144,3 +144,4 @@ body{line-height:1.6;letter-spacing:.01em;word-spacing:.04em}
 @media(prefers-reduced-motion:reduce){.flash{animation-duration:1.5s;animation-timing-function:steps(2)}}
 
 #zoombar:has(#bfit:empty){display:none}
+#addpg{position:absolute;transform:translateX(-50%);display:flex;align-items:center;gap:6px;min-height:var(--hm);padding:0 20px;border-radius:99px;background:var(--bg);color:var(--ink);font-size:var(--f2);font-weight:600;white-space:nowrap;box-shadow:0 0 0 .5px var(--line)}#addpg .ic{width:18px;height:18px}

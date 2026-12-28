@@ -75,6 +75,8 @@ const VM = new Map(); // 메모 요소
     for (const [k, d] of V.ann.docs) if (!old.size) break; else if (!old.has(k.split('~')[1])) absorb(k, d);
   }
   V.page = key => V.pages.find(p => p.key === key);
+  // PDF가 없는 노트는 순서대로 1쪽, 2쪽. PDF 사이에 끼운 쪽은 PDF 쪽 번호를 흔들지 않게 따로 부른다
+  V.name = p => p.n ? V.label(p.key) + '쪽' : V.it?.hasPdf ? '추가한 쪽' : p.i + 1 + '쪽';
   // 쪽 이름: 논문은 실제 인쇄된 쪽 번호를 함께 보여 준다
   V.label = key => { const n = +String(key).slice(1); if (key[0] === 'b') return '빈 쪽'; const f = +(V.it?.first || 0); return f ? String(f + n - 1) : String(n); };
 
@@ -154,7 +156,8 @@ const VM = new Map(); // 메모 요소
       if (!p.all) prevAll = null;
       p.left = (wide() - p.w) / 2 * z;
     }
-    V.W = W * z; V.H = top + 60; const c = $('#content');
+    V.W = W * z; const c = $('#content'), more = V.pages.length > 0; V.H = top + (more ? 124 : 60);
+    if (more) { const b = $('#addpg') || c.appendChild(h('button', { type: 'button', id: 'addpg', onclick: () => V.addPage(V.pages.at(-1)) }, icon('plus'), '쪽 추가')); b.style.cssText = `top:${top + 4}px;left:${(V.ml + wide() / 2) * z}px`; } else $('#addpg')?.remove(); // 마지막 쪽 바로 아래
     c.style.width = V.W + 'px'; c.style.height = V.H + 'px'; V.x0 = Math.max(0, (sc().clientWidth - V.W) / 2); c.style.marginLeft = V.x0 + 'px';
     V.pages.forEach(p => { if (p.el) place(p); });
     view(); V.onview?.();
@@ -664,6 +667,7 @@ const VM = new Map(); // 메모 요소
     const b = V.it.blanks.pop(); const i = V.it.blanks.findIndex(x => x.after === ref.key); i < 0 ? V.it.blanks.push(b) : V.it.blanks.splice(i, 0, b);
     Store.putItem(V.it); buildPages(V.sizes || []); layout(); V.goto({ p: 'b' + id, y: 0 }, false);
   };
+  V.addPage = p => V.addBlank(p?.key || '');
   V.delBlank = key => { const p = V.page(key), b = V.it.blanks.find(x => 'b' + x.id === key), w = V.it.blanks.filter(x => x.after === key); w.forEach(x => { x.after = b.after; }); V.apply([...p.objs.values()].map(o => ({ p, id: o.id, b: o, a: null })), false); flush(); V.undoS = []; V.redoS = []; V.it.blanks = V.it.blanks.filter(x => x !== b); Store.putItem(V.it); buildPages(V.sizes || []); layout(); };
 
   async function thumb(it) {
