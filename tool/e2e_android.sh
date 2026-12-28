@@ -23,7 +23,6 @@ adb shell content call --uri content://media --method scan_volume --arg external
 
 mkdir -p build
 rm -f build/service_seen build/reminder_*
-adb logcat -c
 
 check_reminder() {
   adb shell cmd jobscheduler run -f com.soyellll.photo_tidy 7304 >&2
@@ -48,7 +47,8 @@ check_reminder() {
     # 앱이 알림을 맡겼으면, 하루에 한 번 도는 확인을 앞당겨 새 사진이 없을 때와 있을 때를 본다.
     # (flutter test가 끝나면 앱을 지우므로 그 전에 해야 한다.)
     if [[ ! -f build/reminder_after ]] &&
-      [[ "$(adb logcat -d -s flutter | grep -c 'E2E 알림 준비')" != 0 ]]; then
+      [[ "$(adb shell run-as com.soyellll.photo_tidy cat files/e2e_ready 2>/dev/null)" == 1 ]]; then
+      echo "알림 확인 시작"
       check_reminder >build/reminder_before || true
       for f in cat coffee bike; do adb push "test/fixtures/$f.jpg" "/sdcard/DCIM/Camera/new_$f.jpg" >/dev/null; done
       adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null

@@ -129,10 +129,11 @@ void main() {
     expect(model.search('아메리카노'), [id('receipt')]);
     expect(model.search('나고야').toSet(), trip);
 
-    // 새 사진 알림: 스크립트가 사진 두 장을 더 넣고 하루치 확인을 앞당겨 돌린다.
+    // 새 사진 알림: 스크립트가 사진 세 장을 더 넣고 하루치 확인을 앞당겨 돌린다.
     await Reminder.sync(model, atLeast: 2);
-    // ignore: avoid_print
-    print('E2E 알림 준비');
+    // 테스트의 print는 기기 로그에 남지 않으므로 파일로 알린다.
+    final ready = File('${(await getApplicationSupportDirectory()).path}/e2e_ready');
+    await ready.writeAsString('1');
     for (var i = 0; i < 90 && (await gallery.load()).length < expected + 3; i++) {
       await Future<void>.delayed(const Duration(seconds: 1));
     }
