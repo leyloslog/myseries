@@ -36,7 +36,7 @@ const Lib = (() => {
     if ($('#library').hidden) return; side(); status();
     const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(kindsOf(S.sp).flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
     fill($('#stf'), ['', ...sts].map(s => h('option', { value: s, selected: S.st === s }, s || '모든 상태')));
-    $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], ['year', '연도별'], ...propBy()].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
+    $('#ltitle').textContent = S.sp === 'all' ? '나의 노트' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], ['year', '연도별'], ...propBy()].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
     const box = $('#items'), words = !picking && (S.sp === 'all' || shown().length === 1); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
     if (!mine.length) return fill(box, Store.state.remote === 'wait' ? h('p', { class: 'dim' }, '서재를 불러오는 중') : welcome());
     if (!l.length) return fill(box, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));

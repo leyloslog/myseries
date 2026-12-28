@@ -2,7 +2,7 @@
 // 내보내기: 필기가 들어간 PDF, EndNote(RIS), BibTeX, 정리 노트, 전체 백업
 const Exp = (() => {
   let dl = null;
-  const safe = s => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 80) || '여백';
+  const safe = s => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 80) || '나의 노트';
   async function save(filename, data) {
     if (!dl) { if (typeof data === 'string') return copyText(data); return toast('이 화면에서는 파일로 저장할 수 없습니다'); }
     try { await dl.save({ filename, data }); } catch (e) { if (e?.code !== 'declined') toast(e?.code === 'host_unavailable' ? '이 앱에서는 파일을 저장할 수 없습니다. 브라우저에서 열어 주세요.' : '저장하지 못했습니다: ' + (e?.message || e?.code || '')); throw e; }
@@ -17,7 +17,7 @@ const Exp = (() => {
     const fmt = f => async () => { try { if (f === 'ris') await save(safe(name) + '.txt', '\uFEFF' + Bib.toRIS(list)); else await save(safe(name) + ' bibtex.txt', Bib.toBibTeX(list)); m.done(); } catch { /* 안내는 위에서 했다 */ } };
     const m = modal(`문헌 ${list.length}개 내보내기`, h('div', { class: 'steps' }, h('p', {}, 'EndNote에서 여는 법'), h('ol', {}, h('li', {}, '저장한 .txt 파일을 EndNote가 있는 컴퓨터로 옮깁니다.'), h('li', {}, 'File ▸ Import ▸ File을 엽니다.'), h('li', {}, 'Import Option은 Reference Manager (RIS), Text Translation은 Unicode (UTF-8)로 고릅니다.')), h('p', { class: 'dim' }, '정리 칸의 내용은 Notes에, 주제는 Keywords에 들어갑니다.')), [btn('RIS 글 복사', () => copyText(Bib.toRIS(list))), btn('BibTeX', fmt('bib')), btn('EndNote용 RIS 저장', fmt('ris'), 'primary')]);
   }
-  async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '여백 문헌 ' + today()); }
+  async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '나의 노트 문헌 ' + today()); }
 
   function notesText(i, quotes, memos, rf) {
     const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => i.p?.[k]).map(([k, n]) => `- ${n}: ${i.p[k]}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
@@ -79,7 +79,7 @@ const Exp = (() => {
   async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast('원본 PDF가 이 기기에 없습니다'); }
 
   // ── 백업: 서지·정리·필기 전부. PDF 원본은 크기 때문에 넣지 않는다
-  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`여백 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
+  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`나의 노트 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
   // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
   function backupDlg(pick, papers) {
     const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. PDF 원본은 크기 때문에 들어가지 않습니다.'), btn('백업 저장', () => { m.done(); backup(); }, 'primary'),
