@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +12,7 @@ import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/gallery.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
+import 'package:photo_tidy/ui/style.dart';
 import 'package:photo_tidy/ui/app.dart';
 import 'package:photo_tidy/ui/album_screen.dart';
 import 'package:photo_tidy/ui/photo_screen.dart';
@@ -20,7 +20,7 @@ import 'package:photo_tidy/ui/thumb.dart';
 
 import 'fakes.dart';
 
-/// 화면을 PNG로 남기려면: SHOTS=폴더 ICONS=MaterialIcons파일 CUPERTINO=CupertinoIcons파일 flutter test test/ui_test.dart
+/// 화면을 PNG로 남기려면: SHOTS=폴더 ICONS=MaterialIcons파일 flutter test test/ui_test.dart
 final _shots = Platform.environment['SHOTS'];
 
 void main() {
@@ -35,15 +35,14 @@ void main() {
       await (FontLoader(family)..addFont(Future.value(ByteData.sublistView(bytes)))).load();
     }
 
-    for (final w in ['Regular', 'SemiBold', 'Bold']) {
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
       await font('Pretendard', 'assets/fonts/Pretendard-$w.otf');
     }
-    for (final w in ['Regular', 'SemiBold', 'Bold']) {
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
       await font('Pretendard JP', 'assets/fonts/PretendardJP-$w.otf');
     }
     await font('Chinese', Platform.environment['CHINESE']);
     await font('MaterialIcons', Platform.environment['ICONS']);
-    await font('packages/cupertino_icons/CupertinoIcons', Platform.environment['CUPERTINO']);
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockDecodedMessageHandler<Object?>(
       const BasicMessageChannel(
@@ -548,6 +547,107 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  for (final dark in [false, true]) {
+    testWidgets('하단 바는 정한 자리와 크기이고 선택된 칸은 회색 알약이다 (${dark ? '어두운' : '밝은'} 화면)', (t) async {
+      t.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      t.view.padding = const FakeViewPadding(top: 59 * 2, bottom: 34 * 2);
+      t.view.viewPadding = t.view.padding;
+      addTearDown(t.view.reset);
+      await launch(t, screen: const Size(393 * 2, 852 * 2));
+
+      final bar = t.getRect(find.byType(Glass));
+      expect(bar, const Rect.fromLTWH(16, 852 - 34 - 16 - 62, 393 - 32, 62));
+      final cells = [
+        for (final e in ['보관함', '정리'])
+          find
+              .ancestor(
+                of: find.descendant(of: find.byType(Glass), matching: find.text(e)),
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+      ];
+      expect([for (final c in cells) t.getSize(c)], everyElement(const Size((393 - 40) / 2, 54)));
+      Color? fill(int i) => (t.widget<DecoratedBox>(cells[i]).decoration as ShapeDecoration).color;
+      const grey = (Color(0xFFF2F2F7), Color(0xFF1C1C1E));
+      expect((fill(0), fill(1)), (dark ? grey.$2 : grey.$1, null));
+      final icons = find.descendant(of: find.byType(Glass), matching: find.byType(LineIcon));
+      expect([for (final e in icons.evaluate()) e.size], everyElement(const Size.square(23)));
+      await shot(t, '41_library_${dark ? 'dark' : 'light'}');
+
+      await tap(t, find.text('정리').last);
+      expect((fill(0), fill(1)), (null, dark ? grey.$2 : grey.$1));
+      await t.runAsync(() => model.scan(ScanRange.all));
+      await settle(t, 3);
+      expect(find.byType(Icon), findsNothing, reason: '선 아이콘만 쓴다');
+      await shot(t, '42_tidy_${dark ? 'dark' : 'light'}');
+      // 끝까지 내리면 마지막 줄이 하단 바 위에 있다.
+      await t.drag(find.byType(CustomScrollView).last, const Offset(0, -5000));
+      await settle(t, 6);
+      expect(t.getRect(find.text('오픈소스 라이선스')).bottom, lessThan(bar.top));
+      await shot(t, '43_end_${dark ? 'dark' : 'light'}');
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('넓은 화면에서는 내용이 960, 하단 바가 460을 넘지 않고 가운데에 있다', (t) async {
+    await launch(t, screen: const Size(1366 * 2, 1024 * 2));
+    expect(
+      t.getRect(find.byType(Glass)),
+      const Rect.fromLTWH((1366 - 460) / 2, 1024 - 34 - 78, 460, 62),
+    );
+    expect(
+      t.getRect(find.byType(PhotoTile).first).top,
+      greaterThan(t.getRect(find.text('16개의 항목')).bottom),
+    );
+    await shot(t, '44_wide');
+    await tap(t, find.text('정리').last);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await settle(t, 3);
+    expect(t.getRect(find.text('정리').first).left, (1366 - 960) / 2);
+    await shot(t, '45_wide_tidy');
+    expect(t.takeException(), isNull);
+  });
+
+  test('아이콘 그림은 모두 24칸 안에 있다', () {
+    for (final d in [
+      Ic.library,
+      Ic.tidy,
+      Ic.search,
+      Ic.bars,
+      Ic.circle,
+      Ic.checked,
+      Ic.more,
+      Ic.clock,
+      Ic.check,
+      Ic.close,
+      Ic.back,
+      Ic.next,
+      Ic.undo,
+      Ic.trash,
+      Ic.folder,
+      Ic.oneByOne,
+      Ic.similar,
+      Ic.tray,
+      Ic.fresh,
+      Ic.addAlbum,
+      Ic.lock,
+      Ic.pencil,
+      Ic.merge,
+      Ic.split,
+      Ic.work,
+      Ic.albums,
+      Ic.broken,
+    ]) {
+      final box = readPath(d).getBounds();
+      expect(
+        box.left >= 1 && box.top >= 1 && box.right <= 23 && box.bottom <= 23,
+        isTrue,
+        reason: '$d $box',
+      );
+    }
+  });
+
   testWidgets('크게 보기: 두 손가락으로 벌리거나 확대한 채 밀어도 지울 사진이 되지 않는다', (t) async {
     await launch(t);
     await tap(t, find.byKey(const ValueKey('rocket-0')));
@@ -944,7 +1044,7 @@ void main() {
     await launch(t);
     await t.runAsync(() => model.scan(ScanRange.all));
     await settle(t, 3);
-    await tap(t, find.byIcon(CupertinoIcons.search));
+    await tap(t, find.byTooltip('검색'));
     await t.enterText(find.byType(TextField), '인증번호');
     await settle(t, 3);
     expect(find.text('1장'), findsOneWidget);

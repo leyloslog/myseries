@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
@@ -45,26 +44,18 @@ class _SearchScreenState extends State<SearchScreen> {
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             hintText: tr('사진 속 글자, 앨범, 여행'),
-            hintStyle: body.copyWith(color: context.dim),
-            isDense: true,
-            filled: true,
-            fillColor: context.card,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(22),
-              borderSide: BorderSide.none,
-            ),
             suffixIcon: _query.text.isEmpty
                 ? null
                 : IconButton(
                     tooltip: tr('지우기'),
                     iconSize: 18,
-                    icon: Icon(CupertinoIcons.xmark_circle_fill, color: context.dim),
+                    icon: LineIcon(Ic.close, color: context.dim),
                     onPressed: () => setState(_query.clear),
                   ),
           ),
         ),
         actions: [
+          if (ids.isEmpty && !_selecting) const SizedBox(width: 12),
           if (ids.isNotEmpty || _selecting)
             TextButton(
               onPressed: () {
@@ -73,7 +64,7 @@ class _SearchScreenState extends State<SearchScreen> {
               },
               child: Text(_selecting ? tr('취소') : tr('선택')),
             ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
         ],
       ),
       bottomNavigationBar: MarkBar(onDone: () => setState(() => _selecting = false)),
@@ -83,7 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
           enabled: _selecting,
           child: CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            slivers: [
+            slivers: column(context, [
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
@@ -107,10 +98,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 ),
               ),
               PhotoGrid(ids, selecting: _selecting),
-              SliverPadding(
-                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-              ),
-            ],
+            ]),
           ),
         ),
       ),

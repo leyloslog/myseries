@@ -1,4 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
@@ -9,7 +10,7 @@ import 'style.dart';
 /// 아래에서 올라오는 목록. 고른 값을 돌려준다.
 Future<T?> pickFrom<T>(
   BuildContext context,
-  List<({T value, String title, String? note, IconData? icon})> rows, {
+  List<({T value, String title, String? note, String? icon})> rows, {
   String? title,
 }) => showModalBottomSheet<T>(
   context: context,
@@ -24,7 +25,7 @@ Future<T?> pickFrom<T>(
           if (title != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-              child: Text(title, style: body.copyWith(fontWeight: FontWeight.w600)),
+              child: Text(title, style: rowTitle),
             ),
           for (final r in rows)
             ListRow(
@@ -39,6 +40,94 @@ Future<T?> pickFrom<T>(
     ),
   ),
 );
+
+/// 누른 단추 바로 아래에 펼치는 메뉴. 같은 단추를 다시 누르거나 바깥을 누르면 닫힌다.
+Future<T?> _dropDown<T>(
+  BuildContext button,
+  List<({T value, String title, String? note, String? icon})> rows,
+) {
+  final box = button.findRenderObject()! as RenderBox;
+  final spot = box.localToGlobal(
+    box.size.bottomRight(Offset.zero),
+    ancestor: Navigator.of(button).context.findRenderObject(),
+  );
+  return showGeneralDialog<T>(
+    context: button,
+    useRootNavigator: false,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(button).modalBarrierDismissLabel,
+    barrierColor: Colors.transparent,
+    transitionDuration: Duration.zero,
+    pageBuilder: (context, _, _) {
+      final screen = MediaQuery.sizeOf(context), safe = MediaQuery.paddingOf(context);
+      return Stack(
+        children: [
+          Positioned(
+            top: spot.dy + 4,
+            right: math.max(16, screen.width - spot.dx),
+            width: math.min(300, screen.width - 32),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: math.max(120, screen.height - spot.dy - safe.bottom - 20),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x1F000000), blurRadius: 24, offset: Offset(0, 6)),
+                  ],
+                ),
+                child: Material(
+                  color: context.paper,
+                  clipBehavior: Clip.antiAlias,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(color: context.line, width: 0.5),
+                  ),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      children: [
+                        for (final r in rows)
+                          InkWell(
+                            onTap: () => Navigator.pop(context, r.value),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 44),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                child: Row(
+                                  children: [
+                                    if (r.icon != null) ...[
+                                      LineIcon(r.icon!, size: 20),
+                                      const SizedBox(width: 12),
+                                    ],
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(r.title, style: type(15, FontWeight.w500)),
+                                          if (r.note != null)
+                                            Text(r.note!, style: note.copyWith(color: context.dim)),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
 
 /// 새 이름을 묻는다. 취소하면 null.
 Future<String?> askName(BuildContext context, String now) => showDialog<String>(
@@ -74,10 +163,7 @@ class _NameDialogState extends State<_NameDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
-    surfaceTintColor: Colors.transparent,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-    title: Text(tr('이름 바꾸기'), style: body.copyWith(fontWeight: FontWeight.w600)),
+    title: Text(tr('이름 바꾸기')),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -90,12 +176,7 @@ class _NameDialogState extends State<_NameDialog> {
             style: body,
             cursorColor: context.ink,
             onSubmitted: (_) => _done(),
-            decoration: InputDecoration(
-              errorText: _problem,
-              counterText: '',
-              enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: context.faint)),
-              focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: context.ink)),
-            ),
+            decoration: InputDecoration(errorText: _problem, counterText: ''),
           ),
           if (ModelScope.read(context).isOnPhone(widget.now))
             Padding(
@@ -109,15 +190,15 @@ class _NameDialogState extends State<_NameDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소'))),
-      TextButton(onPressed: _done, child: Text(tr('바꾸기'))),
+      SoftButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소'))),
+      FilledButton(onPressed: _done, child: Text(tr('바꾸기'))),
     ],
   );
 }
 
 enum _Do { swipe, rename, merge, split, reset, notTrip }
 
-/// 앨범 화면의 더 보기 메뉴. 한 장씩 정리를 고르면 [onSwipe]를 부르고,
+/// 앨범 화면의 더 보기 메뉴. [context]는 누른 단추의 것이다. 한 장씩 정리를 고르면 [onSwipe]를 부르고,
 /// 여행 이름이 달라지면 [onTrip]에 새 이름을 준다.
 Future<void> openAlbumMenu(
   BuildContext context, {
@@ -135,26 +216,25 @@ Future<void> openAlbumMenu(
   ];
   final days = t == null ? const <(DateTime, int)>[] : _days(t, (id) => m.item(id)!.createdAt);
 
-  final what = await pickFrom<_Do>(context, [
-    (value: _Do.swipe, title: tr('한 장씩 정리'), note: null, icon: CupertinoIcons.square_stack),
-    (value: _Do.rename, title: tr('이름 바꾸기'), note: null, icon: CupertinoIcons.pencil),
+  final what = await _dropDown<_Do>(context, [
+    (value: _Do.swipe, title: tr('한 장씩 정리'), note: null, icon: Ic.oneByOne),
+    (value: _Do.rename, title: tr('이름 바꾸기'), note: null, icon: Ic.pencil),
     if (t != null) ...[
       if (others.isNotEmpty)
-        (value: _Do.merge, title: tr('다른 여행과 합치기'), note: null, icon: CupertinoIcons.arrow_merge),
-      if (days.length > 1)
-        (value: _Do.split, title: tr('여행 둘로 나누기'), note: null, icon: CupertinoIcons.arrow_branch),
+        (value: _Do.merge, title: tr('다른 여행과 합치기'), note: null, icon: Ic.merge),
+      if (days.length > 1) (value: _Do.split, title: tr('여행 둘로 나누기'), note: null, icon: Ic.split),
       if (t.edited)
         (
           value: _Do.reset,
           title: tr('처음 묶음으로 되돌리기'),
           note: tr('합치거나 나누고 바꾼 이름을 취소해요'),
-          icon: CupertinoIcons.arrow_uturn_left,
+          icon: Ic.undo,
         ),
       (
         value: _Do.notTrip,
         title: tr('여행이 아니에요'),
         note: tr('회사나 본가처럼 자주 가는 곳이면, 앞으로 이 근처는 여행으로 묶지 않아요'),
-        icon: CupertinoIcons.briefcase,
+        icon: Ic.work,
       ),
     ],
   ]);

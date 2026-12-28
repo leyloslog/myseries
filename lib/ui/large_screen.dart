@@ -28,17 +28,30 @@ class _LargeScreenState extends State<LargeScreen> {
     final ids = video ? videos : photos;
     return Scaffold(
       extendBody: true,
-      appBar: AppBar(
-        title: Text(tr('용량이 큰 항목')),
-        actions: [SelectAll(ids), const SizedBox(width: 8)],
-      ),
+      appBar: AppBar(actions: [SelectAll(ids), const SizedBox(width: 8)]),
       bottomNavigationBar: const MarkBar(),
       body: Builder(
         builder: (context) => DragSelect(
           ids: ids,
           enabled: true,
           child: CustomScrollView(
-            slivers: [
+            slivers: column(context, [
+              SliverToBoxAdapter(
+                child: PageHead(
+                  tr('용량이 큰 항목'),
+                  sub: ids.isEmpty
+                      ? tr('확인할 항목 없음')
+                      : video
+                      ? tr('{0}MB가 넘는 동영상, 큰 순서 · 모두 {1}', [
+                          TidyModel.largeVideo >> 20,
+                          size(m.bytesOfAll(ids)),
+                        ])
+                      : tr('{0}MB가 넘는 사진, 큰 순서 · 모두 {1}', [
+                          TidyModel.largePhoto >> 20,
+                          size(m.bytesOfAll(ids)),
+                        ]),
+                ),
+              ),
               if (videos.isNotEmpty && photos.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Chips([
@@ -54,30 +67,8 @@ class _LargeScreenState extends State<LargeScreen> {
                     ),
                   ]),
                 ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                  child: Text(
-                    ids.isEmpty
-                        ? tr('확인할 항목 없음')
-                        : video
-                        ? tr('{0}MB가 넘는 동영상, 큰 순서 · 모두 {1}', [
-                            TidyModel.largeVideo >> 20,
-                            size(m.bytesOfAll(ids)),
-                          ])
-                        : tr('{0}MB가 넘는 사진, 큰 순서 · 모두 {1}', [
-                            TidyModel.largePhoto >> 20,
-                            size(m.bytesOfAll(ids)),
-                          ]),
-                    style: note.copyWith(color: context.dim),
-                  ),
-                ),
-              ),
               PhotoGrid(ids, selecting: true, showSize: true),
-              SliverPadding(
-                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-              ),
-            ],
+            ]),
           ),
         ),
       ),

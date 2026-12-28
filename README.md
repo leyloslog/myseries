@@ -88,6 +88,7 @@ pip download --no-deps -d wheels scikit-image scikit-learn
 tool/build_demo.sh wheels/scikit_image-*.whl wheels/scikit_learn-*.whl fonts/
 ```
 
+크기, 색, 글꼴, 하단 바, 아이콘은 같이 만드는 앱들(여백, 나의 책장, 단어장)과 같은 값을 쓴다. 값은 `lib/ui/style.dart`, 아이콘은 `lib/ui/line_icon.dart` 한 곳에만 있다.
 화면은 `보관함`(전체 사진)과 `정리`(앨범·지울 후보) 두 탭이고, 흑백만 쓰며 휴대폰의 라이트·다크 설정을 따른다.
 글꼴은 Pretendard(SIL OFL 1.1, `assets/fonts/LICENSE.txt`).
 도시 이름과 위치는 GeoNames(CC BY 4.0), 다른 언어 이름은 Natural Earth(공개 자료)에서 왔고, `tool/make_cities.py`로 만든다.

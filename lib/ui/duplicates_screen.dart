@@ -19,7 +19,6 @@ class DuplicatesScreen extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        title: Text(tr('비슷한 사진')),
         actions: [
           if (extras.isNotEmpty)
             TextButton(
@@ -36,15 +35,12 @@ class DuplicatesScreen extends StatelessWidget {
             )
           : Builder(
               builder: (context) => ListView.builder(
-                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
+                padding: EdgeInsets.fromLTRB(spare(context), 0, spare(context), listEnd(context)),
                 itemCount: groups.length + 1,
                 itemBuilder: (context, i) => i == 0
-                    ? Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
-                        child: Text(
-                          tr('‘모두 선택’을 누르면 묶음마다 가장 좋은 한 장은 남겨요. 길게 누르면 크게 볼 수 있어요.'),
-                          style: note.copyWith(color: context.dim),
-                        ),
+                    ? PageHead(
+                        tr('비슷한 사진'),
+                        sub: tr('‘모두 선택’을 누르면 묶음마다 가장 좋은 한 장은 남겨요. 길게 누르면 크게 볼 수 있어요.'),
                       )
                     : _Group(groups[i - 1], key: ValueKey(groups[i - 1].keep)),
               ),
@@ -73,7 +69,7 @@ class _Group extends StatelessWidget {
             height: 148,
             child: PhotoTile(
               item: p,
-              radius: 12,
+              radius: 14,
               selecting: true,
               selected: m.marked.contains(p.id),
               onTap: () => m.toggle(p.id),
@@ -100,9 +96,9 @@ class _Group extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  '${monthDay(keep.createdAt)} · ${tr(tr('{0}장'), [count(group.ids.length)])}',
-                  style: body.copyWith(fontWeight: FontWeight.w600),
+                child: GroupTitle(
+                  monthDay(keep.createdAt),
+                  tail: ' · ${tr('{0}장', [count(group.ids.length)])}',
                 ),
               ),
               TextButton(onPressed: () => m.keep(group.ids), child: Text(tr('모두 남기기'))),

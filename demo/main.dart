@@ -3,7 +3,6 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_tidy/core/album_book.dart';
@@ -119,7 +118,11 @@ class _Phone extends StatelessWidget {
                     Positioned(
                       right: 40,
                       top: 21,
-                      child: Icon(CupertinoIcons.battery_full, size: 26, color: ink),
+                      child: LineIcon(
+                        'M1.5 8h18.5v8H1.5zM22.5 11v2M5 11h11.5M5 13h11.5',
+                        size: 27,
+                        color: ink,
+                      ),
                     ),
                     Positioned(
                       bottom: 8,

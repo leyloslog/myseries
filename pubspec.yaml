@@ -7,7 +7,6 @@ environment:
   sdk: ^3.14.4
 
 dependencies:
-  cupertino_icons: ^2.0.0
   cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
@@ -37,6 +36,8 @@ flutter:
       fonts:
         - asset: assets/fonts/Pretendard-Regular.otf
           weight: 400
+        - asset: assets/fonts/Pretendard-Medium.otf
+          weight: 500
         - asset: assets/fonts/Pretendard-SemiBold.otf
           weight: 600
         - asset: assets/fonts/Pretendard-Bold.otf
@@ -45,6 +46,8 @@ flutter:
       fonts:
         - asset: assets/fonts/PretendardJP-Regular.otf
           weight: 400
+        - asset: assets/fonts/PretendardJP-Medium.otf
+          weight: 500
         - asset: assets/fonts/PretendardJP-SemiBold.otf
           weight: 600
         - asset: assets/fonts/PretendardJP-Bold.otf

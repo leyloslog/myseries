@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
@@ -74,59 +73,20 @@ class _Tabs extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+  Widget build(BuildContext context) => BarSpot(
     child: Glass(
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (i, icon, label) in [
-              (0, CupertinoIcons.photo_fill_on_rectangle_fill, tr('보관함')),
-              (1, CupertinoIcons.rectangle_stack_fill, tr('정리')),
-            ])
-              Semantics(
-                button: true,
-                selected: i == index,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+            for (final (i, icon, label) in [(0, Ic.library, tr('보관함')), (1, Ic.tidy, tr('정리'))])
+              Expanded(
+                child: _Tab(
+                  icon,
+                  label,
+                  selected: i == index,
+                  dot: i == 1 && fresh,
                   onTap: () => onTap(i),
-                  child: Container(
-                    width: 104,
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    decoration: ShapeDecoration(
-                      shape: const StadiumBorder(),
-                      color: i == index ? context.ink.withValues(alpha: 0.08) : null,
-                    ),
-                    child: Column(
-                      children: [
-                        Badge(
-                          isLabelVisible: i == 1 && fresh,
-                          smallSize: 7,
-                          backgroundColor: context.ink,
-                          child: Icon(
-                            icon,
-                            size: 25,
-                            color: i == index ? context.ink : context.dim,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        MediaQuery.withClampedTextScaling(
-                          maxScaleFactor: 1.3,
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: i == index ? context.ink : context.dim,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
               ),
           ],
@@ -134,6 +94,74 @@ class _Tabs extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _Tab extends StatefulWidget {
+  const _Tab(
+    this.icon,
+    this.label, {
+    required this.selected,
+    required this.dot,
+    required this.onTap,
+  });
+
+  final String icon, label;
+  final bool selected, dot;
+  final VoidCallback onTap;
+
+  @override
+  State<_Tab> createState() => _TabState();
+}
+
+class _TabState extends State<_Tab> {
+  var _down = false;
+
+  void _press(bool on) => setState(() => _down = on);
+
+  @override
+  Widget build(BuildContext context) {
+    final color = widget.selected ? context.ink : context.dim;
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        onTapDown: (_) => _press(true),
+        onTapUp: (_) => _press(false),
+        onTapCancel: () => _press(false),
+        child: Opacity(
+          opacity: _down ? 0.6 : 1,
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: const StadiumBorder(),
+              color: widget.selected ? context.card : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Badge(
+                  isLabelVisible: widget.dot,
+                  smallSize: 7,
+                  backgroundColor: context.ink,
+                  child: LineIcon(widget.icon, size: 23, color: color),
+                ),
+                const SizedBox(height: 2),
+                // 바의 크기가 앱마다 같도록 글자 크기 설정을 따르지 않는다(아이폰의 탭 막대와 같다).
+                MediaQuery.withNoTextScaling(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    style: type(11, FontWeight.w600, em: 0).copyWith(color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Message extends StatelessWidget {
@@ -150,17 +178,17 @@ class _Message extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(CupertinoIcons.photo_on_rectangle, size: 56, color: context.faint),
+              LineIcon(Ic.library, size: 56, color: context.faint),
               const SizedBox(height: 18),
               Text(title, textAlign: TextAlign.center, style: sectionTitle),
               const SizedBox(height: 8),
               Text(
                 body,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: context.dim, fontSize: 15, height: 1.45),
+                style: lead.copyWith(color: context.dim),
               ),
               const SizedBox(height: 14),
-              TextButton(
+              SoftButton(
                 onPressed: ModelScope.read(context).gallery.openSettings,
                 child: Text(tr('설정 열기')),
               ),

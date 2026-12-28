@@ -55,7 +55,7 @@ class _ThumbState extends State<PhotoThumb> {
       ),
       AsyncSnapshot(connectionState: ConnectionState.done) => ColoredBox(
         color: context.card,
-        child: Icon(Icons.broken_image_outlined, color: context.dim),
+        child: LineIcon(Ic.broken, color: context.dim),
       ),
       _ => ColoredBox(color: context.card),
     },
@@ -132,7 +132,9 @@ class PhotoTile extends StatelessWidget {
                       color: selected ? Colors.black : Colors.black26,
                       border: Border.all(color: Colors.white, width: 1.5),
                     ),
-                    child: selected ? const Icon(Icons.check, color: Colors.white, size: 14) : null,
+                    child: selected
+                        ? const LineIcon(Ic.check, color: Colors.white, size: 15)
+                        : null,
                   ),
                 ),
             ],

@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
@@ -59,23 +58,22 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final whole = m.fullyMarkedGroups;
     final n = m.marked.length;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(tr('삭제할 사진')),
-        actions: [SelectAll(_ids), const SizedBox(width: 8)],
-      ),
+      appBar: AppBar(actions: [SelectAll(_ids), const SizedBox(width: 8)]),
       body: DragSelect(
         ids: _ids,
         enabled: true,
         child: CustomScrollView(
-          slivers: [
+          slivers: column(context, [
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('남길 사진은 눌러서 빼 주세요.'), style: body),
-                    const SizedBox(height: 4),
+                    Text(tr('삭제할 사진'), style: largeTitle(context)),
+                    const SizedBox(height: 8),
+                    Text(tr('남길 사진은 눌러서 빼 주세요.'), style: lead.copyWith(color: context.dim)),
+                    const SizedBox(height: 8),
                     Text(
                       ios
                           ? tr(
@@ -96,15 +94,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
               ),
             ),
             PhotoGrid(_ids, selecting: true, showSize: true),
-          ],
+          ]),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-        child: FilledButton(
-          onPressed: n == 0 || _busy ? null : _trash,
-          child: Text(n == 0 ? tr('선택한 사진이 없어요') : tr('사진 {0}장 삭제', [count(n)])),
-        ),
+      bottomNavigationBar: BottomButton(
+        n == 0 ? tr('선택한 사진이 없어요') : tr('사진 {0}장 삭제', [count(n)]),
+        n == 0 || _busy ? null : _trash,
       ),
     );
   }
@@ -147,10 +142,10 @@ class _DoneScreenState extends State<DoneScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 const Spacer(),
-                Icon(CupertinoIcons.checkmark_circle, size: 60, color: context.ink),
+                LineIcon(Ic.checked, size: 60, color: context.ink),
                 const SizedBox(height: 18),
                 Text(
                   _restored == null
@@ -167,7 +162,7 @@ class _DoneScreenState extends State<DoneScreen> {
                       bytes == null ? tr('저장 공간이 늘어나요.') : tr('저장 공간 {0}가 늘어나요.', [size(bytes)]),
                     ].join('\n'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: context.dim, fontSize: 15, height: 1.45),
+                    style: lead.copyWith(color: context.dim),
                   ),
                 const Spacer(),
                 FilledButton(
@@ -177,7 +172,10 @@ class _DoneScreenState extends State<DoneScreen> {
                   child: Text(tr('완료')),
                 ),
                 if (m.gallery.canRestore && _restored == null)
-                  TextButton(onPressed: _restore, child: Text(tr('되돌리기'))),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: SoftButton(onPressed: _restore, child: Text(tr('되돌리기'))),
+                  ),
               ],
             ),
           ),

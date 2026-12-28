@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:material_ui/material_ui.dart';
 
@@ -70,7 +69,7 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
                 if (c != PhotoCategory.video)
                   ListRow(
                     title: m.labelOf(c),
-                    trailing: c == now ? CupertinoIcons.checkmark_alt : null,
+                    trailing: c == now ? Ic.check : null,
                     onTap: () => Navigator.pop(context, c),
                     last: c == PhotoCategory.unsure,
                   ),
@@ -213,13 +212,12 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
           );
         },
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+      bottomNavigationBar: BarSpot(
         child: Row(
           children: [
             item.isVideo
                 ? const SizedBox(width: 48)
-                : ToolButton(CupertinoIcons.folder, tr('앨범 바꾸기'), () => _move(id)),
+                : ToolButton(Ic.folder, tr('앨범 바꾸기'), () => _move(id)),
             Expanded(
               child: tossed == 0 || widget.selecting
                   ? Text(
@@ -227,20 +225,22 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
                       textAlign: TextAlign.center,
                       style: note.copyWith(color: context.dim),
                     )
-                  : TextButton(
-                      onPressed: _review,
-                      child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
+                  : Center(
+                      child: SoftButton(
+                        onPressed: _review,
+                        child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
+                      ),
                     ),
             ),
             widget.selecting
                 ? ToolButton(
-                    marked ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
+                    marked ? Ic.checked : Ic.circle,
                     marked ? tr('선택 해제') : tr('선택'),
                     () => m.toggle(id),
                   )
                 : _picked(id)
                 ? UntossButton(id)
-                : ToolButton(CupertinoIcons.trash, tr('삭제'), _flickUp),
+                : ToolButton(Ic.trash, tr('삭제'), _flickUp),
           ],
         ),
       ),

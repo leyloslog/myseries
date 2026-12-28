@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/album_book.dart';
@@ -112,8 +111,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
         },
         itemBuilder: (context, i) => i == _deck.length ? _end(tossed) : _card(i),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+      bottomNavigationBar: BarSpot(
         child: Row(
           children: [
             const SizedBox(width: 48),
@@ -124,15 +122,17 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
                       textAlign: TextAlign.center,
                       style: note.copyWith(color: context.dim),
                     )
-                  : TextButton(
-                      onPressed: _review,
-                      child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
+                  : Center(
+                      child: SoftButton(
+                        onPressed: _review,
+                        child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
+                      ),
                     ),
             ),
             // 앨범에서 크게 볼 때와 같은 자리.
             picked
                 ? UntossButton(item.id)
-                : ToolButton(CupertinoIcons.trash, tr('삭제'), item == null ? null : _toss),
+                : ToolButton(Ic.trash, tr('삭제'), item == null ? null : _toss),
           ],
         ),
       ),
@@ -170,14 +170,14 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(CupertinoIcons.checkmark_circle, size: 56, color: context.ink),
+        LineIcon(Ic.checked, size: 56, color: context.ink),
         const SizedBox(height: 18),
         Text(tr('끝까지 봤어요'), style: sectionTitle),
         const SizedBox(height: 8),
         Text(
           tossed == 0 ? tr('지우기로 한 사진은 없어요.') : tr('아직 지우지 않았어요. 확인한 뒤 한꺼번에 지워요.'),
           textAlign: TextAlign.center,
-          style: TextStyle(color: context.dim, fontSize: 15, height: 1.45),
+          style: lead.copyWith(color: context.dim),
         ),
         const SizedBox(height: 24),
         if (tossed > 0)
@@ -209,9 +209,6 @@ class UntossButton extends StatelessWidget {
   final String id;
 
   @override
-  Widget build(BuildContext context) => ToolButton(
-    CupertinoIcons.arrow_uturn_left,
-    tr('지울 사진에서 빼기'),
-    () => ModelScope.read(context).judge(id, Verdict.keep),
-  );
+  Widget build(BuildContext context) =>
+      ToolButton(Ic.undo, tr('지울 사진에서 빼기'), () => ModelScope.read(context).judge(id, Verdict.keep));
 }

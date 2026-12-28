@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
@@ -33,22 +32,23 @@ class _AlbumScreenState extends State<AlbumScreen> {
   /// 이름을 바꾸면 따라 바뀐다.
   late var _trip = widget.trip;
 
-  Future<void> _menu(SubKind? kind, List<String> ids, String title) => openAlbumMenu(
-    context,
-    category: widget.category,
-    kind: kind,
-    trip: _trip,
-    onSwipe: () => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SwipeScreen(ids: ids, title: title),
-      ),
-    ),
-    // 나누거나 되돌려 이 앨범이 없어졌으면 목록으로 돌아간다.
-    onTrip: (name) {
-      if (!mounted) return;
-      name == null ? Navigator.pop(context) : setState(() => _trip = name);
-    },
-  );
+  Future<void> _menu(BuildContext button, SubKind? kind, List<String> ids, String title) =>
+      openAlbumMenu(
+        button,
+        category: widget.category,
+        kind: kind,
+        trip: _trip,
+        onSwipe: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => SwipeScreen(ids: ids, title: title),
+          ),
+        ),
+        // 나누거나 되돌려 이 앨범이 없어졌으면 목록으로 돌아간다.
+        onTrip: (name) {
+          if (!mounted) return;
+          name == null ? Navigator.pop(context) : setState(() => _trip = name);
+        },
+      );
 
   /// 지금 보고 있는 것을 휴대폰에 만들 때의 앨범. 갈래가 있는 종류는 갈래마다 하나씩이다.
   List<Album> _forPhone(TidyModel m, SubKind? kind) => _trip != null
@@ -87,7 +87,6 @@ class _AlbumScreenState extends State<AlbumScreen> {
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        title: Text(title),
         actions: [
           if (_selecting) SelectAll(ids),
           TextButton(
@@ -98,10 +97,12 @@ class _AlbumScreenState extends State<AlbumScreen> {
             child: Text(_selecting ? tr('취소') : tr('선택')),
           ),
           if (!_selecting && all.isNotEmpty)
-            IconButton(
-              tooltip: tr('더 보기'),
-              onPressed: () => _menu(kind, ids, title),
-              icon: const Icon(CupertinoIcons.ellipsis_circle, size: 23),
+            Builder(
+              builder: (button) => IconButton(
+                tooltip: tr('더 보기'),
+                onPressed: () => _menu(button, kind, ids, title),
+                icon: const LineIcon(Ic.more),
+              ),
             ),
           const SizedBox(width: 8),
         ],
@@ -112,7 +113,18 @@ class _AlbumScreenState extends State<AlbumScreen> {
           ids: ids,
           enabled: _selecting,
           child: CustomScrollView(
-            slivers: [
+            slivers: column(context, [
+              SliverToBoxAdapter(
+                child: PageHead(
+                  title,
+                  sub: trip != null
+                      ? tr('{0} · {1}장', [period(trip.start, trip.end), count(ids.length)])
+                      : c == PhotoCategory.video
+                      ? tr('{0}장 · 용량이 큰 순서', [count(ids.length)])
+                      : tr('{0}장', [count(ids.length)]),
+                  action: ids.isEmpty ? null : PhoneButton(_forPhone(m, kind)),
+                ),
+              ),
               if (kinds.length > 1)
                 SliverToBoxAdapter(
                   child: Chips([
@@ -121,31 +133,8 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       ('${m.kindLabel(k)} ${count(n)}', kind == k, () => _pick(k)),
                   ]),
                 ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          trip != null
-                              ? tr('{0} · {1}장', [period(trip.start, trip.end), count(ids.length)])
-                              : c == PhotoCategory.video
-                              ? tr('{0}장 · 용량이 큰 순서', [count(ids.length)])
-                              : tr('{0}장', [count(ids.length)]),
-                          style: note.copyWith(color: context.dim),
-                        ),
-                      ),
-                      if (ids.isNotEmpty) PhoneButton(_forPhone(m, kind)),
-                    ],
-                  ),
-                ),
-              ),
               PhotoGrid(ids, selecting: _selecting, showSize: c == PhotoCategory.video),
-              SliverPadding(
-                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-              ),
-            ],
+            ]),
           ),
         ),
       ),

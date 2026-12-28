@@ -16,10 +16,7 @@ class JunkScreen extends StatelessWidget {
     final all = [for (final ids in junk.values) ...ids];
     return Scaffold(
       extendBody: true,
-      appBar: AppBar(
-        title: Text(tr('지워도 될 사진')),
-        actions: [SelectAll(all), const SizedBox(width: 8)],
-      ),
+      appBar: AppBar(actions: [SelectAll(all), const SizedBox(width: 8)]),
       bottomNavigationBar: const MarkBar(),
       body: junk.isEmpty
           ? Center(
@@ -30,14 +27,11 @@ class JunkScreen extends StatelessWidget {
                 ids: all,
                 enabled: true,
                 child: CustomScrollView(
-                  slivers: [
+                  slivers: column(context, [
                     SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
-                        child: Text(
-                          tr('얼굴, 영수증, 즐겨찾기 사진은 넣지 않았어요. 길게 누르면 크게 볼 수 있어요.'),
-                          style: note.copyWith(color: context.dim),
-                        ),
+                      child: PageHead(
+                        tr('지워도 될 사진'),
+                        sub: tr('얼굴, 영수증, 즐겨찾기 사진은 넣지 않았어요. 길게 누르면 크게 볼 수 있어요.'),
                       ),
                     ),
                     for (final e in junk.entries) ...[
@@ -49,10 +43,7 @@ class JunkScreen extends StatelessWidget {
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Text(
-                                '${e.key.label} ${count(e.value.length)}',
-                                style: body.copyWith(fontWeight: FontWeight.w600),
-                              ),
+                              GroupTitle(e.key.label, tail: ' ${count(e.value.length)}'),
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -77,10 +68,7 @@ class JunkScreen extends StatelessWidget {
                       ),
                       PhotoGrid(e.value, selecting: true),
                     ],
-                    SliverPadding(
-                      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-                    ),
-                  ],
+                  ]),
                 ),
               ),
             ),

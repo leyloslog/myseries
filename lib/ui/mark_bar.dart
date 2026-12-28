@@ -8,7 +8,7 @@ import 'style.dart';
 class MarkBar extends StatelessWidget {
   const MarkBar({super.key, this.last = true, this.onDone});
 
-  /// 화면 맨 아래에 있는지. 아래에 탭이 있으면 홈 막대 여백을 넣지 않는다.
+  /// 화면 맨 아래에 있는지. 아래에 탭이 있으면 바로 위에 놓인다.
   final bool last;
 
   /// 확인 화면에서 돌아왔을 때 고른 것이 남아 있지 않으면 부른다.
@@ -25,27 +25,26 @@ class MarkBar extends StatelessWidget {
     final m = ModelScope.of(context);
     if (m.marked.isEmpty) return const SizedBox.shrink();
     final bytes = m.knownBytes(m.marked);
-    return SafeArea(
-      top: false,
-      bottom: last,
-      minimum: EdgeInsets.fromLTRB(20, 8, 20, last ? 14 : 0),
+    return BarSpot(
+      last: last,
       child: Glass(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 5, 5, 5),
+          padding: const EdgeInsets.fromLTRB(22, 0, 9, 0),
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  tr('{0}장 선택됨', [count(m.marked.length)]) +
-                      (bytes == null ? '' : ' · ${size(bytes)}'),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.3,
+                  child: Text(
+                    tr('{0}장 선택됨', [count(m.marked.length)]) +
+                        (bytes == null ? '' : ' · ${size(bytes)}'),
+                    maxLines: 2,
+                    style: type(15, FontWeight.w600, height: 1.25),
+                  ),
                 ),
               ),
-              FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(84, 46)),
-                onPressed: () => _review(context),
-                child: Text(tr('삭제')),
-              ),
+              const SizedBox(width: 8),
+              FilledButton(onPressed: () => _review(context), child: Text(tr('삭제'))),
             ],
           ),
         ),

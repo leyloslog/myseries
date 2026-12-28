@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
@@ -20,15 +19,25 @@ class LibraryTab extends StatelessWidget {
     final ids = [for (final p in m.items) p.id];
     final oldestFirst = ids.reversed.toList();
     final inset = MediaQuery.paddingOf(context);
+    // 제목과 개수가 끝나는 곳. 제목은 넓은 화면에서, 둘 다 글자를 키우면 커진다.
+    final head =
+        inset.top +
+        28 +
+        MediaQuery.textScalerOf(context)
+            .clamp(maxScaleFactor: 1.3)
+            .scale(largeTitle(context).fontSize! * 1.1 + 15 * 1.45);
     return Stack(
       children: [
         LayoutBuilder(
           builder: (_, box) {
             const columns = 5;
-            final top = inset.top + 96, bottom = inset.bottom + 8;
-            final rows = (ids.length / columns).ceil();
+            final top = head + 12, bottom = listEnd(context), side = spare(context);
+            final width = box.maxWidth - side * 2;
+            // PhotoGrid가 폭에 맞춰 정하는 칸 수.
+            final across = (width / (440 / columns + 2)).ceil();
+            final rows = (ids.length / across).ceil();
             // 한 화면에 다 들어가면 위에서부터, 넘치면 최신 사진이 있는 아래에서 시작한다.
-            final fits = top + bottom + rows * box.maxWidth / columns <= box.maxHeight;
+            final fits = top + bottom + rows * width / across <= box.maxHeight;
             return Directionality(
               textDirection: fits ? TextDirection.ltr : TextDirection.rtl,
               child: DragSelect(
@@ -40,6 +49,8 @@ class LibraryTab extends StatelessWidget {
                   slivers: [
                     SliverPadding(
                       padding: EdgeInsets.only(
+                        left: side,
+                        right: side,
                         top: fits ? top : bottom,
                         bottom: fits ? bottom : top,
                       ),
@@ -59,15 +70,15 @@ class LibraryTab extends StatelessWidget {
         // 사진 위에 제목이 떠 있어도 읽히게 위쪽을 배경색으로 덮는다.
         IgnorePointer(
           child: Container(
-            height: inset.top + 124,
+            height: head + 38,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: const [0, 0.62, 1],
+                stops: [0, (head + 2) / (head + 38), 1],
                 colors: [
                   context.paper,
-                  context.paper.withValues(alpha: 0.88),
+                  context.paper.withValues(alpha: 0.9),
                   context.paper.withValues(alpha: 0),
                 ],
               ),
@@ -75,7 +86,7 @@ class LibraryTab extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(20, inset.top + 14, 16, 0),
+          padding: EdgeInsets.fromLTRB(20 + spare(context), inset.top + 20, 20 + spare(context), 0),
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3,
             child: Row(
@@ -88,25 +99,29 @@ class LibraryTab extends StatelessWidget {
                       children: [
                         FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(tr('보관함'), style: largeTitle),
+                          child: Text(tr('보관함'), style: largeTitle(context)),
                         ),
+                        const SizedBox(height: 8),
                         Text(
                           tr('{0}개의 항목', [count(ids.length)]),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                          style: lead.copyWith(color: context.dim),
                         ),
                       ],
                     ),
                   ),
                 ),
                 if (!selecting) ...[
-                  Glass(
-                    onTap: () =>
+                  IconButton(
+                    tooltip: tr('검색'),
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.card,
+                      fixedSize: const Size.square(44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () =>
                         Navigator.of(context)
                             .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
-                    child: Padding(
-                      padding: EdgeInsets.all(11),
-                      child: Icon(CupertinoIcons.search, size: 21, semanticLabel: tr('검색')),
-                    ),
+                    icon: const LineIcon(Ic.search),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -126,14 +141,6 @@ class LibraryTab extends StatelessWidget {
     );
   }
 
-  Widget _button(String label, VoidCallback onTap) => Glass(
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600),
-      ),
-    ),
-  );
+  Widget _button(String label, VoidCallback onTap) =>
+      SoftButton(onPressed: onTap, child: Text(label));
 }

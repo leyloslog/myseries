@@ -1,4 +1,3 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
@@ -48,14 +47,10 @@ class PhoneButton extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(
           albums.length == 1
               ? tr('‘{0}’ 앨범을 휴대폰에 만들까요?', [albums.single.name])
               : tr('휴대폰에 앨범 {0}개를 만들까요?', [count(albums.length)]),
-          style: body.copyWith(fontWeight: FontWeight.w600),
         ),
         content: SingleChildScrollView(
           child: Text(
@@ -63,12 +58,11 @@ class PhoneButton extends StatelessWidget {
               if (albums.length > 1) '${albums.map((a) => a.name).join(', ')}\n',
               _explain(m),
             ].join('\n'),
-            style: TextStyle(fontSize: 13, height: 1.45, color: context.dim),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('만들기'))),
+          SoftButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('만들기'))),
         ],
       ),
     );
@@ -117,7 +111,6 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.trips ? tr('휴대폰에 여행 앨범 만들기') : tr('휴대폰에 앨범 만들기')),
         actions: [
           TextButton(
             onPressed: _busy
@@ -133,20 +126,16 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
         ],
       ),
       body: ListView(
+        padding: EdgeInsets.fromLTRB(spare(context), 0, spare(context), 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
-            child: Text(_explain(m), style: note.copyWith(color: context.dim)),
-          ),
+          PageHead(widget.trips ? tr('휴대폰에 여행 앨범 만들기') : tr('휴대폰에 앨범 만들기'), sub: _explain(m)),
           for (final a in albums)
             Semantics(
               checked: !_off.contains(a.name),
               child: ListRow(
                 title: a.name,
                 value: count(a.ids.length),
-                icon: _off.contains(a.name)
-                    ? CupertinoIcons.circle
-                    : CupertinoIcons.checkmark_circle_fill,
+                icon: _off.contains(a.name) ? Ic.circle : Ic.checked,
                 onTap: _busy
                     ? null
                     : () => setState(() {
@@ -157,18 +146,13 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
             ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-        child: FilledButton(
-          onPressed: picked.isEmpty || _busy ? null : () => _make(picked),
-          child: Text(
-            _busy
-                ? tr('만드는 중')
-                : picked.isEmpty
-                ? tr('선택한 앨범이 없어요')
-                : tr('앨범 {0}개 만들기', [count(picked.length)]),
-          ),
-        ),
+      bottomNavigationBar: BottomButton(
+        _busy
+            ? tr('만드는 중')
+            : picked.isEmpty
+            ? tr('선택한 앨범이 없어요')
+            : tr('앨범 {0}개 만들기', [count(picked.length)]),
+        picked.isEmpty || _busy ? null : () => _make(picked),
       ),
     );
   }
