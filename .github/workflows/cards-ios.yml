@@ -1,0 +1,36 @@
+name: 단어장 아이폰 앱
+
+on:
+  push:
+    paths: ['cards/**', '.github/workflows/cards-ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cards-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 빌드 (시뮬레이터)
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project cards/ios/MyCards.xcodeproj -scheme MyCards -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:|BUILD" | sort -u
+      - name: 빌드 (아이폰, 서명 없이)
+        run: |
+          set -o pipefail
+          xcodebuild -project cards/ios/MyCards.xcodeproj -scheme MyCards -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:|BUILD" | sort -u
+      - name: 켜서 카드 넣기, 다시 켜서 남아 있는지 보기
+        run: bash cards/ios/check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cards-ios-screens
+          path: shots
