@@ -1,6 +1,7 @@
 // 나의 책장: 화면을 보여 주고, 책 검색을 예스24 공식 API로 대신 물어봅니다.
 // 영화 검색은 영화진흥위원회 KOBIS 공식 API로 대신 물어봅니다. 포스터는 가져오지 않고 화면에서 직접 넣습니다.
 // 인증키는 이 파일에 적지 말고 Cloudflare 설정의 비밀 값에 넣으세요. 책: YES24_API_KEY, 영화: KOBIS_API_KEY
+// 한국어가 아닌 화면의 책 검색: GOOGLE_BOOKS_API_KEY (없으면 예스24로 검색합니다)
 const PAGE = 'https://raw.githubusercontent.com/soyellll/-/claude/awesome-cray-xw9wqj/index.html';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -39,7 +40,60 @@ async function books(q, id, key) {
   return json({ items: list.filter(b => b.itemId).map(toBook) });
 }
 
+// 구글 북스 분류를 책장에서 쓰는 장르 이름으로 바꿉니다
+const TOPIC = {
+  fiction: '소설', 'juvenile fiction': '어린이', 'juvenile nonfiction': '어린이', 'young adult fiction': '청소년', 'young adult nonfiction': '청소년',
+  poetry: '시', drama: '희곡', 'literary collections': '에세이', 'literary criticism': '인문', philosophy: '인문', psychology: '심리',
+  'biography & autobiography': '인물', history: '역사', religion: '종교', 'body, mind & spirit': '종교', 'social science': '사회', 'political science': '사회 정치', law: '사회 정치',
+  science: '과학', nature: '자연과학', mathematics: '과학', medical: '과학', technology: '과학', 'technology & engineering': '과학', computers: 'IT 모바일',
+  'business & economics': '경제경영', 'self-help': '자기계발', art: '예술', photography: '예술', design: '예술', architecture: '예술', 'performing arts': '예술', music: '음악',
+  cooking: '요리', travel: '여행', 'health & fitness': '건강 취미', 'sports & recreation': '건강 취미', 'crafts & hobbies': '건강 취미', 'house & home': '가정 살림', 'family & relationships': '가정 살림',
+  'comics & graphic novels': '만화', 'foreign language study': '국어 외국어 사전', 'language arts & disciplines': '국어 외국어 사전',
+};
+const toGoogle = v => {
+  const i = v.volumeInfo || {};
+  const topic = String(i.categories?.[0] || '').split(' / ')[0].trim();
+  return {
+    id: 'g:' + v.id,
+    title: i.title || '',
+    author: (i.authors || []).slice(0, 5).join(', '),
+    publisher: i.publisher || '',
+    year: (String(i.publishedDate || '').match(/\d{4}/) || [''])[0],
+    pages: i.pageCount > 0 ? i.pageCount : 0,
+    tall: Math.round(parseFloat(i.dimensions?.height) * 10) || 0, // 센티미터를 밀리미터로
+    price: 0,
+    genre: TOPIC[topic.toLowerCase()] || topic.slice(0, 20),
+    cover: !!i.imageLinks,
+  };
+};
+
+async function google(q, id, key, country) {
+  const isbn = q.replace(/[-\s]/g, '');
+  const path = id ? '/' + id.slice(2) + '?' : '?' + new URLSearchParams({ q: /^(97[89]\d{10}|\d{9}[\dXx])$/.test(isbn) ? 'isbn:' + isbn : q.slice(0, 80), maxResults: '12', printType: 'books' });
+  let res, body;
+  for (const more of ['', /^[A-Z]{2}$/.test(country || '') ? '&country=' + country : '&country=US']) {
+    res = await fetch('https://www.googleapis.com/books/v1/volumes' + path + more, { headers: { 'X-Goog-Api-Key': key }, signal: AbortSignal.timeout(8000) });
+    body = await res.json().catch(() => null);
+    // 구글이 서버 위치를 모르거나 잠깐 응답하지 못하면 나라를 적어 한 번 더 묻습니다
+    if (!(res.status >= 500 || res.status === 403 && /location/i.test(body?.error?.message || ''))) break;
+  }
+  if (res.status === 429) return json({ error: '검색 한도를 넘었습니다. 잠시 뒤 다시 시도해 주세요' }, 429);
+  if (id && res.status === 404) return json({ items: [] });
+  if (res.status === 401 || res.status === 403 || res.status === 400 && /key/i.test(body?.error?.message || '')) return json({ error: '구글 북스 인증키를 확인해 주세요' }, 502);
+  if (!res.ok || !body) return json({ error: '구글 북스가 응답하지 않습니다' }, 502);
+  return json({ items: (id ? [body] : body.items || []).filter(v => /^[\w-]{12}$/.test(v.id || '') && v.volumeInfo?.title).map(toGoogle) });
+}
+
 async function cover(id, part) {
+  if (/^g:[\w-]{12}$/.test(id || '')) {
+    if (part === 'side') return new Response('', { status: 404 }); // 구글 북스에는 책등 사진이 없습니다
+    const res = await fetch(`https://books.google.com/books/publisher/content/images/frontcover/${id.slice(2)}?fife=w600-h900`);
+    const type = res.headers.get('Content-Type') || '';
+    const data = await res.arrayBuffer();
+    // 표지가 없으면 구글이 작은 PNG 안내 그림을 보냅니다
+    if (!res.ok || !type.startsWith('image/') || type.startsWith('image/png') && data.byteLength < 2000) return new Response('', { status: 404 });
+    return new Response(data, { headers: { 'Content-Type': type, 'Cache-Control': res.headers.get('Cache-Control') || 'private, max-age=86400' } });
+  }
   if (!/^\d{1,12}$/.test(id || '')) return new Response('', { status: 400 });
   const res = await fetch(`https://image.yes24.com/goods/${id}/${part === 'side' ? 'SIDE' : 'XL'}`, { cf: { cacheTtl: 86400, cacheEverything: true } });
   const type = res.headers.get('Content-Type') || '';
@@ -96,7 +150,12 @@ export default {
       if (url.pathname.startsWith('/api/')) {
         const from = request.headers.get('Sec-Fetch-Site');
         if (from && from !== 'same-origin') return json({ error: '이 책장에서만 검색할 수 있습니다' }, 403);
-        if (url.pathname === '/api/books') return await books((url.searchParams.get('q') || '').trim(), url.searchParams.get('id') || '', env.YES24_API_KEY);
+        if (url.pathname === '/api/books') {
+          const q = (url.searchParams.get('q') || '').trim(), id = url.searchParams.get('id') || '', key = env.GOOGLE_BOOKS_API_KEY;
+          if (/^g:[\w-]{12}$/.test(id)) return key ? await google('', id, key, request.cf?.country) : json({ error: '구글 북스 인증키가 아직 등록되지 않았습니다' }, 503);
+          if (q && !id && key && url.searchParams.get('src') === 'google') return await google(q, '', key, request.cf?.country);
+          return await books(q, id, env.YES24_API_KEY);
+        }
         if (url.pathname === '/api/films') return await films((url.searchParams.get('q') || '').trim(), url.searchParams.get('id') || '', env.KOBIS_API_KEY);
         if (url.pathname === '/api/cover') return await cover(url.searchParams.get('id'), url.searchParams.get('part'));
       }
