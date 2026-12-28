@@ -19,9 +19,10 @@ const App = (() => {
   // 쓰다가 바로 지우고 되돌릴 수 있게 펜·형광펜·지우개 줄에도 둔다
   const quick = () => h('div', { class: 'oa' }, [['undo', '되돌리기', () => V.undo()], ['redo', '다시', () => V.redo()], V.tool !== 'eraser' && ['eraser', '지우개', () => setTool('eraser')]].filter(Boolean).map(([k, n, f]) => h('button', { type: 'button', data: { q: k }, onclick: f }, icon(k), n)));
   const undoState = () => { for (const [k, l] of [['undo', V.undoS], ['redo', V.redoS]]) $$(`#b${k},#opts [data-q=${k}]`).forEach(b => { b.disabled = !l.length; }); };
+  const textOpts = () => [sw('pen', Sheet.pen().c, c => Sheet.style({ c })), seg(Sheet.SIZE, Sheet.pen().s, s => Sheet.style({ s }))];
   function opts() {
-    const p = V.pen; if (V.dock) return V.dock; // 글 노트를 쓰는 동안에는 글 모양 단추
-    if (V.tool === 'text' || Sheet.on) return [sw('pen', Sheet.pen().c, c => Sheet.style({ c })), seg(Sheet.SIZE, Sheet.pen().s, s => Sheet.style({ s }))];
+    const p = V.pen; if (V.dock || Sheet.on) return null; // 쓰는 동안에는 단추가 쓰는 줄 옆에 있다
+    if (V.tool === 'text') return textOpts();
     // 순서는 어느 도구나 같다: 종류 → 색 → 두께 → 되돌리기
     if (V.tool === 'pen') return [seg([['p', '만년필'], ['b', '볼펜']], p.pen.k, k => { p.pen.k = k; }), sw('pen', p.pen.c, c => { p.pen.c = c; }), ws([.7, 1.1, 1.8, 3], p.pen.w, w => { p.pen.w = w; }), quick()];
     if (V.tool === 'marker') return [seg([[false, '자유선'], [true, '직선']], !!p.marker.line, v => { p.marker.line = v; }), sw('marker', p.marker.c, c => { p.marker.c = c; }), ws([8, 12, 18], p.marker.w, w => { p.marker.w = w; }), quick()];
@@ -32,7 +33,7 @@ const App = (() => {
   function bar() {
     if (hidden(V.tool)) V.tool = 'hand';
     fill($('#tools'), TOOLS.map(([t, n, gap]) => hidden(t) ? null : [gap && h('i', { class: 'tgap' }), h('button', { type: 'button', class: 'tool', 'aria-pressed': V.tool === t, onclick: () => setTool(t) }, icon(t), h('span', {}, n))]));
-    const O = $('#opts'), left = O.dataset.t === V.tool ? O.scrollLeft : 0; O.dataset.t = V.tool; fill(O, opts()); O.scrollLeft = left; undoState(); $('#opts').classList.toggle('tip', !!$('#opts .hint')); $('#sc').dataset.tool = V.tool; zoomInfo(); Exam.sync();
+    const O = $('#opts'), left = O.dataset.t === V.tool ? O.scrollLeft : 0; O.dataset.t = V.tool; fill(O, opts()); Sheet.show(V.dock || Sheet.on && textOpts()); O.scrollLeft = left; undoState(); $('#opts').classList.toggle('tip', !!$('#opts .hint')); $('#sc').dataset.tool = V.tool; zoomInfo(); Exam.sync();
   }
   // 맞춤에서 벗어나면 배율을 보여 주고, 누르면 언제든 제자리로 돌아온다
   function zoomInfo() {
@@ -115,7 +116,7 @@ const App = (() => {
   }
 
   async function start() {
-    V.init(); Lib.init(); Exam.init(); V.openItem = (id, to) => open(Store.items.get(id), to); V.showPanel = t => { if (!$('#reader').classList.contains('nopanel')) Panel.go(t); }; V.onpage = page; V.ontool = bar; V.askPage = askPage; Sheet.hold($('#opts'));
+    V.init(); Lib.init(); Exam.init(); V.openItem = (id, to) => open(Store.items.get(id), to); V.showPanel = t => { if (!$('#reader').classList.contains('nopanel')) Panel.go(t); }; V.onpage = page; V.ontool = bar; V.askPage = askPage; 
     V.onchange = k => { undoState(); Panel.changed(k); if (k !== 'ink') Doc.changed(); }; V.onopen = undoState;
     $('#reader').classList.toggle('nopanel', innerWidth <= 1000 || !pref.get('panel', true));
     const on = (i, f) => { $('#' + i).onclick = f; }; on('bback', shut); on('bundo', () => V.undo()); on('bredo', () => V.redo()); on('bpanel', () => { Panel.flush(); Doc.settle(); Panel.toggle(); }); on('bmoreR', more); on('bpage', gotoDlg); on('goback', V.goBack); on('lcancel', V.cancelLink); on('bzin', () => V.zoom(1.25)); on('bzout', () => V.zoom(.8)); on('bfit', e => e.currentTarget.dataset.do === 'mode' ? V.fitMode() : V.fit()); on('bnote', noteBox); on('pclose', () => Panel.toggle(false)); V.onview = zoomInfo;

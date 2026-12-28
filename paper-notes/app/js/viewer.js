@@ -459,7 +459,7 @@ const VM = new Map(); // 메모 요소
   const acts = e => V.tool !== 'hand' && (e.pointerType === 'pen' || (e.pointerType === 'mouse' && e.button === 0) || (e.pointerType === 'touch' && fingerActs()));
 
   function down(e) {
-    if (e.target.closest('.memo,.pin,.crease,.refold,button,#doc,.tbox') || !V.pending && e.target.closest('.tx')) return;
+    if (e.target.closest('.memo,.pin,.crease,.refold,button,#doc,.tbox,#tbar') || !V.pending && e.target.closest('.tx')) return;
     if (e.pointerType === 'pen' && !V.penSeen) { V.penSeen = true; pref.set('penSeen', true); V.ontool?.(); if (V.finger == null) toast('펜슬이 확인되어, 이제 손가락은 화면을 넘기는 데 씁니다'); }
     if (e.pointerType === 'touch') { if (G?.pen) return; touches.set(e.pointerId, e); if (touches.size > 1) { cancel(); return; } }
     if (G) return;
@@ -654,7 +654,7 @@ const VM = new Map(); // 메모 요소
   // ───────── 두 손가락: 확대·이동, 접기 도구에서는 꼬집어 접기, 톡 치면 되돌리기
   function tstart(e) {
     const mine = [...e.touches].filter(t => t.touchType !== 'stylus');
-    if (e.target.closest('#doc')) return; if (mine.length < 2 && e.target.closest('textarea,.tx,.tbox,.memo button,.pin,.crease,.refold')) return;
+    if (e.target.closest('#doc')) return; if (mine.length < 2 && e.target.closest('textarea,.tx,.tbox,#tbar,.memo button,.pin,.crease,.refold')) return;
     if (G?.pen || [...e.changedTouches].some(t => t.touchType === 'stylus')) { if (V.tool !== 'hand' || V.pending) e.preventDefault(); return; }
     if (mine.length === 2) { e.preventDefault(); cancel(); const [a, b] = mine; pinch = { d: gap(a, b), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, t: performance.now(), z: V.z, s: 1, sl: sc().scrollLeft, st: sc().scrollTop, a: locate(a.clientX, a.clientY), b: locate(b.clientX, b.clientY), fold: V.tool === 'fold' }; }
     else if (mine.length === 3 && pinch) { e.preventDefault(); pinch.three = true; }

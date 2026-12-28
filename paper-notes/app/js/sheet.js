@@ -5,7 +5,7 @@ const Sheet = (() => {
   const SIZE = [[12, '작게'], [16, '보통'], [22, '크게']], PAD = [30, 34]; // 본문의 위아래, 좌우 여백
   const is = p => !!p?.txt, basic = p => Math.round(p.w * 842 / 595), fs = p => (p.w < 500 ? 16 : 17) * (V.it.ts || 1);
   const up = f => f < 16 ? 16 / f : 1; // 아이폰은 16px보다 작은 칸을 누르면 화면을 확대한다. 안에서는 16px 이상으로 두고 그만큼 줄여 그린다
-  const boxes = new Map(); let sel = null; // 지금 쓰고 있는 글 상자
+  const boxes = new Map(); let sel = null, last = null; // 지금 쓰고 있는 글 상자
 
   // 한 번 쓰기 시작해서 떠날 때까지를 되돌리기 한 번으로 묶는다
   function step(p, id, b, a) { if (!V.it || !V.pages.includes(p) || JSON.stringify([b?.v, b?.c, b?.s]) === JSON.stringify([a?.v, a?.c, a?.s])) return; V.undoS.push([{ p, id, b, a }]); V.redoS = []; V.onchange?.('obj'); }
@@ -17,6 +17,16 @@ const Sheet = (() => {
   }
   const unroom = () => { clearTimeout(roomT); roomT = setTimeout(() => { if (!V.kb || document.activeElement?.closest?.('.tx,.tbox')) return; V.kb = 0; if (V.it) V.layout(); }, 350); };
 
+  // 쓰는 동안의 단추. 아이폰은 자판이 올라오면 화면 전체를 밀어 올려 위쪽 도구 줄이 가려지므로, 늘 보이는 '쓰고 있는 줄' 바로 아래에 붙인다
+  function show(kids) {
+    let e = $('#tbar'); if (!kids) return e?.remove(); if (!e) { e = h('div', { id: 'tbar', role: 'toolbar', 'aria-label': '글 도구' }); hold(e); $('#content').append(e); }
+    if (kids !== e.kids) { e.kids = kids; fill(e, kids); } stick();
+  }
+  function stick() {
+    const e = $('#tbar'), t = document.activeElement; if (!e || !t?.closest?.('.tx,.tbox')) return; const r = t.getBoundingClientRect(), c = $('#content').getBoundingClientRect(), s = $('#sc').getBoundingClientRect();
+    e.style.left = clamp(r.left - 8, s.left + 8, Math.max(s.left + 8, s.right - e.offsetWidth - 8)) - c.left + 'px'; e.style.top = r.bottom - c.top + 10 + 'px';
+  }
+
   // ───────── 글 노트의 본문
   const frame = (p, w, f) => { const k = up(f); return { k, css: `width:${w * k}px;padding:${PAD[0] * k}px ${PAD[1] * k}px;font-size:${f * k}px;` }; };
   function body(p) {
@@ -24,9 +34,9 @@ const Sheet = (() => {
     if (!e || e.val !== v && !e.contains(document.activeElement)) {
       e?.remove(); let before, bar; e = h('div', { class: 'tx' }); e.val = v;
       const ed = e.ed = Blocks.edit({ value: v, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
-        e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }], false); fit(p, true); if (e.contains(document.activeElement)) room(document.activeElement);
+        e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }], false); fit(p, true); if (e.contains(document.activeElement)) { stick(); room(document.activeElement); }
       } });
-      e.addEventListener('focusin', ev => { if (before === undefined) before = p.objs.get('body') || null; if (ev.target.matches('textarea')) room(ev.target); });
+      e.addEventListener('focusin', ev => { if (before === undefined) before = p.objs.get('body') || null; if (ev.target.matches('textarea')) { stick(); room(ev.target); } });
       e.addEventListener('focusout', () => setTimeout(() => { if (e.contains(document.activeElement) || before === undefined) return; const b = before; before = undefined; step(p, 'body', b, p.objs.get('body') || null); unroom(); }, 0));
       e.append(ed); p.sheet.append(e); e.fresh = true;
     }
@@ -55,7 +65,7 @@ const Sheet = (() => {
       const del = h('button', { type: 'button', class: 'tdel', 'aria-label': '글 상자 지우기', onclick: () => drop(), onmousedown: ev => ev.preventDefault() }, icon('x')); del.addEventListener('touchend', ev => { ev.preventDefault(); drop(); }, { passive: false });
       e = h('div', { class: 'tbox', data: { id: o.id } }, grip, del, ta, side); e.ta = ta;
       ta.addEventListener('input', () => { const c = cur(); if (!c) return; size(e); V.apply([{ p, id: o.id, b: c, a: { ...c, v: ta.value, h: e.H } }], false); room(ta); });
-      ta.addEventListener('focus', () => { const c = cur(); if (!c) return; before = c.v ? c : null; sel = { p, id: o.id }; e.classList.add('on'); Object.assign(pen(), { c: c.c, s: c.s }); V.ontool?.(); room(ta); });
+      ta.addEventListener('focus', () => { const c = cur(); if (!c) return; before = c.v ? c : null; sel = last = { p, id: o.id }; e.classList.add('on'); Object.assign(pen(), { c: c.c, s: c.s }); V.ontool?.(); room(ta); });
       ta.addEventListener('blur', () => { const c = cur(); e.classList.remove('on'); if (sel?.id === o.id) sel = null; if (c) { if (c.v.trim()) step(p, o.id, before, c); else { V.apply([{ p, id: o.id, b: c, a: null }], false); if (before) step(p, o.id, before, null); } } if (V.it) V.ontool?.(); unroom(); });
       V.drag(grip, p, o.id, (c, dx, dy) => ({ x: at(clamp(c.x + dx, -V.ml, p.w + V.mr - 30)), y: clamp(c.y + dy, 0, p.h - 12) })); V.drag(side, p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 50, 900) }));
       p.over.append(e); boxes.set(o.id, e);
@@ -67,13 +77,13 @@ const Sheet = (() => {
   const size = e => { e.ta.style.height = 'auto'; e.ta.style.height = e.ta.scrollHeight + 'px'; e.H = Math.round(e.ta.scrollHeight / e.k); };
   function draw(p) {
     if (is(p)) body(p); const keep = new Set(); for (const o of p.objs.values()) if (o.t === 't' && !p.creases.some(c => o.y > c.y0 && o.y < c.y1)) { keep.add(o.id); box(p, o); }
-    $$('.tbox', p.over).forEach(e => { if (!keep.has(e.dataset.id)) { boxes.delete(e.dataset.id); e.remove(); } });
+    $$('.tbox', p.over).forEach(e => { if (!keep.has(e.dataset.id)) { boxes.delete(e.dataset.id); e.remove(); } }); stick();
   }
   function write(p, x, y) {
     const { c, s } = pen(), R = x > p.w ? p.w + V.mr : x < 0 ? 0 : p.w, L = x < 0 ? -V.ml : x > p.w ? p.w : 0; let w = Math.min(320, R - x - 10); if (w < 120) { w = Math.min(120, R - L - 12); x = R - w - 6; }
     const o = V.add(p, { t: 't', x: at(x), y: +clamp(y - s * .75, 0, p.h - s * 1.5).toFixed(1), w: Math.round(w), h: Math.round(s * 1.5), v: '', c, s }, false); boxes.get(o.id)?.ta.focus({ preventScroll: true });
   }
-  const style = ch => { Object.assign(pen(), ch); const o = sel && sel.p.objs.get(sel.id); if (!o) return; V.apply([{ p: sel.p, id: o.id, b: o, a: { ...o, ...ch } }], false); };
+  const style = ch => { Object.assign(pen(), ch); const t = sel || $('.cbox') && last, o = t && V.pages.includes(t.p) && t.p.objs.get(t.id); if (!o) return; V.apply([{ p: t.p, id: o.id, b: o, a: { ...o, ...ch } }], false); };
   const drop = () => { const s = sel, o = s?.p.objs.get(s.id); if (!o) return; document.activeElement?.blur?.(); if (s.p.objs.has(s.id)) V.remove(s.p, s.p.objs.get(s.id)); };
   // 글 상자를 쓰다가 도구 줄을 눌러도 커서와 자판이 남게 한다
   function hold(bar) {
@@ -117,5 +127,5 @@ const Sheet = (() => {
   const has = (p, t) => t === 'b' ? is(p) && !!p.objs.get('body')?.v : [...p.objs.values()].some(o => o.t === 't' && o.v);
   // 정리.md에 넣을 글
   const text = p => [is(p) && p.objs.get('body')?.v, ...[...p.objs.values()].filter(o => o.t === 't' && o.v).sort((a, b) => a.y - b.y).map(o => o.v)].filter(Boolean).join('\n\n');
-  return { SIZE, is, basic, draw, type, write, style, drop, hold, paint, image, has, text, pen, get on() { return !!sel; }, forget: id => boxes.delete(id) };
+  return { SIZE, is, basic, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, get on() { return !!sel; }, forget: id => boxes.delete(id) };
 })();
