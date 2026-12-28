@@ -4,7 +4,7 @@ const Panel = (() => {
   let tab = 'info', it = null, met = null; const body = () => $('#pbody');
   let chat = [], draft = null, saveT;
   const later = () => { clearTimeout(saveT); saveT = setTimeout(flush, 450); };
-  const flush = () => { clearTimeout(saveT); if (saveT && it) Store.putItem(it); saveT = 0; };
+  const flush = () => { clearTimeout(saveT); if (saveT && it) { Store.putItem(it); Doc.sync(); } saveT = 0; };
   const grow = e => { e.style.height = 'auto'; if (e.scrollHeight) e.style.height = e.scrollHeight + 'px'; };
   function area(val, ph, on, id) { const t = h('textarea', { rows: 2, placeholder: ph, value: val || '', id, oninput: () => { grow(t); on(t.value); }, onfocus: () => grow(t), onblur: () => { flush(); grow(t); } }); requestAnimationFrame(() => t.isConnected && grow(t)); return t; }
   const where = (p, y, x) => h('button', { type: 'button', class: 'at', onclick: () => leaveFor(() => V.jump(p.key, y, x)) }, p.n ? V.label(p.key) + '쪽' : '빈 쪽');
@@ -25,11 +25,12 @@ const Panel = (() => {
     const T = TYPES[it.kind], ti = h('input', { id: 'topicin', placeholder: '주제 더하기', list: 'topics', enterKeyHint: 'done' }), addT = () => { if (ti.value.trim()) { setTopics(it, [...it.topics || [], ti.value]); info(); } };
     ti.addEventListener('change', addT);
     fill(body(),
-      h('section', { class: 'row2' }, h('label', {}, '상태', h('select', { onchange: e => { it.st = e.target.value; Store.putItem(it); } }, T.st.map(s => h('option', { selected: s === it.st }, s)))),
-        h('label', {}, '카테고리', h('select', { onchange: e => { flush(); setKind(it, e.target.value); open(it); App.bar(); V.fit(); } }, kinds().map(k => h('option', { value: k, selected: k === it.kind }, TYPES[k].name))))),
+      h('section', { class: 'row2' }, h('label', {}, '상태', h('select', { onchange: e => { it.st = e.target.value; Store.putItem(it); Doc.sync(); } }, T.st.map(s => h('option', { selected: s === it.st }, s)))),
+        h('label', {}, '카테고리', h('select', { onchange: e => { flush(); setKind(it, e.target.value); open(it); App.bar(); Doc.open(it); V.fit(); } }, kinds().map(k => h('option', { value: k, selected: k === it.kind }, TYPES[k].name))))),
+      propsOf(it).length > 0 && h('section', { class: 'dprops' }, Doc.props(it, () => { info(); Doc.sync(); })),
       h('section', {}, h('h3', {}, '주제'), h('div', { class: 'chips' }, (it.topics || []).map(t => h('span', { class: 'chip' }, t, h('button', { type: 'button', 'aria-label': t + ' 빼기', onclick: () => { setTopics(it, it.topics.filter(x => x !== t)); info(); } }, '×'))), ti)),
       it.kind === 'score' && scoreTools(), it.kind === 'exam' && Exam.panel(it, later),
-      fieldsOf(it).map(([k, n, ph]) => h('section', {}, h('h3', {}, n), area(it.f?.[k], ph, v => { (it.f ||= {})[k] = v; later(); }, 'f-' + k))),
+      fieldsOf(it).map(([k, n, ph, start]) => h('section', {}, h('h3', {}, n), Blocks.edit({ value: it.f?.[k], ph, start, id: 'f-' + k, on: v => { (it.f ||= {})[k] = v; later(); } }))),
       T.tabs.includes('quote') && h('section', { class: 'link' }, btn(`옮길 문장 ${V.all('q').length}개`, () => go('quote')), T.tabs.includes('ref') && btn('참고문헌', () => go('ref'))),
       h('section', { class: 'bib' }, h('h3', {}, it.kind === 'paper' ? '서지 정보' : '자료 정보'), T.bib.map(k => {
         const v = k === 'authors' ? (it.bib?.authors || []).join('\n') : it.bib?.[k] || '', set = x => { it.bib ||= Bib.blank(); it.bib[k] = k === 'authors' ? x.split('\n').map(s => s.trim()).filter(Boolean) : x.trim(); if (k === 'pages' && it.kind === 'paper' && !it.first) it.first = firstPage(x); later(); if (k === 'title') App.title(); };
@@ -142,6 +143,6 @@ const Panel = (() => {
     open, go, toggle, show, show2: t => { if (it && tab === t) show(); }, close: () => { flush(); stopMet(); it = null; },
     changed(k) { if (!it || body().contains(document.activeElement)) return; if (k === 'obj' && ['memo', 'quote'].includes(tab) || k === 'doc' && ['ref', 'ai'].includes(tab)) show(); },
     page() { if (it && tab === 'ai' && !$('#pbody [data-on]') && !body().contains(document.activeElement)) ai(); },
-    flush,
+    flush, refresh() { if (it && tab === 'info' && !body().contains(document.activeElement)) show(); },
   };
 })();

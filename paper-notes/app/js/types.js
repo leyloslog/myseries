@@ -8,7 +8,7 @@ const BASE_T = {
   book: { name: '전공서적', st: RD, ml: 0, mr: 260, paper: 'line', cite: 1, tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'edition', 'publisher'],
     f: [['unit', '단원 정리', '단원마다 핵심 내용'], ['terms', '중요 개념', '용어와 뜻'], ['unsure', '아직 모르는 것', '다시 찾아볼 내용']] },
   note: { name: '학습노트', st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'toc', 'word', 'memo', 'ai'], bib: ['title', 'subject', 'date'],
-    f: [['summary', '핵심 정리', ''], ['question', '질문', '수업이나 공부 중 생긴 질문']] },
+    f: [['summary', '핵심 정리', ''], ['body', '본문', ''], ['question', '질문', '수업이나 공부 중 생긴 질문']] },
   etc: { name: '기타 자료', st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', '메모', '']] },
   exam: { name: '기출문제', st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'word', 'memo'], bib: ['title'],
     f: [['wrong', '오답 정리', '틀린 까닭과 다시 볼 개념']] },
@@ -25,7 +25,7 @@ const BASE_S = {
 // 홈 화면에서 숨긴 쓰임새. 자료는 그대로 있고 서재에서만 보이지 않는다
 const catOf = k => { const c = typeof k === 'string' ? Store.items.get(k) : null; return c?.kind === 'cat' ? c : null; }, made = new WeakMap();
 const cats = () => [...Store.items.values()].filter(c => c.kind === 'cat' && !c.del && !c.off).sort((a, b) => a.at - b.at);
-function catType(k) { const c = catOf(k); if (!c) return BASE_T.etc; if (!made.has(c)) made.set(c, { name: c.name, st: ['시작 전', '하는 중', '끝남'], ml: 0, mr: 220, paper: 'line', tabs: BASE_T.etc.tabs, bib: ['title', 'date'], f: c.f.map(([k, n]) => [k, n, '']) }); return made.get(c); }
+function catType(k) { const c = catOf(k); if (!c) return BASE_T.etc; if (!made.has(c)) made.set(c, { name: c.name, st: ['시작 전', '하는 중', '끝남'], ml: 0, mr: 220, paper: 'line', tabs: BASE_T.etc.tabs, bib: ['title', 'date'], p: c.p || [], f: c.f.map(([k, n, s]) => [k, n, '', s]) }); return made.get(c); }
 // 모르는 종류(아직 덜 받아 온 카테고리 등)는 기타 자료로 보여 준다
 const TYPES = new Proxy(BASE_T, { get: (o, k) => Object.hasOwn(o, k) ? o[k] : catType(k) });
 const SPACES = new Proxy(BASE_S, { get: (o, k) => { if (Object.hasOwn(o, k)) return o[k]; const c = catOf(k); return c && !c.off && !c.del ? { name: c.name, ic: c.ic, kinds: [k] } : undefined; } });
@@ -39,6 +39,8 @@ function setKind(it, k) { it.kind = k; if (!TYPES[k].st.includes(it.st)) it.st =
 // 정리 칸: 지금 종류의 칸에, 다른 종류일 때 적어 둔 글이 있으면 뒤에 붙인다
 const fieldName = k => Object.values(BASE_T).flatMap(t => t.f).find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || '메모';
 const fieldsOf = i => { const f = TYPES[i.kind].f; return [...f, ...Object.keys(i.f || {}).filter(k => i.f[k] && !f.some(x => x[0] === k)).map(k => [k, fieldName(k), ''])]; };
+// 과·교수처럼 값을 골라 넣는 정보. 자료의 p에 들어간다
+const propsOf = i => TYPES[i.kind].p || [];
 const TABS = { info: '정리', quote: '옮길 문장', word: '단어', ref: '참고문헌', memo: '메모', ai: '번역·요약', toc: '목차' };
 const BIBN = { title: '제목', authors: '저자', year: '연도', journal: '학술지', volume: '권', issue: '호', pages: '쪽', doi: 'DOI', pmid: 'PMID', edition: '판', publisher: '출판사', key: '조성', subject: '과목', date: '날짜' };
 const titleOf = i => i.bib?.title || i.title || '제목 없음';

@@ -4,13 +4,13 @@ const Lib = (() => {
   const S = { by: 'none', byx: 'exam', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '' }, picked = new Set(); let picking = false, thumbs = new Map();
   S.sp ||= 'all';
   const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, byx: S.byx, sort: S.sort }), inSp = i => S.sp === 'all' ? shown().includes(spaceOf(i.kind)) : spaceOf(i.kind) === S.sp;
-  const by = () => S.sp === 'exam' ? S.byx : S.by; // 기출은 처음부터 시험별로 묶는다
-  const hay = i => [titleOf(i), i.ex?.name, i.ex?.round, i.ex?.subj, ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
+  const propBy = () => S.sp === 'all' ? [] : SPACES[S.sp].kinds.flatMap(k => TYPES[k].p || []).map(([k, n]) => ['p:' + k, n + '별', n]), by = () => S.sp === 'exam' ? S.byx : S.by.startsWith('p:') && !propBy().some(x => x[0] === S.by) ? 'none' : S.by; // 기출은 처음부터 시험별로 묶는다
+  const hay = i => [titleOf(i), i.ex?.name, i.ex?.round, i.ex?.subj, ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), ...Object.values(i.p || {}), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
   const list = () => Store.live().filter(i => inSp(i) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
     .sort((a, b) => S.sort === 'title' ? titleOf(a).localeCompare(titleOf(b), 'ko') : S.sort === 'year' ? (b.bib?.year || '').localeCompare(a.bib?.year || '') : S.sort === 'author' ? byOf(a).localeCompare(byOf(b), 'ko') : S.sort === 'add' ? b.at - a.at : (b.op || b.at) - (a.op || a.at));
   function groups(l) {
     const B = by(); if (B === 'none') return [['', l]]; const m = new Map(), put = (k, i) => { m.has(k) || m.set(k, []); m.get(k).push(i); };
-    for (const i of l) if (B === 'exam') put(i.ex?.name || '시험 이름 없음', i); else if (B === 'topic') { const t = S.topic ? [S.topic] : i.topics?.length ? i.topics : ['주제 없음']; t.forEach(k => put(k, i)); } else if (B === 'st') put(i.st || '상태 없음', i); else put(i.bib?.year || '연도 없음', i);
+    for (const i of l) if (B.startsWith('p:')) put(i.p?.[B.slice(2)] || propBy().find(x => x[0] === B)[2] + ' 없음', i); else if (B === 'exam') put(i.ex?.name || '시험 이름 없음', i); else if (B === 'topic') { const t = S.topic ? [S.topic] : i.topics?.length ? i.topics : ['주제 없음']; t.forEach(k => put(k, i)); } else if (B === 'st') put(i.st || '상태 없음', i); else put(i.bib?.year || '연도 없음', i);
     if (B === 'exam') { const D = a => { const n = Exam.dleft(a[1].find(i => i.ex?.date)?.ex.date); return n == null ? 1e6 : n < 0 ? 1e5 - n : n; }; return [...m].sort((a, b) => D(a) - D(b) || a[0].localeCompare(b[0], 'ko')); } // 가까운 시험부터
     const ord = B === 'st' ? [...new Set(kinds().flatMap(k => TYPES[k].st))] : null; return [...m].sort((a, b) => /없음$/.test(a[0]) - /없음$/.test(b[0]) || (ord ? ord.indexOf(a[0]) - ord.indexOf(b[0]) : B === 'year' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0], 'ko')));
   }
@@ -29,25 +29,27 @@ const Lib = (() => {
   // '추가'와 '설정'의 목록은 어느 카테고리에서 눌러도 같다. 논문을 꺼 두면 논문 전용 두 줄만 빠진다
   const paper = () => shown().includes('paper');
   const addMenu = e => menu(e.currentTarget, [{ label: 'PDF 불러오기', do: pick }, { label: '빈 노트 만들기', do: blankDlg }, paper() && '-', paper() && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, paper() && { label: 'EndNote 파일 불러오기', do: pick }]);
-  const setMenu = e => menu(e.currentTarget, [{ label: '카테고리 편집', do: Cats.settings }, { label: '모은 단어', do: Words.open }, { label: '자료 여러 개 고르기', do: () => { picking = true; render(); } }, '-', { label: '백업', do: () => Exp.backupDlg(pick, paper() && papersOut) }, { label: '사용법', do: App.help }]);
+  const setMenu = e => menu(e.currentTarget, [{ label: '카테고리 편집', do: Cats.settings }, { label: '모은 단어', do: Words.open }, '-', { label: '백업', do: () => Exp.backupDlg(pick, paper() && papersOut) }, { label: '사용법', do: App.help }]);
   // 논문이나 전체를 보고 있으면 지금 보이는 논문만, 다른 카테고리에서는 모든 논문
   const papersOut = () => Exp.library((['all', 'paper'].includes(S.sp) ? list() : Store.live()).filter(i => i.kind === 'paper'));
   function render() {
     if ($('#library').hidden) return; side(); status();
     const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(kindsOf(S.sp).flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
     fill($('#stf'), ['', ...sts].map(s => h('option', { value: s, selected: S.st === s }, s || '모든 상태')));
-    $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], ['year', '연도별']].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
+    $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], ['year', '연도별'], ...propBy()].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
     const box = $('#items'), words = !picking && (S.sp === 'all' || shown().length === 1); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
     if (!mine.length) return fill(box, Store.state.remote === 'wait' ? h('p', { class: 'dim' }, '서재를 불러오는 중') : welcome());
     if (!l.length) return fill(box, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));
     fill(box, words && !S.q && Words.bar(), groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), a.map(row)))); lazy();
   }
   const dates = a => { const d = a.find(i => i.ex?.date)?.ex.date; return d ? h('span', { class: 'gd' }, h('b', { class: 'dd' }, Exam.dday(d)), Exam.day(d)) : null; };
+  const todo = i => { const l = Object.values(i.f || {}).flatMap(v => Blocks.parse(v).filter(b => b.t === 'todo' && b.v.trim())); return l.length ? `할 일 ${l.filter(b => b.on).length}/${l.length}` : ''; };
   function row(i) {
     const T = TYPES[i.kind], b = i.bib || {}, open = () => picking ? (picked.has(i.id) ? picked.delete(i.id) : picked.add(i.id), render()) : App.open(i);
-    const line = [['all', 'study'].includes(S.sp) && T.name, ...exLine(i), byOf(i), b.year, catOf(i.kind) && b.date, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
-    return h('article', { class: 'it' + (picking && picked.has(i.id) ? ' on' : '') }, h('button', { type: 'button', class: 'cover', data: { id: i.id }, 'aria-label': titleOf(i) + ' 열기', onclick: open }, h('span', {}, T.name)),
-      h('button', { type: 'button', class: 'main', onclick: open }, h('strong', {}, titleOf(i)), h('span', {}, line), i.f?.summary ? h('em', {}, i.f.summary.slice(0, 160)) : i.topics?.length ? h('em', {}, i.topics.join(', ')) : null),
+    const line = [['all', 'study'].includes(S.sp) && T.name, ...exLine(i), ...propsOf(i).map(([k]) => i.p?.[k]), byOf(i), b.year, catOf(i.kind) && b.date, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', todo(i), i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
+    const intro = i.f?.summary || catOf(i.kind) && fieldsOf(i).map(([k]) => i.f?.[k]).find(Boolean);
+    return h('article', { class: 'it' + (picking && picked.has(i.id) ? ' on' : ''), data: { it: i.id } }, h('button', { type: 'button', class: 'cover', data: { id: i.id }, 'aria-label': titleOf(i) + ' 열기', onclick: open }, h('span', {}, T.name)),
+      h('button', { type: 'button', class: 'main', onclick: open }, h('strong', {}, titleOf(i)), h('span', {}, line), intro ? h('em', {}, Blocks.plain(intro).slice(0, 160)) : i.topics?.length ? h('em', {}, i.topics.join(', ')) : null),
       h('select', { class: 'st s' + T.st.indexOf(i.st), 'aria-label': '상태', onchange: e => { i.st = e.target.value; Store.putItem(i); render(); } }, T.st.map(s => h('option', { selected: s === i.st }, s))),
       ibtn('더 보기', 'more', e => rowMenu(e.currentTarget, i), 'tiny'));
   }
@@ -55,12 +57,19 @@ const Lib = (() => {
     menu(at, [{ label: '열기', do: () => App.open(i) }, { label: '카테고리 옮기기', do: () => Cats.move([i], stopPick) }, { label: '주제 정하기', do: () => topicDlg([i]) }, '-', { label: '삭제', do: () => del([i]) }]);
   }
   async function del(a) { if (!await ask('삭제할까요?', `${a.length === 1 ? `‘${titleOf(a[0])}’` : a.length + '개 자료'}의 PDF 원본, 필기, 정리 내용이 모든 기기에서 지워지고 되돌릴 수 없습니다.`, '삭제', true)) return; for (const i of a) await Store.removeItem(i.id); stopPick(); toast('삭제했습니다'); }
-  function topicDlg(a) {
+  function topicDlg(a, after) {
     const cur = new Set(a.flatMap(i => i.topics || [])), box = h('div', { class: 'chips' }), inp = h('input', { id: 'tnew', placeholder: '새 주제 이름', enterKeyHint: 'done', onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) more(); } }), known = new Set(allTopics());
     const draw = () => fill(box, [...known].map(t => h('button', { type: 'button', class: 'chip', 'aria-pressed': cur.has(t), onclick: () => { cur.has(t) ? cur.delete(t) : cur.add(t); draw(); } }, t))), more = () => { const t = inp.value.trim(); if (t) { known.add(t); cur.add(t); inp.value = ''; draw(); } }; draw();
-    const m = modal('주제 정하기', [box, h('div', { class: 'inline' }, inp, btn('더하기', more))], [btn('저장', () => { more(); a.forEach(i => setTopics(i, [...cur])); m.done(); stopPick(); }, 'primary')]);
+    const m = modal('주제 정하기', [box, h('div', { class: 'inline' }, inp, btn('더하기', more))], [btn('저장', () => { more(); a.forEach(i => setTopics(i, [...cur])); m.done(); stopPick(); after?.(); }, 'primary')]);
   }
   function exLine(i) { if (i.kind !== 'exam') return []; const x = i.ex || {}, t = i.tries?.find(t => t.of); return [by() !== 'exam' && x.name, by() !== 'exam' && Exam.dday(x.date), x.round, x.subj, x.n && x.n + '문항', x.min && x.min + '분', t && `최근 ${Exam.ptText(t)}`]; }
+  // 자료를 길게 누르면 고르기가 켜지고 그 자료가 골라진다. 손을 뗄 때 열리지 않게 이어지는 누르기는 한 번 막는다
+  function holdPick() {
+    const box = $('#items'); let t, at, held = false; const stop = () => clearTimeout(t);
+    box.addEventListener('pointerdown', e => { held = false; stop(); const a = e.target.closest('.it'); if (!a || e.button || e.target.closest('select,.ib')) return; at = [e.clientX, e.clientY]; t = setTimeout(() => { held = true; if (!picking) { picking = true; picked.clear(); } picked.add(a.dataset.it); navigator.vibrate?.(12); render(); }, 480); });
+    box.addEventListener('pointermove', e => { if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 9) stop(); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, stop); $('.shelf').addEventListener('scroll', stop, { passive: true });
+    box.addEventListener('click', e => { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true); box.addEventListener('contextmenu', e => { if (e.target.closest('.it')) e.preventDefault(); });
+  }
   const stopPick = () => { picking = false; picked.clear(); render(); };
 
   let io; function lazy() {
@@ -131,8 +140,8 @@ const Lib = (() => {
     $('#file').addEventListener('change', e => take([...e.target.files])); $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
     $('#sby').onchange = e => set({ [S.sp === 'exam' ? 'byx' : 'by']: e.target.value }); $('#ssort').onchange = e => set({ sort: e.target.value }); $('#stf').onchange = e => set({ st: e.target.value });
     const P = () => [...picked].map(i => Store.items.get(i)).filter(Boolean); $('#ptopic').onclick = () => picked.size && topicDlg(P()); $('#pexp').onclick = () => Exp.library(P().filter(i => TYPES[i.kind].cite)); $('#pmove').onclick = () => picked.size && Cats.move(P(), stopPick); $('#pdel').onclick = () => picked.size && del(P()); $('#pend').onclick = stopPick;
-    const L = $('#library'); L.addEventListener('dragover', e => e.preventDefault()); L.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+    holdPick(); const L = $('#library'); L.addEventListener('dragover', e => e.preventDefault()); L.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
     let t; Store.onchange(() => { clearTimeout(t); t = setTimeout(() => { status(); if (!$('#library').contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') render(); }, 80); });
   }
-  return { init, render, select, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
+  return { topics: topicDlg, init, render, select, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
 })();
