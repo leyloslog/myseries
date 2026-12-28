@@ -76,6 +76,8 @@ trap 'kill $tapper 2>/dev/null || true; adb logcat -d -s photo_tidy' EXIT
 
 flutter build apk --debug --target integration_test/real_gallery_test.dart --target-platform android-x64
 adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
+# 에뮬레이터는 영어라, 휴대폰 설정에서 이 앱만 한국어로 바꾼 것과 같게 한다. 앱과 알림이 따라와야 통과한다.
+adb shell cmd locale set-app-locales com.soyellll.photo_tidy --locales ko-KR
 flutter test integration_test/real_gallery_test.dart -d emulator-5554
 
 [[ -f build/service_seen ]] || { echo "앱을 나간 동안 백그라운드 서비스가 보이지 않았다" >&2; exit 1; }

@@ -40,13 +40,15 @@ import Vision
       name: "photo_tidy/vision", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in
       guard call.method == "recognizeText",
-        let data = (call.arguments as? FlutterStandardTypedData)?.data
+        let values = call.arguments as? [String: Any],
+        let data = (values["image"] as? FlutterStandardTypedData)?.data,
+        let language = values["language"] as? String
       else {
         result(FlutterMethodNotImplemented)
         return
       }
       DispatchQueue.global(qos: .userInitiated).async {
-        let text = AppDelegate.recognizeText(in: data)
+        let text = AppDelegate.recognizeText(in: data, language: language)
         DispatchQueue.main.async { result(text) }
       }
     }
@@ -78,9 +80,14 @@ import Vision
 
     FlutterMethodChannel(name: "photo_tidy/albums", binaryMessenger: registrar.messenger())
       .setMethodCallHandler { call, result in
-        guard call.method == "make", let list = call.arguments as? [[String: Any]] else {
+        guard call.method == "make", let values = call.arguments as? [String: Any],
+          let list = values["albums"] as? [[String: Any]],
+          let folder = values["folder"] as? String
+        else {
           return result(FlutterMethodNotImplemented)
         }
+        AlbumWriter.folderName = folder
+        AlbumWriter.folderNames = [folder] + (values["folders"] as? [String] ?? [])
         let albums = list.compactMap { a -> (name: String, ids: [String])? in
           guard let name = a["name"] as? String, let ids = a["ids"] as? [String] else { return nil }
           return (name, ids)
@@ -98,11 +105,11 @@ import Vision
       }
   }
 
-  /// ML Kit의 iOS 플러그인은 한글을 읽지 못해 Apple Vision(iOS 16부터 한글 지원)을 쓴다.
-  private static func recognizeText(in data: Data) -> String {
+  /// ML Kit의 iOS 플러그인은 로마자만 읽어 Apple Vision(iOS 16부터 한국어·일본어·중국어 지원)을 쓴다.
+  private static func recognizeText(in data: Data, language: String) -> String {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
-    request.recognitionLanguages = ["ko-KR", "en-US"]
+    request.recognitionLanguages = language == "en-US" ? [language] : [language, "en-US"]
     request.usesLanguageCorrection = false
     do {
       try VNImageRequestHandler(data: data, options: [:]).perform([request])

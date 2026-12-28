@@ -47,7 +47,7 @@ class ScanService : Service() {
 
         fun start(context: Context, done: Int, total: Int) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "사진 정리", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel(CHANNEL, context.getString(R.string.scan_channel), NotificationManager.IMPORTANCE_LOW),
             )
             context.startForegroundService(
                 Intent(context, ScanService::class.java).putExtra("done", done).putExtra("total", total),
@@ -65,16 +65,16 @@ class ScanService : Service() {
             if (away) {
                 manager.notify(
                     ID + 1,
-                    base(context).setContentTitle("사진 정리를 마쳤어요")
-                        .setContentText("%,d장을 앨범으로 나눴어요".format(done))
+                    base(context).setContentTitle(context.getString(R.string.scan_done_title))
+                        .setContentText(context.getString(R.string.scan_done_text, done))
                         .setAutoCancel(true).build(),
                 )
             }
         }
 
         private fun working(context: Context, done: Int, total: Int): Notification =
-            base(context).setContentTitle("사진을 정리하는 중")
-                .setContentText("%,d / %,d장".format(done, total))
+            base(context).setContentTitle(context.getString(R.string.scan_title))
+                .setContentText(context.getString(R.string.scan_progress, done, total))
                 .setProgress(total, done, total == 0)
                 .setOngoing(true).setOnlyAlertOnce(true).build()
 

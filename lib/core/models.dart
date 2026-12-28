@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'lang.dart';
+
 /// 사진이 들어갈 폴더.
 enum PhotoCategory {
   food('음식·카페'),
@@ -13,8 +15,9 @@ enum PhotoCategory {
   video('동영상'),
   unsure('기타');
 
-  const PhotoCategory(this.label);
-  final String label;
+  const PhotoCategory(this._ko);
+  final String _ko;
+  String get label => tr(_ko);
 }
 
 /// 앨범 안에서 한 번 더 나눈 갈래.
@@ -30,9 +33,10 @@ enum SubKind {
   delivery(PhotoCategory.screenshot, '배송 알림'),
   other(PhotoCategory.screenshot, '기타');
 
-  const SubKind(this.parent, this.label);
+  const SubKind(this.parent, this._ko);
   final PhotoCategory parent;
-  final String label;
+  final String _ko;
+  String get label => tr(_ko);
 }
 
 /// "지워도 될 것"으로 고른 이유.
@@ -43,8 +47,9 @@ enum JunkReason {
   code('지난 인증번호 캡처'),
   delivery('지난 배송 알림 캡처');
 
-  const JunkReason(this.label);
-  final String label;
+  const JunkReason(this._ko);
+  final String _ko;
+  String get label => tr(_ko);
 }
 
 /// 갤러리에 있는 항목 하나. 내용은 담지 않고 목록 정보만 담는다.

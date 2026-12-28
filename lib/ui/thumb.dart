@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../core/models.dart';
 import 'style.dart';
 
@@ -95,7 +96,7 @@ class PhotoTile extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selecting ? selected : null,
-    label: '${item.isVideo ? '동영상' : '사진'} ${item.createdAt.month}월 ${item.createdAt.day}일',
+    label: '${item.isVideo ? tr('동영상') : tr('사진')} ${monthDay(item.createdAt)}',
     child: GestureDetector(
       onTap: onTap,
       onLongPress: onLongPress,

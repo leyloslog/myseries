@@ -6,6 +6,7 @@ import '../core/album_book.dart';
 import '../core/classifier.dart';
 import '../core/duplicates.dart';
 import '../core/history.dart';
+import '../core/lang.dart';
 import '../core/models.dart';
 import '../core/trips.dart';
 import 'gallery.dart';
@@ -16,8 +17,9 @@ enum ScanRange {
   thisYear('올해 사진'),
   all('전체');
 
-  const ScanRange(this.label);
-  final String label;
+  const ScanRange(this._ko);
+  final String _ko;
+  String get label => tr(_ko);
 }
 
 class TrashResult {
@@ -28,8 +30,11 @@ class TrashResult {
   final int? bytes;
 }
 
-List<Trip> _findTrips((List<Spot>, Cities, List<(double, double)>) input) =>
-    findTrips(input.$1, input.$2, routine: input.$3);
+List<Trip> _findTrips((Lang, List<Spot>, Cities, List<(double, double)>) input) {
+  // 다른 아이솔레이트에서 돌아 언어를 따로 받는다.
+  lang = input.$1;
+  return findTrips(input.$2, input.$3, routine: input.$4);
+}
 
 /// 앱 전체 상태. 화면은 이것만 보고 그린다.
 class TidyModel extends ChangeNotifier {
@@ -295,12 +300,21 @@ class TidyModel extends ChangeNotifier {
     } else {
       final cities = _cities ??= await _loadCities();
       _autoTrips = await compute(_findTrips, (
+        lang,
         [..._spots.values],
         cities,
         [for (final p in _book.notTrips) (p.lat, p.lng)],
       ));
     }
     _applyEdits();
+  }
+
+  /// 언어가 바뀌면 도시 이름을 다시 읽어 여행 이름을 새로 짓는다. 내가 붙인 이름은 그대로 둔다.
+  Future<void> relearnPlaces() async {
+    _cities = null;
+    if (loading) return;
+    await _regroup();
+    notifyListeners();
   }
 
   void _applyEdits() => _trips = applyEdits(_autoTrips, _book.trips, (id) => _byId[id]?.createdAt);
@@ -496,10 +510,10 @@ class TidyModel extends ChangeNotifier {
 
   /// 새 이름을 쓸 수 없으면 이유를, 쓸 수 있으면 null을 돌려준다.
   String? nameProblem(String name, {required String now}) {
-    if (name.isEmpty) return '이름을 적어 주세요';
+    if (name.isEmpty) return tr('이름을 적어 주세요');
     if (name == now) return null;
     final used = {for (final a in albums) a.name, for (final c in PhotoCategory.values) labelOf(c)};
-    return used.contains(name) ? '이미 있는 이름이에요' : null;
+    return used.contains(name) ? tr('이미 있는 이름이에요') : null;
   }
 
   Future<void> renameCategory(PhotoCategory c, SubKind? kind, String name) {
@@ -546,7 +560,7 @@ class TidyModel extends ChangeNotifier {
       var name = (i == 0 && t.edited) || spots.isEmpty ? now : tripName(spots, _cities!);
       if (used.contains(name)) {
         final from = ids.map((id) => _byId[id]!.createdAt).reduce((a, b) => a.isBefore(b) ? a : b);
-        name = '$name ${from.month}월 ${from.day}일';
+        name = '$name ${monthDay(from)}';
       }
       for (var n = 2; used.contains(name); n++) {
         name = '$name ($n)';

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_tidy/core/album_book.dart';
+import 'package:photo_tidy/core/lang.dart';
 import 'package:photo_tidy/core/models.dart';
 import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/gallery.dart';
@@ -37,6 +38,10 @@ void main() {
     for (final w in ['Regular', 'SemiBold', 'Bold']) {
       await font('Pretendard', 'assets/fonts/Pretendard-$w.otf');
     }
+    for (final w in ['Regular', 'SemiBold', 'Bold']) {
+      await font('Pretendard JP', 'assets/fonts/PretendardJP-$w.otf');
+    }
+    await font('Chinese', Platform.environment['CHINESE']);
     await font('MaterialIcons', Platform.environment['ICONS']);
     await font('packages/cupertino_icons/CupertinoIcons', Platform.environment['CUPERTINO']);
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -106,8 +111,14 @@ void main() {
     });
   }
 
-  Future<void> launch(WidgetTester t) async {
-    t.view.physicalSize = const Size(780, 1688);
+  Future<void> launch(
+    WidgetTester t, {
+    Locale locale = const Locale('ko', 'KR'),
+    Size screen = const Size(780, 1688),
+  }) async {
+    t.platformDispatcher.localesTestValue = [locale];
+    addTearDown(t.platformDispatcher.clearLocalesTestValue);
+    t.view.physicalSize = screen;
     t.view.devicePixelRatio = 2;
     // 다이내믹 아일랜드와 홈 막대 자리(아이폰 16 Pro 크기).
     t.view.padding = const FakeViewPadding(top: 118, bottom: 68);
@@ -408,6 +419,115 @@ void main() {
     await t.fling(find.byType(PageView), const Offset(300, 0), 1500);
     await settle(t, 6);
     expect(t.getCenter(find.byTooltip('지울 사진에서 빼기')), viewer);
+  });
+
+  for (final (name, locale) in [
+    ('en', const Locale('en', 'US')),
+    ('ja', const Locale('ja', 'JP')),
+    ('zh_hans', const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans')),
+    ('zh_hant', const Locale('zh', 'TW')),
+  ]) {
+    testWidgets('$name: 모든 화면이 그 언어로 나오고 작은 휴대폰에서도 넘치지 않는다', (t) async {
+      for (var i = 0; i < 6; i++) {
+        final id = 'trip-$i';
+        gallery.photos.add(photo(id, minute: 60 * 24 * 40 + i * 40));
+        gallery.files[id] = 'cat';
+        gallery.places[id] = (35.17, 136.88);
+      }
+      for (var i = 0; i < 3; i++) {
+        gallery.places['coffee-$i'] = (37.56, 126.97);
+      }
+      gallery.photos.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      final hangul = RegExp('[가-힣]');
+      Future<void> check(String screen) async {
+        expect(t.takeException(), isNull, reason: '$name $screen');
+        final left = [
+          for (final w in t.widgetList<RichText>(find.byType(RichText)))
+            if (hangul.hasMatch(w.text.toPlainText())) w.text.toPlainText(),
+          for (final w in t.widgetList<Tooltip>(find.byType(Tooltip)))
+            if (hangul.hasMatch(w.message ?? '')) w.message,
+          for (final w in t.widgetList<Icon>(find.byType(Icon)))
+            if (hangul.hasMatch(w.semanticLabel ?? '')) w.semanticLabel,
+          for (final w in t.widgetList<Semantics>(find.byType(Semantics)))
+            if (hangul.hasMatch(w.properties.label ?? '')) w.properties.label,
+        ];
+        expect(left, isEmpty, reason: '$name $screen');
+        await shot(t, 'lang_${name}_$screen');
+      }
+
+      Future<void> open(String ko, String screen) async {
+        await tap(t, find.text(tr(ko)).last);
+        await check(screen);
+      }
+
+      Future<void> back() => tap(t, find.byTooltip(tr('뒤로')));
+
+      await launch(t, locale: locale, screen: const Size(720, 1280));
+      await check('1library');
+      await open('선택', '2select');
+      await open('모두 선택', '3all');
+      await open('삭제', '4review');
+      await back();
+      await tap(t, find.text(tr('취소')));
+      await open('정리', '5start');
+      await t.runAsync(() => model.scan(ScanRange.all));
+      await settle(t, 3);
+      await check('6tidy');
+      final trip = model.trips.single.name;
+      expect(trip, switch (name) {
+        'en' => '2026 Nagoya',
+        _ => '26名古屋',
+      });
+      await open('비슷한 사진', '7similar');
+      await back();
+      await open('지워도 될 사진', '8junk');
+      await back();
+      await toTop(t);
+      await open('한 장씩 정리', '9swipe');
+      await t.fling(find.byType(PageView), const Offset(0, -300), 1500);
+      await settle(t, 3);
+      await check('10tossed');
+      await back();
+      await toTop(t);
+      await tap(t, find.text(trip));
+      await check('11trip');
+      await tap(t, find.byTooltip(tr('더 보기')));
+      await check('12menu');
+      await open('이름 바꾸기', '13rename');
+      await tap(t, find.text(tr('취소')));
+      await back();
+      await toTop(t);
+      await open('정리 기록', '14history');
+      await back();
+      await t.dragUntilVisible(
+        find.text(tr('새 사진 알림')),
+        find.byType(CustomScrollView).last,
+        const Offset(0, -200),
+      );
+      await settle(t, 2);
+      await check('15settings');
+    });
+  }
+
+  testWidgets('앱을 켠 채 휴대폰의 언어를 바꾸면 여행 이름까지 바뀐다', (t) async {
+    for (var i = 0; i < 6; i++) {
+      final id = 'trip-$i';
+      gallery.photos.add(photo(id, minute: 60 * 24 * 40 + i * 40));
+      gallery.files[id] = 'cat';
+      gallery.places[id] = (35.17, 136.88);
+    }
+    gallery.places['coffee-0'] = (37.56, 126.97);
+    gallery.places['coffee-1'] = (37.56, 126.97);
+    await launch(t);
+    await tap(t, find.text('정리'));
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await settle(t, 3);
+    await tap(t, find.text('26나고야'));
+    t.platformDispatcher.localesTestValue = [const Locale('fr'), const Locale('ja', 'JP')];
+    await settle(t);
+    expect(find.text('26名古屋'), findsOneWidget);
+    expect(find.text('端末に作成'), findsWidgets);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('크게 보기: 두 손가락으로 벌리거나 확대한 채 밀어도 지울 사진이 되지 않는다', (t) async {

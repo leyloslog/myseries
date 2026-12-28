@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'album_book.dart';
+import 'lang.dart';
 
 /// 여행 이름에 쓸 도시.
 class City {
@@ -22,11 +23,20 @@ double _km(double lat1, double lng1, double lat2, double lng2) {
 class Cities {
   Cities(this.all);
 
+  /// 이름은 지금 언어로 읽는다.
   Cities.parse(String tsv)
     : all = [
         for (final line in tsv.split('\n'))
-          if (line.split('\t') case [final lat, final lng, final people, final cc, final name])
-            City(double.parse(lat), double.parse(lng), int.parse(people), cc, name),
+          if (line.split('\t') case [final lat, final lng, final people, final cc, ...final names]
+              when names.length == Lang.values.length)
+            City(
+              double.parse(lat),
+              double.parse(lng),
+              int.parse(people),
+              cc,
+              // 그 언어 이름을 모르면 영어로.
+              names[lang.index].isEmpty ? names[Lang.en.index] : names[lang.index],
+            ),
       ];
 
   final List<City> all;
@@ -202,7 +212,7 @@ List<Trip> findTrips(List<Spot> spots, Cities cities, {List<(double, double)> ro
       () {
         // 한 해에 같은 곳을 여러 번 갔으면 달을 붙인다.
         var name = names[k];
-        if (names.where((n) => n == name).length > 1) name = '$name ${sorted[g.first].at.month}월';
+        if (names.where((n) => n == name).length > 1) name = '$name ${month(sorted[g.first].at)}';
         final n = used[name] = (used[name] ?? 0) + 1;
         return Trip(
           name: n == 1 ? name : '$name ($n)',
@@ -217,8 +227,10 @@ List<Trip> findTrips(List<Spot> spots, Cities cities, {List<(double, double)> ro
 /// '27나고야'. [spots]는 비어 있지 않아야 한다.
 String tripName(List<Spot> spots, Cities cities) {
   final first = spots.map((s) => s.at).reduce((a, b) => a.isBefore(b) ? a : b);
-  return '${(first.year % 100).toString().padLeft(2, '0')}'
-      '${_placeName([for (final s in spots) cities.near(s.lat, s.lng)?.name])}';
+  final place = _placeName([for (final s in spots) cities.near(s.lat, s.lng)?.name]);
+  // 영어에서는 '26 Nagoya'가 연도로 읽히지 않는다.
+  if (lang == Lang.en) return '${first.year} $place';
+  return '${(first.year % 100).toString().padLeft(2, '0')}$place';
 }
 
 /// 자동으로 묶은 여행에 내가 고친 것을 덮어쓴다.
@@ -278,10 +290,10 @@ String _placeName(List<String?> names) {
   for (final name in names.nonNulls) {
     n[name] = (n[name] ?? 0) + 1;
   }
-  if (n.isEmpty) return '여행';
+  if (n.isEmpty) return tr('여행');
   final top = n.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
   return [
     top.first.key,
     if (top.length > 1 && top[1].value >= names.length * 0.25) top[1].key,
-  ].join('·');
+  ].join(lang == Lang.en ? ' & ' : '·');
 }

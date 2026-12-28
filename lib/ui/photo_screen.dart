@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/album_book.dart';
+import '../core/lang.dart';
 import '../core/models.dart';
 import 'flick.dart';
 import 'style.dart';
@@ -155,15 +156,15 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
           maxScaleFactor: 1.2,
           child: Column(
             children: [
-              Text('${d.year}년 ${d.month}월 ${d.day}일'),
+              Text(fullDate(d)),
               Text(
                 [
                   switch (m.categoryOf(id)) {
                     final c? => m.labelOf(c),
-                    null => '정리 전',
+                    null => tr('정리 전'),
                   },
                   if (m.trips.where((t) => t.ids.contains(id)).firstOrNull case final t?) t.name,
-                  if (item.isVideo) '동영상',
+                  if (item.isVideo) tr('동영상'),
                   if (bytes > 0) size(bytes),
                 ].join(' · '),
                 style: note.copyWith(color: context.dim, fontWeight: FontWeight.w400),
@@ -202,13 +203,13 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
               final n? => _photo(n),
               null => null,
             },
-            label: widget.selecting ? '선택' : '삭제',
+            label: widget.selecting ? tr('선택') : tr('삭제'),
             onUp: _flickUp,
             badge: !picked
                 ? null
                 : widget.selecting
-                ? '선택됨'
-                : '지울 사진',
+                ? tr('선택됨')
+                : tr('지울 사진'),
           );
         },
       ),
@@ -218,25 +219,28 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
           children: [
             item.isVideo
                 ? const SizedBox(width: 48)
-                : ToolButton(CupertinoIcons.folder, '앨범 바꾸기', () => _move(id)),
+                : ToolButton(CupertinoIcons.folder, tr('앨범 바꾸기'), () => _move(id)),
             Expanded(
               child: tossed == 0 || widget.selecting
                   ? Text(
-                      widget.selecting ? '위로 밀면 선택' : '위로 밀면 삭제',
+                      widget.selecting ? tr('위로 밀면 선택') : tr('위로 밀면 삭제'),
                       textAlign: TextAlign.center,
                       style: note.copyWith(color: context.dim),
                     )
-                  : TextButton(onPressed: _review, child: Text('지울 사진 ${count(tossed)}장 확인')),
+                  : TextButton(
+                      onPressed: _review,
+                      child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
+                    ),
             ),
             widget.selecting
                 ? ToolButton(
                     marked ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
-                    marked ? '선택 해제' : '선택',
+                    marked ? tr('선택 해제') : tr('선택'),
                     () => m.toggle(id),
                   )
                 : _picked(id)
                 ? UntossButton(id)
-                : ToolButton(CupertinoIcons.trash, '삭제', _flickUp),
+                : ToolButton(CupertinoIcons.trash, tr('삭제'), _flickUp),
           ],
         ),
       ),

@@ -65,7 +65,7 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(messenger, "photo_tidy/albums").setMethodCallHandler { call, result ->
             if (call.method == "make" && moving == null) {
-                startMoving(call.arguments(), result)
+                startMoving(call.argument("albums"), call.argument<String>("folder")!!, result)
             } else {
                 result.notImplemented()
             }
@@ -84,7 +84,7 @@ class MainActivity : FlutterActivity() {
 
     private var moving: Moving? = null
 
-    private fun startMoving(albums: List<Map<String, Any>>?, result: MethodChannel.Result) {
+    private fun startMoving(albums: List<Map<String, Any>>?, folder: String, result: MethodChannel.Result) {
         val targets = albums.orEmpty().flatMap { album ->
             // 폴더 이름에 쓸 수 없는 글자를 뺀다.
             val name = (album["name"] as String).replace(Regex("""[\\/:*?"<>|]"""), " ").trim()
@@ -92,7 +92,7 @@ class MainActivity : FlutterActivity() {
             (album["ids"] as List<*>).mapIndexed { i, id ->
                 val table = if (video[i] == true) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                 else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                ContentUris.withAppendedId(table, (id as String).toLong()) to "Pictures/사진정리/$name/"
+                ContentUris.withAppendedId(table, (id as String).toLong()) to "Pictures/$folder/$name/"
             }
         }
         // MediaStore는 한 번에 2,000개까지만 허락을 묻는다.

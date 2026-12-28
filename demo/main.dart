@@ -8,8 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_tidy/core/album_book.dart';
 import 'package:photo_tidy/core/history.dart';
+import 'package:photo_tidy/core/lang.dart';
 import 'package:photo_tidy/core/models.dart';
 import 'package:photo_tidy/core/trips.dart';
+import 'package:photo_tidy/core/words.dart';
 import 'package:photo_tidy/data/gallery.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
@@ -25,18 +27,35 @@ Future<void> main() async {
     for (final j in list.cast<Map<String, Object?>>()) j['id']! as String: _Sample(j),
   };
 
-  final cities = Cities.parse(await rootBundle.loadString('assets/cities.tsv'));
+  final cities = await rootBundle.loadString('assets/cities.tsv');
 
   final navigator = GlobalKey<NavigatorState>();
   final model = TidyModel(
     gallery: _DemoGallery(samples, navigator),
     analyzer: _DemoAnalyzer(samples),
     store: _MemoryStore(),
-    cities: () async => cities,
+    cities: () async => Cities.parse(cities),
   );
+  words.addAll(_demoWords);
+  // 중국어 한자는 브라우저 글꼴을 쓸 수 없어 화면에 나오는 글자만 담은 글꼴을 따로 읽는다.
+  final chinese = FontLoader('Chinese');
+  for (final w in ['Regular', 'Bold']) {
+    chinese.addFont(rootBundle.load('demo/Chinese-$w.otf'));
+  }
+  await chinese.load();
+  // 옆의 언어 버튼을 누르면 바뀐다. 처음에는 브라우저의 언어를 따른다.
+  final speaks = ValueNotifier(TidyApp.phoneLang);
+  globalContext['demoLang'] = speaks.value.name.toJS;
+  globalContext['setDemoLang'] = ((JSString name) {
+    speaks.value = Lang.values.byName(name.toDart);
+  }).toJS;
+  globalContext.callMethod<JSAny?>('demoReady'.toJS);
   runApp(
     _Phone(
-      child: TidyApp(model: model, navigatorKey: navigator),
+      child: ValueListenableBuilder(
+        valueListenable: speaks,
+        builder: (_, to, _) => TidyApp(model: model, navigatorKey: navigator, speaks: to),
+      ),
     ),
   );
   await model.start();
@@ -199,16 +218,18 @@ class _DemoGallery implements Gallery {
   @override
   Future<int> makeAlbums(List<Album> albums) async {
     final n = {for (final a in albums) ...a.ids}.length;
-    final names = albums.take(3).map((a) => '‘${a.name}’').join(', ');
-    final more = albums.length > 3 ? ' 등 ${albums.length}개' : '';
-    return await _ask('$names$more 앨범을\n사진 앱에 만들까요?', yes: '만들기', note: '체험판이라 실제로 만들지는 않아요.')
+    return await _ask(
+          tr('사진 앱에 앨범 {0}개를 만들까요?', [albums.length]),
+          yes: tr('만들기'),
+          note: tr('체험판이라 실제로 만들지는 않아요.'),
+        )
         ? n
         : 0;
   }
 
   @override
   Future<Set<String>> trash(List<String> ids) async {
-    if (!await _ask('사진 ${ids.length}장을 휴지통으로\n이동하도록 허용할까요?')) return {};
+    if (!await _ask(tr('사진 {0}장을 휴지통으로\n이동하도록 허용할까요?', [ids.length]))) return {};
     _present.removeAll(ids);
     return ids.toSet();
   }
@@ -218,17 +239,13 @@ class _DemoGallery implements Gallery {
 
   @override
   Future<Set<String>> restore(List<String> ids) async {
-    if (!await _ask('사진 ${ids.length}장을 휴지통에서\n꺼내도록 허용할까요?')) return {};
+    if (!await _ask(tr('사진 {0}장을 휴지통에서\n꺼내도록 허용할까요?', [ids.length]))) return {};
     _present.addAll(ids);
     return ids.toSet();
   }
 
   /// 실제 앱에서는 이 자리에 휴대폰의 시스템 확인 창이 뜬다.
-  Future<bool> _ask(
-    String text, {
-    String yes = '허용',
-    String note = '실제 앱에서는 휴대폰이 띄우는 확인 창이에요.',
-  }) async =>
+  Future<bool> _ask(String text, {String? yes, String? note}) async =>
       await showDialog<bool>(
         context: _navigator.currentContext!,
         builder: (context) => AlertDialog(
@@ -236,15 +253,52 @@ class _DemoGallery implements Gallery {
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
           title: Text(text, style: body.copyWith(fontWeight: FontWeight.w600)),
-          content: Text(note, style: TextStyle(fontSize: 13, height: 1.4, color: context.dim)),
+          content: Text(
+            note ?? tr('실제 앱에서는 휴대폰이 띄우는 확인 창이에요.'),
+            style: TextStyle(fontSize: 13, height: 1.4, color: context.dim),
+          ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-            TextButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: Text(yes ?? tr('허용'))),
           ],
         ),
       ) ??
       false;
 }
+
+const _demoWords = {
+  '허용': ['Allow', '許可', '允许', '允許'],
+  '실제 앱에서는 휴대폰이 띄우는 확인 창이에요.': [
+    'In the real app, this is your phone’s own confirmation dialog.',
+    '実際のアプリでは、端末が表示する確認画面です。',
+    '在正式 App 中，这是手机系统弹出的确认窗口。',
+    '在正式 App 中，這是手機系統彈出的確認視窗。',
+  ],
+  '체험판이라 실제로 만들지는 않아요.': [
+    'This is a demo, so nothing is actually created.',
+    '体験版のため、実際には作成されません。',
+    '这是体验版，不会真的创建。',
+    '這是體驗版，不會真的建立。',
+  ],
+  '사진 앱에 앨범 {0}개를 만들까요?': [
+    'Create {0} album{s0} in the Photos app?',
+    '写真アプリにアルバムを{0}個作成しますか？',
+    '要在“照片”App 中创建 {0} 个相簿吗？',
+    '要在「照片」App 中建立 {0} 個相簿嗎？',
+  ],
+  '사진 {0}장을 휴지통으로\n이동하도록 허용할까요?': [
+    'Allow {0} photo{s0} to be moved to the trash?',
+    '写真{0}枚をゴミ箱に移動することを許可しますか？',
+    '允许将 {0} 张照片移到回收站吗？',
+    '允許將 {0} 張照片移到垃圾桶嗎？',
+  ],
+  '사진 {0}장을 휴지통에서\n꺼내도록 허용할까요?': [
+    'Allow {0} photo{s0} to be restored from the trash?',
+    '写真{0}枚をゴミ箱から戻すことを許可しますか？',
+    '允许从回收站恢复 {0} 张照片吗？',
+    '允許從垃圾桶復原 {0} 張照片嗎？',
+  ],
+};
 
 class _DemoAnalyzer implements Analyzer {
   _DemoAnalyzer(this._samples);

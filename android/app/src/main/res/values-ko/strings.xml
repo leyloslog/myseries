@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">사진정리</string>
+    <string name="scan_channel">사진 정리</string>
+    <string name="scan_title">사진을 정리하는 중</string>
+    <string name="scan_progress">%1$,d / %2$,d장</string>
+    <string name="scan_done_title">사진 정리를 마쳤어요</string>
+    <string name="scan_done_text">%1$,d장을 앨범으로 나눴어요</string>
+    <string name="new_channel">새 사진 알림</string>
+    <string name="new_title">새 사진 %1$,d장이 있어요</string>
+    <string name="new_text">눌러서 새 사진만 이어서 정리해 보세요</string>
+</resources>

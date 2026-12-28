@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Photo Tidy</string>
+    <string name="scan_channel">Photo tidying</string>
+    <string name="scan_title">Tidying your photos</string>
+    <string name="scan_progress">%1$,d of %2$,d</string>
+    <string name="scan_done_title">Your photos are tidied</string>
+    <string name="scan_done_text">Photos sorted into albums: %1$,d</string>
+    <string name="new_channel">New photo reminders</string>
+    <string name="new_title">You have %1$,d new photos</string>
+    <string name="new_text">Tap to tidy just the new ones</string>
+</resources>

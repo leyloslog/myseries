@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../data/tidy_model.dart';
 
 /// 흑백만 쓴다. 색은 사진에서만 나온다. 라이트·다크에 따라 값이 뒤집힌다.
@@ -18,7 +19,10 @@ extension Tones on BuildContext {
   Color get ink => _c.onSurface;
 }
 
-const _font = 'Pretendard';
+/// Pretendard에는 한자가 없어 일본어는 Pretendard JP를 쓴다. 중국어 한자는 휴대폰 글꼴로 나온다
+/// ('Chinese'는 체험판에만 넣는 글꼴이고, 앱에는 없어서 그냥 지나간다).
+String get _font => lang == Lang.ja ? 'Pretendard JP' : 'Pretendard';
+List<String>? get _more => lang.code == 'zh' ? const ['Chinese'] : null;
 
 // iOS의 글자 크기·굵기 단계를 따른다.
 const largeTitle = TextStyle(
@@ -41,8 +45,9 @@ ThemeData buildTheme(Brightness brightness) {
   final ink = light ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
   final paper = light ? const Color(0xFFFFFFFF) : const Color(0xFF000000);
   final card = light ? const Color(0xFFF2F2F7) : const Color(0xFF1C1C1E);
-  final button = const TextStyle(
+  final button = TextStyle(
     fontFamily: _font,
+    fontFamilyFallback: _more,
     fontSize: 17,
     fontWeight: FontWeight.w600,
     letterSpacing: -0.3,
@@ -50,12 +55,13 @@ ThemeData buildTheme(Brightness brightness) {
   return ThemeData(
     brightness: brightness,
     fontFamily: _font,
+    fontFamilyFallback: _more,
     scaffoldBackgroundColor: paper,
     canvasColor: paper,
     splashFactory: NoSplash.splashFactory,
     highlightColor: ink.withValues(alpha: 0.06),
     actionIconTheme: ActionIconThemeData(
-      backButtonIconBuilder: (_) => const Icon(CupertinoIcons.chevron_back, semanticLabel: '뒤로'),
+      backButtonIconBuilder: (_) => Icon(CupertinoIcons.chevron_back, semanticLabel: tr('뒤로')),
     ),
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {for (final p in TargetPlatform.values) p: const CupertinoPageTransitionsBuilder()},
@@ -100,7 +106,12 @@ ThemeData buildTheme(Brightness brightness) {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: light ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
-      contentTextStyle: TextStyle(fontFamily: _font, fontSize: 15, color: paper),
+      contentTextStyle: TextStyle(
+        fontFamily: _font,
+        fontFamilyFallback: _more,
+        fontSize: 15,
+        color: paper,
+      ),
       actionTextColor: paper,
       behavior: SnackBarBehavior.floating,
       elevation: 0,
@@ -130,13 +141,6 @@ String size(int bytes) {
   if (bytes >= 1 << 30) return '${(bytes / (1 << 30)).toStringAsFixed(1)}GB';
   if (bytes >= 1 << 20) return '${(bytes / (1 << 20)).toStringAsFixed(1)}MB';
   return '${(bytes / 1024).ceil()}KB';
-}
-
-/// '1월 1일 – 5일'
-String period(DateTime a, DateTime b) {
-  final from = '${a.month}월 ${a.day}일';
-  if (a.year == b.year && a.month == b.month) return a.day == b.day ? from : '$from – ${b.day}일';
-  return '$from – ${b.month}월 ${b.day}일';
 }
 
 /// 평소에는 화면을 꽉 채우고, 글자를 키워 내용이 넘치면 스크롤된다.

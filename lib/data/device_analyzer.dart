@@ -10,6 +10,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:path_provider/path_provider.dart';
 
 import '../core/classifier.dart';
+import '../core/lang.dart';
 import '../core/metrics.dart';
 import '../core/models.dart';
 import 'gallery.dart';
@@ -24,9 +25,20 @@ class DeviceAnalyzer implements Analyzer {
   final _faces = FaceDetector(
     options: FaceDetectorOptions(minFaceSize: 0.05, performanceMode: FaceDetectorMode.accurate),
   );
-  late final _koreanText = TextRecognizer(script: TextRecognitionScript.korean);
 
-  /// ML Kit의 iOS판은 한글을 읽지 못해 Apple Vision을 쓴다(AppDelegate.swift).
+  /// 글자 인식 모델은 문자마다 따로다. 모두 로마자도 읽는다. 처음 쓸 때 만든다.
+  final _readers = <TextRecognitionScript, TextRecognizer>{};
+  TextRecognizer get _reader {
+    final script = switch (lang) {
+      Lang.ko => TextRecognitionScript.korean,
+      Lang.en => TextRecognitionScript.latin,
+      Lang.ja => TextRecognitionScript.japanese,
+      Lang.hans || Lang.hant => TextRecognitionScript.chinese,
+    };
+    return _readers[script] ??= TextRecognizer(script: script);
+  }
+
+  /// ML Kit의 iOS판은 로마자만 읽어 Apple Vision을 쓴다(AppDelegate.swift).
   static const _vision = MethodChannel('photo_tidy/vision');
 
   var _serial = 0;
@@ -73,9 +85,19 @@ class DeviceAnalyzer implements Analyzer {
     final large = await _gallery.thumbnail(id, 1600);
     if (large == null) return '';
     if (Platform.isIOS) {
-      return await _vision.invokeMethod<String>('recognizeText', large) ?? '';
+      return await _vision.invokeMethod<String>('recognizeText', {
+            'image': large,
+            'language': switch (lang) {
+              Lang.ko => 'ko-KR',
+              Lang.en => 'en-US',
+              Lang.ja => 'ja-JP',
+              Lang.hans => 'zh-Hans',
+              Lang.hant => 'zh-Hant',
+            },
+          }) ??
+          '';
     }
-    return _withFile(large, (input) async => (await _koreanText.processImage(input)).text);
+    return _withFile(large, (input) async => (await _reader.processImage(input)).text);
   }
 
   /// ML Kit은 파일 경로로 받는다. 임시 파일은 쓰고 바로 지운다.
@@ -93,6 +115,8 @@ class DeviceAnalyzer implements Analyzer {
   Future<void> close() async {
     await _labeler.close();
     await _faces.close();
-    if (Platform.isAndroid) await _koreanText.close();
+    for (final r in _readers.values) {
+      await r.close();
+    }
   }
 }

@@ -29,6 +29,14 @@
 앱을 나가 있을 때: Android는 알림을 띄운 채 계속 정리한다(하루 6시간까지). iOS 26부터는 진행 상황을 띄운 채 이어지고,
 그 전 버전은 나간 직후 잠깐과 시스템이 허락하는 때에만 돈다. 앱을 밀어서 끄면 멈추고, 그때까지 한 것은 남는다.
 
+## 언어
+
+휴대폰의 언어를 따라 한국어, 영어, 일본어, 중국어 간체·번체로 나오고, 다른 언어면 영어로 나온다. 휴대폰 설정에서 이 앱의 언어만 따로 바꿀 수도 있다(Android 13 이상, iOS).
+
+- 화면 문구는 한국어로 쓰고 `tr('…')`로 감싼다. 번역은 `lib/core/words.dart`에 있고, 빠지면 `test/lang_test.dart`가 실패한다.
+- 알림과 앱 이름은 `ios/Runner/*.xcstrings`, `android/app/src/main/res/values*/strings.xml`에 있다.
+- 도시 이름(`assets/cities.tsv`), 글자 인식, 영수증·인증번호를 알아보는 규칙(`lib/core/classifier.dart`)도 언어마다 맞춘다.
+
 ## 개인정보
 
 사진 분석은 기기 안에서 끝난다(ML Kit 온디바이스 모델, iOS 글자 인식은 Apple Vision).
@@ -77,11 +85,11 @@ flutter test                 # 분류·중복·삭제 흐름
 
 ```bash
 pip download --no-deps -d wheels scikit-image scikit-learn
-tool/build_demo.sh wheels/scikit_image-*.whl wheels/scikit_learn-*.whl
+tool/build_demo.sh wheels/scikit_image-*.whl wheels/scikit_learn-*.whl fonts/
 ```
 
 화면은 `보관함`(전체 사진)과 `정리`(앨범·지울 후보) 두 탭이고, 흑백만 쓰며 휴대폰의 라이트·다크 설정을 따른다.
 글꼴은 Pretendard(SIL OFL 1.1, `assets/fonts/LICENSE.txt`).
-도시 이름과 위치는 GeoNames(CC BY 4.0), `tool/make_cities.py`로 만든다.
+도시 이름과 위치는 GeoNames(CC BY 4.0), 다른 언어 이름은 Natural Earth(공개 자료)에서 왔고, `tool/make_cities.py`로 만든다.
 
 정리 과정을 보여주던 전체 화면 애니메이션 버전은 커밋 `98882bb`에 남아 있다.

@@ -67,14 +67,14 @@ class NewPhotosJob : JobService() {
             val manager = c.getSystemService(NotificationManager::class.java)
             if (!manager.areNotificationsEnabled()) return
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "새 사진 알림", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL, c.getString(R.string.new_channel), NotificationManager.IMPORTANCE_DEFAULT),
             )
             manager.notify(
                 ID,
                 Notification.Builder(c, CHANNEL)
                     .setSmallIcon(R.drawable.ic_scan)
-                    .setContentTitle("새 사진 %,d장이 있어요".format(count))
-                    .setContentText("눌러서 새 사진만 이어서 정리해 보세요")
+                    .setContentTitle(c.getString(R.string.new_title, count))
+                    .setContentText(c.getString(R.string.new_text))
                     .setAutoCancel(true)
                     .setContentIntent(
                         PendingIntent.getActivity(

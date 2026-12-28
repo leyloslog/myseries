@@ -74,6 +74,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "${{ env.FLUTTER_VERSION }}", cache: true }
       - run: flutter build ios --release --no-codesign
+      - name: 언어별 앱 이름과 알림 문구가 들어갔는지
+        run: |
+          cd build/ios/iphoneos/Runner.app
+          for want in en:'Photo Tidy' ko:사진정리 ja:写真整理 zh-Hans:照片整理 zh-Hant:照片整理; do
+            l=${want%%:*}
+            [ "$(plutil -extract CFBundleDisplayName raw "$l.lproj/InfoPlist.strings")" = "${want#*:}" ]
+            plutil -extract 'scan\.title' raw "$l.lproj/Localizable.strings"
+          done
 
   ios-real-albums:
     # arm64 맥(macos-latest)은 자리가 모자라 배정이 안 될 때가 많다.

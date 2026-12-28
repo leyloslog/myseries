@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../data/tidy_model.dart';
 import 'drag_select.dart';
 import 'photo_grid.dart';
@@ -33,7 +34,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       final result = await m.trash(m.marked.toList());
       if (!mounted) return;
       if (result.ids.isEmpty) {
-        messenger.showSnackBar(const SnackBar(content: Text('취소했어요. 지운 사진은 없어요.')));
+        messenger.showSnackBar(SnackBar(content: Text(tr('취소했어요. 지운 사진은 없어요.'))));
         return;
       }
       await nav.pushReplacement(
@@ -44,7 +45,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     } catch (e) {
       debugPrint('삭제 실패: $e');
       if (mounted) {
-        messenger.showSnackBar(const SnackBar(content: Text('지우지 못했어요. 앱을 다시 열어 목록을 확인해 주세요.')));
+        messenger.showSnackBar(SnackBar(content: Text(tr('지우지 못했어요. 앱을 다시 열어 목록을 확인해 주세요.'))));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -59,7 +60,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final n = m.marked.length;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('삭제할 사진'),
+        title: Text(tr('삭제할 사진')),
         actions: [SelectAll(_ids), const SizedBox(width: 8)],
       ),
       body: DragSelect(
@@ -73,18 +74,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('남길 사진은 눌러서 빼 주세요.', style: body),
+                    Text(tr('남길 사진은 눌러서 빼 주세요.'), style: body),
                     const SizedBox(height: 4),
                     Text(
                       ios
-                          ? 'iCloud 사진을 쓰면 아이패드·맥·iCloud에서도 같이 지워져요. 30일 동안은 사진 앱의 "최근 삭제된 항목"에서 되살릴 수 있어요.'
-                          : '휴지통에 30일 동안 있다가 완전히 지워져요. 구글 포토·삼성 클라우드 동기화를 쓰면 그쪽에서도 지워질 수 있어요.',
+                          ? tr(
+                              'iCloud 사진을 쓰면 아이패드·맥·iCloud에서도 같이 지워져요. 30일 동안은 사진 앱의 "최근 삭제된 항목"에서 되살릴 수 있어요.',
+                            )
+                          : tr('휴지통에 30일 동안 있다가 완전히 지워져요. 구글 포토·삼성 클라우드 동기화를 쓰면 그쪽에서도 지워질 수 있어요.'),
                       style: note.copyWith(color: context.dim),
                     ),
                     if (whole > 0) ...[
                       const SizedBox(height: 10),
                       Text(
-                        '비슷한 사진 ${count(whole)}묶음은 한 장도 남지 않아요. 확인해 주세요.',
+                        tr('비슷한 사진 {0}묶음은 한 장도 남지 않아요. 확인해 주세요.', [count(whole)]),
                         style: note.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -100,7 +103,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         minimum: const EdgeInsets.fromLTRB(20, 10, 20, 16),
         child: FilledButton(
           onPressed: n == 0 || _busy ? null : _trash,
-          child: Text(n == 0 ? '선택한 사진이 없어요' : '사진 ${count(n)}장 삭제'),
+          child: Text(n == 0 ? tr('선택한 사진이 없어요') : tr('사진 {0}장 삭제', [count(n)])),
         ),
       ),
     );
@@ -129,7 +132,7 @@ class _DoneScreenState extends State<DoneScreen> {
       if (mounted && n > 0) setState(() => _restored = n);
     } catch (e) {
       debugPrint('복구 실패: $e');
-      messenger.showSnackBar(const SnackBar(content: Text('되돌리지 못했어요. 갤러리 휴지통에서 복원해 주세요.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('되돌리지 못했어요. 갤러리 휴지통에서 복원해 주세요.'))));
     }
   }
 
@@ -150,15 +153,19 @@ class _DoneScreenState extends State<DoneScreen> {
                 Icon(CupertinoIcons.checkmark_circle, size: 60, color: context.ink),
                 const SizedBox(height: 18),
                 Text(
-                  _restored == null ? '사진 ${count(n)}장을 삭제했어요' : '사진 ${count(_restored!)}장을 되돌렸어요',
+                  _restored == null
+                      ? tr('사진 {0}장을 삭제했어요', [count(n)])
+                      : tr('사진 {0}장을 되돌렸어요', [count(_restored!)]),
                   textAlign: TextAlign.center,
                   style: sectionTitle,
                 ),
                 const SizedBox(height: 8),
                 if (_restored == null)
                   Text(
-                    '${ios ? '사진 앱의 ‘최근 삭제된 항목’' : '갤러리 앱의 휴지통'}을 비우면\n'
-                    '${bytes == null ? '저장 공간이 늘어나요.' : '저장 공간 ${size(bytes)}가 늘어나요.'}',
+                    [
+                      ios ? tr('사진 앱의 ‘최근 삭제된 항목’을 비우면') : tr('갤러리 앱의 휴지통을 비우면'),
+                      bytes == null ? tr('저장 공간이 늘어나요.') : tr('저장 공간 {0}가 늘어나요.', [size(bytes)]),
+                    ].join('\n'),
                     textAlign: TextAlign.center,
                     style: TextStyle(color: context.dim, fontSize: 15, height: 1.45),
                   ),
@@ -167,10 +174,10 @@ class _DoneScreenState extends State<DoneScreen> {
                   onPressed: () => widget.stay
                       ? Navigator.of(context).pop()
                       : Navigator.of(context).popUntil((r) => r.isFirst),
-                  child: const Text('완료'),
+                  child: Text(tr('완료')),
                 ),
                 if (m.gallery.canRestore && _restored == null)
-                  TextButton(onPressed: _restore, child: const Text('되돌리기')),
+                  TextButton(onPressed: _restore, child: Text(tr('되돌리기'))),
               ],
             ),
           ),

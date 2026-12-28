@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 
+import '../core/lang.dart';
 import '../core/models.dart';
+import '../core/words.dart';
 import 'gallery.dart';
 
 /// 실제 갤러리. iOS는 PhotoKit, Android는 MediaStore를 쓴다.
@@ -55,14 +57,14 @@ class DeviceGallery implements Gallery {
     return [for (final e in found.values) _toItem(e)];
   }
 
+  static final _shotFolder = RegExp('screenshot|스크린샷|スクリーンショット|截图|截圖|截屏|螢幕');
+
   static PhotoItem _toItem(AssetEntity e) {
     // iOS는 PHAssetMediaSubtype.photoScreenshot(1 << 2), Android는 폴더 이름으로 안다.
     final path = (e.relativePath ?? '').toLowerCase();
     final screenshot =
         e.type == AssetType.image &&
-        (Platform.isIOS
-            ? e.subtype & 4 != 0
-            : path.contains('screenshot') || path.contains('스크린샷'));
+        (Platform.isIOS ? e.subtype & 4 != 0 : _shotFolder.hasMatch(path));
     return PhotoItem(
       id: e.id,
       createdAt: e.createDateTime,
@@ -158,13 +160,18 @@ class DeviceGallery implements Gallery {
 
   @override
   Future<int> makeAlbums(List<Album> albums) async =>
-      await _albums.invokeMethod<int>('make', [
-        for (final a in albums)
-          {
-            'name': a.name,
-            'ids': a.ids,
-            'video': [for (final id in a.ids) _entities[id]?.type == AssetType.video],
-          },
-      ]) ??
+      await _albums.invokeMethod<int>('make', {
+        'folder': tr('사진정리'),
+        // 다른 언어로 쓰던 때 만든 폴더가 있으면 거기에 이어서 넣는다.
+        'folders': ['사진정리', ...?words['사진정리']],
+        'albums': [
+          for (final a in albums)
+            {
+              'name': a.name,
+              'ids': a.ids,
+              'video': [for (final id in a.ids) _entities[id]?.type == AssetType.video],
+            },
+        ],
+      }) ??
       0;
 }

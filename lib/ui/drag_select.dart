@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import 'style.dart';
 
 /// 고르는 중에 손가락을 옆으로 끌면 지나간 사진이 이어서 선택된다(아이폰 사진 앱과 같은 방식).
@@ -174,7 +175,7 @@ class SelectAll extends StatelessWidget {
     final all = m.marked.containsAll(ids);
     return TextButton(
       onPressed: () => all ? m.unmark(ids) : m.mark(ids),
-      child: Text(all ? '선택 해제' : '모두 선택'),
+      child: Text(all ? tr('선택 해제') : tr('모두 선택')),
     );
   }
 }

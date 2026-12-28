@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import 'drag_select.dart';
 import 'mark_bar.dart';
 import 'photo_grid.dart';
@@ -16,13 +17,13 @@ class JunkScreen extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        title: const Text('지워도 될 사진'),
+        title: Text(tr('지워도 될 사진')),
         actions: [SelectAll(all), const SizedBox(width: 8)],
       ),
       bottomNavigationBar: const MarkBar(),
       body: junk.isEmpty
           ? Center(
-              child: Text('확인할 사진 없음', style: body.copyWith(color: context.dim)),
+              child: Text(tr('확인할 사진 없음'), style: body.copyWith(color: context.dim)),
             )
           : Builder(
               builder: (context) => DragSelect(
@@ -34,7 +35,7 @@ class JunkScreen extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 2, 20, 4),
                         child: Text(
-                          '얼굴, 영수증, 즐겨찾기 사진은 넣지 않았어요. 길게 누르면 크게 볼 수 있어요.',
+                          tr('얼굴, 영수증, 즐겨찾기 사진은 넣지 않았어요. 길게 누르면 크게 볼 수 있어요.'),
                           style: note.copyWith(color: context.dim),
                         ),
                       ),
@@ -57,16 +58,16 @@ class JunkScreen extends StatelessWidget {
                                 children: [
                                   TextButton(
                                     onPressed: () => m.keep(e.value),
-                                    child: const Text('남기기'),
+                                    child: Text(tr('남기기')),
                                   ),
                                   m.marked.containsAll(e.value)
                                       ? TextButton(
                                           onPressed: () => m.unmark(e.value),
-                                          child: const Text('선택 해제'),
+                                          child: Text(tr('선택 해제')),
                                         )
                                       : TextButton(
                                           onPressed: () => m.mark(e.value),
-                                          child: const Text('모두 선택'),
+                                          child: Text(tr('모두 선택')),
                                         ),
                                 ],
                               ),

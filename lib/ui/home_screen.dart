@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../data/gallery.dart';
 import 'library_tab.dart';
 import 'mark_bar.dart';
@@ -28,13 +29,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final m = ModelScope.of(context);
     if (m.loading) return const Scaffold();
     if (m.access == GalleryAccess.denied) {
-      return const _Message(
-        title: '사진에 접근할 수 없음',
-        body: '설정에서 사진 접근을 ‘모두 허용’으로 바꿔 주세요. 사진은 기기 밖으로 나가지 않아요.',
+      return _Message(
+        title: tr('사진에 접근할 수 없음'),
+        body: tr('설정에서 사진 접근을 ‘모두 허용’으로 바꿔 주세요. 사진은 기기 밖으로 나가지 않아요.'),
       );
     }
     if (m.items.isEmpty) {
-      return const _Message(title: '사진 없음', body: '일부 사진만 허용했다면 설정에서 ‘모두 허용’으로 바꿔 주세요.');
+      return _Message(title: tr('사진 없음'), body: tr('일부 사진만 허용했다면 설정에서 ‘모두 허용’으로 바꿔 주세요.'));
     }
     final selecting = _tab == 0 && _selecting;
     return PopScope(
@@ -82,9 +83,9 @@ class _Tabs extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (i, icon, label) in const [
-              (0, CupertinoIcons.photo_fill_on_rectangle_fill, '보관함'),
-              (1, CupertinoIcons.rectangle_stack_fill, '정리'),
+            for (final (i, icon, label) in [
+              (0, CupertinoIcons.photo_fill_on_rectangle_fill, tr('보관함')),
+              (1, CupertinoIcons.rectangle_stack_fill, tr('정리')),
             ])
               Semantics(
                 button: true,
@@ -161,7 +162,7 @@ class _Message extends StatelessWidget {
               const SizedBox(height: 14),
               TextButton(
                 onPressed: ModelScope.read(context).gallery.openSettings,
-                child: const Text('설정 열기'),
+                child: Text(tr('설정 열기')),
               ),
             ],
           ),

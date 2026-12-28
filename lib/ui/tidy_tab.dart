@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons, CupertinoSw
 import 'package:material_ui/material_ui.dart';
 
 import '../core/album_book.dart';
+import '../core/lang.dart';
 import '../core/models.dart';
 import '../data/gallery.dart';
 import '../data/reminder.dart';
@@ -70,11 +71,11 @@ class _TidyTabState extends State<TidyTab> {
           sliver: SliverToBoxAdapter(
             child: Row(
               children: [
-                const Expanded(child: Text('정리', style: largeTitle)),
+                Expanded(child: Text(tr('정리'), style: largeTitle)),
                 if (m.history.isNotEmpty)
                   TextButton(
                     onPressed: () => _open(const HistoryScreen()),
-                    child: const Text('정리 기록'),
+                    child: Text(tr('정리 기록')),
                   ),
               ],
             ),
@@ -88,73 +89,79 @@ class _TidyTabState extends State<TidyTab> {
           if (!m.scanning)
             SliverList.list(
               children: _rows([
-                if (fresh > 0) (CupertinoIcons.sparkles, '새 사진 ${count(fresh)}장', '정리하기', _start),
+                if (fresh > 0)
+                  (CupertinoIcons.sparkles, tr('새 사진 {0}장', [count(fresh)]), tr('정리하기'), _start),
                 (
                   CupertinoIcons.square_stack,
-                  '한 장씩 정리',
-                  unseen == 0 ? '모두 봄' : count(unseen),
+                  tr('한 장씩 정리'),
+                  unseen == 0 ? tr('모두 봄') : count(unseen),
                   () => _open(const SwipeScreen()),
                 ),
                 if (tossed > 0)
-                  (CupertinoIcons.tray, '지우려고 모아 둔 사진', count(tossed), () => reviewTossed(context)),
+                  (
+                    CupertinoIcons.tray,
+                    tr('지우려고 모아 둔 사진'),
+                    count(tossed),
+                    () => reviewTossed(context),
+                  ),
                 (
                   CupertinoIcons.square_on_square,
-                  '비슷한 사진',
+                  tr('비슷한 사진'),
                   count(similar),
                   similar == 0 ? null : () => _open(const DuplicatesScreen()),
                 ),
                 (
                   CupertinoIcons.trash,
-                  '지워도 될 사진',
+                  tr('지워도 될 사진'),
                   count(junk),
                   junk == 0 ? null : () => _open(const JunkScreen()),
                 ),
                 (
                   CupertinoIcons.chart_bar,
-                  '용량이 큰 사진·동영상',
+                  tr('용량이 큰 사진·동영상'),
                   count(large),
                   large == 0 ? null : () => _open(const LargeScreen()),
                 ),
                 if (pending > 0)
-                  (CupertinoIcons.clock, '아직 정리하지 않은 사진', count(pending), () => _more(context)),
+                  (CupertinoIcons.clock, tr('아직 정리하지 않은 사진'), count(pending), () => _more(context)),
                 if (gaps.isNotEmpty)
                   (
                     CupertinoIcons.rectangle_stack_badge_plus,
-                    '휴대폰 앨범에 더할 사진',
+                    tr('휴대폰 앨범에 더할 사진'),
                     count({for (final a in gaps) ...a.ids}.length),
                     _adding ? null : () => _addToPhone(gaps),
                   ),
                 if (m.access == GalleryAccess.limited)
-                  (CupertinoIcons.lock, '일부 사진만 허용됨', '설정', m.gallery.openSettings),
+                  (CupertinoIcons.lock, tr('일부 사진만 허용됨'), tr('설정'), m.gallery.openSettings),
               ]),
             ),
           if (trips.isNotEmpty) ...[
             _heading(
-              '여행',
+              tr('여행'),
               action: m.scanning
                   ? null
                   : TextButton(
                       onPressed: () => _open(const MakeAlbumsScreen(trips: true)),
-                      child: const Text('휴대폰에 만들기'),
+                      child: Text(tr('휴대폰에 만들기')),
                     ),
             ),
             _grid([
               for (final t in trips)
                 _Album(
                   title: t.name,
-                  note: '${period(t.start, t.end)} · ${count(t.ids.length)}장',
+                  note: tr('{0} · {1}장', [period(t.start, t.end), count(t.ids.length)]),
                   ids: t.ids,
                   onTap: () => _open(AlbumScreen.trip(t.name)),
                 ),
             ]),
           ],
           _heading(
-            '앨범',
+            tr('앨범'),
             action: m.scanning
                 ? null
                 : TextButton(
                     onPressed: () => _open(const MakeAlbumsScreen(trips: false)),
-                    child: const Text('휴대폰에 만들기'),
+                    child: Text(tr('휴대폰에 만들기')),
                   ),
           ),
           _grid([
@@ -166,12 +173,12 @@ class _TidyTabState extends State<TidyTab> {
                 onTap: () => _open(AlbumScreen.category(a.key)),
               ),
           ]),
-          _heading('설정'),
+          _heading(tr('설정')),
           SliverToBoxAdapter(
             child: MergeSemantics(
               child: ListRow(
-                title: '새 사진 알림',
-                note: '마지막 정리 뒤 새 사진이 ${TidyModel.remindAt}장 쌓이면 알려드려요',
+                title: tr('새 사진 알림'),
+                note: tr('마지막 정리 뒤 새 사진이 {0}장 쌓이면 알려드려요', [TidyModel.remindAt]),
                 plain: true,
                 last: m.notTrips.isEmpty,
                 action: CupertinoSwitch(
@@ -189,7 +196,7 @@ class _TidyTabState extends State<TidyTab> {
           if (m.notTrips.isNotEmpty)
             SliverToBoxAdapter(
               child: ListRow(
-                title: '여행에서 뺀 곳',
+                title: tr('여행에서 뺀 곳'),
                 value: count(m.notTrips.length),
                 trailing: CupertinoIcons.chevron_forward,
                 onTap: () => _notTrips(m),
@@ -208,7 +215,7 @@ class _TidyTabState extends State<TidyTab> {
   }
 
   Future<void> _notTrips(TidyModel m) async {
-    final place = await pickFrom<NotTrip>(context, title: '눌러서 다시 여행으로 묶기', [
+    final place = await pickFrom<NotTrip>(context, title: tr('눌러서 다시 여행으로 묶기'), [
       for (final p in m.notTrips) (value: p, title: p.name, note: null, icon: null),
     ]);
     if (place != null) await m.allowTrip(place);
@@ -266,7 +273,7 @@ class _TidyTabState extends State<TidyTab> {
       children: [
         Row(
           children: [
-            const Expanded(child: Text('사진을 정리하는 중', style: body)),
+            Expanded(child: Text(tr('사진을 정리하는 중'), style: body)),
             Text(
               '${count(m.scanDone)} / ${count(m.scanTotal)}',
               style: body.copyWith(
@@ -289,11 +296,11 @@ class _TidyTabState extends State<TidyTab> {
           children: [
             Expanded(
               child: Text(
-                '앱을 나가 있어도 이어서 정리해요. 멈춰도 여기까지는 저장돼요.',
+                tr('앱을 나가 있어도 이어서 정리해요. 멈춰도 여기까지는 저장돼요.'),
                 style: note.copyWith(color: context.dim),
               ),
             ),
-            TextButton(onPressed: m.stopScan, child: const Text('멈추기')),
+            TextButton(onPressed: m.stopScan, child: Text(tr('멈추기'))),
           ],
         ),
       ],
@@ -315,7 +322,7 @@ class _TidyTabState extends State<TidyTab> {
                 checked: r == now,
                 child: ListRow(
                   title: r.label,
-                  value: m.pendingIn(r) == 0 ? '완료' : count(m.pendingIn(r)),
+                  value: m.pendingIn(r) == 0 ? tr('완료') : count(m.pendingIn(r)),
                   trailing: r == now ? CupertinoIcons.checkmark_alt : null,
                   onTap: () {
                     _picked = r;
@@ -335,11 +342,11 @@ class _TidyTabState extends State<TidyTab> {
                             onStart?.call();
                             _start(now);
                           },
-                    child: const Text('정리 시작'),
+                    child: Text(tr('정리 시작')),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '종류별로 나누기만 하고 지우지는 않아요.\n사진은 기기 밖으로 나가지 않아요.',
+                    tr('종류별로 나누기만 하고 지우지는 않아요.\n사진은 기기 밖으로 나가지 않아요.'),
                     textAlign: TextAlign.center,
                     style: note.copyWith(color: context.dim),
                   ),

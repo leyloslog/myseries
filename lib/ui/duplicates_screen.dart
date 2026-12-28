@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../core/models.dart';
 import 'mark_bar.dart';
 import 'photo_screen.dart';
@@ -18,12 +19,12 @@ class DuplicatesScreen extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        title: const Text('비슷한 사진'),
+        title: Text(tr('비슷한 사진')),
         actions: [
           if (extras.isNotEmpty)
             TextButton(
               onPressed: () => allMarked ? m.unmark(extras) : m.mark(extras),
-              child: Text(allMarked ? '선택 해제' : '모두 선택'),
+              child: Text(allMarked ? tr('선택 해제') : tr('모두 선택')),
             ),
           const SizedBox(width: 8),
         ],
@@ -31,7 +32,7 @@ class DuplicatesScreen extends StatelessWidget {
       bottomNavigationBar: const MarkBar(),
       body: groups.isEmpty
           ? Center(
-              child: Text('비슷한 사진 없음', style: body.copyWith(color: context.dim)),
+              child: Text(tr('비슷한 사진 없음'), style: body.copyWith(color: context.dim)),
             )
           : Builder(
               builder: (context) => ListView.builder(
@@ -41,7 +42,7 @@ class DuplicatesScreen extends StatelessWidget {
                     ? Padding(
                         padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
                         child: Text(
-                          '‘모두 선택’을 누르면 묶음마다 가장 좋은 한 장은 남겨요. 길게 누르면 크게 볼 수 있어요.',
+                          tr('‘모두 선택’을 누르면 묶음마다 가장 좋은 한 장은 남겨요. 길게 누르면 크게 볼 수 있어요.'),
                           style: note.copyWith(color: context.dim),
                         ),
                       )
@@ -81,7 +82,7 @@ class _Group extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            best ? '가장 좋은 사진' : size(m.bytesOf(p.id)),
+            best ? tr('가장 좋은 사진') : size(m.bytesOf(p.id)),
             style: note.copyWith(
               color: best ? context.ink : context.dim,
               fontWeight: best ? FontWeight.w600 : null,
@@ -100,11 +101,11 @@ class _Group extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${keep.createdAt.month}월 ${keep.createdAt.day}일 · ${group.ids.length}장',
+                  '${monthDay(keep.createdAt)} · ${tr(tr('{0}장'), [count(group.ids.length)])}',
                   style: body.copyWith(fontWeight: FontWeight.w600),
                 ),
               ),
-              TextButton(onPressed: () => m.keep(group.ids), child: const Text('모두 남기기')),
+              TextButton(onPressed: () => m.keep(group.ids), child: Text(tr('모두 남기기'))),
             ],
           ),
         ),

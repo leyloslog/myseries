@@ -43,8 +43,9 @@ enum NewPhotos {
     guard count >= store.integer(forKey: "newPhotosAtLeast") else { return done() }
 
     let content = UNMutableNotificationContent()
-    content.title = "새 사진 \(count.formatted())장이 있어요"
-    content.body = "눌러서 새 사진만 이어서 정리해 보세요"
+    content.title = String(
+      format: NSLocalizedString("new.title", comment: ""), count.formatted())
+    content.body = NSLocalizedString("new.body", comment: "")
     content.sound = .default
     UNUserNotificationCenter.current().add(
       UNNotificationRequest(identifier: task, content: content, trigger: nil)

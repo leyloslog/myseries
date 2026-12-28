@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">照片整理</string>
+    <string name="scan_channel">照片整理</string>
+    <string name="scan_title">正在整理照片</string>
+    <string name="scan_progress">%1$,d / %2$,d 張</string>
+    <string name="scan_done_title">照片整理完成</string>
+    <string name="scan_done_text">已將 %1$,d 張照片分到相簿</string>
+    <string name="new_channel">新照片提醒</string>
+    <string name="new_title">有 %1$,d 張新照片</string>
+    <string name="new_text">點一下即可只整理新照片</string>
+</resources>

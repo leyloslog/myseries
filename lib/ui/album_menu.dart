@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../core/models.dart';
 import '../core/trips.dart';
 import 'style.dart';
@@ -76,7 +77,7 @@ class _NameDialogState extends State<_NameDialog> {
     backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-    title: Text('이름 바꾸기', style: body.copyWith(fontWeight: FontWeight.w600)),
+    title: Text(tr('이름 바꾸기'), style: body.copyWith(fontWeight: FontWeight.w600)),
     content: SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -100,7 +101,7 @@ class _NameDialogState extends State<_NameDialog> {
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
-                '휴대폰에 이미 만든 앨범의 이름은 바뀌지 않아요. 다시 만들면 새 이름으로 하나 더 생겨요.',
+                tr('휴대폰에 이미 만든 앨범의 이름은 바뀌지 않아요. 다시 만들면 새 이름으로 하나 더 생겨요.'),
                 style: note.copyWith(color: context.dim),
               ),
             ),
@@ -108,8 +109,8 @@ class _NameDialogState extends State<_NameDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
-      TextButton(onPressed: _done, child: const Text('바꾸기')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소'))),
+      TextButton(onPressed: _done, child: Text(tr('바꾸기'))),
     ],
   );
 }
@@ -135,24 +136,24 @@ Future<void> openAlbumMenu(
   final days = t == null ? const <(DateTime, int)>[] : _days(t, (id) => m.item(id)!.createdAt);
 
   final what = await pickFrom<_Do>(context, [
-    (value: _Do.swipe, title: '한 장씩 정리', note: null, icon: CupertinoIcons.square_stack),
-    (value: _Do.rename, title: '이름 바꾸기', note: null, icon: CupertinoIcons.pencil),
+    (value: _Do.swipe, title: tr('한 장씩 정리'), note: null, icon: CupertinoIcons.square_stack),
+    (value: _Do.rename, title: tr('이름 바꾸기'), note: null, icon: CupertinoIcons.pencil),
     if (t != null) ...[
       if (others.isNotEmpty)
-        (value: _Do.merge, title: '다른 여행과 합치기', note: null, icon: CupertinoIcons.arrow_merge),
+        (value: _Do.merge, title: tr('다른 여행과 합치기'), note: null, icon: CupertinoIcons.arrow_merge),
       if (days.length > 1)
-        (value: _Do.split, title: '여행 둘로 나누기', note: null, icon: CupertinoIcons.arrow_branch),
+        (value: _Do.split, title: tr('여행 둘로 나누기'), note: null, icon: CupertinoIcons.arrow_branch),
       if (t.edited)
         (
           value: _Do.reset,
-          title: '처음 묶음으로 되돌리기',
-          note: '합치거나 나누고 바꾼 이름을 취소해요',
+          title: tr('처음 묶음으로 되돌리기'),
+          note: tr('합치거나 나누고 바꾼 이름을 취소해요'),
           icon: CupertinoIcons.arrow_uturn_left,
         ),
       (
         value: _Do.notTrip,
-        title: '여행이 아니에요',
-        note: '회사나 본가처럼 자주 가는 곳이면, 앞으로 이 근처는 여행으로 묶지 않아요',
+        title: tr('여행이 아니에요'),
+        note: tr('회사나 본가처럼 자주 가는 곳이면, 앞으로 이 근처는 여행으로 묶지 않아요'),
         icon: CupertinoIcons.briefcase,
       ),
     ],
@@ -171,20 +172,20 @@ Future<void> openAlbumMenu(
       onTrip(name);
       await saved;
     case _Do.merge:
-      final other = await pickFrom<String>(context, title: '‘$trip’에 합칠 여행', [
+      final other = await pickFrom<String>(context, title: tr('‘{0}’에 합칠 여행', [trip!]), [
         for (final o in others)
           (
             value: o.name,
             title: o.name,
-            note: '${period(o.start, o.end)} · ${count(o.ids.length)}장',
+            note: tr('{0} · {1}장', [period(o.start, o.end), count(o.ids.length)]),
             icon: null,
           ),
       ]);
-      if (other != null) await m.mergeTrips(trip!, other);
+      if (other != null) await m.mergeTrips(trip, other);
     case _Do.split:
-      final day = await pickFrom<DateTime>(context, title: '두 번째 여행이 시작하는 날', [
+      final day = await pickFrom<DateTime>(context, title: tr('두 번째 여행이 시작하는 날'), [
         for (final (d, n) in days.skip(1))
-          (value: d, title: '${d.month}월 ${d.day}일', note: '이날 사진 ${count(n)}장', icon: null),
+          (value: d, title: monthDay(d), note: tr('이날 사진 {0}장', [count(n)]), icon: null),
       ]);
       if (day == null) return;
       await m.splitTrip(trip!, day);
@@ -197,8 +198,8 @@ Future<void> openAlbumMenu(
       messenger.showSnackBar(
         SnackBar(
           persist: false,
-          content: Text('‘${place.name}’ 근처는 이제 여행으로 묶지 않아요'),
-          action: SnackBarAction(label: '되돌리기', onPressed: () => m.allowTrip(place)),
+          content: Text(tr('‘{0}’ 근처는 이제 여행으로 묶지 않아요', [place.name])),
+          action: SnackBarAction(label: tr('되돌리기'), onPressed: () => m.allowTrip(place)),
         ),
       );
     case _Do.reset:

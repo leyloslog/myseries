@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../data/tidy_model.dart';
 import 'drag_select.dart';
 import 'mark_bar.dart';
@@ -43,7 +44,7 @@ class _SearchScreenState extends State<SearchScreen> {
           cursorColor: context.ink,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            hintText: '사진 속 글자, 앨범, 여행',
+            hintText: tr('사진 속 글자, 앨범, 여행'),
             hintStyle: body.copyWith(color: context.dim),
             isDense: true,
             filled: true,
@@ -56,7 +57,7 @@ class _SearchScreenState extends State<SearchScreen> {
             suffixIcon: _query.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: '지우기',
+                    tooltip: tr('지우기'),
                     iconSize: 18,
                     icon: Icon(CupertinoIcons.xmark_circle_fill, color: context.dim),
                     onPressed: () => setState(_query.clear),
@@ -70,7 +71,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 if (_selecting) m.unmark([...m.marked]);
                 setState(() => _selecting = !_selecting);
               },
-              child: Text(_selecting ? '취소' : '선택'),
+              child: Text(_selecting ? tr('취소') : tr('선택')),
             ),
           const SizedBox(width: 12),
         ],
@@ -92,10 +93,10 @@ class _SearchScreenState extends State<SearchScreen> {
                         child: Text(
                           [
                             if (!asked)
-                              '캡처와 문서에서 읽은 글자로 찾아요. 읽은 글자는 이 휴대폰 안에만 저장돼요.'
+                              tr('캡처와 문서에서 읽은 글자로 찾아요. 읽은 글자는 이 휴대폰 안에만 저장돼요.')
                             else
-                              ids.isEmpty ? '찾은 사진이 없어요.' : '${count(ids.length)}장',
-                            if (pending > 0) '아직 정리하지 않은 ${count(pending)}장은 찾지 못해요.',
+                              ids.isEmpty ? tr('찾은 사진이 없어요.') : tr('{0}장', [count(ids.length)]),
+                            if (pending > 0) tr('아직 정리하지 않은 {0}장은 찾지 못해요.', [count(pending)]),
                           ].join(' '),
                           style: note.copyWith(color: context.dim),
                         ),

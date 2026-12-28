@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'core/lang.dart';
 import 'core/trips.dart';
 import 'data/device_analyzer.dart';
 import 'data/device_gallery.dart';
@@ -13,6 +14,7 @@ import 'ui/app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  lang = TidyApp.phoneLang;
   final gallery = DeviceGallery();
   final model = TidyModel(
     gallery: gallery,
@@ -22,9 +24,7 @@ Future<void> main() async {
   );
   LicenseRegistry.addLicense(
     () => Stream.value(
-      const LicenseEntryWithLineBreaks([
-        'GeoNames',
-      ], '도시 이름과 위치: GeoNames (geonames.org), CC BY 4.0'),
+      LicenseEntryWithLineBreaks(['GeoNames'], tr('도시 이름과 위치: GeoNames (geonames.org), CC BY 4.0')),
     ),
   );
   runApp(TidyApp(model: model));

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../data/tidy_model.dart';
 import 'chips.dart';
 import 'drag_select.dart';
@@ -28,7 +29,7 @@ class _LargeScreenState extends State<LargeScreen> {
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        title: const Text('용량이 큰 항목'),
+        title: Text(tr('용량이 큰 항목')),
         actions: [SelectAll(ids), const SizedBox(width: 8)],
       ),
       bottomNavigationBar: const MarkBar(),
@@ -41,8 +42,16 @@ class _LargeScreenState extends State<LargeScreen> {
               if (videos.isNotEmpty && photos.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Chips([
-                    ('동영상 ${count(videos.length)}', video, () => setState(() => _video = true)),
-                    ('사진 ${count(photos.length)}', !video, () => setState(() => _video = false)),
+                    (
+                      tr('동영상 {0}', [count(videos.length)]),
+                      video,
+                      () => setState(() => _video = true),
+                    ),
+                    (
+                      tr('사진 {0}', [count(photos.length)]),
+                      !video,
+                      () => setState(() => _video = false),
+                    ),
                   ]),
                 ),
               SliverToBoxAdapter(
@@ -50,9 +59,16 @@ class _LargeScreenState extends State<LargeScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                   child: Text(
                     ids.isEmpty
-                        ? '확인할 항목 없음'
-                        : '${(video ? TidyModel.largeVideo : TidyModel.largePhoto) >> 20}MB가 넘는 '
-                              '${video ? '동영상' : '사진'}, 큰 순서 · 모두 ${size(m.bytesOfAll(ids))}',
+                        ? tr('확인할 항목 없음')
+                        : video
+                        ? tr('{0}MB가 넘는 동영상, 큰 순서 · 모두 {1}', [
+                            TidyModel.largeVideo >> 20,
+                            size(m.bytesOfAll(ids)),
+                          ])
+                        : tr('{0}MB가 넘는 사진, 큰 순서 · 모두 {1}', [
+                            TidyModel.largePhoto >> 20,
+                            size(m.bytesOfAll(ids)),
+                          ]),
                     style: note.copyWith(color: context.dim),
                   ),
                 ),

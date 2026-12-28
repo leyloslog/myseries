@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../core/models.dart';
 import '../data/gallery.dart';
 import '../data/tidy_model.dart';
@@ -13,21 +14,28 @@ Future<bool> makeOnPhone(BuildContext context, List<Album> albums) async {
   try {
     final n = await m.makeAlbums(albums);
     if (n == 0) return false;
-    final name = albums.length == 1 ? '‘${albums.single.name}’' : '앨범 ${count(albums.length)}개';
-    messenger.showSnackBar(SnackBar(content: Text('휴대폰 $name에 사진 ${count(n)}장을 넣었어요')));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          albums.length == 1
+              ? tr('‘{0}’에 사진 {1}장을 넣었어요', [albums.single.name, count(n)])
+              : tr('앨범 {0}개에 사진 {1}장을 넣었어요', [count(albums.length), count(n)]),
+        ),
+      ),
+    );
     return true;
   } catch (e) {
     debugPrint('앨범 만들기 실패: $e');
-    messenger.showSnackBar(const SnackBar(content: Text('앨범을 만들지 못했어요. 모든 사진 접근을 허용했는지 확인해 주세요.')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('앨범을 만들지 못했어요. 모든 사진 접근을 허용했는지 확인해 주세요.'))));
     return false;
   }
 }
 
 String _explain(TidyModel m) => m.gallery.albumsMoveFiles
-    ? '갤러리에 앨범이 생기고 사진 파일이 그 앨범으로 옮겨져요. 한 장은 한 앨범에만 들어가고, '
-          '여행 앨범에 넣은 사진은 종류별 앨범으로 다시 옮기지 않아요. 옮긴 뒤에는 앱에서 한 번에 되돌릴 수 없어요.'
-    : '사진 앱에 ‘사진정리’ 폴더가 생기고 그 안에 앨범이 만들어져요. 사진은 원래 자리에도 '
-          '그대로 있고, 용량도 늘지 않아요.';
+    ? tr(
+        '갤러리에 앨범이 생기고 사진 파일이 그 앨범으로 옮겨져요. 한 장은 한 앨범에만 들어가고, 여행 앨범에 넣은 사진은 종류별 앨범으로 다시 옮기지 않아요. 옮긴 뒤에는 앱에서 한 번에 되돌릴 수 없어요.',
+      )
+    : tr('사진 앱에 ‘사진정리’ 폴더가 생기고 그 안에 앨범이 만들어져요. 사진은 원래 자리에도 그대로 있고, 용량도 늘지 않아요.');
 
 /// 보고 있는 앨범을 바로 휴대폰에 만드는 버튼.
 class PhoneButton extends StatelessWidget {
@@ -45,8 +53,8 @@ class PhoneButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(
           albums.length == 1
-              ? '‘${albums.single.name}’ 앨범을 휴대폰에 만들까요?'
-              : '휴대폰에 앨범 ${count(albums.length)}개를 만들까요?',
+              ? tr('‘{0}’ 앨범을 휴대폰에 만들까요?', [albums.single.name])
+              : tr('휴대폰에 앨범 {0}개를 만들까요?', [count(albums.length)]),
           style: body.copyWith(fontWeight: FontWeight.w600),
         ),
         content: SingleChildScrollView(
@@ -59,8 +67,8 @@ class PhoneButton extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('만들기')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('만들기'))),
         ],
       ),
     );
@@ -69,7 +77,7 @@ class PhoneButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      TextButton(onPressed: () => _ask(context), child: const Text('휴대폰에 만들기'));
+      TextButton(onPressed: () => _ask(context), child: Text(tr('휴대폰에 만들기')));
 }
 
 /// 앱에서 나눈 앨범을 골라 휴대폰 갤러리에도 만든다.
@@ -109,7 +117,7 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.trips ? '휴대폰에 여행 앨범 만들기' : '휴대폰에 앨범 만들기'),
+        title: Text(widget.trips ? tr('휴대폰에 여행 앨범 만들기') : tr('휴대폰에 앨범 만들기')),
         actions: [
           TextButton(
             onPressed: _busy
@@ -119,7 +127,7 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
                         ? _off.addAll([for (final a in albums) a.name])
                         : _off.clear(),
                   ),
-            child: Text(picked.length == albums.length ? '모두 해제' : '모두 선택'),
+            child: Text(picked.length == albums.length ? tr('모두 해제') : tr('모두 선택')),
           ),
           const SizedBox(width: 8),
         ],
@@ -155,10 +163,10 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
           onPressed: picked.isEmpty || _busy ? null : () => _make(picked),
           child: Text(
             _busy
-                ? '만드는 중'
+                ? tr('만드는 중')
                 : picked.isEmpty
-                ? '선택한 앨범이 없어요'
-                : '앨범 ${count(picked.length)}개 만들기',
+                ? tr('선택한 앨범이 없어요')
+                : tr('앨범 {0}개 만들기', [count(picked.length)]),
           ),
         ),
       ),

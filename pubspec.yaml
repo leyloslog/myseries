@@ -41,3 +41,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/Pretendard-Bold.otf
           weight: 700
+    - family: Pretendard JP
+      fonts:
+        - asset: assets/fonts/PretendardJP-Regular.otf
+          weight: 400
+        - asset: assets/fonts/PretendardJP-SemiBold.otf
+          weight: 600
+        - asset: assets/fonts/PretendardJP-Bold.otf
+          weight: 700

@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import 'drag_select.dart';
 import 'photo_grid.dart';
 import 'search_screen.dart';
@@ -85,9 +86,12 @@ class LibraryTab extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('보관함', style: largeTitle),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(tr('보관함'), style: largeTitle),
+                        ),
                         Text(
-                          '${count(ids.length)}개의 항목',
+                          tr('{0}개의 항목', [count(ids.length)]),
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -99,21 +103,21 @@ class LibraryTab extends StatelessWidget {
                     onTap: () =>
                         Navigator.of(context)
                             .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.all(11),
-                      child: Icon(CupertinoIcons.search, size: 21, semanticLabel: '검색'),
+                      child: Icon(CupertinoIcons.search, size: 21, semanticLabel: tr('검색')),
                     ),
                   ),
                   const SizedBox(width: 8),
                 ],
                 if (selecting) ...[
                   if (m.marked.containsAll(ids))
-                    _button('선택 해제', () => m.unmark(ids))
+                    _button(tr('선택 해제'), () => m.unmark(ids))
                   else
-                    _button('모두 선택', () => m.mark(ids)),
+                    _button(tr('모두 선택'), () => m.mark(ids)),
                   const SizedBox(width: 8),
                 ],
-                _button(selecting ? '취소' : '선택', () => onSelecting(!selecting)),
+                _button(selecting ? tr('취소') : tr('선택'), () => onSelecting(!selecting)),
               ],
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import 'review_screen.dart';
 import 'style.dart';
 
@@ -35,14 +36,15 @@ class MarkBar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${count(m.marked.length)}장 선택됨${bytes == null ? '' : ' · ${size(bytes)}'}',
+                  tr('{0}장 선택됨', [count(m.marked.length)]) +
+                      (bytes == null ? '' : ' · ${size(bytes)}'),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                 ),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(minimumSize: const Size(84, 46)),
                 onPressed: () => _review(context),
-                child: const Text('삭제'),
+                child: Text(tr('삭제')),
               ),
             ],
           ),

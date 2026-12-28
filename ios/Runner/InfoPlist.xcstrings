@@ -1,0 +1,76 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo Tidy"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진정리"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真整理"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片整理"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片整理"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access to your photo library is needed to sort photos by type and trip, create albums when you ask, and delete the photos you choose. Your photos and their locations never leave this device."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진을 종류와 여행별로 나누고, 원할 때 앨범을 만들거나 직접 고른 사진을 삭제하기 위해 사진 보관함 접근이 필요해요. 사진과 위치는 기기 밖으로 나가지 않아요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を種類や旅行ごとに分け、必要に応じてアルバムを作成したり、選んだ写真を削除したりするために、写真ライブラリへのアクセスが必要です。写真と位置情報が端末の外に出ることはありません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要访问照片图库，以便按类型和旅行整理照片、按需创建相簿，以及删除您选择的照片。照片和位置信息不会离开本设备。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要取用照片圖庫，以便依類型和旅行整理照片、依需求建立相簿，以及刪除您選擇的照片。照片和位置資訊不會離開本裝置。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

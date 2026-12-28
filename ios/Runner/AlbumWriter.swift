@@ -3,7 +3,9 @@ import Photos
 /// 사진 앱에 '사진정리' 폴더를 만들고 그 안에 앨범을 만든다. 사진은 복사하거나 옮기지 않는다.
 /// 폴더 안에서만 찾으므로 사용자가 직접 만든 같은 이름의 앨범은 건드리지 않는다.
 enum AlbumWriter {
-  static let folderName = "사진정리"
+  /// 새로 만들 폴더 이름(앱의 언어)과, 다른 언어로 쓰던 때의 이름까지 모두.
+  static var folderName = "사진정리"
+  static var folderNames = ["사진정리"]
 
   /// 앨범에 들어 있는 사진 수(여러 앨범에 있으면 한 번만 센다).
   static func write(_ albums: [(name: String, ids: [String])]) throws -> Int {
@@ -47,7 +49,7 @@ enum AlbumWriter {
 
   static func findFolder() -> PHCollectionList? {
     let named = PHFetchOptions()
-    named.predicate = NSPredicate(format: "localizedTitle = %@", folderName)
+    named.predicate = NSPredicate(format: "localizedTitle IN %@", folderNames)
     return PHCollectionList.fetchCollectionLists(with: .folder, subtype: .any, options: named).firstObject
   }
 

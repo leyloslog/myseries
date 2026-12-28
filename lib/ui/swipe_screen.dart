@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/album_book.dart';
+import '../core/lang.dart';
 import 'flick.dart';
 import 'review_screen.dart';
 import 'style.dart';
@@ -10,11 +11,11 @@ import 'thumb.dart';
 /// 한 장씩 정리. 위로 밀면 삭제, 옆으로 넘기면 남기기.
 /// 여기서는 '지울 사진'에 모으기만 하고, 확인 화면에서 한꺼번에 지운다.
 class SwipeScreen extends StatefulWidget {
-  const SwipeScreen({super.key, this.ids, this.title = '한 장씩 정리'});
+  const SwipeScreen({super.key, this.ids, this.title});
 
   /// 없으면 전체 사진.
   final List<String>? ids;
-  final String title;
+  final String? title;
 
   @override
   State<SwipeScreen> createState() => _SwipeScreenState();
@@ -86,15 +87,15 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
           maxScaleFactor: 1.2,
           child: Column(
             children: [
-              Text(d == null ? widget.title : '${d.year}년 ${d.month}월 ${d.day}일'),
+              Text(d == null ? widget.title ?? tr('한 장씩 정리') : fullDate(d)),
               Text(
                 item == null && left == 0
-                    ? '모두 봤어요'
+                    ? tr('모두 봤어요')
                     : _again
                     ? '${count((_at + 1).clamp(0, _deck.length))} / ${count(_deck.length)}'
                     : item != null && m.verdictOf(item.id) != null
-                    ? '이미 본 사진 · ${count(left)}장 남음'
-                    : '${count(left)}장 남음',
+                    ? tr('이미 본 사진 · {0}장 남음', [count(left)])
+                    : tr('{0}장 남음', [count(left)]),
                 style: note.copyWith(color: context.dim, fontWeight: FontWeight.w400),
               ),
             ],
@@ -119,16 +120,19 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
             Expanded(
               child: tossed == 0
                   ? Text(
-                      '위로 밀면 삭제, 옆으로 넘기면 남기기',
+                      tr('위로 밀면 삭제, 옆으로 넘기면 남기기'),
                       textAlign: TextAlign.center,
                       style: note.copyWith(color: context.dim),
                     )
-                  : TextButton(onPressed: _review, child: Text('지울 사진 ${count(tossed)}장 확인')),
+                  : TextButton(
+                      onPressed: _review,
+                      child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
+                    ),
             ),
             // 앨범에서 크게 볼 때와 같은 자리.
             picked
                 ? UntossButton(item.id)
-                : ToolButton(CupertinoIcons.trash, '삭제', item == null ? null : _toss),
+                : ToolButton(CupertinoIcons.trash, tr('삭제'), item == null ? null : _toss),
           ],
         ),
       ),
@@ -140,9 +144,9 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     return flickable(
       photo: _photo(i),
       behind: i + 1 < _deck.length ? _photo(i + 1) : null,
-      label: '삭제',
+      label: tr('삭제'),
       onUp: _toss,
-      badge: ModelScope.of(context).verdictOf(_deck[i]) == Verdict.toss ? '지울 사진' : null,
+      badge: ModelScope.of(context).verdictOf(_deck[i]) == Verdict.toss ? tr('지울 사진') : null,
     );
   }
 
@@ -155,7 +159,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
         children: [
           PhotoThumb(_deck[i], key: ValueKey(_deck[i]), size: 1600, fit: BoxFit.contain),
           if (item?.isVideo ?? false)
-            const Align(alignment: Alignment(0, 0.94), child: PhotoTag('동영상')),
+            Align(alignment: Alignment(0, 0.94), child: PhotoTag(tr('동영상'))),
         ],
       ),
     );
@@ -168,18 +172,18 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
       children: [
         Icon(CupertinoIcons.checkmark_circle, size: 56, color: context.ink),
         const SizedBox(height: 18),
-        const Text('끝까지 봤어요', style: sectionTitle),
+        Text(tr('끝까지 봤어요'), style: sectionTitle),
         const SizedBox(height: 8),
         Text(
-          tossed == 0 ? '지우기로 한 사진은 없어요.' : '아직 지우지 않았어요. 확인한 뒤 한꺼번에 지워요.',
+          tossed == 0 ? tr('지우기로 한 사진은 없어요.') : tr('아직 지우지 않았어요. 확인한 뒤 한꺼번에 지워요.'),
           textAlign: TextAlign.center,
           style: TextStyle(color: context.dim, fontSize: 15, height: 1.45),
         ),
         const SizedBox(height: 24),
         if (tossed > 0)
-          FilledButton(onPressed: _review, child: Text('사진 ${count(tossed)}장 확인하고 지우기'))
+          FilledButton(onPressed: _review, child: Text(tr('사진 {0}장 확인하고 지우기', [count(tossed)])))
         else
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('완료')),
+          FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('완료'))),
       ],
     ),
   );
@@ -207,7 +211,7 @@ class UntossButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ToolButton(
     CupertinoIcons.arrow_uturn_left,
-    '지울 사진에서 빼기',
+    tr('지울 사진에서 빼기'),
     () => ModelScope.read(context).judge(id, Verdict.keep),
   );
 }

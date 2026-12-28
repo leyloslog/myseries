@@ -49,7 +49,9 @@ kotlin {
 }
 
 dependencies {
-    // 한글 글자 인식 모델(앱에 포함되어 오프라인으로 동작)
+    // 글자 인식 모델(앱에 포함되어 오프라인으로 동작). 로마자는 플러그인에 들어 있다.
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
 }
 

@@ -41,7 +41,7 @@ final class BackgroundScan {
     update(done: done, total: total)
     if #available(iOS 26.0, *) {
       let request = BGContinuedProcessingTaskRequest(
-        identifier: continued, title: "사진을 정리하는 중", subtitle: subtitle)
+        identifier: continued, title: title, subtitle: subtitle)
       try? BGTaskScheduler.shared.submit(request)
     }
   }
@@ -53,7 +53,7 @@ final class BackgroundScan {
     for case let task as BGContinuedProcessingTask in held {
       task.progress.totalUnitCount = Int64(max(total, 1))
       task.progress.completedUnitCount = Int64(done)
-      task.updateTitle("사진을 정리하는 중", subtitle: subtitle)
+      task.updateTitle(title, subtitle: subtitle)
     }
   }
 
@@ -68,7 +68,10 @@ final class BackgroundScan {
     endGrace()
   }
 
-  private var subtitle: String { "\(done.formatted()) / \(total.formatted())장" }
+  private var title: String { NSLocalizedString("scan.title", comment: "") }
+  private var subtitle: String {
+    String(format: NSLocalizedString("scan.progress", comment: ""), done.formatted(), total.formatted())
+  }
 
   private func hold(_ task: BGTask) {
     // 정리 중이 아닌데 깨어났으면(앱이 새로 켜진 경우) 할 일이 없다.

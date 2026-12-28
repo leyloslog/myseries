@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/lang.dart';
 import '../core/models.dart';
 import '../data/gallery.dart';
 import '../data/tidy_model.dart';
@@ -94,11 +95,11 @@ class _AlbumScreenState extends State<AlbumScreen> {
               if (_selecting) m.unmark(all);
               setState(() => _selecting = !_selecting);
             },
-            child: Text(_selecting ? '취소' : '선택'),
+            child: Text(_selecting ? tr('취소') : tr('선택')),
           ),
           if (!_selecting && all.isNotEmpty)
             IconButton(
-              tooltip: '더 보기',
+              tooltip: tr('더 보기'),
               onPressed: () => _menu(kind, ids, title),
               icon: const Icon(CupertinoIcons.ellipsis_circle, size: 23),
             ),
@@ -115,7 +116,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
               if (kinds.length > 1)
                 SliverToBoxAdapter(
                   child: Chips([
-                    ('전체 ${count(all.length)}', kind == null, () => _pick(null)),
+                    (tr('전체 {0}', [count(all.length)]), kind == null, () => _pick(null)),
                     for (final (k, n) in kinds)
                       ('${m.kindLabel(k)} ${count(n)}', kind == k, () => _pick(k)),
                   ]),
@@ -128,8 +129,10 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       Expanded(
                         child: Text(
                           trip != null
-                              ? '${period(trip.start, trip.end)} · ${count(ids.length)}장'
-                              : '${count(ids.length)}장${c == PhotoCategory.video ? ' · 용량이 큰 순서' : ''}',
+                              ? tr('{0} · {1}장', [period(trip.start, trip.end), count(ids.length)])
+                              : c == PhotoCategory.video
+                              ? tr('{0}장 · 용량이 큰 순서', [count(ids.length)])
+                              : tr('{0}장', [count(ids.length)]),
                           style: note.copyWith(color: context.dim),
                         ),
                       ),
