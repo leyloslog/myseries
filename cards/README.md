@@ -28,11 +28,11 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 
 ## 디자인
 
-`app.css`의 색, `.ui-ic`, `.ui-nav`, `.ui-sub`는 여백·나의 책장·사진정리와 같은 값이다. 네 앱을 함께 바꿀 때만 고친다.
+기준은 나의 책장이다. `app.css`의 첫 부분은 네 앱에 똑같이 들어가는 것이라 네 앱을 함께 바꿀 때만 고치고, 이 앱에만 있는 것은 그 아래에 있다. 640px 이하는 휴대폰 값, 그보다 넓으면 한 단계 큰 값을 쓴다.
 
 ## 검사
 
 ```
 node --test test/core.test.js
-PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & wait   # playwright 필요
+PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & PART=4 node test/app.test.js & wait   # playwright 필요
 ```

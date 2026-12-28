@@ -1,6 +1,6 @@
 /* 진짜 브라우저(크로미움)에서 화면을 눌러 보는 검사.
    node test/app.test.js [화면 사진을 둘 폴더] [katex 폴더]
-   PART=1(한 기기에서 이어지는 흐름), PART=2(계정, 화면 폭, 많은 카드), PART=3(그림과 소리, 활용형, 통계)으로 나눠 동시에 돌릴 수 있다. 인터넷 없이 돌도록 글꼴은 저장소의 것을 쓴다. */
+   PART=1(한 기기에서 이어지는 흐름), PART=2(계정, 화면 폭, 많은 카드), PART=3(그림과 소리, 활용형, 통계), PART=4(디자인 수치)로 나눠 동시에 돌릴 수 있다. 인터넷 없이 돌도록 글꼴은 저장소의 것을 쓴다. */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), assert = require('assert');
 const root = path.join(__dirname, '..'), out = process.argv[2], katex = process.argv[3];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -44,7 +44,7 @@ const cloudMock = store => ({
     if (store) await cloudMock(store).expose(page);
     await page.goto(url); await page.waitForSelector('h1');
     const p = { page, ctx };
-    p.tap = (a, v) => page.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}`).first().click();
+    p.tap = async (a, v) => { if (a === 'settings' && await page.locator('#ui-menu[hidden]').count()) await page.click('#ui-set'); return page.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}`).first().click(); };
     p.text = () => page.innerText('body'); p.said = () => page.evaluate(() => window.__said.splice(0));
     p.shot = async n => { if (out) { await page.waitForTimeout(250); await page.screenshot({ path: path.join(out, n + '.png') }); } };
     p.wide = async n => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert(w <= 0, n + ' 화면이 옆으로 넘침 ' + w); };
@@ -110,7 +110,7 @@ const cloudMock = store => ({
     await p.tap('back');
   });
   await step('다른 AI에 넣을 요청문', async () => {
-    await p.tap('tab', 'add'); await page.click('text=AI에 넣을 요청문 만들기'); assert.equal(await page.locator('[data-a=aiMake]').count(), 0); await p.tap('copyPrompt'); await has(p, '맨 위 칸에 먼저'); assert.equal(await page.locator('dialog[open]').count(), 0); await page.fill('#k-want', '영업 회의에서, 예문은 짧게'); await p.tap('topic', '토익 빈출 동사'); await page.fill('#k-level', '토익 700점'); await p.shot('35-AI'); await p.tap('copyPrompt'); await page.waitForSelector('dialog[open]'); await has(p, 'Gemini 열기', 'Claude 열기'); await p.shot('36-요청문');
+    await p.tap('tab', 'add'); assert(!(await p.text()).includes('요청문 만들기')); assert.equal(await page.locator('main [data-a=ai]').count(), 1); await p.tap('ai'); assert.equal(await page.locator('[data-a=aiMake]').count(), 0); await p.tap('copyPrompt'); await has(p, '맨 위 칸에 먼저'); assert.equal(await page.locator('dialog[open]').count(), 0); await page.fill('#k-want', '영업 회의에서, 예문은 짧게'); await p.tap('topic', '토익 빈출 동사'); await page.fill('#k-level', '토익 700점'); await p.shot('35-AI'); await p.tap('copyPrompt'); await page.waitForSelector('dialog[open]'); await has(p, 'Gemini 열기', 'Claude 열기'); await p.shot('36-요청문');
     const t = await page.evaluate(() => navigator.clipboard.readText()); assert(/목적: 시험/.test(t) && /수준: 토익 700점/.test(t) && /바라는 점.*: 영업 회의에서, 예문은 짧게/.test(t) && /\n토익 빈출 동사\n/.test(t) && /예문3,예문뜻3,쓰는 상황,활용형/.test(t) && !/여기에/.test(t) && t.endsWith('함께 쓰는 말,비슷한 말,도움말,그림,분류'), t); if (out) fs.writeFileSync(path.join(out, '요청문.txt'), t); await p.tap('close'); await p.tap('back'); await p.tap('ai'); assert.equal(await page.inputValue('#k-want'), '영업 회의에서, 예문은 짧게'); await p.tap('back');
   });
   const zip = o => Buffer.from(require('../vendor/fflate.js').zipSync(o));
@@ -162,25 +162,38 @@ const cloudMock = store => ({
     const c = await q.page.evaluate(() => { const L = [...__cards.cards.values()].filter(c => /^(hetero|locus|allele)/.test(c.f)), c = L.find(c => c.f === 'heterozygote'); return [L.length, c.b, c.x, c.n, c.fl, c.k]; });
     assert.deepEqual(c, [3, '이형접합체', '각 이형접합체를 점수화한 뒤 확인했다.\n이형접합체는 대립유전자가 둘이다.', '출처: Forensic SNP panel (Kim, 2024), 3쪽', 1, 'heterozygote balance']); await q.ctx.close();
   });
-  await step('네 앱 공통 디자인 수치 (393px, 밝은 화면과 어두운 화면)', async () => {
-    for (const dark of [0, 1]) {
-      const q = await open({ viewport: { width: 393, height: 852 }, ...(dark ? { colorScheme: 'dark' } : {}) }); await q.tap('sample'); await q.shot('52-단어장' + dark); await q.tap('back');
+  part = 4;
+  await step('네 앱 공통 디자인 수치 (휴대폰 393px과 넓은 화면, 밝은 화면과 어두운 화면)', async () => {
+    const clipped = q => q.page.evaluate(() => { const box = document.querySelector('dialog[open]') || document.body; return [...box.querySelectorAll('button,b,h1,h2,h3,p,span,small,label,select')].filter(e => { if (!e.offsetParent || !e.textContent.trim() || e.closest('.tabs,.chips,#toast')) return false; const r = e.getBoundingClientRect(); return r.right > innerWidth + .5 || r.left < -.5 || e.tagName !== 'SELECT' && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline'; }).map(e => e.outerHTML.slice(0, 120)); });
+    for (const [w, dark] of [[393, 0], [393, 1], [1200, 0]]) {
+      const ph = w < 641, want = (a, b) => ph ? a : b, q = await open({ viewport: { width: w, height: 852 }, ...(dark ? { colorScheme: 'dark' } : {}) }), tag = '' + w + dark;
+      await q.tap('sample'); await q.page.waitForTimeout(3600); await q.shot('52-단어장' + tag); assert.deepEqual(await clipped(q), []); await q.tap('back');
+      const css = (sel, ...k) => q.page.evaluate(([sel, k]) => { const e = document.querySelector(sel), c = getComputedStyle(e); return k.map(k => k === 'h' ? Math.round(e.getBoundingClientRect().height * 10) / 10 : c[k]).join(' '); }, [sel, k]);
       for (const tab of ['home', 'find', 'stats', 'add']) {
         await q.tap('tab', tab); await q.page.mouse.move(5, 5); await q.wide(tab);
         const m = await q.page.evaluate(async () => {
-          const css = (e, k) => getComputedStyle(e)[k], N = document.querySelector('#nav'), n = N.getBoundingClientRect(), on = N.querySelector('[aria-pressed=true]'), add = N.lastElementChild, h = document.querySelector('h1');
+          const css = (e, k) => getComputedStyle(e)[k], N = document.querySelector('#nav'), n = N.getBoundingClientRect(), on = N.querySelector('[aria-pressed=true]'), no = N.querySelector('[aria-pressed=false]'), add = N.lastElementChild, R = x => Math.round(x * 10) / 10;
           scrollTo(0, 1e6); await new Promise(r => setTimeout(r, 60)); const last = [...document.querySelector('#app').querySelectorAll('button,p,li')].pop().getBoundingClientRect().bottom;
-          return { left: n.left, w: n.width, gap: innerHeight - n.bottom, h: n.height, btn: [...N.children].map(b => Math.round(b.getBoundingClientRect().height * 10) / 10), eq: new Set([...N.children].map(b => Math.round(b.getBoundingClientRect().width))).size, on: css(on, 'backgroundColor'), onInk: css(on, 'color'), off: css(N.querySelector('[aria-pressed=false]'), 'color'), offBg: css(N.querySelector('[aria-pressed=false]'), 'backgroundColor'), add: [add.innerText, css(add, 'color')], icons: [...document.querySelectorAll('svg')].every(s => css(s, 'fill') === 'none' && css(s, 'strokeWidth') === '1.7px' && css(s, 'strokeLinecap') === 'round'), ic: N.querySelector('svg').getBoundingClientRect().width, clear: n.top - last, h1: css(h, 'fontSize') + css(h, 'fontWeight'), bg: css(document.body, 'backgroundColor'), small: [...document.querySelectorAll('button,select,input:not([type=file])')].filter(e => e.offsetParent && !e.closest('.seg,.heat,.bars') && e.getBoundingClientRect().height < 43.9).map(e => e.outerHTML.slice(0, 80)), field: [...document.querySelectorAll('input:not([type=file]),select')].filter(e => e.offsetParent).map(e => css(e, 'fontSize') + css(e, 'borderRadius')) };
+          return { mid: R(n.left + n.width / 2), w: R(n.width), gap: R(innerHeight - n.bottom), h: R(n.height), btn: [...N.children].map(b => R(b.getBoundingClientRect().height)), eq: new Set([...N.children].map(b => R(b.getBoundingClientRect().width))).size, on: css(on, 'backgroundColor'), onInk: css(on, 'color'), off: css(no, 'color'), offBg: css(no, 'backgroundColor'), add: [add.innerText, css(add, 'color')], font: css(no, 'fontSize') + css(no, 'fontWeight'), icons: [...document.querySelectorAll('svg')].every(s => css(s, 'fill') === 'none' && css(s, 'strokeWidth') === '1.7px' && css(s, 'strokeLinecap') === 'round'), ic: N.querySelector('svg').getBoundingClientRect().width, clear: n.top - last, bg: css(document.body, 'backgroundColor'), old: document.querySelectorAll('.go,.txt,.seg,.top,.soft').length };
         });
-        assert.deepEqual([m.left, m.w, m.gap, Math.round(m.h), m.eq, m.ic], [16, 361, 16, 62, 1, 23], JSON.stringify(m)); assert(m.btn.every(h => Math.abs(h - 54) < .3), m.btn.join());
+        assert.deepEqual([m.mid, m.w, m.gap, m.h, m.eq, m.ic, m.font, m.old], [w / 2, 340, 16, 52, 1, 20, '10px600', 0], JSON.stringify(m)); assert.deepEqual(m.btn, [44, 44, 44, 44]);
         const c = dark ? ['rgb(28, 28, 30)', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'] : ['rgb(242, 242, 247)', 'rgb(0, 0, 0)', 'rgb(255, 255, 255)']; assert.deepEqual([m.on, m.onInk, m.bg, m.offBg, m.add], [c[0], c[1], c[2], 'rgba(0, 0, 0, 0)', ['추가', c[1]]]);
         if (tab !== 'add') assert.equal(m.off, dark ? 'rgb(152, 152, 159)' : 'rgb(108, 108, 112)');
-        assert(m.icons, '선이 아닌 아이콘'); assert(m.clear > 0, tab + ' 마지막 항목이 가림'); assert.equal(m.h1, '34px700'); assert.deepEqual(m.small, []); assert(m.field.every(f => f === '16px14px'), m.field.join());
-        await q.page.evaluate(() => scrollTo(0, 0)); await q.shot('53-' + tab + dark);
+        assert(m.icons, '선이 아닌 아이콘'); assert(m.clear > 0, tab + ' 마지막 항목이 가림'); assert.deepEqual(await clipped(q), []);
+        assert.equal(await css('h1', 'fontSize', 'fontWeight'), want('28px 700', '48px 700')); assert.equal(await css('body', 'fontSize'), want('13px', '16px')); if (tab !== 'find') assert.equal(await css('#app h2', 'fontSize', 'fontWeight'), want('15px 700', '20px 700'));
+        await q.page.evaluate(() => scrollTo(0, 0)); await q.shot('53-' + tab + tag);
       }
-      await q.tap('ai'); await q.shot('54-AI' + dark); await q.tap('back'); await q.tap('tab', 'find'); await q.tap('select'); await q.shot('55-고르기' + dark); await q.ctx.close();
+      await q.tap('tab', 'home'); assert.equal(await css('.today .ui-main', 'h', 'fontSize', 'fontWeight', 'paddingLeft'), want('32 12px 600 14px', '44 15px 600 18px')); assert.equal(await css('.ui-seg button', 'h', 'fontSize'), want('28 12px', '36 14px')); assert.equal(await css('#ui-set', 'fontSize', 'fontWeight'), want('13px 500', '15px 500')); assert.equal(await css('#ui-set svg', 'h'), want('18', '23'));
+      await q.page.click('#ui-set'); assert.equal(await css('#ui-menu button', 'h', 'fontSize'), want('38 13px', '44 15px')); await q.shot('57-설정 메뉴' + tag); await q.page.click('#ui-set'); assert(await q.page.locator('#ui-menu').isHidden()); await q.page.click('#ui-set'); await q.page.click('.today strong'); assert(await q.page.locator('#ui-menu').isHidden()); await q.page.click('#ui-set'); await q.page.keyboard.press('Escape'); assert(await q.page.locator('#ui-menu').isHidden());
+      await q.tap('settings', 'keep'); await has(q, '백업 파일 저장', '하루 새 카드'); assert(await q.page.locator('text=백업 파일 저장').isVisible()); await q.wide('설정'); assert.deepEqual(await clipped(q), []); await q.shot('58-설정' + tag); await q.page.evaluate(() => scrollTo(0, 0)); await q.shot('59-설정 위' + tag); await q.tap('back');
+      await q.tap('tab', 'find'); assert.equal(await css('#k-q', 'h', 'fontSize', 'borderRadius'), want('32 13px 10px', '44 16px 14px')); assert.equal(await css('#k-tag', 'h', 'fontSize'), want('32 13px', '44 16px')); await q.tap('select'); await q.tap('pick'); assert.equal(await css('.pick', 'h', 'width'), '52 340px'); await q.shot('55-고르기' + tag); await q.tap('select');
+      await q.tap('card'); await q.wide('카드'); assert.deepEqual(await clipped(q), []); await q.shot('60-카드' + tag); await q.tap('back'); await q.tap('tab', 'add'); await q.tap('ai'); await q.wide('AI'); assert.deepEqual(await clipped(q), []); await q.shot('54-AI' + tag); await q.page.fill('#k-topic', '동물'); await q.tap('copyPrompt'); await q.page.waitForSelector('dialog[open]'); assert.deepEqual(await clipped(q), []); assert.equal(await css('dialog h2', 'fontSize'), want('17px', '20px')); await q.shot('61-요청문' + tag); await q.tap('close'); await q.tap('back');
+      await q.tap('newDeck'); assert.equal(await css('dialog', 'borderRadius', 'paddingTop'), want('24px 16px', '24px 24px')); await q.tap('close'); await q.tap('tab', 'home'); await q.tap('deck'); await q.tap('deckMenu'); assert.deepEqual(await clipped(q), []); await q.shot('62-단어장 설정' + tag); await q.tap('close');
+      await q.tap('study'); await q.shot('63-앞' + tag); await q.tap('show'); assert.deepEqual(await clipped(q), []); await q.shot('64-답' + tag); await q.ctx.close();
     }
+    const q = await open({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }); assert(/maximum-scale=1/.test(await q.page.getAttribute('meta[name=viewport]', 'content'))); await q.ctx.close();
   });
+  part = 3;
   await step('이미 있는 카드의 빠진 내용 채우기', async () => {
     const q = await open(); await q.tap('pickFile'); await q.file('옛.csv', Buffer.from('단어,뜻,예문,예문뜻\nrun,달리다,I run.,나는 달린다.\ngo,가다,,')); await q.page.waitForSelector('text=넣기 전에 확인'); await q.tap('doImport'); await q.tap('study'); await q.tap('show'); await q.tap('grade', 4); await q.tap('quit');
     await q.tap('fill'); await has(q, '빠진 내용 채우기'); assert.deepEqual((await q.page.inputValue('#k-topic')).split('\n').sort(), ['go: 가다', 'run: 달리다']); await q.shot('45-채우기'); await q.tap('copyPrompt'); await q.page.locator('dialog[open] [data-a=paste]').click();
@@ -214,7 +227,7 @@ const cloudMock = store => ({
     await p.tap('tab', 'stats'); await has(p, '7일', '90%'); await p.tap('due', 3); await p.wide('통계'); await p.shot('18-통계'); if (out) await page.screenshot({ path: path.join(out, '19-통계 전체.png'), fullPage: true });
   });
   await step('단어장 이름 바꾸기, 양쪽 묻기, 지우기', async () => {
-    await p.tap('tab', 'home'); await page.click('text=JLPT'); await p.tap('deckMenu'); await p.shot('20-단어장 설정'); await page.fill('#k-dname', '일본어'); await p.tap('flip'); await page.click('dialog .go'); await has(p, '일본어', '뜻→단어도 묻기');
+    await p.tap('tab', 'home'); await page.click('text=JLPT'); await p.tap('deckMenu'); await p.shot('20-단어장 설정'); await page.fill('#k-dname', '일본어'); await p.tap('flip'); await page.click('dialog .ui-main'); await has(p, '일본어', '뜻→단어도 묻기');
     assert(await page.evaluate(() => [...__cards.decks.values()].some(d => d.name === '일본어::N5'))); await p.tap('deckMenu'); await p.tap('deckDel'); await p.tap('yes'); assert(!(await p.text()).includes('일본어')); await p.tap('toastUndo'); await has(p, '일본어');
   });
   await step('백업을 저장하고 새 기기에서 불러오기', async () => {
