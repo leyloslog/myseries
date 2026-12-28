@@ -1,6 +1,6 @@
 // 나의 책장: 화면을 보여 주고, 책 검색을 예스24 공식 API로 대신 물어봅니다.
-// 영화 검색은 한국영상자료원 KMDb 공식 API로 대신 물어봅니다. 포스터는 가져오지 않고 화면에서 직접 넣습니다.
-// 인증키는 이 파일에 적지 말고 Cloudflare 설정의 비밀 값에 넣으세요. 책: YES24_API_KEY, 영화: KMDB_API_KEY
+// 영화 검색은 영화진흥위원회 KOBIS 공식 API로 대신 물어봅니다. 포스터는 가져오지 않고 화면에서 직접 넣습니다.
+// 인증키는 이 파일에 적지 말고 Cloudflare 설정의 비밀 값에 넣으세요. 책: YES24_API_KEY, 영화: KOBIS_API_KEY
 const PAGE = 'https://raw.githubusercontent.com/soyellll/-/claude/awesome-cray-xw9wqj/index.html';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -48,42 +48,39 @@ async function cover(id, part) {
   return new Response(data, { headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=86400' } });
 }
 
-const plain = v => String(v ?? '').replace(/!H[SE]/g, ' ').replace(/\s+/g, ' ').trim(); // KMDb는 검색어 앞뒤에 !HS, !HE 표시를 붙입니다
-const GENRE = { 코메디: '코미디', '멜로/로맨스': '로맨스', 멜로: '로맨스', '공포(호러)': '공포', 뮤지컬: '음악', 전기: '역사' };
+const GENRE = { '멜로/로맨스': '로맨스', '공포(호러)': '공포', 사극: '역사', 뮤지컬: '음악', 공연: '음악' };
 const toFilm = m => {
-  const people = m.directors?.director || m.director || [];
-  const day = String(m.repRlsDate || '').replace(/\D/g, '');
+  const day = String(m.openDt || '');
   const date = `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6, 8)}`;
-  const real = day.length === 8 && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
-  const genre = plain(m.genre).split(',')[0].trim();
+  const real = /^\d{8}$/.test(day) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().startsWith(date);
+  const genre = m.repGenreNm || m.genres?.[0]?.genreNm || '';
+  const names = (list, key) => (list || []).map(x => String(x[key] || '').trim()).filter(Boolean).slice(0, 5).join(', ');
   return {
-    id: `${plain(m.movieId)}-${Number(plain(m.movieSeq))}`,
-    title: plain(m.title) || plain(m.titleEng),
-    author: [].concat(people).map(d => plain(d.directorNm)).filter(Boolean).slice(0, 5).join(', '),
-    maker: plain(m.company).replace(/\s*,\s*/g, ', '),
-    open: real ? date : '',
-    year: /^[12]\d{3}$/.test(plain(m.prodYear)) ? plain(m.prodYear) : /^[12]\d{3}/.test(day) ? day.slice(0, 4) : '',
-    pages: parseInt(plain(m.runtime), 10) || 0, // 상영 시간(분)
+    id: String(m.movieCd || ''),
+    title: String(m.movieNm || m.movieNmEn || '').trim(),
+    author: names(m.directors, 'peopleNm'),
+    maker: names((m.companys || []).filter(c => !c.companyPartNm || c.companyPartNm.includes('제작')), 'companyNm'),
+    open: real ? date : '', // 한국 개봉일
+    year: /^\d{4}$/.test(m.prdtYear || '') ? m.prdtYear : real ? date.slice(0, 4) : '',
+    pages: parseInt(m.showTm, 10) || 0, // 상영 시간(분)
     genre: GENRE[genre] || genre,
   };
 };
 
-async function films(q, key) {
-  if (!q) return json({ items: [] });
+async function films(q, id, key) {
+  if (!q && !/^[0-9A-Z]{6,12}$/.test(id)) return json({ items: [] });
   if (!key) return json({ error: '영화 검색 인증키가 아직 등록되지 않았습니다' }, 503);
-  // 제목으로 먼저 찾고, 없으면 전체 항목에서 다시 찾습니다
-  for (const field of ['title', 'query']) {
-    const res = await fetch('https://api.koreafilm.or.kr/openapi-data2/wisenut/search_api/search_json2.jsp?collection=kmdb_new2&detail=Y&listCount=12'
-      + `&${field}=${encodeURIComponent(q.slice(0, 80))}&ServiceKey=${encodeURIComponent(key)}`, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '300-599': 0 } } });
-    const text = await res.text();
-    let body = null;
-    try { body = JSON.parse(text.replace(/[\u0000-\u001f]/g, ' ')); } catch {}
-    if (!res.ok) return json({ error: '영화 검색이 응답하지 않습니다' }, 502);
-    if (!Array.isArray(body?.Data)) return json({ error: '영화 검색 인증키나 하루 사용량을 확인해 주세요' }, 502);
-    const items = body.Data.flatMap(d => d.Result || []).map(toFilm).filter(m => m.title && /^[A-Z]-[1-9]\d*$/.test(m.id));
-    if (items.length) return json({ items });
-  }
-  return json({ items: [] });
+  const path = id ? `searchMovieInfo.json?movieCd=${id}` : `searchMovieList.json?itemPerPage=50&movieNm=${encodeURIComponent(q.slice(0, 80))}`;
+  const res = await fetch(`https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/${path}&key=${encodeURIComponent(key)}`, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '300-599': 0 } } });
+  const body = await res.json().catch(() => null);
+  if (body?.faultInfo) return json({ error: '영화 검색 인증키나 하루 사용량을 확인해 주세요' }, 502);
+  const list = id ? body?.movieInfoResult && [body.movieInfoResult.movieInfo] : body?.movieListResult?.movieList;
+  if (!res.ok || !Array.isArray(list)) return json({ error: '영화 검색이 응답하지 않습니다' }, 502);
+  // 제목이 똑같은 영화를 먼저, 그다음은 최근 영화부터 보여 줍니다
+  const flat = t => t.replace(/\s/g, '').toLowerCase();
+  const items = list.filter(m => m?.movieCd && !/성인물/.test(m.repGenreNm || '')).map(toFilm).filter(m => m.title && /^[0-9A-Z]{6,12}$/.test(m.id));
+  if (q) items.sort((a, b) => (flat(b.title) === flat(q)) - (flat(a.title) === flat(q)) || (b.open || b.year).localeCompare(a.open || a.year));
+  return json({ items: items.slice(0, 15) });
 }
 
 export default {
@@ -94,7 +91,7 @@ export default {
         const from = request.headers.get('Sec-Fetch-Site');
         if (from && from !== 'same-origin') return json({ error: '이 책장에서만 검색할 수 있습니다' }, 403);
         if (url.pathname === '/api/books') return await books((url.searchParams.get('q') || '').trim(), url.searchParams.get('id') || '', env.YES24_API_KEY);
-        if (url.pathname === '/api/films') return await films((url.searchParams.get('q') || '').trim(), env.KMDB_API_KEY);
+        if (url.pathname === '/api/films') return await films((url.searchParams.get('q') || '').trim(), url.searchParams.get('id') || '', env.KOBIS_API_KEY);
         if (url.pathname === '/api/cover') return await cover(url.searchParams.get('id'), url.searchParams.get('part'));
       }
       if (url.pathname !== '/') return new Response('없는 주소입니다', { status: 404 });
