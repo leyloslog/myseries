@@ -14,8 +14,13 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-latest
-    timeout-minutes: 30
+    # 맥이 모자라 배정받지 못할 때가 있어 두 종류에 건다. 하나만 통과해도 된다.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: 빌드 (시뮬레이터)
@@ -32,5 +37,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cards-ios-screens
+          name: cards-ios-screens-${{ matrix.mac }}
           path: shots
