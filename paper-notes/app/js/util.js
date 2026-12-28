@@ -36,7 +36,8 @@ const ICONS = {
   panel: 'M4 5h16v14H4zM14 5v14', more: 'M5 12h.01M12 12h.01M19 12h.01', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',
   left: 'M9 4h11v16H9zM9 4H4v16h5M4 9h5M4 13h5', right: 'M15 4H4v16h11zM15 4h5v16h-5M15 9h5M15 13h5', finger: 'M9 12V5a1.500 1.500 0 013 0v6l5 1.500c1.500.5 2 1.500 1.700 3L18 20H10l-4-5c-1-1.500.5-2.500 1.500-1.700z',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4', gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2 2M16.400 16.400l2 2M18.400 5.600l-2 2M7.600 16.400l-2 2',
-  notes: 'M5 3.500h14v17H5zM9 3.500v17M12 8h4M12 12h4M12 16h4', home: 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v5H4zM14 15h6v5h-6z', book: 'M12 6.500C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20', music: 'M9 18V5l10-2v13M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', open: 'M8 9l4-4 4 4M8 15l4 4 4-4',
+  notes: 'M4 4h16v16H4zM9 4v16M9 8.500h11M9 12h11M9 15.500h11', home: 'M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v5H4zM14 15h6v5h-6z', book: 'M12 6.500C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500V20', music: 'M9 18V5l10-2v13M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM19 16a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0z', open: 'M8 9l4-4 4 4M8 15l4 4 4-4',
+  sum: 'M9 5H6v16h12V5h-3M9 3.500h6v3.500H9zM9 11.500h6M9 15h6M9 18h3',
   menu: 'M4 7h16M4 12h16M4 17h16', go: 'M7 17L17 7M9 7h8v8', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', page: 'M6 3h12v18H6zM12 9v6M9 12h6',
 };
 function icon(n) {
@@ -92,6 +93,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { closeMenu(
 addEventListener('resize', closeMenu);
 const menu = (at, items) => popover(at, items.filter(Boolean).map(i => i === '-' ? h('hr') :
   h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); i.do(); } }, i.on != null ? h('b', { class: 'tick' }, i.on ? '✓' : '') : null, i.label)), 'menu');
+const toggle = (label, on, f, sub, off) => h('button', { type: 'button', class: 'swrow', role: 'switch', 'aria-checked': on, disabled: off, onclick: f }, h('span', {}, label, sub && h('small', {}, sub)), h('i', { class: 'switch' }));
 const segs = (a, cur, f, label) => h('div', { class: 'seg', role: 'group', 'aria-label': label }, a.map(([v, n]) => h('button', { type: 'button', 'aria-pressed': v === cur, onclick: () => f(v) }, n)));
 
 // 브라우저가 화면 전체를 확대하거나 밀어 올려 도구바가 사라지는 일을 막는다

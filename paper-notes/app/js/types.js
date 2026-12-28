@@ -14,11 +14,16 @@ const TYPES = {
     f: [['spots', '연습할 곳', '마디 번호와 주의할 점']] },
 };
 const SPACES = {
-  all: { name: '전체', ic: 'home', kinds: Object.keys(TYPES) },
+  all: { name: '전체', ic: 'home' },
   paper: { name: '논문', ic: 'file', kinds: ['paper'] },
   study: { name: '공부', ic: 'book', kinds: ['book', 'note', 'etc'] },
   score: { name: '악보', ic: 'music', kinds: ['score'] },
 };
+// 홈 화면에서 숨긴 쓰임새. 자료는 그대로 있고 서재에서만 보이지 않는다
+const shown = () => { const off = Store.settings().hide || [], on = Object.keys(SPACES).filter(s => s !== 'all' && !off.includes(s)); return on.length ? on : ['paper', 'study', 'score']; };
+const kindsOf = s => s === 'all' ? shown().flatMap(x => SPACES[x].kinds) : SPACES[s].kinds;
+// 메모 글자 크기(종이 위 포인트). 논문 본문이 보통 9~10.5pt라 그보다 조금 작게 둔다
+const MEMO = { s: 6.5, m: 8, l: 10 }, memoPt = () => MEMO[Store.settings().memo] || MEMO.m;
 const spaceOf = k => Object.keys(SPACES).find(s => s !== 'all' && SPACES[s].kinds.includes(k));
 const TABS = { info: '정리', quote: '옮길 문장', ref: '참고문헌', memo: '메모', ai: '번역·요약', toc: '목차' };
 const BIBN = { title: '제목', authors: '저자', year: '연도', journal: '학술지', volume: '권', issue: '호', pages: '쪽', doi: 'DOI', pmid: 'PMID', edition: '판', publisher: '출판사', key: '조성', subject: '과목', date: '날짜' };

@@ -3,7 +3,7 @@
 const Lib = (() => {
   const S = { by: 'none', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '' }, picked = new Set(); let picking = false, thumbs = new Map();
   if (!SPACES[S.sp]) S.sp = 'all';
-  const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, sort: S.sort }), inSp = i => SPACES[S.sp].kinds.includes(i.kind);
+  const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, sort: S.sort }), inSp = i => kindsOf(S.sp).includes(i.kind);
   const hay = i => [titleOf(i), ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
   const list = () => Store.live().filter(i => inSp(i) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
     .sort((a, b) => S.sort === 'title' ? titleOf(a).localeCompare(titleOf(b), 'ko') : S.sort === 'year' ? (b.bib?.year || '').localeCompare(a.bib?.year || '') : S.sort === 'author' ? byOf(a).localeCompare(byOf(b), 'ko') : S.sort === 'add' ? b.at - a.at : (b.op || b.at) - (a.op || a.at));
@@ -16,18 +16,19 @@ const Lib = (() => {
 
   // 아래 메뉴는 쓰임새 하나만 고른다. 쓰임새를 바꾸면 주제와 상태는 처음으로 돌아간다.
   function side() {
+    const vis = shown(), tabs = vis.length > 1 ? ['all', ...vis] : vis; if (!tabs.includes(S.sp)) { S.sp = tabs[0]; S.topic = S.st = ''; } // 하나만 켜면 '전체'는 필요 없다
     const all = Store.live().filter(inSp), T = [...new Set(all.flatMap(i => i.topics || []))].sort((a, b) => a.localeCompare(b, 'ko')); if (S.topic && !T.includes(S.topic)) S.topic = '';
-    fill($('#kinds'), Object.entries(SPACES).map(([k, s]) => h('button', { type: 'button', 'aria-pressed': S.sp === k, onclick: () => { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '' }); $('.shelf').scrollTop = 0; } }, icon(s.ic), s.name)), h('button', { type: 'button', id: 'badd', onclick: addMenu }, icon('plus'), '추가'));
+    fill($('#kinds'), tabs.map(k => [k, SPACES[k]]).map(([k, s]) => h('button', { type: 'button', 'aria-pressed': S.sp === k, onclick: () => { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '' }); $('.shelf').scrollTop = 0; } }, icon(s.ic), s.name)), h('button', { type: 'button', id: 'badd', onclick: addMenu }, icon('plus'), '추가'));
     fill($('#tlist'), T.length ? [['', '모두'], ...T.map(t => [t, t])].map(([v, n]) => h('button', { type: 'button', 'aria-pressed': S.topic === v, onclick: () => set({ topic: v }) }, n, h('sup', {}, v ? all.filter(i => i.topics?.includes(v)).length : all.length))) : null); $('#tlist').hidden = !T.length;
     const cite = S.sp === 'paper';
-    fill($('#tmenu'), cite && PM.on() && h('button', { type: 'button', onclick: () => pubmed() }, 'PubMed'), cite && h('button', { type: 'button', onclick: endnote }, 'EndNote'), h('button', { type: 'button', id: 'bmore', 'aria-haspopup': 'true', onclick: moreMenu }, '더 보기'));
+    fill($('#tmenu'), cite && PM.on() && h('button', { type: 'button', onclick: () => pubmed() }, 'PubMed'), cite && h('button', { type: 'button', onclick: endnote }, 'EndNote'), h('button', { type: 'button', onclick: App.settings }, '설정'), h('button', { type: 'button', id: 'bmore', 'aria-haspopup': 'true', onclick: moreMenu }, '더 보기'));
   }
-  const addMenu = e => { const can = k => S.sp === 'all' || S.sp === k; menu(e.currentTarget, [{ label: S.sp === 'score' ? '악보 PDF 불러오기' : 'PDF 불러오기', do: pick }, can('paper') && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, can('paper') && { label: 'EndNote 파일 불러오기', do: pick }, can('study') && { label: '빈 노트 만들기', do: () => blankDlg('note') }, can('score') && { label: '빈 오선지 만들기', do: () => blankDlg('score') }]); };
+  const addMenu = e => { const can = k => S.sp === 'all' ? shown().includes(k) : S.sp === k; menu(e.currentTarget, [{ label: S.sp === 'score' ? '악보 PDF 불러오기' : 'PDF 불러오기', do: pick }, can('paper') && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, can('paper') && { label: 'EndNote 파일 불러오기', do: pick }, can('study') && { label: '빈 노트 만들기', do: () => blankDlg('note') }, can('score') && { label: '빈 오선지 만들기', do: () => blankDlg('score') }]); };
   const endnote = e => menu(e.currentTarget, [{ label: 'EndNote 파일 불러오기', do: pick }, { label: '보이는 논문 내보내기', do: () => Exp.library(list()) }]);
   const moreMenu = e => menu(e.currentTarget, [{ label: '여러 개 고르기', do: () => { picking = true; render(); } }, '-', { label: '전체 백업 저장', do: Exp.backup }, { label: '백업 불러오기', do: pick }, '-', { label: '예시로 연습하기', do: () => Sample.open() }, { label: '사용법', do: App.help }]);
   function render() {
     if ($('#library').hidden) return; side(); status();
-    const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(SPACES[S.sp].kinds.flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
+    const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(kindsOf(S.sp).flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
     fill($('#stf'), ['', ...sts].map(s => h('option', { value: s, selected: S.st === s }, s || '모든 상태')));
     $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; $('#sby').value = S.by; $('#ssort').value = S.sort;
     const box = $('#items'); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
@@ -79,9 +80,9 @@ const Lib = (() => {
   }
   // 먼저 쓰임새를 고르고, 공부 자료만 한 번 더 나눈다
   function kindDlg(files) {
-    const guess = n => /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', ks = files.map(f => guess(f.name)), box = h('div', { class: 'klist' });
+    const guess = n => /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', vis = shown(), ks = files.map(f => { const k = guess(f.name); return vis.includes(spaceOf(k)) ? k : SPACES[vis[0]].kinds[0]; }), box = h('div', { class: 'klist' });
     const say = k => TYPES[k].f.map(x => x[1]).join(', ') + ({ paper: ', 옮길 문장, 참고문헌, 서지', score: ', 메트로놈, 연습 기록', etc: ', 옮길 문장', book: ', 목차, 옮길 문장', note: ', 목차' })[k];
-    const draw = () => fill(box, files.map((f, n) => { const pickK = k => { ks[n] = k; draw(); }, sp = spaceOf(ks[n]); return h('fieldset', {}, h('legend', {}, f.name.replace(/\.pdf$/i, '')), segs(['paper', 'study', 'score'].map(k => [k, SPACES[k].name]), sp, k => pickK(SPACES[k].kinds[0]), '쓰임새'), sp === 'study' && segs(SPACES.study.kinds.map(k => [k, TYPES[k].name]), ks[n], pickK, '종류'), h('p', { class: 'dim' }, say(ks[n]))); })); draw();
+    const draw = () => fill(box, files.map((f, n) => { const pickK = k => { ks[n] = k; draw(); }, sp = spaceOf(ks[n]); return h('fieldset', {}, h('legend', {}, f.name.replace(/\.pdf$/i, '')), vis.length > 1 && segs(vis.map(k => [k, SPACES[k].name]), sp, k => pickK(SPACES[k].kinds[0]), '쓰임새'), sp === 'study' && segs(SPACES.study.kinds.map(k => [k, TYPES[k].name]), ks[n], pickK, '종류'), h('p', { class: 'dim' }, say(ks[n]))); })); draw();
     const tp = h('input', { id: 'imptopic', list: 'topics', placeholder: '주제 (없어도 됩니다)', value: S.topic });
     const m = modal(files.length === 1 ? '어떤 자료인가요?' : `자료 ${files.length}개의 종류`, [box, tp], [btn('불러오기', async () => { m.done(); const made = []; for (let i = 0; i < files.length; i++) made.push(await addPDF(files[i], ks[i], tp.value)); render(); if (made.length === 1 && made[0]) App.open(made[0]); }, 'primary')]);
   }
@@ -100,7 +101,7 @@ const Lib = (() => {
   async function refsIn(list, name) {
     list = list.filter(b => b.title); if (!list.length) throw new Error('문헌을 찾지 못했습니다.'); const topic = h('input', { id: 'reft', list: 'topics', placeholder: '주제 (없어도 됩니다)' }), fresh = list.filter((b, i) => !Store.live().some(x => Bib.same(x.bib || {}, b)) && !list.slice(0, i).some(x => Bib.same(x, b)));
     const m = modal(`${name}: 문헌 ${list.length}개`, [h('p', {}, fresh.length === list.length ? '모두 새 문헌입니다.' : `이미 있는 ${list.length - fresh.length}개는 빼고 ${fresh.length}개를 넣습니다.`), h('ul', { class: 'prev' }, fresh.slice(0, 8).map(b => h('li', {}, h('strong', {}, b.title), h('br'), [Bib.byline(b), b.year, b.journal].filter(Boolean).join(' · ')))), topic],
-      [btn(`${fresh.length}개 넣기`, () => { fresh.forEach(b => { const { notes, ...r } = b, it = newItem(b.type === 'BOOK' ? 'book' : 'paper', { ...r, notes: '' }); if (notes) it.f[it.kind === 'book' ? 'unit' : 'summary'] = notes; if (topic.value.trim()) it.topics = [topic.value.trim()]; Store.putItem(it); }); m.done(); render(); toast(`${fresh.length}개를 넣었습니다. PDF를 넣으면 DOI나 제목이 같은 문헌에 붙습니다.`); }, 'primary')]);
+      [btn(`${fresh.length}개 넣기`, () => { fresh.forEach(b => { const { notes, ...r } = b, it = newItem(b.type === 'BOOK' ? 'book' : 'paper', { ...r, notes: '' }); if (notes) it.f[it.kind === 'book' ? 'unit' : 'summary'] = notes; if (topic.value.trim()) it.topics = [topic.value.trim()]; Store.putItem(it); }); m.done(); render(); toast(shown().includes('paper') ? `${fresh.length}개를 넣었습니다. PDF를 넣으면 DOI나 제목이 같은 문헌에 붙습니다.` : `${fresh.length}개를 넣었습니다. 논문을 숨겨 두어 홈에는 보이지 않습니다. 설정에서 켤 수 있습니다.`); }, 'primary')]);
   }
 
   // ── PubMed: target이 있으면 그 자료의 서지를 채우고, 없으면 서재에 담는다

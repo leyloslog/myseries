@@ -129,12 +129,12 @@ const VM = new Map(); // 메모 요소
   const wide = () => Math.max(...V.pages.map(p => p.w), 1);
   // 맞춤은 두 가지다. page: 본문만 화면에 채움(휴대폰), all: 좌우 노트까지 한 화면에
   const narrow = () => sc().clientWidth < 600, mode = () => (V.ml || V.mr) ? V.mode || (narrow() ? 'page' : 'all') : 'all';
-  const fitZ = () => clamp((sc().clientWidth - 16) / (mode() === 'page' ? wide() : V.ml + wide() + V.mr), .3, 5);
+  const fitZ = () => clamp((sc().clientWidth - 16) / (mode() === 'page' ? wide() : V.ml + wide() + V.mr), .15, 5);
   const homeX = () => mode() === 'page' && Math.abs(V.z - fitZ()) < .02 ? Math.max(0, V.ml * V.z - 8) : 0;
   const goHome = () => { sc().scrollLeft = homeX(); };
   const refit = () => { V.it.turn ? fitPage() : V.z = fitZ(); };
   V.fitState = () => { const f = V.it.turn ? null : fitZ(), base = f ?? V.fitted ?? V.z; return { off: Math.abs(V.z - base) > .02 || Math.abs(sc().scrollLeft - (f ? homeX() : 0)) > 24, pct: Math.round(V.z / base * 100), mode: mode(), both: narrow() && !V.it.turn && !!(V.ml || V.mr) }; };
-  function fitPage() { const p = V.pages[0]; if (p) V.z = clamp(Math.min((sc().clientWidth - 8) / (V.ml + wide() + V.mr), (sc().clientHeight - 8) / p.h), .3, 5); V.fitted = V.z; }
+  function fitPage() { const p = V.pages[0]; if (p) V.z = clamp(Math.min((sc().clientWidth - 8) / (V.ml + wide() + V.mr), (sc().clientHeight - 8) / p.h), .15, 5); V.fitted = V.z; }
   V.fit = () => { const at = where(); refit(); layout(); goHome(); V.goto(at, false, true); };
   V.fitMode = () => { V.mode = mode() === 'page' ? 'all' : 'page'; V.fit(); };
   const closed = p => { const f = [...p.objs.values()].filter(o => o.t === 'f' && !o.o).sort((a, b) => a.y0 - b.y0), m = []; for (const o of f) { const l = m[m.length - 1]; if (l && o.y0 <= l.y1 + 2) { l.y1 = Math.max(l.y1, o.y1); l.ids.push(o.id); } else m.push({ y0: o.y0, y1: o.y1, ids: [o.id] }); } return m; };
@@ -269,13 +269,15 @@ const VM = new Map(); // 메모 요소
       const ta = h('textarea', { rows: 1, placeholder: '메모', 'aria-label': '메모', autocapitalize: 'off', spellcheck: false });
       let t; const wrap = h('div', { class: 'tawrap' }, ta), grow = () => { const k = e.k || 1; ta.style.width = 100 / k + '%'; ta.style.transform = `scale(${k})`; ta.style.height = 'auto'; const H = ta.scrollHeight; ta.style.height = H + 'px'; wrap.style.height = H * k + 'px'; };
       const store = () => { clearTimeout(t); const c = p.objs.get(o.id); if (c && c.v !== ta.value) V.edit(p, c, { v: ta.value }, false); };
-      ta.addEventListener('input', () => { grow(); clearTimeout(t); t = setTimeout(store, 500); }); ta.addEventListener('blur', store);
+      ta.addEventListener('input', () => { grow(); clearTimeout(t); t = setTimeout(store, 500); }); ta.addEventListener('blur', () => { store(); const c = p.objs.get(o.id); if (c && p.over) memo(p, c); }); ta.addEventListener('focus', () => { const c = p.objs.get(o.id); if (c) memo(p, c); });
       const grip = h('div', { class: 'grip' });
       e = h('div', { class: 'memo', data: { id: o.id } }, h('div', { class: 'mhead' }, grip, h('button', { type: 'button', class: 'mgo', title: '원문 위치', 'aria-label': '원문 위치', onclick: () => { const c = p.objs.get(o.id); if (c.a) V.jump(p.key, c.a[1], c.a[0]); } }, icon('go')), h('button', { type: 'button', title: '메모 메뉴', 'aria-label': '메모 메뉴', onclick: ev => memoMenu(ev.currentTarget, p, p.objs.get(o.id), store) }, icon('more'))), h('blockquote'), wrap, h('i', { class: 'rs' }));
       drag(grip, p, o.id, (c, dx, dy) => ({ x: clamp(c.x + dx, -V.ml, p.w + V.mr - 30), y: clamp(c.y + dy, 0, p.h - 12) })); drag($('.rs', e), p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 70, 420) }));
       e.grow = grow; p.over.append(e); VM.set(o.id, e);
     }
-    const ta = $('textarea', e), fs = Math.max(11, 10.5 * V.z), q = $('blockquote', e); e.style.cssText = `left:${(V.ml + o.x) * V.z}px;top:${mapY(p, o.y)}px;width:${o.w * V.z}px;--c:${o.c};font-size:${fs}px`; e.k = fs / 16;
+    const ta = $('textarea', e), q = $('blockquote', e), ed = document.activeElement === ta; // 글자는 종이와 같은 비율로 줄고 커진다. 쓰는 동안만 읽을 수 있는 크기로 펼친다
+    const fs = ed ? Math.max(14, memoPt() * V.z) : memoPt() * V.z, W = ed ? Math.max(Math.min(240, sc().clientWidth - 24), o.w * V.z) : o.w * V.z, L = (V.ml + o.x) * V.z, u = ed ? 1 : clamp(V.z, .2, 1);
+    e.classList.toggle('edit', ed); e.classList.toggle('tiny', !ed && V.z < .6); e.style.cssText = `left:${ed ? Math.max(sc().scrollLeft - V.x0 - p.left + 6, Math.min(L, sc().scrollLeft + sc().clientWidth - V.x0 - p.left - W - 16)) : L}px;top:${mapY(p, o.y)}px;width:${W}px;--c:${o.c};--u:${u};font-size:${fs}px`; e.k = fs / 16;
     q.textContent = o.q || ''; q.hidden = !o.q; $('.mgo', e).hidden = !o.a;
     if (document.activeElement !== ta && ta.value !== o.v) ta.value = o.v || ''; e.grow();
   }
@@ -518,7 +520,7 @@ const VM = new Map(); // 메모 요소
     if (Math.abs(d - pinch.d) > 12 || Math.hypot(x - pinch.x, y - pinch.y) > 10) pinch.moved = true;
     if (pinch.fold) { if (d < pinch.d * .6 && !pinch.done && pinch.d > 60) { pinch.done = true; V.fold(pinch.a.p, pinch.a.y, pinch.b.p, pinch.b.y); } return; }
     if (!pinch.moved) return;
-    pinch.s = clamp(d / pinch.d, .3 / pinch.z, 5 / pinch.z); if (Math.abs(pinch.s - 1) < .04 && !pinch.zoomed) pinch.s = 1; else pinch.zoomed = true;
+    pinch.s = clamp(d / pinch.d, .15 / pinch.z, 5 / pinch.z); if (Math.abs(pinch.s - 1) < .04 && !pinch.zoomed) pinch.s = 1; else pinch.zoomed = true;
     const r = $('#content'), q = sc().getBoundingClientRect(); pinch.nx = x; pinch.ny = y; const ox = pinch.x - q.left + pinch.sl - V.x0, oy = pinch.y - q.top + pinch.st; r.style.transformOrigin = `${ox}px ${oy}px`; r.style.transform = `translate(${x - pinch.x}px,${y - pinch.y}px) scale(${pinch.s})`;
   }
   function tend(e) {
@@ -528,7 +530,7 @@ const VM = new Map(); // 메모 요소
   }
   function zoomAt(z, cx, cy, tx, ty, from) {
     const q = sc().getBoundingClientRect(); if (from) { sc().scrollLeft = from.sl; sc().scrollTop = from.st; }
-    const at = locate(cx, cy), c = $('#content').getBoundingClientRect(), fx = (cx - c.left) / V.z; V.z = clamp(z, .3, 5); layout();
+    const at = locate(cx, cy), c = $('#content').getBoundingClientRect(), fx = (cx - c.left) / V.z; V.z = clamp(z, .15, 5); layout();
     sc().scrollLeft = V.x0 + fx * V.z - (tx ?? cx - q.left); sc().scrollTop = at.p.top + mapY(at.p, at.y) - (ty ?? cy - q.top); view();
   }
   V.zoom = f => { const q = sc().getBoundingClientRect(); zoomAt(V.z * f, q.left + q.width / 2, q.top + q.height / 3); };

@@ -9,13 +9,14 @@ const Panel = (() => {
   function area(val, ph, on, id) { const t = h('textarea', { rows: 2, placeholder: ph, value: val || '', id, oninput: () => { grow(t); on(t.value); }, onblur: flush }); requestAnimationFrame(() => t.isConnected && grow(t)); return t; }
   const where = (p, y, x) => h('button', { type: 'button', class: 'at', onclick: () => leaveFor(() => V.jump(p.key, y, x)) }, p.n ? V.label(p.key) + '쪽' : '빈 쪽');
 
+  const over = () => innerWidth <= 1000;
   // 휴대폰에서는 정리 칸이 종이를 덮으므로, 자리로 옮겨 갈 때 닫는다
-  const leaveFor = f => { if (innerWidth <= 1000) toggle(false); f(); };
+  const leaveFor = f => { if (over()) toggle(false); f(); };
 
   function open(item) { flush(); it = item; chat = []; draft = null; stopMet(); if (!TYPES[it.kind].tabs.includes(tab)) tab = 'info'; tabs(); show(); }
   function tabs() { fill($('#ptabs'), TYPES[it.kind].tabs.filter(t => t !== 'ai' || AI.on()).map(t => h('button', { type: 'button', role: 'tab', 'aria-selected': t === tab, onclick: () => { flush(); tab = t; tabs(); show(); } }, TABS[t]))); $('#ptabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   function go(t) { if (!TYPES[it.kind].tabs.includes(t)) return; tab = t; tabs(); show(); if ($('#reader').classList.contains('nopanel')) toggle(true); }
-  function toggle(on) { const r = $('#reader'); r.classList.toggle('nopanel', on == null ? undefined : !on); pref.set('panel', !r.classList.contains('nopanel')); $$('#pbody textarea').forEach(grow); }
+  function toggle(on, keep) { const r = $('#reader'); r.classList.toggle('nopanel', on == null ? undefined : !on); if (!over() && !keep) pref.set('panel', !r.classList.contains('nopanel')); $$('#pbody textarea').forEach(grow); }
   const show = () => { if (it) ({ info, quote, ref, memo, ai, toc })[tab](); };
 
   // 정리

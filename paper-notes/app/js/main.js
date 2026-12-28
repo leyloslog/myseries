@@ -3,7 +3,7 @@ const App = (() => {
   const TOOLS = [['hand', '넘기기'], ['pen', '펜', 1], ['marker', '형광펜'], ['eraser', '지우개'], ['lasso', '올가미'], ['text', '글자', 1], ['note', '메모'], ['link', '연결'], ['fold', '접기']];
   const HINT = { lasso: '글씨를 둘러 그리세요', text: '문장을 끌어 고르세요', note: '메모를 놓을 자리를 누르세요', link: '시작할 자리와 갈 곳을 차례로 누르세요', fold: '접을 부분을 위아래로 끄세요', hand: '' };
   const savePens = () => pref.set('pens', V.pen);
-  function setTool(t) { if (V.tool !== t) V.hidePop(); V.tool = t; pref.set('tool', t); V.cancelLink(); bar(); }
+  function setTool(t) { if (innerWidth <= 1000) Panel.toggle(false); if (V.tool !== t) V.hidePop(); V.tool = t; pref.set('tool', t); V.cancelLink(); bar(); }
   const sw = (cs, cur, f) => h('div', { class: 'sw' }, cs.map(c => h('button', { type: 'button', 'aria-label': '색 ' + c, 'aria-pressed': c === cur, style: '--c:' + c, onclick: () => { f(c); savePens(); bar(); } })));
   const ws = (a, cur, f) => h('div', { class: 'ws' }, a.map((w, i) => h('button', { type: 'button', 'aria-label': `굵기 ${i + 1}`, 'aria-pressed': w === cur, onclick: () => { f(w); savePens(); bar(); } }, h('i', { style: `--w:${4 + i * 4}px` }))));
   const seg = (a, cur, f) => segs(a, cur, v => { f(v); savePens(); bar(); });
@@ -33,7 +33,7 @@ const App = (() => {
   async function open(it, to) {
     if (!it) return toast('그 자료는 서재에 없습니다'); if (V.it) leave();
     it.op = Date.now(); if (!it.op1) { it.op1 = it.op; if (it.hasPdf && ['안 읽음', '연습 전'].includes(it.st)) it.st = TYPES[it.kind].st[1]; } Store.putItem(it);
-    closeMenu(); $('#library').hidden = true; $('#reader').hidden = false; if (innerWidth <= 1000) $('#reader').classList.add('nopanel'); V.sel = null; const my = opening = {}; pref.set('at', { i: it.id, ...(to || {}) });
+    closeMenu(); $('#library').hidden = true; $('#reader').hidden = false; $('#reader').classList.toggle('nopanel', innerWidth <= 1000 || !pref.get('panel', true)); V.sel = null; const my = opening = {}; pref.set('at', { i: it.id, ...(to || {}) });
     V.cur = null; $('#rtitle').textContent = titleOf(it); $('#bpage').textContent = ''; const p = V.open(it, to || (it.pos && { p: it.pos[0], y: it.pos[1] }));
     try { await p; } catch (e) { console.error(e); $('#vload').hidden = false; $('#vload').textContent = e?.name === 'PasswordException' ? '암호가 걸린 PDF라 열 수 없습니다.' : 'PDF를 열지 못했습니다: ' + (e?.message || ''); }
     if (opening !== my || V.it !== it) return; V.cur = null; Panel.open(it); V.layout(); page(); bar();
@@ -54,15 +54,26 @@ const App = (() => {
     const m = modal('쪽 이동과 찾기', [h('div', { class: 'inline' }, i, btn('이동', go, 'primary')), V.pdf && h('div', { class: 'inline' }, q, btn('찾기', find)), out]);
   }
   function more(e) {
+    if (innerWidth <= 1000) Panel.toggle(false);
     const it = V.it, cur = V.cur, T = TYPES[it.kind], fin = V.finger ?? !V.penSeen;
     menu(e.currentTarget, [{ label: '손가락으로도 쓰기', on: fin, do: () => { V.finger = !fin; pref.set('finger', V.finger); toast(V.finger ? '손가락으로도 씁니다. 두 손가락으로 넘깁니다.' : '손가락은 넘기기에만 씁니다'); } }, '-',
       { label: '필기한 PDF 저장', do: Exp.pdf }, { label: '정리 노트 저장 (글)', do: Exp.notes }, T.cite && { label: 'EndNote로 내보내기', do: () => Exp.library([it]) }, it.hasPdf && { label: '원본 PDF 저장', do: Exp.original }, '-',
-      { label: '이 쪽 뒤에 빈 쪽 넣기', do: () => V.addBlank(cur?.key || '') }, cur && !cur.n && V.pages.length > 1 && { label: '이 빈 쪽 지우기', do: async () => { if (!cur.objs.size || await ask('빈 쪽을 지울까요?', '이 쪽에 쓴 필기도 지워지고 되돌릴 수 없습니다.', '지우기', true)) V.delBlank(cur.key); } }, cur && !hidden('fold') && { label: '이 쪽 접기', do: () => V.fold(cur, 0, cur, cur.h) }, { label: it.hasPdf ? 'PDF 바꾸기' : 'PDF 넣기', do: async () => { if (!it.hasPdf || await ask('PDF를 바꿀까요?', '필기는 같은 쪽 번호의 같은 자리에 남습니다. 쪽 구성이 다르면 어긋날 수 있습니다.', 'PDF 고르기')) Lib.attach(it); } }, '-', { label: '사용법', do: help }]);
+      { label: '이 쪽 뒤에 빈 쪽 넣기', do: () => V.addBlank(cur?.key || '') }, cur && !cur.n && V.pages.length > 1 && { label: '이 빈 쪽 지우기', do: async () => { if (!cur.objs.size || await ask('빈 쪽을 지울까요?', '이 쪽에 쓴 필기도 지워지고 되돌릴 수 없습니다.', '지우기', true)) V.delBlank(cur.key); } }, cur && !hidden('fold') && { label: '이 쪽 접기', do: () => V.fold(cur, 0, cur, cur.h) }, { label: it.hasPdf ? 'PDF 바꾸기' : 'PDF 넣기', do: async () => { if (!it.hasPdf || await ask('PDF를 바꿀까요?', '필기는 같은 쪽 번호의 같은 자리에 남습니다. 쪽 구성이 다르면 어긋날 수 있습니다.', 'PDF 고르기')) Lib.attach(it); } }, '-', { label: '설정', do: settings }, { label: '사용법', do: help }]);
   }
+  // 설정은 계정에 저장되어 다른 기기에도 똑같이 적용된다
+  function settings() {
+    const box = h('div'), save = o => { Store.putItem({ ...Store.settings(), ...o }); draw(); if (V.it) V.layout(); Lib.render(); };
+    const draw = () => { const on = shown(), n = s => Store.live().filter(i => SPACES[s].kinds.includes(i.kind)).length; fill(box,
+      h('h3', {}, '홈 화면에 보이기'), ['paper', 'study', 'score'].map(s => { const y = on.includes(s); return toggle(SPACES[s].name, y, () => save({ hide: ['paper', 'study', 'score'].filter(x => x === s ? y : !on.includes(x)) }), `자료 ${n(s)}개${y ? '' : ' · 숨김'}`, y && on.length === 1); }),
+      h('p', { class: 'dim' }, '끄면 홈 화면의 메뉴와 목록에서만 사라집니다. 자료와 필기는 지워지지 않고, 다시 켜면 그대로 보입니다. 하나는 켜 두어야 합니다.'),
+      h('h3', {}, '메모 글자 크기'), segs([['s', '작게'], ['m', '보통'], ['l', '크게']], Store.settings().memo || 'm', v => save({ memo: v }), '메모 글자 크기')); };
+    draw(); modal('설정', box);
+  }
+
   // 노트: 종이 모양, 줄 간격, 좌우 너비
   const papers = (kind, cur, f, gap = 1) => h('div', { class: 'papers' }, Object.entries(PAPERS).filter(([k]) => k !== 'staff' && kind !== 'score' || kind === 'score' && k !== 'grid').map(([k, n]) => h('button', { type: 'button', 'aria-pressed': k === cur, onclick: () => f(k) }, h('i', { style: 'background:' + V.paperCSS(k, .55, gap).replace('none', '') + ';background-color:#fff' }), n)));
   function noteBox(e) {
-    const box = h('div', { class: 'nbox' }), pop = popover(e.currentTarget, box); if (!pop) return;
+    const box = h('div', { class: 'nbox' }), pop = popover(e.currentTarget, box); if (!pop) return; Panel.toggle(false, true); // 창이 겹치지 않게 정리 칸은 닫는다
     const it = V.it, W = [.32, .5, .8, 1], pw = V.pages[0]?.w || 595, near = s => !V[s] ? 0 : W.reduce((a, r) => Math.abs(pw * r - V[s]) < Math.abs(pw * a - V[s]) ? r : a);
     const set = o => { Object.assign(it, o); Store.putItem(it); pref.set('paper.' + it.kind, { paper: it.paper, gap: it.gap }); V.layout(); draw(); };
     const draw = () => fill(box, h('h3', {}, '노트 모양'), papers(it.kind, it.paper || 'line', k => set({ paper: k }), it.gap),
@@ -85,8 +96,8 @@ const App = (() => {
       if (e.key === 'Escape') { V.cancelLink(); V.hidePop(); return; } if (V.it?.turn ? ['PageDown', 'ArrowRight', 'ArrowDown', ' '].includes(e.key) : e.key === 'ArrowRight') { e.preventDefault(); V.turn(1); } else if (V.it?.turn ? ['PageUp', 'ArrowLeft', 'ArrowUp'].includes(e.key) : e.key === 'ArrowLeft') { e.preventDefault(); V.turn(-1); }
     });
     addEventListener('pagehide', () => { Panel.flush(); });
-    const at = pref.get('at', null); await Promise.race([Store.init(), sleep(400)]); Lib.render(); const it = at && Store.items.get(at.i); if (it && !it.del) open(it, at.p ? { p: at.p, y: at.y } : null);
+    const at = pref.get('at', null); await Promise.race([Store.init(), sleep(400)]); Lib.render(); const it = at && Store.items.get(at.i); if (it && !it.del && shown().includes(spaceOf(it.kind))) open(it, at.p ? { p: at.p, y: at.y } : null);
     await Promise.all([PM.init(), AI.init(), Exp.init()]); if (V.it && !document.activeElement?.closest?.('#panel')) Panel.open(V.it); Lib.render();
   }
-  return { start, open, bar, title, page, help, papers };
+  return { start, open, bar, title, page, help, papers, settings };
 })();
