@@ -341,9 +341,26 @@
   function same(typed, card, u) {
     const t = norm(typed);
     if (!t) return false;
-    const answers = u[0] === 'v' ? ((forms(card)[u.slice(1)] || [])[1] || '').replace(/\([^)]*\)/g, '').split(/[,/]/).flatMap((a, i, l) => i ? [a] : [a, l.join(',')]) : u[0] === 'c' ? [clozeText(card.f, u)] : [card.f, ...card.f.split(/[,/;\n]/), ...(card.p && KANA.test(card.p) ? [card.p] : [])];
-    const core = a => norm(a.replace(/\([^)]*\)|\[[^\]]*\]/g, '')).replace(/^(to|a|an|the) /, '');
-    return answers.some(a => norm(a) === t || core(a) && core(a) === core(typed));
+    return answersOf(card, u).some(a => norm(a) === t || core(a) && core(a) === core(typed));
+  }
+  const answersOf = (card, u) => u[0] === 'v' ? ((forms(card)[u.slice(1)] || [])[1] || '').replace(/\([^)]*\)/g, '').split(/[,/]/).flatMap((a, i, l) => i ? [a] : [a, l.join(',')]) : u[0] === 'c' ? [clozeText(card.f, u)] : [card.f, ...card.f.split(/[,/;\n]/), ...(card.p && KANA.test(card.p) ? [card.p] : [])];
+  const core = a => norm(a.replace(/\([^)]*\)|\[[^\]]*\]/g, '')).replace(/^(to|a|an|the) /, '');
+  /** 한 글자만 다르거나 이웃한 두 글자가 바뀌었는가 */
+  function oneOff(a, b) {
+    a = [...a]; b = [...b];
+    let i = 0, x = a.length - 1, y = b.length - 1;
+    while (i <= x && i <= y && a[i] === b[i]) i++;
+    while (x >= i && y >= i && a[x] === b[y]) x--, y--;
+    const m = x - i + 1, n = y - i + 1;
+    return m + n > 0 && m <= 1 && n <= 1 || m === 2 && n === 2 && a[i] === b[i + 1] && a[i + 1] === b[i];
+  }
+  /** 틀렸지만 오타로 보이는 답. 로마자처럼 글자를 이어 쓰는 말만 본다(한자나 가나는 한 글자가 다르면 다른 말이다).
+      활용형은 한 글자가 바로 외울 것이라 봐주지 않고, 단어장에 있는 다른 단어(others)를 쓴 것도 오타가 아니다. */
+  function typo(typed, card, u, others = []) {
+    const t = core(String(typed));
+    if (u[0] === 'v' || [...t].length < 4 || !/^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{M}\s'-]+$/u.test(t)) return false;
+    if (!answersOf(card, u).some(a => { const c = core(a); return [...c].length >= 4 && oneOff(t, c); })) return false;
+    return ![...others.map(c => c.f), ...forms(card).flatMap(f => f[1].split(/[,/]/))].some(f => core(bare(f)) === t);
   }
   const CLOZE = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
   const clozeText = (s, u) => [...s.matchAll(CLOZE)].filter(m => 'c' + m[1] === u).map(m => m[2]).join(', ');
@@ -361,6 +378,6 @@
     return newer(a, b);
   }
 
-  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
+  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);

@@ -201,14 +201,14 @@ html:lang(en) body{overflow-wrap:break-word}
 .ex button{position:relative;display:inline-grid;vertical-align:-6px;width:28px;height:24px;place-items:center}.ex button::after{content:"";position:absolute;inset:-8px}.ex .ui-ic{width:18px;height:18px}
 .pic{max-width:100%;max-height:30vh;border-radius:16px;margin:0 auto 16px;display:block}
 .gapb{border-bottom:2px solid;font-weight:700;padding:0 4px}.blank{display:inline-block;min-width:3em;border-bottom:2px solid;text-align:center;color:var(--dim)}
-.foot{flex:none;padding-top:8px}.answer{width:100%;min-height:var(--answer);font-size:16px}
+.foot{flex:none;padding-top:8px}.answer{width:100%;min-height:var(--answer);font-size:16px}.answer+.answer{margin-top:8px}
 .foot .ui-input{background:var(--sheet)}
 .grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.grades.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .grades button{min-height:var(--answer);border-radius:16px;background:var(--sheet);font-weight:600;font-size:16px;line-height:1.35;display:grid;align-content:center;justify-items:center}
 .grades small{font-weight:500}.grades .hot{background:var(--ink);color:var(--bg)}.grades .hot small{color:var(--bg);opacity:.75}
 .opts{display:grid;gap:8px}.opts button{min-height:50px;border-radius:14px;background:var(--sheet);padding:8px 14px;text-align:left;line-height:1.35;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.opts .yes{background:var(--ink);color:var(--bg);font-weight:600}.opts .no{text-decoration:line-through;color:var(--dim)}
-.wrote{margin-top:14px;color:var(--dim)}.wrote s{color:var(--ink)}
+.opts .yes{background:var(--ink);color:var(--bg);font-weight:600}.opts .no,.opts s{text-decoration:line-through;color:var(--dim)}.opts .no:has(small){text-decoration:none}.opts small{display:block;margin-top:2px;font-size:var(--sm);color:var(--ink)}
+.wrote{margin:0 0 8px;text-align:center;font-size:var(--sm);color:var(--dim)}.foot .pill{background:var(--sheet)}.wrote s{color:var(--ink)}
 .done{margin:auto;text-align:center;width:100%}.done strong{font-size:56px;letter-spacing:-.04em;line-height:1.1;display:block}
 .forms{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}.forms span{padding:5px 11px;border-radius:12px;background:light-dark(#f2f2f7,#2c2c2e)}.forms small{display:block}.forms b{font-weight:600}.forms .on{background:var(--ink);color:var(--bg)}.forms .on small{color:var(--bg);opacity:.75}
 .nextex{min-height:44px;padding:0 14px;color:var(--dim);font-size:var(--sm)}

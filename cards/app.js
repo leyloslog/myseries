@@ -417,8 +417,8 @@ function nextDue() {
   return d === Infinity ? '' : T`다음 복습은 ${d - Date.now() < 6e4 ? T`곧` : T`${C.gap(d - Date.now())} 뒤`}입니다.`;
 }
 
-let MODES; onLang(() => { MODES = [['flip', T`뒤집기`], ['type', T`쓰기`], ['choice', T`고르기`], ['listen', T`듣기`]]; });
-let MODE_SAY; onLang(() => { MODE_SAY = { flip: T`단어를 보고 뜻을 떠올린 뒤 답을 확인합니다.`, type: T`뜻을 보고 단어를 직접 씁니다.`, choice: T`보기 네 개에서 답을 고릅니다.`, listen: T`발음만 듣고 단어와 뜻을 떠올립니다.` }; });
+let MODES; onLang(() => { MODES = [['flip', T`뒤집기`], ['type', T`쓰기`], ['choice', T`고르기`], ['listen', T`듣기`], ['pron', T`읽기`]]; });
+let MODE_SAY; onLang(() => { MODE_SAY = { flip: T`단어를 보고 뜻을 떠올린 뒤 답을 확인합니다.`, type: T`뜻을 보고 단어를 직접 씁니다.`, choice: T`보기 네 개에서 답을 고릅니다.`, listen: T`발음만 듣고 단어와 뜻을 떠올립니다.`, pron: T`단어의 발음이나 발음에 맞는 단어를 고릅니다. 발음을 적은 카드만 묻습니다.` }; });
 let WHEN; onLang(() => { WHEN = [['now', T`나오자마자`], ['answer', T`답 볼 때`], ['tap', T`누를 때만`]]; });
 function studyBox(mine) {
   const { p } = tally(mine), n = sum(p), cf = conf();
@@ -721,10 +721,12 @@ async function readFiles(list) {
 
 /* ================= 외우기 ================= */
 let S = null;
-function startStudy(cram, only) {
+/** only: 이 카드들만, items: 이 문제들만(방금 틀린 것) */
+function startStudy(cram, only, items) {
   const mine = pool(), cf = conf();
-  S = { cram, drill: cram === 'drill', mode: cf.mode, undo: [], done: 0, ok: 0, all: 0, main: [], learn: [], t0: Date.now() };
-  if (S.drill) S.main = shuffle(mine.filter(c => !c.z && C.forms(c).length)).flatMap(c => shuffle(C.forms(c).map((f, i) => ({ c: c.id, u: 'v' + i }))).slice(0, 2)).slice(0, 30);
+  S = { cram, drill: cram === 'drill', mode: cf.mode, undo: [], done: 0, ok: 0, all: 0, main: [], learn: [], miss: [], t0: Date.now() };
+  if (items) S.main = shuffle(items);
+  else if (S.drill) S.main = shuffle(mine.filter(c => !c.z && C.forms(c).length)).flatMap(c => shuffle(C.forms(c).map((f, i) => ({ c: c.id, u: 'v' + i }))).slice(0, 2)).slice(0, 30);
   else if (cram) S.main = shuffle(only || mine.filter(c => !c.z)).map(c => ({ c: c.id, u: C.unitsOf(c, decks.get(c.d))[0] }));
   else {
     const p = C.plan(mine, deckOf, Date.now(), [...cards.values()]), q = x => ({ c: x.c.id, u: x.u, d: x.d });
@@ -737,7 +739,7 @@ function startStudy(cram, only) {
   voiceIt();
 }
 function take() {
-  S.shown = false; S.ex = Math.random(); S.exi = 0; S.typed = ''; S.choice = null; S.opts = null; S.right = null; S.t0 = Date.now();
+  S.shown = false; S.ex = Math.random(); S.exi = 0; S.typed = ''; S.choice = null; S.opts = null; S.right = null; S.near = false; S.t0 = Date.now();
   S.learn = S.learn.filter(x => cards.has(x.c)).sort((a, b) => a.d - b.d); S.main = S.main.filter(x => cards.has(x.c) && !cards.get(x.c).z);
   const now = Date.now();
   if (S.learn.length && S.learn[0].d <= now) S.cur = S.learn.shift();
@@ -752,6 +754,18 @@ const formOf = (c, u) => C.forms(c)[u.slice(1)] || ['', ''];
 const noGloss = f => f.replace(/\s*\([^)]*\)/g, '') || f;
 /** 고르기에서 맞는 답 */
 const rightOf = (c, u) => u[0] === 'v' ? noGloss(formOf(c, u)[1]) : u === 'r' ? c.f : c.b;
+const answerOf = (c, u) => S.how === 'pron' ? c[S.ask] : rightOf(c, u);
+/** 고르기에서 잘못 고른 말이 무엇인지: 단어를 골랐으면 그 뜻을, 뜻이나 발음을 골랐으면 그 단어를 알려 준다. */
+function aboutPick(c, u, o) {
+  const first = t => C.bare(t || '').split('\n')[0].slice(0, 60);
+  if (u[0] === 'v') {
+    const mine = C.forms(c).find(f => noGloss(f[1]) === o);
+    if (mine || o === c.f) return mine ? mine[0] : first(c.b);
+    const x = [...cards.values()].find(x => x.d === c.d && C.forms(x).some(f => f[1] === o)); return x ? first(x.f) : '';
+  }
+  const side = S.how === 'pron' ? S.ask : u === 'r' ? 'f' : 'b', x = [...cards.values()].find(x => x.d === c.d && x.id !== c.id && x[side] === o);
+  return !x ? '' : side === 'f' ? [x.o, first(x.b)].filter(Boolean).join(' · ') : first(x.f);
+}
 /** 이 카드에 쓸 수 있는 방법. 재료가 모자라면 뒤집기로 바꾼다. */
 function how(c, u) {
   if (u[0] === 'v') {
@@ -767,6 +781,18 @@ function how(c, u) {
   const m = S.mode, cz = u[0] === 'c';
   if (m === 'type') return cz || c.b && c.f.length <= 60 ? 'type' : 'flip';
   if (m === 'listen') return canSay() && !cz ? 'listen' : 'flip';
+  if (m === 'pron') {
+    // 발음이 단어와 똑같으면(가나로만 적은 말) 답이 보이므로 묻지 않는다.
+    const ok = x => x.p && !/\{\{c\d/.test(x.f) && C.norm(x.p) !== C.norm(x.f);
+    if (cz || !ok(c)) return 'flip';
+    const ask = Math.random() < .5 ? 'p' : 'f', give = ask === 'p' ? 'f' : 'p', len = x => Math.abs(x.length - c[ask].length);
+    const others = [...new Set([...cards.values()].filter(x => x.d === c.d && x.id !== c.id && ok(x) && C.norm(x.p) !== C.norm(c.p) && C.norm(x.f) !== C.norm(c.f)).map(x => x[ask]))];
+    if (others.length < 3) return 'flip';
+    S.ask = ask; S.give = give;
+    // 길이가 비슷한 것끼리 섞어, 길이만 보고 고르지 못하게 한다.
+    S.opts = shuffle([c[ask], ...shuffle(shuffle(others).sort((a, b) => len(a) - len(b)).slice(0, 6)).slice(0, 3)]);
+    return 'pron';
+  }
   if (m === 'choice') {
     if (cz || !c.b) return 'flip';
     const side = u === 'r' ? 'f' : 'b', me = c[side];
@@ -784,7 +810,7 @@ function voiceIt(after) {
   if (u[0] === 'v') { if (when() !== 'tap') after ? say(formOf(c, u)[1], langOf(c)) : when() === 'now' && sayCard(c); return; }
   if (S.how === 'listen' && !after) return sayCard(c);
   if (S.how === 'listen' || when() === 'tap') return;
-  const asks = when() === 'now' && u === 'f' && S.how !== 'type';
+  const asks = when() === 'now' && u === 'f' && S.how !== 'type' && S.how !== 'pron';
   if (after ? !asks : asks) sayCard(c);
 }
 const size = s => { const n = C.bare(s).length; return n > 90 ? ' long' : n > 28 ? ' mid' : ''; };
@@ -792,7 +818,7 @@ screens.study = () => {
   if (!S) { V = { n: 'home' }; return screens.home(); }
   if (!S.cur) {
     const later = S.learn.length;
-    return `<div class="study"><div class="bar"><span><button class="ico" data-a="quit" aria-label="${T`닫기`}">${ic('x')}</button></span><b></b><span>${S.undo.length ? `<button class="ico" data-a="undo" aria-label="${T`되돌리기`}">${ic('undo')}</button>` : ''}</span></div><div class="done"><p>${S.cram ? T`다 봤어요` : T`오늘 볼 카드를 다 봤어요`}</p><strong class="num">${num(S.done)}</strong><p class="note">${T`번 외움`}${S.done ? ` · ${T`기억함 ${Math.round(S.ok / S.done * 100)}%`}` : ''}${later ? `<br>${T`${num(later)}장은 ${C.gap(S.learn[0].d - Date.now())} 뒤에 다시 볼 수 있어요`}` : ''}</p>${S.cram ? '' : goalBar()}</div><div class="foot"><button class="ui-main answer" data-a="quit">${T`마치기`}</button></div></div>`;
+    return `<div class="study"><div class="bar"><span><button class="ico" data-a="quit" aria-label="${T`닫기`}">${ic('x')}</button></span><b></b><span>${S.undo.length ? `<button class="ico" data-a="undo" aria-label="${T`되돌리기`}">${ic('undo')}</button>` : ''}</span></div><div class="done"><p>${S.cram ? T`다 봤어요` : T`오늘 볼 카드를 다 봤어요`}</p><strong class="num">${num(S.done)}</strong><p class="note">${T`번 외움`}${S.done ? ` · ${T`기억함 ${Math.round(S.ok / S.done * 100)}%`}` : ''}${later ? `<br>${T`${num(later)}장은 ${C.gap(S.learn[0].d - Date.now())} 뒤에 다시 볼 수 있어요`}` : ''}</p>${S.cram ? '' : goalBar()}</div><div class="foot">${S.miss.length ? `<button class="ui-soft pill answer" data-a="missed">${T`틀린 ${num(S.miss.length)}장 다시 보기`}</button>` : ''}<button class="ui-main answer" data-a="quit">${T`마치기`}</button></div></div>`;
   }
   const c = cards.get(S.cur.c), u = S.cur.u, cz = u[0] === 'c', lang = langOf(c), L = lang2(lang), h = S.how, show = S.shown;
   const spk = big => canSay() ? `<button class="say${big ? ' big' : ''}" data-a="say" aria-label="${T`발음 듣기`}">${ic('say')}</button>` : '';
@@ -807,15 +833,17 @@ screens.study = () => {
   const pf = c.img && (c.imf || askWord || cz && !c.b) ? imgTag(c.img) : '', pb = show && c.img && !pf ? imgTag(c.img) : '';
   let face;
   if (h === 'listen' && !show) face = `${spk(true)}<p class="pron">${T`들리는 말을 떠올려 보세요`}</p>`;
+  else if (h === 'pron' && !show) face = S.give === 'p' ? `<div class="word${size(c.p)}" ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</div><p class="pron">${T`이 발음의 단어를 고르세요`}</p>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div><p class="pron">${T`이 단어의 발음을 고르세요`}</p>`;
   else if (vf) face = `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div><p class="pron">${esc((c.b || '').split('\n')[0])}</p><div><p class="askf">${esc(formOf(c, u)[0])}</p></div>${show ? `<div class="ans"><div class="word" ${L}>${esc(rightOf(c, u))}</div>${(formOf(c, u)[1].match(/\(([^)]*)\)/) || [])[1] ? `<p class="pron">${esc(formOf(c, u)[1].match(/\(([^)]*)\)/)[1])}</p>` : ''}${spk()}${extra}</div>` : spk()}`;
   else if (askWord) face = pf + (mean || '') + (show ? `<div class="ans">${word}${spk()}${extra}</div>` : '');
   else if (cz) face = pf + `<div class="word${size(c.f)}" ${L}>${clozeHtml(c.f, u, show)}</div>` + (show ? `${spk()}${mean || extra || pb ? `<div class="ans">${pb}${mean}${extra}</div>` : ''}` : '');
   else face = pf + (show ? `${word}${spk()}<div class="ans">${pb}${mean}${extra}</div>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div>${spk()}`);
-  if (show && h === 'type') face += `<p class="wrote">${S.right ? T`맞았어요` : S.typed ? `${T`쓴 답`} <s ${L}>${esc(S.typed)}</s>` : T`쓰지 않고 넘김`}</p>`;
   let foot;
   if (!show && h === 'type') foot = `<form data-f="type" style="display:grid;gap:8px"><input class="ui-input" id="k-typed" ${L} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${cz ? T`빈칸에 들어갈 말` : vf ? T`${esc(formOf(c, u)[0])} 쓰기` : T`단어 쓰기`}" aria-label="${T`답 쓰기`}" enterkeyhint="done"><button class="ui-main answer">${T`확인`}</button></form>`;
-  else if (h === 'choice') foot = `<div class="opts">${S.opts.map((o, i) => { const a = rightOf(c, u); return `<button data-a="choose" data-v="${i}" class="${show ? o === a ? 'yes' : i === S.choice ? 'no' : '' : ''}"${show ? ' disabled' : ''}><span>${rich(o.length > 80 ? o.slice(0, 80) + '…' : o)}</span>${show && o === a ? ic('check') : ''}</button>`; }).join('')}</div>${show ? '<div style="height:8px"></div>' + grades(c, u) : ''}`;
+  else if (h === 'choice' || h === 'pron') foot = `<div class="opts">${S.opts.map((o, i) => { const a = answerOf(c, u), about = show && o !== a && i === S.choice ? aboutPick(c, u, o) : ''; return `<button data-a="choose" data-v="${i}" class="${show ? o === a ? 'yes' : i === S.choice ? 'no' : '' : ''}"${show ? ' disabled' : ''}><span>${about ? `<s>${rich(o.length > 80 ? o.slice(0, 80) + '…' : o)}</s><small>${esc(about)}</small>` : rich(o.length > 80 ? o.slice(0, 80) + '…' : o)}</span>${show && o === a ? ic('check') : ''}</button>`; }).join('')}</div>${show ? '<div style="height:8px"></div>' + grades(c, u) : ''}`;
   else foot = show ? grades(c, u) : `<button class="ui-main answer" data-a="show">${T`답 보기`}</button>`;
+  // 답이 길어도 바로 보이게 단추 바로 위에 둔다.
+  if (show && h === 'type') foot = `<p class="wrote">${S.right ? T`맞았어요` : S.near ? `${T`오타인 것 같아요`} <s ${L}>${esc(S.typed)}</s>` : S.typed ? `${T`쓴 답`} <s ${L}>${esc(S.typed)}</s>` : T`쓰지 않고 넘김`}</p>` + foot;
   const r = k => S.main.concat(S.learn, [S.cur]).filter(x => { const s = (cards.get(x.c).s || {})[x.u]; return (s ? s.st === 2 ? 'r' : 'l' : 'n') === k; }).length;
   const s = (c.s || {})[u], now = s ? s.st === 2 ? 'r' : 'l' : 'n', lab = (k, t) => { const n = num(r(k)); return `<span class="num">${now === k ? `<b>${t} ${n}</b>` : `${t} ${n}`}</span>`; };
   const left = S.main.length + S.learn.length + 1;
@@ -824,19 +852,20 @@ screens.study = () => {
   <div class="deckbox${left > 1 ? ' two2' : ''}${left > 2 ? ' three3' : ''}"><div class="face${S.turn ? ' turn' : ''}" id="face"><div>${face}</div></div></div><div class="foot">${foot}</div></div>`;
 };
 let GRADES; onLang(() => { GRADES = [[1, T`몰라요`], [2, T`헷갈려요`], [3, T`알아요`], [4, T`쉬워요`]]; });
+const missed = () => S.right === false && !S.near;
 function grades(c, u) {
-  if (S.cram) return `<div class="grades g2"><button data-a="grade" data-v="1" class="${S.right === false ? 'hot' : ''}">${T`몰라요`}</button><button data-a="grade" data-v="3" class="${S.right === false ? '' : 'hot'}">${T`알아요`}</button></div>`;
+  if (S.cram) return `<div class="grades g2"><button data-a="grade" data-v="1" class="${missed() ? 'hot' : ''}">${T`몰라요`}</button><button data-a="grade" data-v="3" class="${missed() ? '' : 'hot'}">${T`알아요`}</button></div>`;
   const now = Date.now();
   // 고른 답과 단추에 적힌 날짜가 같도록 한 번만 계산한다.
   S.next = S.next && S.next.k === c.id + u + c.m ? S.next : { k: c.id + u + c.m, v: C.preview((c.s || {})[u], conf().keep, now) };
-  const hot = S.right === false ? 1 : 3;
+  const hot = missed() ? 1 : 3;
   return `<div class="grades">${GRADES.map(([g, l]) => `<button data-a="grade" data-v="${g}" class="${g === hot ? 'hot' : ''}">${l}<small>${C.gap(S.next.v[g].d - now)}</small></button>`).join('')}</div>`;
 }
 function reveal() { S.shown = true; S.turn = true; render(); S.turn = false; voiceIt(true); }
 function grade(g) {
   const cur = S.cur, c = cards.get(cur.c), u = cur.u, old = (c.s || {})[u], ms = Math.min(6e4, Date.now() - S.t0), t = Date.now();
-  const snap = { cur, main: S.main.slice(), learn: S.learn.slice(), card: structuredClone(c), all: S.all, done: S.done, ok: S.ok, t };
-  S.done++; if (g > 1) S.ok++;
+  const snap = { cur, main: S.main.slice(), learn: S.learn.slice(), card: structuredClone(c), all: S.all, done: S.done, ok: S.ok, miss: S.miss.slice(), t };
+  S.done++; if (g > 1) S.ok++; else if (!S.miss.some(x => x.c === cur.c && x.u === u)) S.miss.push({ c: cur.c, u });
   if (S.cram) { if (g === 1) S.main.splice(Math.min(S.main.length, 5), 0, cur); } else {
     const next = S.next.v[g];
     next.d += t - next.lr; next.lr = t; if (!old) next.f = t;
@@ -854,7 +883,7 @@ function undo() {
   const o = S.undo.pop();
   if (!o) return;
   if (o.log) { saveCard(o.card); log(Object.fromEntries(Object.entries(o.log).map(([k, v]) => [k, -v])), o.t); }
-  Object.assign(S, { main: o.main, learn: o.learn, all: o.all, done: o.done, ok: o.ok, next: null });
+  Object.assign(S, { main: o.main, learn: o.learn, all: o.all, done: o.done, ok: o.ok, miss: o.miss, next: null });
   S.main = o.main.slice(); S.learn = o.learn.slice(); S.main.unshift(o.cur);
   const learn = S.learn; S.learn = []; take(); S.learn = learn;
   render(true);
@@ -879,9 +908,9 @@ addEventListener('keydown', e => {
   if (typing || e.metaKey || e.ctrlKey || e.altKey || !S.cur) return;
   if (e.key === 'r') return act.say();
   if (!S.shown) {
-    if (S.how === 'choice' && /^[1-4]$/.test(e.key)) act.choose(+e.key - 1);
+    if (['choice', 'pron'].includes(S.how) && /^[1-4]$/.test(e.key)) act.choose(+e.key - 1);
     else if (['flip', 'listen'].includes(S.how) && [' ', 'Enter'].includes(e.key)) { e.preventDefault(); reveal(); }
-  } else if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); grade(S.right === false ? 1 : 3); }
+  } else if ([' ', 'Enter'].includes(e.key)) { e.preventDefault(); grade(missed() ? 1 : 3); }
   else if (/^[1-4]$/.test(e.key)) grade(S.cram ? +e.key > 1 ? 3 : 1 : +e.key);
 });
 
@@ -1065,7 +1094,8 @@ const act = {
   paste: () => { if (sheet.open) sheet.close(); go('paste', { text: '', d: V.d, topic: V.topic, use: V.use, lang: V.n === 'ai' ? V.lang : '', fill: V.fill }); }, readPaste: () => { if (!(V.text || '').trim()) { V.err = T`먼저 내용을 붙여넣어 주세요.`; return render(); } toImport(C.readText(V.text), { to: V.d, fill: V.fill, lang: V.lang === 'none' ? HOME[T.lang] : V.lang, name: (V.topic || '').trim().split('\n')[0].slice(0, 24), use: V.use }); },
   pickFile: () => { if (sheet.open) sheet.close(); pickFile('', readFiles, true); }, doImport, sample: () => { toImport(C.readText(TEXTS[T.lang].sample), { name: TEXTS[T.lang].sampleName, lang: TEXTS[T.lang].sampleLang, use: 'travel' }); doImport(); },
   quit: () => { hush(); S = null; back(); }, show: reveal, grade: v => grade(+v), undo,
-  choose: v => { if (S.shown) return; const c = cards.get(S.cur.c); S.choice = +v; S.right = S.opts[v] === rightOf(c, S.cur.u); reveal(); },
+  choose: v => { if (S.shown) return; const c = cards.get(S.cur.c); S.choice = +v; S.right = S.opts[v] === answerOf(c, S.cur.u); reveal(); },
+  missed: () => { const list = S.miss.filter(x => cards.has(x.c)), kind = S.drill ? 'drill' : 'miss'; hush(); S = null; back(); startStudy(kind, null, list); },
   say: () => { const c = cards.get(S.cur.c); if (S.cur.u === 'r' && !S.shown || S.cur.u[0] === 'c' && !S.shown) return; if (S.cur.u[0] === 'v' && S.shown) return say(formOf(c, S.cur.u)[1], langOf(c)); sayCard(c); }, sayEx: v => { const c = cards.get(S.cur.c), e = (C.examples(c)[v] || [''])[0]; say(e, langOf(c, e)); }, nextEx: () => { S.exi++; const f = $('#face').scrollTop; render(); $('#face').scrollTop = f; },
   drill: () => startStudy('drill'), weak: () => startStudy('weak', weakCards().slice(0, 20)), goal: v => { setConf({ goal: +v }); sheet.close(); render(); },
   goalMenu: () => openSheet(`<h2>${T`하루 목표`}</h2><p class="note">${T`답을 누른 횟수로 셉니다.`}</p>${seg('goal', goalOf(), [10, 20, 30, 50, 100].map(n => [n, T`${n}번`]), T`하루 목표`)}<div class="ui-acts"><button class="ui-soft" data-a="close">${T`닫기`}</button></div>`),
@@ -1117,7 +1147,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target;
-  if (f.dataset.f === 'type') { const c = cards.get(S.cur.c); S.typed = $('#k-typed').value.trim(); S.right = C.same(S.typed, c, S.cur.u); return reveal(); }
+  if (f.dataset.f === 'type') { const c = cards.get(S.cur.c); S.typed = $('#k-typed').value.trim(); S.right = C.same(S.typed, c, S.cur.u); S.near = !S.right && C.typo(S.typed, c, S.cur.u, [...cards.values()].filter(x => x.d === c.d && x.id !== c.id)); return reveal(); }
   if (f.dataset.f === 'deck') {
     const leaf = f.elements.name.value.trim().replace(/\s*::\s*/g, '::'), name = leaf && [f.elements.up && f.elements.up.value, leaf].filter(Boolean).join('::'), old = V.n === 'deck' && decks.get(V.id);
     if (!name) return;

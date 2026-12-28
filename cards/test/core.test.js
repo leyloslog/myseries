@@ -66,6 +66,11 @@ test('하루 새 카드 수, 쉬는 카드, 양쪽 묻기', () => {
 test('쓴 답 맞히기', () => {
   const c = { f: 'to give up (on)', b: '포기하다', p: '' };
   ok(C.same('Give up', c, 'f')); ok(!C.same('give', c, 'f')); ok(!C.same('', c, 'f'));
+  const T = (t, f, o, u = 'f', x = {}) => C.typo(t, { f, ...x }, u, o);
+  ok(T('aple', 'apple') && T('appel', 'apple') && T('applee', 'apple') && T('to apologise', 'apologize'), '한 글자 오타');
+  ok(!T('pineapple', 'apple') && !T('apple', 'apple') && !T('appla', 'apples') && !T('ct', 'cat') && !T('', 'apple'));
+  ok(!T('form', 'from', [{ f: 'form' }]) && T('form', 'from', []), '단어장에 있는 다른 단어는 오타가 아니다');
+  ok(!T('電話', '電車') && !T('서울역에', '서울역은') && !T('writen', 'write', [], 'v0', { v: '과거분사: written' }));
   ok(C.same('たべる', { f: '食べる', p: 'たべる' }, 'f'));
   ok(C.same('서울', { f: '수도는 {{c1::서울::도시}}' }, 'c1'));
 });
