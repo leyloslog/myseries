@@ -1,0 +1,80 @@
+'use strict';
+// 내보내기: 필기가 들어간 PDF, EndNote(RIS), BibTeX, 정리 노트, 전체 백업
+const Exp = (() => {
+  let dl = null;
+  const safe = s => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 80) || '여백';
+  async function save(filename, data) {
+    if (!dl) { if (typeof data === 'string') return copyText(data); return toast('이 화면에서는 파일로 저장할 수 없습니다'); }
+    try { await dl.save({ filename, data }); } catch (e) { if (e?.code !== 'declined') toast(e?.code === 'host_unavailable' ? '이 앱에서는 파일을 저장할 수 없습니다. 브라우저에서 열어 주세요.' : '저장하지 못했습니다: ' + (e?.message || e?.code || '')); throw e; }
+  }
+  // 정리 칸에 적은 내용을 EndNote의 노트 칸으로 함께 보낸다
+  async function withNotes(i) {
+    const T = TYPES[i.kind], L = T.f.filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${i.f[k].replace(/\n+/g, ' / ')}`); if (i.st) L.unshift(`[상태] ${i.st}`);
+    for (const [k, d] of [...await Store.readAnn(i.id)].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) if (k.startsWith('a~')) for (const o of d.o) if (o.t === 'q' && !o.x1 && o.r) L.push(`[옮길 문장, ${i.first ? +i.first + +k.split('~')[1].slice(1) - 1 : k.split('~')[1].slice(1)}쪽] ${o.x}${o.v ? ' → ' + o.v : ''}`);
+    return { ...i.bib, title: titleOf(i), keywords: [...new Set([...(i.bib?.keywords || []), ...(i.topics || [])])], notes: L.join('\n') };
+  }
+  async function refs(list, name) {
+    const fmt = f => async () => { try { if (f === 'ris') await save(safe(name) + '.txt', '\uFEFF' + Bib.toRIS(list)); else await save(safe(name) + ' bibtex.txt', Bib.toBibTeX(list)); m.done(); } catch { /* 안내는 위에서 했다 */ } };
+    const m = modal(`문헌 ${list.length}개 내보내기`, h('div', { class: 'steps' }, h('p', {}, 'EndNote에서 여는 법'), h('ol', {}, h('li', {}, '저장한 .txt 파일을 EndNote가 있는 컴퓨터로 옮깁니다.'), h('li', {}, 'File ▸ Import ▸ File을 엽니다.'), h('li', {}, 'Import Option은 Reference Manager (RIS), Text Translation은 Unicode (UTF-8)로 고릅니다.')), h('p', { class: 'dim' }, '정리 칸의 내용은 Notes에, 주제는 Keywords에 들어갑니다.')), [btn('RIS 글 복사', () => copyText(Bib.toRIS(list))), btn('BibTeX', fmt('bib')), btn('EndNote용 RIS 저장', fmt('ris'), 'primary')]);
+  }
+  async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '여백 문헌 ' + today()); }
+
+  function notesText(i, quotes, memos, rf) {
+    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
+    for (const [k, n] of T.f) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
+    if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
+    if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
+    if (rf.length) L.push('## 참고문헌', '', ...rf.map(r => `${r.n}. ${r.x}`), '');
+    return L.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
+  }
+  const notes = () => save(safe(titleOf(V.it)) + ' 정리.md', notesText(V.it, V.all('q'), V.all('n'), V.ann.docs.get('refs')?.v || [])).catch(() => {});
+
+  // ── 필기한 PDF
+  function card(text, quote, w, bg, bold) {
+    const K = 3, c = document.createElement('canvas'), g = c.getContext('2d'), F = s => `${s}px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`, wrap = (t, f, W) => { g.font = f; const out = []; for (const para of t.split('\n')) { let l = ''; for (const ch of para) { if (g.measureText(l + ch).width > W) { const sp = l.lastIndexOf(' '); if (sp > l.length * .5 && ch !== ' ') { out.push(l.slice(0, sp)); l = l.slice(sp + 1) + ch; } else { out.push(l); l = ch === ' ' ? '' : ch; } } else l += ch; } out.push(l); } return out; };
+    const q = quote ? wrap(quote, F(8), w - 18) : [], t = text ? wrap(text, F(10.5), w - 12) : [], H = 8 + q.length * 11 + (q.length ? 4 : 0) + t.length * 15 + 4; c.width = w * K; c.height = Math.ceil(H * K); g.scale(K, K); g.fillStyle = bg; g.fillRect(0, 0, w, H); g.textBaseline = 'top'; let y = 6;
+    if (q.length) { g.fillStyle = '#8a92c9'; g.fillRect(6, y, 1.5, q.length * 11); g.font = F(8); g.fillStyle = '#555'; q.forEach(l => { g.fillText(l, 12, y + 1); y += 11; }); y += 4; } g.font = F(10.5); g.fillStyle = bold ? '#fff' : '#1b1b1f'; t.forEach(l => { g.fillText(l, 6, y + 1); y += 15; });
+    return { url: c.toDataURL('image/png'), w, h: H };
+  }
+  const inv = m => { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
+  const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+  async function annotated(src, pages, it) {
+    const P = PDFLib, doc = src ? await P.PDFDocument.load(src.slice(0), { updateMetadata: false }) : await P.PDFDocument.create(), pj = src ? await V.loadPDF(src) : null;
+    if (src) { const orig = doc.getPages(); pages.forEach((p, i) => { p._pg = p.n ? orig[p.n - 1] : null; }); }
+    pages.forEach((p, i) => { if (!p.n) p._pg = doc.insertPage(i, [p.w, p.h]); });
+    const N = P.PDFNumber.of, op = (n, ...a) => P.PDFOperator.of(n, a.map(v => typeof v === 'number' ? N(+v.toFixed(3)) : v)), O = P.PDFOperatorNames;
+    const mul = doc.context.register(doc.context.obj({ Type: 'ExtGState', BM: 'Multiply' })), tm = new Map(), box = new Map();
+    for (const p of pages) {
+      const os = [...p.objs.values()], pg = p._pg; let a = V.ml, b = V.mr;
+      for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'n' ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
+      const t = p.n ? (await pj.getPage(p.n)).getViewport({ scale: 1 }).transform : [1, 0, 0, -1, 0, p.h], m = inv(t), pt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; tm.set(p.key, { pg, pt });
+      const c1 = pt(-a, 0), c2 = pt(p.w + b, p.h), X = Math.min(c1[0], c2[0]), Y = Math.min(c1[1], c2[1]), W = Math.abs(c1[0] - c2[0]), H = Math.abs(c1[1] - c2[1]); pg.setMediaBox(X, Y, W, H); pg.setCropBox(X, Y, W, H);
+      const L = [op('q'), op('cm', ...m)], fillC = c => op('rg', ...rgb(c)), rect = (x, y, w, h) => { L.push(op('re', x, y, w, h), op('f')); };
+      const ruled = (x, w) => { if (w <= 0) return; L.push(op('rg', 1, 1, 1)); rect(x, 0, w, p.h); const k = it.paper || 'line'; if (k === 'none') return; L.push(op('RG', .82, .83, .9), op('w', .5)); const ln = (x1, y1, x2, y2) => L.push(op('m', x1, y1), op('l', x2, y2), op('S')); if (k === 'line') for (let y = 33; y < p.h; y += 22) ln(x, y, x + w, y); else if (k === 'staff') for (let y = 30; y + 28 < p.h; y += 74) for (let i = 0; i < 5; i++) ln(x, y + i * 7, x + w, y + i * 7); else if (k === 'grid') { for (let y = 0; y < p.h; y += 16.5) ln(x, y, x + w, y); for (let q = x; q <= x + w; q += 16.5) ln(q, 0, q, p.h); } else { L.push(op('rg', .7, .73, .82)); for (let y = 8; y < p.h; y += 16.5) for (let q = x + 8; q < x + w; q += 16.5) rect(q, y, .9, .9); } };
+      ruled(-a, a); ruled(p.w, b); if (!p.n) ruled(0, p.w);
+      if (os.some(o => o.k === 'h')) { const gs = pg.node.newExtGState('YB', mul); L.push(op('q'), op('gs', gs)); for (const o of os) { if (o.t === 'm' && o.k === 'h') { L.push(fillC(o.c)); o.r.forEach(r => rect(...r)); } else if (o.t === 's' && o.k === 'h') stroke(o); } L.push(op('Q')); }
+      function stroke(o) {
+        const q = Ink.pts(o).p; L.push(op('RG', ...rgb(o.c)), op('J', 1), op('j', 1)); if (q.length === 1) { L.push(op('w', Ink.width(o.k, o.w, q[0][2])), op('m', q[0][0], q[0][1]), op('l', q[0][0] + .01, q[0][1]), op('S')); return; }
+        const W = i => +(Math.round(Ink.width(o.k, o.w, (q[i - 1][2] + q[i][2]) / 2) * 8) / 8 || .12).toFixed(3); let cw = W(1), mx = q[0][0], my = q[0][1]; L.push(op('w', cw), op('m', mx, my));
+        for (let i = 1; i < q.length; i++) { const w = W(i), A = q[i - 1], B = q[i], end = i === q.length - 1, nx = end ? B[0] : (A[0] + B[0]) / 2, ny = end ? B[1] : (A[1] + B[1]) / 2; if (w !== cw) { L.push(op('S'), op('w', w), op('m', mx, my)); cw = w; } L.push(op('c', mx + (A[0] - mx) * 2 / 3, my + (A[1] - my) * 2 / 3, nx + (A[0] - nx) * 2 / 3, ny + (A[1] - ny) * 2 / 3, nx, ny)); mx = nx; my = ny; } L.push(op('S'));
+      }
+      for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#2b3a9b')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'n' && o.a) L.push(op('RG', .54, .57, .79), op('w', .8), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
+      const img = async (cd, x, y) => { const e = await doc.embedPng(cd.url), name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
+      for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#2b3a9b', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
+      L.push(op('Q')); pg.pushOperators(...L);
+    }
+    for (const [o, [pg, u, v]] of box) { const d = o.to.i === it.id && tm.get(o.to.p); if (!d) continue; pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(u[0], v[0]), Math.min(u[1], v[1]), Math.max(u[0], v[0]), Math.max(u[1], v[1])], Border: [0, 0, 0], Dest: [d.pg.ref, 'XYZ', null, d.pt(0, Math.max(0, o.to.y - 40))[1], null] }))); }
+    pj?.destroy(); pages.forEach(p => delete p._pg); return doc.save();
+  }
+  async function pdf() {
+    toast('PDF를 만드는 중'); V.flush();
+    try { const src = V.it.hasPdf ? await Store.getPDF(V.it) : null; if (V.it.hasPdf && !src) return toast('원본 PDF가 이 기기에 없습니다'); await save(safe(titleOf(V.it)) + ' 필기.pdf', new Blob([await annotated(src, V.pages, V.it)], { type: 'application/pdf' })); }
+    catch (e) { if (/encrypt/i.test(e?.message || '')) toast('암호로 보호된 PDF라 필기를 넣어 내보낼 수 없습니다'); else if (!e?.code) { console.error(e); toast('PDF를 만들지 못했습니다: ' + (e?.message || '')); } }
+  }
+  async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast('원본 PDF가 이 기기에 없습니다'); }
+
+  // ── 백업: 서지·정리·필기 전부. PDF 원본은 크기 때문에 넣지 않는다
+  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`여백 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
+  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
+  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, refs, library, notes, pdf, original, annotated, backup, restore, notesText, withNotes };
+})();

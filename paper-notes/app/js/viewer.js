@@ -1,0 +1,551 @@
+'use strict';
+// 읽기 화면: PDF·좌우 여백·필기·접기·메모·링크. 좌표는 모두 '쪽 왼쪽 위가 0,0인 PDF 포인트'다.
+// 왼쪽 여백은 음수 x, 오른쪽 여백은 쪽 너비보다 큰 x에 있다.
+const PENS = ['#1b1b1f', '#2340b8', '#c8281e', '#1d7a4a', '#8a3fb0', '#d96400'];
+const HILITES = ['#ffe45c', '#bdf2a6', '#aedcff', '#ffc4dd', '#ffd3a3'];
+const CREASE = 30, GAP = 14;
+const PAPERS = { line: '줄', grid: '모눈', dot: '점', staff: '오선', none: '무지' };
+
+const V = {
+  it: null, pdf: null, pages: [], z: 1, ml: 0, mr: 0, h: 0, ann: null, back: [], undoS: [], redoS: [], pending: null,
+  tool: pref.get('tool', 'hand'), finger: pref.get('finger', null), penSeen: pref.get('penSeen', false),
+  pen: { pen: { k: 'p', c: PENS[0], w: 1.1 }, marker: { c: HILITES[0], w: 12, snap: true, u: false }, eraser: { r: 8, part: false }, ...pref.get('pens', {}) },
+};
+const VM = new Map(); // 메모 요소
+
+(() => {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+  let cmaps;
+  class KoCMap { async fetch({ name }) { cmaps ||= fetch('vendor/cmaps-ko.json').then(r => r.json()); const b = (await cmaps)[name]; if (!b) throw new Error('CMap ' + name); return { cMapData: Uint8Array.from(atob(b), c => c.charCodeAt(0)), compressionType: 1 }; } }
+  V.loadPDF = buf => pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false, CMapReaderFactory: KoCMap, cMapUrl: 'ko', useWorkerFetch: false }).promise;
+
+  const sc = () => $('#sc'), DPR = () => Math.min(devicePixelRatio || 1, 2.5);
+
+  // ───────── 열기·닫기
+  V.open = async (it, to) => {
+    await V.close();
+    V.it = it; V.pages = []; V.undoS = []; V.redoS = []; V.pdf = null;
+    const my = V.token = {};
+    fill($('#content')); $('#vload').hidden = false; $('#vload').textContent = '여는 중';
+    const ann = await Store.openAnn(it.id, remote); if (V.token !== my) return ann.stop();
+    V.ann = ann;
+    let sizes = [];
+    if (it.hasPdf) {
+      const buf = await Store.getPDF(it).catch(e => { toast(e.message); return null; }); if (V.token !== my) return;
+      if (buf) {
+        V.pdf = await V.loadPDF(buf); if (V.token !== my) return;
+        sizes = await Store.misc.get('misc', 'sizes|' + it.id).catch(() => null) || [];
+        if (sizes.length !== V.pdf.numPages) {
+          sizes = [];
+          for (let i = 1; i <= V.pdf.numPages; i += 40) {
+            const g = await Promise.all(Array.from({ length: Math.min(40, V.pdf.numPages - i + 1) }, (_, j) => V.pdf.getPage(i + j)));
+            g.forEach(p => { const v = p.getViewport({ scale: 1 }); sizes.push([v.width, v.height]); });
+            $('#vload').textContent = `쪽 읽는 중 ${sizes.length}/${V.pdf.numPages}`; if (V.token !== my) return;
+          }
+          Store.misc.set('misc', 'sizes|' + it.id, sizes).catch(() => {});
+        }
+        if (it.n !== V.pdf.numPages) { it.n = V.pdf.numPages; Store.putItem(it); }
+      } else {
+        $('#vload').textContent = it.local ? '이 자료의 원본 PDF는 불러온 기기에만 있습니다. 같은 PDF를 다시 넣으면 필기가 그 위에 나타납니다.' : '원본 PDF가 없습니다. 더 보기에서 PDF를 넣을 수 있습니다.';
+        sizes = Array.from({ length: it.n || 1 }, () => [595, 842]);
+      }
+    } else if (!it.blanks?.length) { $('#vload').textContent = 'PDF가 아직 없습니다. 위의 더 보기에서 PDF 넣기를 누르세요.'; }
+    buildPages(sizes);
+    for (const [k, d] of ann.docs) absorb(k, d);
+    V.ml = it.ml || 0; V.mr = it.mr || 0;
+    if (V.pdf || !it.hasPdf && it.blanks?.length) $('#vload').hidden = true;
+    const pos = to || it.pos && { p: it.pos[0], y: it.pos[1] };
+    if (it.turn) fitPage(); else V.z = fitZ();
+    layout(); if (pos) V.goto(pos, false, true); else sc().scrollTop = 0;
+    V.onopen?.();
+    if (V.pdf) thumb(it);
+  };
+  V.close = async () => {
+    V.token = null; flush(); V.ann?.stop(); V.ann = null; V.pages.forEach(unmount); V.pages = []; VM.clear(); hidePop(); V.pdf?.destroy(); V.pdf = null; V.sel = null; V.it = null;
+  };
+  function buildPages(sizes) {
+    const old = new Map(V.pages.map(p => [p.key, p])), out = [];
+    const mk = (key, w, h, n) => { const p = old.get(key) || { key, objs: new Map(), dead: new Map(), dirty: new Set(), big: 0 }; Object.assign(p, { w, h, n }); out.push(p); for (const b of V.it.blanks || []) if (b.after === key && !out.some(q => q.key === 'b' + b.id)) mk('b' + b.id, b.w, b.h, 0); };
+    (V.it.blanks || []).filter(b => !b.after).forEach(b => mk('b' + b.id, b.w, b.h, 0));
+    V.sizes = sizes; sizes.forEach((s, i) => mk('p' + (i + 1), s[0], s[1], i + 1));
+    V.pages.filter(p => !out.includes(p)).forEach(unmount);
+    V.pages = out; out.forEach((p, i) => { p.i = i; });
+    for (const [k, d] of V.ann.docs) if (!old.size) break; else if (!old.has(k.split('~')[1])) absorb(k, d);
+  }
+  V.page = key => V.pages.find(p => p.key === key);
+  // 쪽 이름: 논문은 실제 인쇄된 쪽 번호를 함께 보여 준다
+  V.label = key => { const n = +String(key).slice(1); if (key[0] === 'b') return '빈 쪽'; const f = +(V.it?.first || 0); return f ? String(f + n - 1) : String(n); };
+
+  // ───────── 물건(획·표시·메모·링크·접기) 저장과 되돌리기
+  function absorb(key, d) {
+    const [t, pk] = key.split('~'); if (t !== 'a') return null; const p = V.page(pk); if (!p) return null;
+    const s = +key.split('~')[2] || 0; p.big = Math.max(p.big, s);
+    let ch = false;
+    for (const o of d.o || []) { const c = p.objs.get(o.id) || p.dead.get(o.id); if (c && c.u >= o.u) continue; ch = true; p.objs.delete(o.id); p.dead.delete(o.id); (o.x === 1 ? p.dead : p.objs).set(o.id, o); }
+    return ch ? p : null;
+  }
+  function remote(key, d) { if (key[0] !== 'a') { V.onchange?.('doc'); return; } const p = absorb(key, d); if (p) { layout(); redraw(p); V.onchange?.('obj'); } }
+  const stamp = o => ({ ...o, u: Math.max(Date.now(), (o.u || 0) + 1) });
+  V.make = (p, o) => ({ id: uid(), u: Date.now(), s: p.big, ...o });
+  function put(p, id, o) {
+    const c = p.objs.get(id) || p.dead.get(id), s = o?.s ?? c?.s ?? p.big;
+    if (o) { p.dead.delete(id); p.objs.set(id, stamp({ ...o, s, u: Math.max(o.u || 0, c?.u || 0) })); }
+    else { p.objs.delete(id); p.dead.set(id, { id, x: 1, s, u: Math.max(Date.now(), (c?.u || 0) + 1) }); }
+    p.dirty.add(s);
+  }
+  // ops: [{p, id, b:전, a:후}]
+  V.apply = (ops, keep = true) => {
+    if (!ops.length) return;
+    for (const o of ops) put(o.p, o.id, o.a);
+    if (keep) { V.undoS.push(ops); if (V.undoS.length > 200) V.undoS.shift(); V.redoS = []; }
+    if (ops.some(o => (o.a || o.b)?.t === 'f')) layout();
+    [...new Set(ops.map(o => o.p))].forEach(redraw); save(); V.onchange?.('obj');
+  };
+  V.add = (p, o, keep) => { const n = V.make(p, o); V.apply([{ p, id: n.id, b: null, a: n }], keep); return p.objs.get(n.id); };
+  V.edit = (p, o, ch, keep) => V.apply([{ p, id: o.id, b: o, a: { ...o, ...ch } }], keep);
+  V.remove = (p, o) => V.apply([{ p, id: o.id, b: o, a: null }]);
+  V.undo = (from = V.undoS, to = V.redoS, rev = true) => {
+    const ops = from.pop(); if (!ops) return; const live = ops.filter(o => V.pages.includes(o.p));
+    for (const o of rev ? [...live].reverse() : live) put(o.p, o.id, rev ? o.b : o.a);
+    to.push(ops); layout(); [...new Set(live.map(o => o.p))].forEach(redraw); save(); V.onchange?.('obj');
+  };
+  V.redo = () => V.undo(V.redoS, V.undoS, false);
+  let saveT;
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(flush, 250); };
+  function flush() {
+    clearTimeout(saveT); if (!V.ann) return;
+    const old = Date.now() - 45 * 864e5;
+    for (const p of V.pages) {
+      for (const s of p.dirty) {
+        const o = [...p.objs.values(), ...[...p.dead.values()].filter(d => d.u > old)].filter(x => x.s === s);
+        const doc = { u: Date.now(), o }; V.ann.put(`a~${p.key}~${s}`, doc);
+        if (s === p.big && JSON.stringify(doc).length > 120000) p.big++; // 한 쪽에 필기가 많으면 문서를 나눈다
+      }
+      p.dirty.clear();
+    }
+  }
+  V.flush = flush;
+
+  // ───────── 배치
+  const wide = () => Math.max(...V.pages.map(p => p.w), 1);
+  const fitZ = () => clamp((sc().clientWidth - 16) / (V.ml + wide() + V.mr), .3, 5);
+  function fitPage() { const p = V.pages[0]; if (p) V.z = clamp(Math.min((sc().clientWidth - 8) / (V.ml + wide() + V.mr), (sc().clientHeight - 8) / p.h), .3, 5); }
+  V.fit = () => { const at = where(); V.it.turn ? fitPage() : V.z = fitZ(); layout(); V.goto(at, false, true); };
+  const closed = p => { const f = [...p.objs.values()].filter(o => o.t === 'f' && !o.o).sort((a, b) => a.y0 - b.y0), m = []; for (const o of f) { const l = m[m.length - 1]; if (l && o.y0 <= l.y1 + 2) { l.y1 = Math.max(l.y1, o.y1); l.ids.push(o.id); } else m.push({ y0: o.y0, y1: o.y1, ids: [o.id] }); } return m; };
+  function layout() {
+    if (!V.it) return;
+    const z = V.z; let top = 8, prevAll = null; const W = V.ml + wide() + V.mr;
+    for (const p of V.pages) {
+      const f = closed(p); p.all = f.length === 1 && f[0].y0 <= 1 && f[0].y1 >= p.h - 1; p.segs = []; p.creases = [];
+      let v = 0, y = 0;
+      for (const c of f) { if (c.y0 > y) { p.segs.push({ y0: y, y1: c.y0, v }); v += (c.y0 - y) * z; } p.creases.push({ ...c, v }); v += CREASE; y = c.y1; }
+      if (y < p.h) { p.segs.push({ y0: y, y1: p.h, v }); v += (p.h - y) * z; }
+      if (p.all && prevAll) { prevAll.run++; v = 0; p.top = top; p.vh = 0; }
+      else { p.top = top; p.vh = v; top += v + GAP; if (p.all) { prevAll = p; p.run = 1; } }
+      if (!p.all) prevAll = null;
+      p.left = (wide() - p.w) / 2 * z;
+    }
+    V.W = W * z; V.H = top + 60; const c = $('#content');
+    c.style.width = V.W + 'px'; c.style.height = V.H + 'px'; V.x0 = Math.max(0, (sc().clientWidth - V.W) / 2); c.style.marginLeft = V.x0 + 'px';
+    V.pages.forEach(p => { if (p.el) place(p); });
+    view(); V.onlayout?.();
+  }
+  V.layout = layout;
+  const mapY = (p, y) => { for (const s of p.segs) if (y >= s.y0 - .01 && y <= s.y1) return s.v + (y - s.y0) * V.z; const c = p.creases.find(k => y >= k.y0 && y <= k.y1); return c ? c.v + CREASE / 2 : p.vh; };
+  const isHidden = (p, y) => p.creases.some(c => y > c.y0 && y < c.y1);
+  const invY = (p, v) => { for (const s of p.segs) if (v < s.v + (s.y1 - s.y0) * V.z + CREASE / 2) return clamp(s.y0 + (v - s.v) / V.z, s.y0, s.y1); return p.h; };
+  // 화면 좌표 → 쪽 좌표
+  function locate(cx, cy, fixed) {
+    const r = $('#content').getBoundingClientRect(), Y = cy - r.top;
+    let p = fixed; if (!p) for (const q of V.pages) if (q.vh && Y >= q.top - GAP / 2) p = q; 
+    if (!p) p = V.pages[0]; if (!p) return null;
+    return { p, x: (cx - r.left - p.left) / V.z - V.ml, y: invY(p, Y - p.top) };
+  }
+  V.locate = locate;
+  const screen = (p, x, y) => { const r = $('#content').getBoundingClientRect(); return [r.left + p.left + (V.ml + x) * V.z, r.top + p.top + mapY(p, y)]; };
+
+  // ───────── 보이는 쪽만 그리기
+  function view() {
+    const a = sc().scrollTop - 700, b = sc().scrollTop + sc().clientHeight + 700;
+    for (const p of V.pages) { const on = p.vh && p.top + p.vh > a && p.top < b; if (on && !p.el) mount(p); else if (!on && p.el) unmount(p); }
+    const w = where(); if (w && w.p !== V.cur?.key) { V.cur = V.page(w.p); V.onpage?.(); }
+  }
+  const where = () => { const t = sc().scrollTop + Math.min(120, sc().clientHeight / 4); let p = V.pages[0]; for (const q of V.pages) if (q.vh && q.top <= t) p = q; return p ? { p: p.key, y: invY(p, Math.max(0, sc().scrollTop + 8 - p.top)) } : null; };
+  V.where = where;
+  function mount(p) {
+    p.el = h('div', { class: 'pg' + (p.n ? '' : ' blank') }, p.mgL = h('div', { class: 'mg' }), p.sheet = h('div', { class: 'sheet' }), p.mgR = h('div', { class: 'mg' }), p.ink = h('canvas', { class: 'ink' }), p.over = h('div', { class: 'over' }));
+    $('#content').append(p.el); place(p);
+  }
+  function unmount(p) { if (!p.el) return; p.task?.cancel?.(); p.job = null; $$('canvas', p.el).forEach(c => { c.width = c.height = 0; }); p.objs.forEach((o, id) => VM.delete(id)); p.el.remove(); p.el = p.ink = p.over = p.sheet = null; p.sig = ''; }
+  function paperCSS(kind, z) {
+    const g = 22 * z, c = '#d5d8e6';
+    return kind === 'line' ? `linear-gradient(${c} 1px,transparent 1px) 0 ${g * 1.5}px/100% ${g}px` : kind === 'grid' ? `linear-gradient(${c} 1px,transparent 1px) 0 0/${g * .75}px ${g * .75}px,linear-gradient(90deg,${c} 1px,transparent 1px) 0 0/${g * .75}px ${g * .75}px` :
+      kind === 'dot' ? `radial-gradient(circle,#b4b9cf ${Math.max(.8, z * .8)}px,transparent ${Math.max(1.200, z)}px) 0 0/${g * .75}px ${g * .75}px` :
+      kind === 'staff' ? [0, 1, 2, 3, 4].map(i => `linear-gradient(#8d93ad 1px,transparent 1px) 0 ${(30 + i * 7) * z}px/100% ${74 * z}px`).join(',') : 'none';
+  }
+  function place(p) {
+    const z = V.z, s = p.el.style; s.top = p.top + 'px'; s.left = p.left + 'px'; s.width = (V.ml + p.w + V.mr) * z + 'px'; s.height = p.vh + 'px'; s.display = p.vh ? '' : 'none';
+    const bg = paperCSS(V.it.paper || 'line', z), S = (e, l, w) => { e.style.left = l * z + 'px'; e.style.width = w * z + 'px'; };
+    p.mgL.hidden = !V.ml; p.mgR.hidden = !V.mr; S(p.mgL, 0, V.ml); S(p.sheet, V.ml, p.w); S(p.mgR, V.ml + p.w, V.mr); p.mgL.style.background = p.mgR.style.background = bg; if (!p.n) p.sheet.style.background = bg;
+    const sig = [z, V.ml, V.mr, p.vh, JSON.stringify(p.creases.map(c => [c.y0, c.y1]))].join();
+    if (sig !== p.sig) { const base = [z, JSON.stringify(p.creases.map(c => [c.y0, c.y1]))].join(); if (base !== p.bsig) { p.bsig = base; p.stale = true; } p.sig = sig; }
+    if (p.n && V.pdf && (p.stale || !$('.base', p.sheet))) { p.stale = false; renderBase(p); }
+    redraw(p);
+  }
+  const chain = { run: Promise.resolve() };
+  function renderBase(p) {
+    const job = p.job = {}; p.task?.cancel?.();
+    chain.run = chain.run.then(async () => {
+      if (p.job !== job || !p.el || !V.pdf) return;
+      const z = V.z, k = Math.min(DPR(), Math.sqrt(9e6 / (p.w * z * p.h * z))), page = await V.pdf.getPage(p.n), vp = page.getViewport({ scale: z * k });
+      const c = document.createElement('canvas'); c.width = Math.round(p.w * z * k); c.height = Math.round(p.h * z * k);
+      p.task = page.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: vp });
+      try { await p.task.promise; } catch { c.width = 0; return; }
+      if (p.job !== job || !p.el) { c.width = 0; return; }
+      let out = c;
+      if (p.creases.length) {
+        out = document.createElement('canvas'); out.width = c.width; out.height = Math.max(1, Math.round(p.vh * k)); const g = out.getContext('2d');
+        for (const s of p.segs) { const sy = s.y0 * z * k, sh = (s.y1 - s.y0) * z * k; g.drawImage(c, 0, sy, c.width, sh, 0, s.v * k, c.width, sh); }
+        c.width = c.height = 0;
+      }
+      out.className = 'base'; const old = $('.base', p.sheet); p.sheet.prepend(out); if (old) { old.remove(); old.width = old.height = 0; }
+    }).catch(e => console.warn(e));
+  }
+
+  function marks(g, p) {
+    for (const o of p.objs.values()) {
+      if (o.t === 'm' && o.k === 'h') { g.fillStyle = o.c; for (const r of o.r) g.fillRect(r[0], r[1], r[2], r[3]); }
+    }
+    for (const o of p.objs.values()) if (o.t === 's' && o.k === 'h') Ink.draw(g, o);
+    for (const o of p.objs.values()) {
+      if (o.t === 'm' && o.k === 'u') { g.fillStyle = o.c; for (const r of o.r) g.fillRect(r[0], r[1] + r[3] - .4, r[2], 1.3); }
+      else if (o.t === 'q') { g.strokeStyle = '#2b3a9b'; g.lineWidth = 1.4; const a = o.r[0], b = o.r[o.r.length - 1]; g.beginPath(); g.moveTo(a[0] + 4, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] + 7); g.moveTo(b[0] + b[2] - 4, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] - 7); g.stroke(); }
+      else if (o.t === 'n' && o.a) { g.strokeStyle = '#a9b0dd'; g.lineWidth = .7; g.lineCap = 'round'; const ex = o.x > o.a[0] ? o.x : o.x + o.w; g.beginPath(); g.moveTo(o.a[0], o.a[1]); g.lineTo(ex, o.y + 9); g.stroke(); g.fillStyle = '#8a92c9'; g.beginPath(); g.arc(o.a[0], o.a[1], 1.6, 0, 7); g.fill(); }
+    }
+    for (const o of p.objs.values()) if (o.t === 's' && o.k !== 'h') Ink.draw(g, o);
+  }
+  V.marks = marks;
+  function eachSeg(p, g, k, f) { for (const s of p.segs) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(0, s.v * k, p.ink.width, (s.y1 - s.y0) * V.z * k); g.clip(); const q = V.z * k; g.setTransform(q, 0, 0, q, V.ml * q, (s.v - s.y0 * V.z) * k); f(g); g.restore(); } }
+  function redraw(p) {
+    if (!p.el) return;
+    const w = (V.ml + p.w + V.mr) * V.z, k = p.k = Math.min(DPR(), Math.sqrt(1.1e7 / Math.max(1, w * p.vh)));
+    const cw = Math.round(w * k), ch = Math.round(p.vh * k); if (p.ink.width !== cw || p.ink.height !== ch) { p.ink.width = cw; p.ink.height = ch; }
+    const g = p.ink.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
+    eachSeg(p, g, k, x => marks(x, p)); overlay(p);
+  }
+  V.redraw = redraw;
+
+  function overlay(p) {
+    const keep = new Set();
+    for (const o of p.objs.values()) if (o.t === 'n' && !isHidden(p, o.y)) { keep.add(o.id); memo(p, o); }
+    $$('.memo', p.over).forEach(e => { if (!keep.has(e.dataset.id)) { VM.delete(e.dataset.id); e.remove(); } });
+    $$('.pin,.crease,.refold', p.over).forEach(e => e.remove());
+    for (const o of p.objs.values()) if (o.t === 'k' && !isHidden(p, o.y)) p.over.append(h('button', { type: 'button', class: 'pin' + (o.ret ? ' ret' : ''), title: o.v || '연결된 곳으로', style: `left:${(V.ml + o.x) * V.z}px;top:${mapY(p, o.y)}px`, onclick: e => pinMenu(e, p, o) }, icon(o.ret ? 'back' : 'link'), h('span', {}, o.v || '')));
+    for (const c of p.creases) p.over.append(h('button', { type: 'button', class: 'crease', style: `top:${c.v}px;height:${CREASE}px`, onclick: () => unfold(p, c.ids, p.all && p.run > 1 ? p.run : 1) }, p.all ? (p.run > 1 ? `${p.run}쪽 접힘` : '한 쪽 접힘') : '접힘', h('small', {}, '눌러서 펴기')));
+    for (const o of p.objs.values()) if (o.t === 'f' && o.o && !isHidden(p, o.y0)) { const a = mapY(p, o.y0), b = mapY(p, o.y1); p.over.append(h('div', { class: 'refold', style: `top:${a}px;height:${Math.max(48, b - a)}px` }, h('button', { type: 'button', title: '다시 접기', 'aria-label': '다시 접기', onclick: () => V.edit(p, o, { o: 0 }) }, icon('fold')), h('button', { type: 'button', title: '접기 없애기', 'aria-label': '접기 없애기', onclick: () => V.remove(p, o) }, icon('x')))); }
+  }
+  function unfold(p, ids, run) { const ops = []; for (let i = p.i; i < p.i + run; i++) { const q = V.pages[i]; for (const o of q.objs.values()) if (o.t === 'f' && !o.o && (run > 1 || ids.includes(o.id))) ops.push({ p: q, id: o.id, b: o, a: { ...o, o: 1 } }); } V.apply(ops); }
+  // 글줄 가운데가 잘리지 않게 줄 경계로 맞춘다
+  const edge = (p, y, end) => { const r = (p.text || []).find(q => !q.rot && q.s.trim() && y > q.y + 1.5 && y < q.y + q.h - 1.5); return r ? (end ? r.y + r.h + .5 : r.y - .5) : y; };
+  V.fold = (p0, y0, p1, y1) => {
+    if (p0.i > p1.i || (p0 === p1 && y0 > y1)) [p0, y0, p1, y1] = [p1, y1, p0, y0];
+    const ops = [];
+    for (let i = p0.i; i <= p1.i; i++) { const p = V.pages[i]; let a = p === p0 ? y0 : 0, b = p === p1 ? y1 : p.h; if (p === p0) a = edge(p, a, 0); if (p === p1) b = edge(p, b, 1); if (a < 14) a = 0; if (b > p.h - 14) b = p.h; if (b - a < 8) continue; for (const q of p.objs.values()) if (q.t === 'f' && q.o && q.y0 < b && q.y1 > a) ops.push({ p, id: q.id, b: q, a: null }); const o = V.make(p, { t: 'f', y0: +a.toFixed(1), y1: +b.toFixed(1), o: 0 }); ops.push({ p, id: o.id, b: null, a: o }); }
+    if (!ops.length) return; const first = ops[0].p; V.apply(ops); toast('접었습니다', ['되돌리기', () => V.undo()]);
+    if (first.top + first.vh < sc().scrollTop) sc().scrollTop = first.top - 40;
+  };
+
+  // ───────── 메모 카드
+  function memo(p, o) {
+    let e = VM.get(o.id);
+    if (!e || !e.isConnected || e.parentNode !== p.over) {
+      const ta = h('textarea', { rows: 1, placeholder: '메모', 'aria-label': '메모', autocapitalize: 'off', spellcheck: false });
+      let t; const grow = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+      const store = () => { clearTimeout(t); const c = p.objs.get(o.id); if (c && c.v !== ta.value) V.edit(p, c, { v: ta.value }, false); };
+      ta.addEventListener('input', () => { grow(); clearTimeout(t); t = setTimeout(store, 500); }); ta.addEventListener('blur', store);
+      const grip = h('div', { class: 'grip' });
+      e = h('div', { class: 'memo', data: { id: o.id } }, h('div', { class: 'mhead' }, grip, h('button', { type: 'button', class: 'mgo', title: '원문 위치', 'aria-label': '원문 위치', onclick: () => { const c = p.objs.get(o.id); if (c.a) V.goto({ p: p.key, y: c.a[1] - 40 }, true); flash(p, c.a); } }, icon('go')), h('button', { type: 'button', title: '메모 메뉴', 'aria-label': '메모 메뉴', onclick: ev => memoMenu(ev.currentTarget, p, p.objs.get(o.id), store) }, icon('more'))), h('blockquote'), ta, h('i', { class: 'rs' }));
+      drag(grip, p, o.id, (c, dx, dy) => ({ x: clamp(c.x + dx, -V.ml, p.w + V.mr - 30), y: clamp(c.y + dy, 0, p.h - 12) })); drag($('.rs', e), p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 70, 420) }));
+      e.grow = grow; p.over.append(e); VM.set(o.id, e);
+    }
+    const ta = $('textarea', e), fs = Math.max(11, 10.5 * V.z), q = $('blockquote', e); e.style.cssText = `left:${(V.ml + o.x) * V.z}px;top:${mapY(p, o.y)}px;width:${o.w * V.z}px;--c:${o.c};font-size:${fs}px`;
+    q.textContent = o.q || ''; q.hidden = !o.q; $('.mgo', e).hidden = !o.a;
+    if (document.activeElement !== ta && ta.value !== o.v) ta.value = o.v || ''; e.grow();
+  }
+  function drag(el, p, id, f) {
+    el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); const c = p.objs.get(id), x = e.clientX, y = e.clientY; let n = null;
+      const mv = q => { n = { ...c, ...f(c, (q.clientX - x) / V.z, (q.clientY - y) / V.z) }; p.objs.set(id, n); redraw(p); };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); if (n) { p.objs.set(id, c); V.apply([{ p, id, b: c, a: n }]); } };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  }
+  function memoMenu(at, p, o, store) {
+    store(); o = p.objs.get(o.id);
+    menu(at, [...['#fff3a8', '#d9f5cb', '#d6ecff', '#ffe0ec', '#ffffff'].map((c, i) => ({ label: ['노랑', '연두', '하늘', '분홍', '하양'][i], on: o.c === c, do: () => V.edit(p, o, { c }) })), '-', { label: '다른 곳과 연결하기', do: () => startLink(p, o.x + 4, o.y - 6, o.v?.slice(0, 20)) }, { label: '글 복사', do: () => copyText(o.v || '') }, { label: '메모 지우기', danger: true, do: () => V.remove(p, o) }]);
+  }
+  V.memoAt = (p, x, y, extra = {}, focus = true) => {
+    if (extra.a) { // 원문에서 만든 메모는 여백에 놓는다
+      if (!V.ml && !V.mr) V.setMargin('mr', true);
+      const right = V.mr > 0, room = right ? V.mr : V.ml; extra.w = Math.min(190, room - 16); x = right ? p.w + 10 : -room + 6;
+      const all = [...p.objs.values()].filter(o => o.t === 'n' && (o.x > p.w - 5) === right).sort((a, b) => a.y - b.y); y = Math.max(4, y - 8);
+      for (const o of all) { const e = VM.get(o.id), hh = e ? e.offsetHeight / V.z : 50; if (y < o.y + hh + 4 && y + 46 > o.y) y = o.y + hh + 6; } y = Math.min(y, p.h - 30);
+    }
+    const o = V.add(p, { t: 'n', x, y, w: 170, c: '#fff3a8', v: '', ...extra }); if (focus) $('textarea', VM.get(o.id))?.focus({ preventScroll: true });
+    return o;
+  };
+
+  // ───────── 이동과 링크
+  V.goto = (to, push, instant) => {
+    if (!to) return;
+    if (to.i && to.i !== V.it.id) { V.back.push({ i: V.it.id, ...where() }); $('#goback').hidden = false; V.openItem?.(to.i, { p: to.p, y: to.y }); return; }
+    const p = V.page(to.p); if (!p) { toast('연결된 쪽을 찾지 못했습니다'); return; }
+    if (push) { V.back.push({ i: V.it.id, ...where() }); if (V.back.length > 30) V.back.shift(); $('#goback').hidden = false; }
+    const inFold = p.creases.find(c => to.y > c.y0 && to.y < c.y1); if (inFold && push) unfold(p, inFold.ids, 1);
+    sc().scrollTo({ top: Math.max(0, p.top + mapY(p, to.y || 0) - 8), behavior: 'auto' }); view();
+  };
+  V.goBack = () => { const b = V.back.pop(); $('#goback').hidden = !V.back.length; if (!b) return; if (b.i !== V.it.id) V.openItem(b.i, b); else V.goto(b); };
+  function flash(p, a) { if (!a || !p.over) return; const e = h('div', { class: 'flash', style: `left:${(V.ml + a[0]) * V.z}px;top:${mapY(p, a[1])}px` }); p.over.append(e); setTimeout(() => e.remove(), 1400); }
+  V.jump = (key, y, x) => { V.goto({ p: key, y: Math.max(0, y - 60) }, true); const p = V.page(key); setTimeout(() => p && flash(p, [x ?? p.w / 2, y]), 60); };
+  function startLink(p, x, y, name = '') { V.pending = { i: V.it.id, p: p.key, x, y, name }; $('#linkbar').hidden = false; }
+  V.startLink = startLink;
+  V.cancelLink = () => { V.pending = null; $('#linkbar').hidden = true; };
+  async function endLink(p, x, y) {
+    const s = V.pending, here = { i: V.it.id, p: p.key, y: +y.toFixed(1) }; V.cancelLink();
+    const other = s.i !== V.it.id, src = Store.items.get(s.i), name = i => (i?.bib?.title || i?.title || '').slice(0, 22), pl = k => k[0] === 'b' ? '빈 쪽' : k.slice(1) + '쪽';
+    const a = { t: 'k', x: s.x, y: s.y, to: here, v: (other ? name(V.it) + ' ' : '') + pl(p.key) }, b = V.make(p, { t: 'k', ret: 1, x, y, to: { i: s.i, p: s.p, y: s.y }, v: (other ? name(src) + ' ' : '') + pl(s.p) });
+    if (!other) { const q = V.page(s.p), m = V.make(q, a); V.apply([{ p: q, id: m.id, b: null, a: m }, { p, id: b.id, b: null, a: b }]); }
+    else { V.apply([{ p, id: b.id, b: null, a: b }]); await Store.writeAnn(s.i, `a~${s.p}~0`, { u: Date.now(), o: [{ id: uid(), u: Date.now(), s: 0, ...a }] }); }
+    toast('연결했습니다. 표시를 누르면 서로 오갑니다.');
+  }
+  function pinMenu(e, p, o) {
+    if (V.tool === 'eraser' || V.tool === 'lasso') return menu(e.currentTarget, [{ label: '이동하기', do: () => V.goto({ ...o.to, y: Math.max(0, o.to.y - 60) }, true) }, { label: '연결 표시 지우기', danger: true, do: () => V.remove(p, o) }]);
+    V.goto({ ...o.to, y: Math.max(0, o.to.y - 60) }, true); const q = o.to.i === V.it.id && V.page(o.to.p); if (q) setTimeout(() => flash(q, [q.w / 2, o.to.y]), 60);
+  }
+
+  // ───────── 글자 읽기·고르기
+  const mctx = document.createElement('canvas').getContext('2d');
+  V.text = async n => {
+    const p = V.page('p' + n); if (p?.text) return p.text; if (!V.pdf) return [];
+    const page = await V.pdf.getPage(n), vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent(), runs = [];
+    for (const i of tc.items) {
+      if (i.str == null) continue; const m = pdfjsLib.Util.transform(vp.transform, i.transform), hh = Math.hypot(m[2], m[3]) || i.height;
+      runs.push({ s: i.str, x: m[4], y: m[5] - hh * .82, w: i.width, h: hh * 1.08, rot: Math.abs(m[1]) > .1 * Math.abs(m[0]), eol: i.hasEOL });
+    }
+    if (p) p.text = runs; return runs;
+  };
+  V.lines = async n => {
+    const out = []; let c = null; const w = V.page('p' + n)?.w || 600;
+    for (const r of await V.text(n)) { if (r.rot) continue; if (c && (Math.abs(r.y + r.h - c.b) > c.h * .6 && r.s.trim() || r.x < c.x - 5)) { out.push(c); c = null; } if (r.s.trim() || c) { c ||= { p: n, x: r.x, y: r.y, h: r.h, b: r.y + r.h, s: '', w }; if (r.h > c.h) { c.h = r.h; c.b = r.y + r.h; } c.s += r.s; } if (r.eol && c) { out.push(c); c = null; } }
+    if (c) out.push(c); return out;
+  };
+  V.pageText = async n => Bib.joinLines((await V.lines(n)).map(l => l.s));
+  const offs = (r, x) => { mctx.font = '10px serif'; const full = mctx.measureText(r.s).width || 1, t = clamp((x - r.x) / r.w, 0, 1) * full; let i = 0; while (i < r.s.length && mctx.measureText(r.s.slice(0, i + 1)).width - mctx.measureText(r.s[i]).width / 2 < t) i++; return i; };
+  const xat = (r, i) => { mctx.font = '10px serif'; return r.x + r.w * (mctx.measureText(r.s.slice(0, i)).width / (mctx.measureText(r.s).width || 1)); };
+  function nearest(runs, x, y, strict) { let b = null, bd = 1e9; runs.forEach((r, i) => { if (r.rot || !r.s.trim()) return; const dy = y < r.y ? r.y - y : y > r.y + r.h ? y - r.y - r.h : 0, dx = x < r.x ? r.x - x : x > r.x + r.w ? x - r.x - r.w : 0, d = dy * 3 + dx; if (d < bd) { bd = d; b = i; } }); return b == null || (strict && bd > 6) ? null : { i: b, c: offs(runs[b], x) }; }
+  function select(runs, a, b) {
+    if (a.i > b.i || (a.i === b.i && a.c > b.c)) [a, b] = [b, a];
+    const rects = [], ls = []; let line = '';
+    for (let i = a.i; i <= b.i; i++) {
+      const r = runs[i], s = i === a.i ? a.c : 0, e = i === b.i ? b.c : r.s.length; if (!r.rot) { line += r.s.slice(s, e); if (e > s && r.s.slice(s, e).trim()) { const x = xat(r, s), w = xat(r, e) - x, l = rects[rects.length - 1]; if (l && Math.abs(l[1] + l[3] - r.y - r.h) < r.h * .5 && x - l[0] - l[2] < r.h && x >= l[0]) { l[2] = x + w - l[0]; const t = Math.min(l[1], r.y); l[3] = Math.max(l[1] + l[3], r.y + r.h) - t; l[1] = t; } else rects.push([x, r.y, w, r.h]); } }
+      const nx = runs[i + 1]; if (r.eol || (nx && Math.abs(nx.y - r.y) > r.h * .8)) { ls.push(line); line = ''; }
+    }
+    ls.push(line); return { r: rects.map(q => q.map(v => +v.toFixed(1))), x: Bib.joinLines(ls) };
+  }
+
+  // ───────── 손·펜 입력
+  let G = null, touches = new Map(), pinch = null, raf;
+  const live = () => $('#live'), lctx = () => live().getContext('2d');
+  function sizeLive() { const r = sc().getBoundingClientRect(), k = DPR(), c = live(); if (c.width !== Math.round(r.width * k) || c.height !== Math.round(r.height * k)) { c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); } }
+  const clearLive = () => { const g = lctx(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, live().width, live().height); };
+  function liveIn(p, y, f, mul) { live().classList.toggle('mul', !!mul); const r = sc().getBoundingClientRect(), k = DPR(), z = V.z * k, s = p.segs.find(q => y >= q.y0 && y <= q.y1) || p.segs[0], [sx] = screen(p, 0, 0), c = $('#content').getBoundingClientRect(); clearLive(); const g = lctx(); g.setTransform(z, 0, 0, z, (sx - r.left) * k, (c.top + p.top + s.v - s.y0 * V.z - r.top) * k); f(g); }
+  const fingerActs = () => V.finger ?? !V.penSeen;
+  const acts = e => V.tool !== 'hand' && (e.pointerType === 'pen' || (e.pointerType === 'mouse' && e.button === 0) || (e.pointerType === 'touch' && fingerActs()));
+
+  function down(e) {
+    if (e.target.closest('.memo,.pin,.crease,.refold,button')) return;
+    if (e.pointerType === 'pen' && !V.penSeen) { V.penSeen = true; pref.set('penSeen', true); V.ontool?.(); if (V.finger == null) toast('펜슬이 확인되어, 이제 손가락은 화면을 넘기는 데 씁니다'); }
+    if (e.pointerType === 'touch') { if (G?.pen) return; touches.set(e.pointerId, e); if (touches.size > 1) { cancel(); return; } }
+    if (G) return;
+    document.activeElement?.blur?.(); hidePop();
+    const at = locate(e.clientX, e.clientY); if (!at) return;
+    const act = acts(e) || (V.pending && e.button <= 0);
+    G = { id: e.pointerId, pen: e.pointerType === 'pen', type: e.pointerType, act, p: at.p, x: at.x, y: at.y, cx: e.clientX, cy: e.clientY, moved: false, t: performance.now(), tool: act ? V.tool : 'hand', sx: sc().scrollLeft, sy: sc().scrollTop, erased: new Map() };
+    if (V.pending) { G.tool = 'linkend'; }
+    if (act || e.pointerType === 'mouse') { try { sc().setPointerCapture(e.pointerId); } catch { /* 이미 끝난 입력 */ } }
+    if (!act) return;
+    sizeLive(); const t = G.tool;
+    if (t === 'pen') { G.st = new Ink.Stroke(V.pen.pen.k, V.pen.pen.c, V.pen.pen.w); G.st.add(at.x, at.y, press(e)); drawSt(); }
+    else if (t === 'marker' || t === 'text') { G.runs = at.p.text; const g = G; if (at.p.n && !G.runs) V.text(at.p.n).then(() => { if (G === g) g.runs = at.p.text; }); if (t === 'marker') { G.st = new Ink.Stroke('h', V.pen.marker.c, V.pen.marker.w); G.st.add(at.x, at.y, .5); } }
+    else if (t === 'fold') { for (const q of V.pages) if (q.el && q.n) V.text(q.n); }
+    else if (t === 'eraser') erase(at);
+    else if (t === 'lasso') { const s = V.sel; if (s && s.p === at.p && at.x > s.box[0] - 6 && at.x < s.box[2] + 6 && at.y > s.box[1] - 6 && at.y < s.box[3] + 6) G.move = true; else { V.sel = null; clearLive(); G.poly = [[at.x, at.y]]; } }
+  }
+  const press = e => e.pointerType === 'pen' ? (e.pressure || .3) : .42;
+  const drawSt = extra => liveIn(G.p, G.y, g => { G.st.draw(g, extra); }, G.st.k === 'h');
+  const snapOn = () => G.tool === 'text' || (G.tool === 'marker' && V.pen.marker.snap);
+
+  function move(e) {
+    if (e.pointerType === 'touch' && touches.has(e.pointerId)) touches.set(e.pointerId, e);
+    if (!G || e.pointerId !== G.id) return;
+    if (!G.moved && Math.hypot(e.clientX - G.cx, e.clientY - G.cy) > 5) G.moved = true;
+    if (!G.act) { if (G.type === 'mouse' && G.moved) { sc().scrollLeft = G.sx - e.clientX + G.cx; sc().scrollTop = G.sy - e.clientY + G.cy; } return; }
+    const t = G.tool, co = e.getCoalescedEvents?.(), ev = co?.length ? co : [e];
+    if (t === 'pen' || (t === 'marker' && G.free)) {
+      for (const q of ev) { const a = locate(q.clientX, q.clientY, G.p); if (G.line) G.st.raw = [a.x, a.y, .5], G.st.p.length = 1, G.st.p.push([a.x, a.y, G.st.p[0][2]]); else G.st.add(a.x, a.y, press(q)); }
+      if (!G.line && Math.hypot(e.clientX - (G.hx ?? 1e9), e.clientY - (G.hy ?? 1e9)) > 4) { G.hx = e.clientX; G.hy = e.clientY; clearTimeout(G.hold); G.hold = setTimeout(straight, 550, G); }
+      const pr = !G.line && e.getPredictedEvents?.().slice(0, 2).map(q => { const a = locate(q.clientX, q.clientY, G.p); return [a.x, a.y, press(q)]; });
+      drawSt(pr || undefined);
+    } else if (t === 'marker' || t === 'text') {
+      const a = locate(e.clientX, e.clientY, G.p);
+      if (snapOn() && G.runs && !G.a) { G.a = nearest(G.runs, G.x, G.y, t === 'marker'); if (!G.a) G.none = true; }
+      if (t === 'marker' && (!snapOn() || G.none || !G.p.n)) { if (G.moved) { G.free = true; move(e); } return; }
+      if (G.a) { G.s = select(G.runs, G.a, nearest(G.runs, a.x, a.y)); showSel(G.p, G.s, t === 'marker' ? V.pen.marker.c : '#b9c3ff'); }
+    } else if (t === 'eraser') { for (const q of ev) erase(locate(q.clientX, q.clientY, G.p)); }
+    else if (t === 'lasso') {
+      const a = locate(e.clientX, e.clientY, G.p);
+      if (G.move) { G.dx = a.x - G.x; G.dy = a.y - G.y; drawSel(G.dx, G.dy); }
+      else { G.poly.push([a.x, a.y]); liveIn(G.p, G.y, g => { g.strokeStyle = '#2b3a9b'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.beginPath(); G.poly.forEach(q => g.lineTo(q[0], q[1])); g.stroke(); }); }
+    } else if (t === 'fold') {
+      const a = locate(e.clientX, e.clientY), r = sc().getBoundingClientRect(), k = DPR(), g = lctx(); clearLive(); const y0 = Math.min(G.cy, e.clientY) - r.top, y1 = Math.max(G.cy, e.clientY) - r.top; g.scale(k, k); g.fillStyle = 'rgba(43,58,155,.16)'; g.fillRect(0, y0, r.width, y1 - y0); g.fillStyle = '#2b3a9b'; g.fillRect(0, y0, r.width, 2); g.fillRect(0, y1 - 2, r.width, 2); G.b = a;
+    }
+  }
+  function straight(g) { if (G !== g || !g.st) return; const p = g.st.p, a = p[0], b = p[p.length - 1], ch = Math.hypot(b[0] - a[0], b[1] - a[1]); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (ch > 24 && L < ch * 1.12) { g.st.straight(); g.line = true; drawSt(); } }
+  function showSel(p, s, c) { liveIn(p, s.r[0]?.[1] ?? 0, g => { g.fillStyle = c; for (const q of s.r) g.fillRect(...q); }, true); }
+  function erase(a) {
+    const r = V.pen.eraser.r / V.z * 1.2, p = a.p; let hit = false;
+    for (const o of [...p.objs.values()]) {
+      if (o.t === 's' ? !Ink.hit(o, a.x, a.y, r) : o.t === 'm' || o.t === 'q' ? !o.r.some(q => a.x > q[0] && a.x < q[0] + q[2] && a.y > q[1] && a.y < q[1] + q[3]) : true) continue;
+      hit = true; if (!G.erased.has(o.id)) G.erased.set(o.id, { p, b: G.fresh?.has(o.id) ? null : o });
+      p.objs.delete(o.id);
+      if (o.t === 's' && V.pen.eraser.part) for (const n of Ink.split(o, a.x, a.y, r)) { const m = V.make(p, n); p.objs.set(m.id, m); (G.fresh ||= new Map()).set(m.id, m); }
+    }
+    if (hit && !raf) raf = requestAnimationFrame(() => { raf = 0; redraw(p); });
+    const [sx, sy] = screen(p, a.x, a.y), q = sc().getBoundingClientRect(), g = lctx(), k = DPR(); clearLive(); g.scale(k, k); g.strokeStyle = '#666'; g.beginPath(); g.arc(sx - q.left, sy - q.top, r * V.z, 0, 7); g.stroke();
+  }
+  function up(e) {
+    touches.delete(e.pointerId);
+    if (!G || e.pointerId !== G.id) return;
+    const g = G; G = null; clearTimeout(g.hold); if (e.type === 'pointercancel' && g.type === 'touch') { restoreErase(g); clearLive(); return; }
+    if (!g.act) { if (!g.moved && performance.now() - g.t < 500) tap(g, e); return; }
+    const p = g.p, t = g.tool;
+    if (t === 'linkend') { if (!g.moved) endLink(p, g.x, g.y); }
+    else if (t === 'pen' || g.free) { g.st.end(); clearLive(); if (g.st.p.length === 1 && t !== 'pen') return; const n = V.make(p, g.st.toObj()); fastAdd(p, n); }
+    else if (t === 'marker') { clearLive(); if (g.s?.r.length) V.add(p, { t: 'm', k: V.pen.marker.u ? 'u' : 'h', c: V.pen.marker.u ? deep(V.pen.marker.c) : V.pen.marker.c, r: g.s.r, x: g.s.x }); }
+    else if (t === 'text') { if (g.s?.r.length) textPop(p, g.s, e.clientX, e.clientY); else { clearLive(); if (!g.moved) tap(g, e); else if (p.n && !(p.text || []).some(r => r.s.trim())) toast('이 쪽에는 고를 수 있는 글자가 없습니다(스캔한 쪽). 형광펜으로 칠할 수 있습니다.'); } }
+    else if (t === 'eraser') {
+      clearLive(); const ops = []; for (const [id, q] of g.erased) if (q.b) ops.push({ p: q.p, id, b: q.b, a: null }); if (g.fresh) for (const [id, o] of g.fresh) if (p.objs.has(id)) ops.push({ p, id, b: null, a: o }); if (ops.length) V.apply(ops);
+    } else if (t === 'lasso') { if (g.move) moveSel(g.dx || 0, g.dy || 0); else pickSel(p, g.poly); }
+    else if (t === 'fold') { clearLive(); if (g.b && g.moved) V.fold(p, g.y, g.b.p, g.b.y); }
+    else if (t === 'note' && !g.moved) { V.memoAt(p, clamp(g.x - 6, -V.ml, p.w + V.mr - 60), clamp(g.y - 8, 0, p.h - 30)); }
+    else if (t === 'link' && !g.moved) { startLink(p, g.x, g.y); }
+  }
+  const deep = c => ({ '#ffe45c': '#d9a400', '#bdf2a6': '#3b9a2c', '#aedcff': '#2a79c4', '#ffc4dd': '#d0407c', '#ffd3a3': '#d96400' })[c] || c;
+  // 방금 쓴 획만 덧그려, 필기가 많은 쪽에서도 느려지지 않게 한다
+  function fastAdd(p, n) {
+    p.dead.delete(n.id); p.objs.set(n.id, n); p.dirty.add(n.s); V.undoS.push([{ p, id: n.id, b: null, a: n }]); if (V.undoS.length > 200) V.undoS.shift(); V.redoS = [];
+    if (n.k === 'h') redraw(p); else if (p.ink) eachSeg(p, p.ink.getContext('2d'), p.k, g => Ink.draw(g, n));
+    save(); V.onchange?.('ink');
+  }
+  function restoreErase(g) { if (!g.erased.size) return; g.fresh?.forEach((o, id) => g.p.objs.delete(id)); g.erased.forEach((q, id) => { if (q.b) q.p.objs.set(id, q.b); }); redraw(g.p); }
+  function cancel() { if (G) { clearTimeout(G.hold); restoreErase(G); G = null; clearLive(); } }
+  function tap(g, e) {
+    const { p, x, y } = g;
+    for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) return markPop(p, o, e.clientX, e.clientY);
+    if (V.it.turn) { const r = sc().getBoundingClientRect(), f = (e.clientX - r.left) / r.width; if (f > .7) V.turn(1); else if (f < .3) V.turn(-1); }
+  }
+  V.turn = d => { const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - 4); };
+
+  // 고른 글자에 할 일
+  function pop(cx, cy, ...kids) { const e = $('#pop'); fill(e, kids); e.hidden = false; const r = $('#vwrap').getBoundingClientRect(); e.style.left = clamp(cx - r.left - e.offsetWidth / 2, 8, r.width - e.offsetWidth - 8) + 'px'; const y = cy - r.top; e.style.top = clamp(y + 22 + e.offsetHeight > r.height ? y - e.offsetHeight - 30 : y + 22, 8, r.height - e.offsetHeight - 8) + 'px'; }
+  function hidePop() { const e = $('#pop'); if (e && !e.hidden) { e.hidden = true; clearLive(); } }
+  V.hidePop = hidePop;
+  const act = (label, f) => h('button', { type: 'button', onclick: () => { hidePop(); f(); } }, label);
+  const mid = s => { const q = s.r[0]; return [V.mr || !V.ml ? q[0] + q[2] + 2 : q[0] - 2, q[1] + q[3] / 2]; };
+  const canQuote = () => TYPES[V.it.kind].tabs.includes('quote');
+  function textPop(p, s, cx, cy) {
+    const lab = V.label(p.key);
+    pop(cx, cy, h('div', { class: 'sw' }, HILITES.map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
+      h('div', { class: 'acts' }, act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#c8281e', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
+        canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
+        AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('복사', () => copyText(s.x)),
+        h('a', { href: 'https://translate.google.com/?sl=auto&tl=ko&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, '구글 번역')));
+  }
+  V.pop = pop; V.mid = mid;
+  function markPop(p, o, cx, cy) {
+    pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, HILITES.map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : null,
+      h('div', { class: 'acts' }, act('메모', () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), o.t === 'm' && canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act('번역', () => AI.selection(p, o, cx, cy)), act('복사', () => copyText(o.x)), act('지우기', () => V.remove(p, o))));
+  }
+
+  // 올가미
+  function boxOf(os) { let b = [1e9, 1e9, -1e9, -1e9]; for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'n' ? [o.x, o.y, o.x + o.w, o.y + 30] : [o.x, o.y, o.x + 14, o.y + 14]; b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; } return b; }
+  function pickSel(p, poly) {
+    clearLive(); if (!poly || poly.length < 4) return; const os = [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly));
+    if (!os.length) return; V.sel = { p, ids: os.map(o => o.id), box: boxOf(os) }; drawSel(0, 0); selPop();
+  }
+  const selObjs = () => V.sel.ids.map(i => V.sel.p.objs.get(i)).filter(Boolean);
+  function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) selObjs().filter(o => o.t === 's').forEach(o => { g.globalAlpha = .6; Ink.draw(g, o); }); g.globalAlpha = 1; g.strokeStyle = '#2b3a9b'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
+  const hideOnly = () => { $('#pop').hidden = true; };
+  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : { ...o, x: o.x + dx, y: clamp(o.y + dy, 0, p.h - 5) } }))); V.sel.box = boxOf(selObjs()); } drawSel(0, 0); selPop(); }
+  function selPop() {
+    const s = V.sel, p = s.p, [x, y] = screen(p, (s.box[0] + s.box[2]) / 2, clamp(s.box[3], 0, p.h)), end = f => () => { hideOnly(); f(); V.sel = null; clearLive(); };
+    pop(x, y, h('div', { class: 'sw' }, PENS.map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: end(() => V.apply(selObjs().filter(o => o.t === 's').map(o => ({ p, id: o.id, b: o, a: { ...o, c } })))) }))),
+      h('div', { class: 'acts' }, h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => { const n = V.make(p, { ...o, id: uid(), s: p.big, ...(o.t === 's' ? { d: Ink.move(o, 14, 14) } : { x: o.x + 14, y: o.y + 14 }) }); return { p, id: n.id, b: null, a: n }; }))) }, '복제'), h('button', { type: 'button', onclick: end(() => startLink(p, s.box[2], s.box[1])) }, '연결'), h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: null })))) }, '지우기')));
+  }
+
+  // ───────── 두 손가락: 확대·이동, 접기 도구에서는 꼬집어 접기, 톡 치면 되돌리기
+  function tstart(e) {
+    const mine = [...e.touches].filter(t => t.touchType !== 'stylus');
+    if (e.target.closest('textarea,.memo button,.pin,.crease,.refold')) return;
+    if (G?.pen || [...e.changedTouches].some(t => t.touchType === 'stylus')) { if (V.tool !== 'hand' || V.pending) e.preventDefault(); return; }
+    if (mine.length === 2) { e.preventDefault(); cancel(); const [a, b] = mine; pinch = { d: gap(a, b), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, t: performance.now(), z: V.z, s: 1, sl: sc().scrollLeft, st: sc().scrollTop, a: locate(a.clientX, a.clientY), b: locate(b.clientX, b.clientY), fold: V.tool === 'fold' }; }
+    else if (mine.length === 3 && pinch) { e.preventDefault(); pinch.three = true; }
+    else if (mine.length === 1 && G?.act) e.preventDefault();
+  }
+  const gap = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  function tmove(e) {
+    if (G?.act) e.preventDefault();
+    if (!pinch || e.touches.length < 2) return; e.preventDefault(); const [a, b] = e.touches, d = gap(a, b), x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2;
+    if (Math.abs(d - pinch.d) > 12 || Math.hypot(x - pinch.x, y - pinch.y) > 10) pinch.moved = true;
+    if (pinch.fold) { if (d < pinch.d * .6 && !pinch.done && pinch.d > 60) { pinch.done = true; V.fold(pinch.a.p, pinch.a.y, pinch.b.p, pinch.b.y); } return; }
+    if (!pinch.moved) return;
+    pinch.s = clamp(d / pinch.d, .3 / pinch.z, 5 / pinch.z); if (Math.abs(pinch.s - 1) < .04 && !pinch.zoomed) pinch.s = 1; else pinch.zoomed = true;
+    const r = $('#content'), q = sc().getBoundingClientRect(); pinch.nx = x; pinch.ny = y; const ox = pinch.x - q.left + pinch.sl - V.x0, oy = pinch.y - q.top + pinch.st; r.style.transformOrigin = `${ox}px ${oy}px`; r.style.transform = `translate(${x - pinch.x}px,${y - pinch.y}px) scale(${pinch.s})`;
+  }
+  function tend(e) {
+    if (!pinch || e.touches.length) return; const p = pinch; pinch = null; touches.clear(); $('#content').style.transform = '';
+    if (!p.moved) { if (performance.now() - p.t < 300) p.three ? V.redo() : V.undo(); return; }
+    if (p.fold) return; const q = sc().getBoundingClientRect(); zoomAt(p.z * p.s, p.x, p.y, p.nx - q.left, p.ny - q.top, p);
+  }
+  function zoomAt(z, cx, cy, tx, ty, from) {
+    const q = sc().getBoundingClientRect(); if (from) { sc().scrollLeft = from.sl; sc().scrollTop = from.st; }
+    const at = locate(cx, cy), c = $('#content').getBoundingClientRect(), fx = (cx - c.left) / V.z; V.z = clamp(z, .3, 5); layout();
+    sc().scrollLeft = V.x0 + fx * V.z - (tx ?? cx - q.left); sc().scrollTop = at.p.top + mapY(at.p, at.y) - (ty ?? cy - q.top); view();
+  }
+  V.zoom = f => { const q = sc().getBoundingClientRect(); zoomAt(V.z * f, q.left + q.width / 2, q.top + q.height / 3); };
+
+  V.setMargin = (side, on, w) => { const at = where(), d = w || V.it[side + 'w'] || Math.round(wide() * .5); V[side] = V.it[side] = on ? d : 0; if (w) V.it[side + 'w'] = w; Store.putItem(V.it); V.it.turn ? fitPage() : V.z = fitZ(); layout(); V.goto(at, false, true); V.ontool?.(); };
+  V.addBlank = after => {
+    const ref = V.page(after) || V.pages[V.pages.length - 1] || { w: 595, h: 842, key: '' }, id = uid(); (V.it.blanks ||= []).push({ id, after: ref.key, w: ref.w, h: ref.h }); // 같은 쪽 뒤에 여럿이면 최근 것이 바로 뒤에 오도록
+    const b = V.it.blanks.pop(); const i = V.it.blanks.findIndex(x => x.after === ref.key); i < 0 ? V.it.blanks.push(b) : V.it.blanks.splice(i, 0, b);
+    Store.putItem(V.it); buildPages(V.sizes || []); layout(); V.goto({ p: 'b' + id, y: 0 }, false);
+  };
+  V.delBlank = key => { const p = V.page(key), b = V.it.blanks.find(x => 'b' + x.id === key), w = V.it.blanks.filter(x => x.after === key); w.forEach(x => { x.after = b.after; }); V.apply([...p.objs.values()].map(o => ({ p, id: o.id, b: o, a: null })), false); flush(); V.undoS = []; V.redoS = []; V.it.blanks = V.it.blanks.filter(x => x !== b); Store.putItem(V.it); buildPages(V.sizes || []); layout(); };
+
+  async function thumb(it) {
+    try { if (await Store.misc.get('misc', 'thumb|' + it.id)) return; await sleep(900); if (V.it !== it || !V.pdf) return; const pg = await V.pdf.getPage(1), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 300 / v.width }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; await Store.misc.set('misc', 'thumb|' + it.id, c.toDataURL('image/jpeg', .8)); } catch { /* 표지는 없어도 된다 */ }
+  }
+  V.pageImage = async n => { const pg = await V.pdf.getPage(n), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1500 / Math.max(v.width, v.height) }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); c.width = 0; return b; };
+  V.all = (...t) => V.pages.flatMap(p => [...p.objs.values()].filter(o => t.includes(o.t)).map(o => ({ p, o, y: o.r ? o.r[0][1] : o.a ? o.a[1] : o.y ?? o.y0 }))).sort((a, b) => a.p.i - b.p.i || a.y - b.y);
+
+  V.init = () => {
+    const s = sc(); s.addEventListener('pointerdown', down); s.addEventListener('pointermove', move); s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+    s.addEventListener('touchstart', tstart, { passive: false }); s.addEventListener('touchmove', tmove, { passive: false }); s.addEventListener('touchend', tend); s.addEventListener('touchcancel', tend);
+    ['gesturestart', 'gesturechange'].forEach(n => s.addEventListener(n, e => e.preventDefault())); s.addEventListener('contextmenu', e => { if (!e.target.closest('textarea')) e.preventDefault(); }); s.addEventListener('dragstart', e => e.preventDefault());
+    s.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAt(V.z * Math.exp(-e.deltaY / 220), e.clientX, e.clientY); } }, { passive: false });
+    let posT; s.addEventListener('scroll', () => { view(); hidePop(); if (V.sel) { V.sel = null; clearLive(); } clearTimeout(posT); posT = setTimeout(() => { const w = where(); if (V.it && w) pref.set('at', { i: V.it.id, ...w }); }, 400); }, { passive: true });
+    let sw = 0; new ResizeObserver(() => { if (!V.it || !s.clientWidth || sw === s.clientWidth) return; sw = s.clientWidth; clearTimeout(V.rt); V.rt = setTimeout(() => V.it && V.fit(), 120); }).observe(s);
+    ['pagehide', 'visibilitychange'].forEach(n => (n === 'pagehide' ? window : document).addEventListener(n, () => { document.activeElement?.blur?.(); flush(); }));
+  };
+})();
