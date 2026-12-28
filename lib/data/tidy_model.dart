@@ -630,12 +630,13 @@ class TidyModel extends ChangeNotifier {
   // ---- 한 장씩 정리 ----
 
   /// [ids]를 이미 본 것(본 순서대로)과 아직 안 본 것(받은 순서대로)으로 나눈다.
+  /// 지우려고 모아 둔 사진은 그 목록에 따로 있으므로 뺀다.
   (List<String> seen, List<String> fresh) bySeen(Iterable<String> ids) {
     final all = ids.toSet();
     return (
       [
-        for (final id in _verdicts.keys)
-          if (all.contains(id)) id,
+        for (final MapEntry(key: id, value: v) in _verdicts.entries)
+          if (v != Verdict.toss && all.contains(id)) id,
       ],
       [
         for (final id in all)

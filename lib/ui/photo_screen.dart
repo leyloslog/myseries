@@ -10,7 +10,7 @@ import 'swipe_screen.dart' show UntossButton, reviewTossed;
 import 'thumb.dart';
 
 /// 크게 보기. 옆으로 넘기고, 위로 밀어 지울 사진에 모으고, 분류가 틀렸으면 앨범을 바꾼다.
-/// 아래 버튼은 그 한 장을 바로 지운다.
+/// 휴지통 버튼도 위로 미는 것과 같다. 실제로 지우는 것은 확인 화면에서 한꺼번에 한다.
 class PhotoScreen extends StatefulWidget {
   const PhotoScreen(this.id, this.ids, {super.key, this.selecting = false});
 
@@ -35,7 +35,6 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
   late final _pages = PageController(initialPage: _at);
   final _zoom = TransformationController();
   var _zoomed = false;
-  var _busy = false;
 
   @override
   void initState() {
@@ -82,45 +81,6 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
     if (to != null && to != now) await m.move(id, to);
   }
 
-  /// 시스템 확인 창이 한 번 더 묻는다.
-  Future<void> _trash(String id) async {
-    final m = ModelScope.read(context);
-    final nav = Navigator.of(context);
-    final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
-    setState(() => _busy = true);
-    try {
-      final gone = (await m.trash([id])).ids;
-      if (gone.isEmpty) return;
-      messenger.showSnackBar(
-        SnackBar(
-          persist: false,
-          content: const Text('사진 1장을 삭제했어요'),
-          action: m.gallery.canRestore
-              ? SnackBarAction(
-                  label: '되돌리기',
-                  onPressed: () => m.restore(gone).catchError((Object e) {
-                    debugPrint('복구 실패: $e');
-                    return 0;
-                  }),
-                )
-              : null,
-        ),
-      );
-      if (!mounted) return;
-      _zoom.value = Matrix4.identity();
-      setState(() {
-        _ids.remove(id);
-        if (_at >= _ids.length) _at = _ids.length - 1;
-      });
-      if (_ids.isEmpty) nav.pop();
-    } catch (e) {
-      debugPrint('삭제 실패: $e');
-      messenger.showSnackBar(const SnackBar(content: Text('지우지 못했어요. 잠시 뒤 다시 해 주세요.')));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   bool _picked(String id) {
     final m = ModelScope.read(context);
     return widget.selecting ? m.marked.contains(id) : m.verdictOf(id) == Verdict.toss;
@@ -147,6 +107,7 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
   }
 
   void _flickUp() {
+    _zoom.value = Matrix4.identity();
     final next = _next;
     flyOut(() {
       _pick(_ids[_at]);
@@ -224,7 +185,7 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
           final picked = _picked(id);
           return flickable(
             // 확대한 동안에는 미는 것이 사진을 둘러보는 동작이다.
-            enabled: !_zoomed && !_busy,
+            enabled: !_zoomed,
             // 확대하지 않았을 때 한 손가락 움직임은 넘기기와 밀기에 양보한다. 그러지 않으면
             // 빠르게 튕길 때 확대 기능이 먼저 가져가 아무 일도 일어나지 않는다.
             photo: MediaQuery(
@@ -275,7 +236,7 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
                   )
                 : _picked(id)
                 ? UntossButton(id)
-                : ToolButton(CupertinoIcons.trash, '삭제', _busy ? null : () => _trash(id)),
+                : ToolButton(CupertinoIcons.trash, '삭제', _flickUp),
           ],
         ),
       ),

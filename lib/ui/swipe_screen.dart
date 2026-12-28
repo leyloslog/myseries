@@ -25,30 +25,21 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
   late int _at;
   late final PageController _pages;
 
-  /// 이미 본 사진까지 처음부터 다시 보는 중.
-  var _again = false;
+  /// 다 본 뒤에 다시 열어 처음부터 보는 중.
+  late final bool _again;
 
-  List<String> get _all => widget.ids ?? [for (final p in ModelScope.read(context).items) p.id];
-
-  /// 하던 곳에서 이어지되, 앞서 본 사진도 왼쪽에 본 순서대로 두어 되짚어 볼 수 있게 한다.
+  /// 하던 곳에서 이어지되, 넘긴 사진도 왼쪽에 그대로 두어 되돌아가 지울 수 있게 한다.
   /// 다 봤으면 처음부터 다시 본다.
   @override
   void initState() {
     super.initState();
-    final (seen, fresh) = ModelScope.read(context).bySeen(_all);
+    final m = ModelScope.read(context);
+    final all = widget.ids ?? [for (final p in m.items) p.id];
+    final (seen, fresh) = m.bySeen(all);
     _again = fresh.isEmpty;
-    _deck = _again ? [..._all] : [...seen, ...fresh];
+    _deck = _again ? all.where(seen.toSet().contains).toList() : [...seen, ...fresh];
     _at = _again ? 0 : seen.length;
     _pages = PageController(initialPage: _at);
-  }
-
-  void _restart() {
-    setState(() {
-      _again = true;
-      _deck = [..._all];
-      _at = 0;
-    });
-    _pages.jumpToPage(0);
   }
 
   @override
@@ -91,10 +82,6 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 60,
-        actions: [
-          if (!_again && item != null && left < _deck.length)
-            TextButton(onPressed: _restart, child: const Text('처음부터')),
-        ],
         title: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
           child: Column(
@@ -190,8 +177,6 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
           FilledButton(onPressed: _review, child: Text('사진 ${count(tossed)}장 확인하고 지우기'))
         else
           FilledButton(onPressed: () => Navigator.pop(context), child: const Text('완료')),
-        const SizedBox(height: 4),
-        TextButton(onPressed: _restart, child: const Text('처음부터 다시 보기')),
       ],
     ),
   );

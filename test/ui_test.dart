@@ -193,18 +193,25 @@ void main() {
     await tap(t, find.byKey(const ValueKey('rocket-0')));
     expect(find.byType(PhotoScreen), findsOneWidget);
     await shot(t, '8_photo');
-    gallery.approve = false;
+    // 휴지통 버튼도 바로 지우지 않고 지울 사진에 넣는다.
     await tap(t, find.byTooltip('삭제'));
-    expect(gallery.photos, hasLength(15), reason: '시스템 창에서 취소');
-    gallery.approve = true;
-    await tap(t, find.byTooltip('삭제'));
-    expect(gallery.photos.map((p) => p.id), isNot(contains('rocket-0')));
+    expect(model.tossed, ['rocket-0']);
+    expect(gallery.photos, hasLength(15));
     expect(find.byType(PhotoScreen), findsOneWidget, reason: '다음 사진을 이어서 보여준다');
+
+    // 시스템 창에서 취소하면 모아 둔 채로 남는다.
+    gallery.approve = false;
+    await tap(t, find.text('지울 사진 1장 확인'));
+    await tap(t, find.text('사진 1장 삭제'));
+    expect(gallery.photos, hasLength(15));
+    gallery.approve = true;
+    await tap(t, find.text('사진 1장 삭제'));
+    expect(gallery.photos.map((p) => p.id), isNot(contains('rocket-0')));
     await tap(t, find.text('되돌리기'));
     expect(gallery.photos.map((p) => p.id), contains('rocket-0'));
   });
 
-  testWidgets('크게 보기에서 옆으로 넘긴 사진이 지워진다', (t) async {
+  testWidgets('크게 보기에서 옆으로 넘긴 사진이 지울 사진에 들어간다', (t) async {
     await launch(t);
     final ids = [for (final p in model.items) p.id];
     await tap(t, find.byKey(ValueKey(ids[4])));
@@ -216,7 +223,8 @@ void main() {
     await quick.up();
     await settle(t);
     await tap(t, find.byTooltip('삭제'));
-    expect(gallery.trashBin.single.id, ids[3], reason: '오른쪽은 더 최신 사진');
+    expect(model.tossed, [ids[3]], reason: '오른쪽은 더 최신 사진');
+    expect(gallery.trashCalls, isEmpty);
   });
 
   testWidgets('앨범에서 크게 볼 때도 위로 밀면 지울 사진에 모인다', (t) async {
@@ -266,6 +274,26 @@ void main() {
     expect(find.byType(PhotoScreen), findsOneWidget);
     expect(find.byKey(ValueKey(ids[1])), findsOneWidget, reason: '보던 사진에서 이어진다');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('앨범에서 모아 둔 사진은 한 장씩 정리에 나오지 않는다', (t) async {
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    final first = model.items.first.id;
+    await tap(t, find.byKey(ValueKey(first)));
+    await tap(t, find.byTooltip('삭제'));
+    expect(model.tossed, [first]);
+    await t.pageBack();
+    await settle(t, 6);
+    await tap(t, find.text('정리'));
+    await tap(t, find.text('한 장씩 정리'));
+    expect(find.byKey(ValueKey(first)), findsNothing);
+    expect(find.byKey(ValueKey(model.items[1].id)), findsOneWidget);
+    expect(find.text('15장 남음'), findsOneWidget);
+    expect(find.text('지울 사진 1장 확인'), findsOneWidget);
+    await t.pageBack();
+    await settle(t, 6);
+    expect(find.text('지우려고 모아 둔 사진'), findsOneWidget);
   });
 
   testWidgets('크게 보기: 두 손가락으로 벌리거나 확대한 채 밀어도 지울 사진이 되지 않는다', (t) async {
@@ -318,7 +346,7 @@ void main() {
     await t.fling(find.byType(PageView), const Offset(-300, 0), 1500);
     await settle(t);
     await tap(t, find.byTooltip('삭제'));
-    expect(gallery.trashBin.single.id, 'p396');
+    expect(model.tossed, ['p396']);
   });
 
   testWidgets('분석 중에 지우고 되돌려도 결과가 남는다', (t) async {
@@ -532,23 +560,17 @@ void main() {
     expect(find.byKey(ValueKey(ids[4])), findsOneWidget);
     expect(find.text('12장 남음'), findsOneWidget);
 
-    // 마음이 바뀌면 왼쪽으로 되짚어 앞서 본 사진을 다시 볼 수 있다.
-    for (var i = 0; i < 3; i++) {
-      await t.fling(page, const Offset(300, 0), 1500);
-      await settle(t, 6);
-    }
+    // 넘긴 사진은 남아 있어 되돌아가 볼 수 있다. 모아 둔 사진은 그 목록에만 있다.
+    await t.fling(page, const Offset(300, 0), 1500);
+    await settle(t, 6);
     expect(find.byKey(ValueKey(ids[1])), findsOneWidget);
     expect(find.text('이미 본 사진 · 12장 남음'), findsOneWidget);
     await shot(t, '32_seen');
-    // 처음부터 다시 보다가 나가도 하던 곳은 그대로다.
-    await tap(t, find.text('처음부터'));
-    expect(find.byKey(ValueKey(ids[0])), findsOneWidget);
-    expect(find.text('1 / 16'), findsOneWidget);
-    await shot(t, '33_again');
-    await t.pageBack();
+    await t.fling(page, const Offset(300, 0), 1500);
     await settle(t, 6);
-    await tap(t, find.text('한 장씩 정리'));
-    expect(find.byKey(ValueKey(ids[4])), findsOneWidget);
+    expect(find.byKey(ValueKey(ids[1])), findsOneWidget, reason: '앞에 모아 둔 사진은 나오지 않는다');
+    await t.fling(page, const Offset(-300, 0), 1500);
+    await settle(t, 6);
 
     await tap(t, find.text('지울 사진 3장 확인'));
     await tap(t, find.byKey(ValueKey(ids[3])).last);
@@ -577,7 +599,14 @@ void main() {
     }
     expect(find.text('끝까지 봤어요'), findsOneWidget);
     await shot(t, '21_end');
-    await tap(t, find.text('처음부터 다시 보기'));
+    // 끝에서도 되돌아가 볼 수 있고, 다 본 뒤 다시 열면 첫 장부터 나온다.
+    await t.fling(find.byType(PageView), const Offset(300, 0), 1500);
+    await settle(t, 6);
+    expect(find.text('이미 본 사진 · 0장 남음'), findsOneWidget);
+    await t.pageBack();
+    await settle(t, 6);
+    await tap(t, find.byTooltip('더 보기'));
+    await tap(t, find.text('한 장씩 정리'));
     expect(find.text('1 / $n'), findsOneWidget);
     for (var i = 0; i < n; i++) {
       await t.fling(find.byType(PageView), const Offset(-300, 0), 1500);
