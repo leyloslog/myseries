@@ -5,6 +5,7 @@ final class ShelfViewController: UIViewController {
     private let handler = ShelfSchemeHandler()
     private var web: WKWebView!
     private var asked = false
+    private var loaded = false
 
     /// 화면(index.html)이 쓰는 다리. 안드로이드 앱도 같은 이름과 모양으로 만들면 화면은 고칠 필요가 없다.
     private static let bridge = """
@@ -38,6 +39,13 @@ final class ShelfViewController: UIViewController {
         if #available(iOS 16.4, *) { web.isInspectable = true }
         #endif
         view.addSubview(web)
+    }
+
+    /// 시계 자리의 높이가 정해진 뒤에 화면을 부른다. 먼저 부르면 그만큼 내려간 채 시작해 제목이 가려진다.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard !loaded, view.window != nil else { return }
+        loaded = true
         web.load(URLRequest(url: ShelfSchemeHandler.home))
     }
 
