@@ -2,13 +2,26 @@ import AVFoundation
 import SwiftUI
 import UIKit
 import WebKit
+import WidgetKit
 
 /// 나의 단어장. 화면과 기능은 ../의 웹 파일 그대로이고, 여기서는 그 파일을 띄우고
 /// 저장, 파일 내보내기, 복사, 발음만 아이폰 기능으로 잇는다. 인터넷을 쓰지 않는다.
 @main
 struct MyCardsApp: App {
     var body: some Scene {
-        WindowGroup { CardsScreen().ignoresSafeArea() }
+        WindowGroup {
+            screen.onOpenURL { CardsController.open($0) }
+        }
+    }
+}
+
+extension MyCardsApp {
+    @ViewBuilder private var screen: some View {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["CARDS_WIDGETS"] != nil { WidgetGallery() } else { CardsScreen().ignoresSafeArea() }
+        #else
+        CardsScreen().ignoresSafeArea()
+        #endif
     }
 }
 
@@ -23,10 +36,26 @@ final class CardsController: UIViewController {
     private let voice = AVSpeechSynthesizer()
     private var speaking: [ObjectIdentifier: Int] = [:]
 
+    // MARK: 위젯에서 누른 카드
+
+    private static weak var current: CardsController?
+    private static var asked: String?
+
+    /// mycards://card/<번호>. 화면이 아직 준비되지 않았으면 웹이 시작하면서 가져간다.
+    static func open(_ url: URL) {
+        guard url.host() == "card", !url.lastPathComponent.isEmpty else { return }
+        asked = url.lastPathComponent
+        current?.web.evaluateJavaScript("window.__opened && void __opened()")
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         voice.delegate = self
+        Self.current = self
+        #if DEBUG
+        if let url = ProcessInfo.processInfo.environment["CARDS_OPEN"].flatMap(URL.init(string:)) { Self.open(url) }
+        #endif
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.duckOthers])
 
         let config = WKWebViewConfiguration()
@@ -113,6 +142,14 @@ extension CardsController: WKScriptMessageHandlerWithReply {
         case "load": store.load { reply($0, nil) }
         case "put": store.put(m["store"] as? String ?? "docs", m["rows"] as? [String: String] ?? [:]) { reply(true, $0) }
         case "media": store.media(m["key"] as? String ?? "") { reply($0 ?? NSNull(), nil) }
+        case "widget":
+            store.widget(m["text"] as? String ?? "") {
+                WidgetCenter.shared.reloadAllTimelines()
+                reply(true, $0)
+            }
+        case "opened":
+            reply(Self.asked ?? NSNull(), nil)
+            Self.asked = nil
         case "save": export(m["name"] as? String ?? "cards.json", m["text"] as? String ?? "", reply: reply)
         case "copy": UIPasteboard.general.string = m["text"] as? String; reply(true, nil)
         case "voices": reply(voices(), nil)
@@ -180,6 +217,19 @@ final class CardStore: @unchecked Sendable {
             do {
                 try FileManager.default.createDirectory(at: root.appendingPathComponent(store == "media" ? "media" : "docs"), withIntermediateDirectories: true)
                 for (k, v) in rows { try Data(v.utf8).write(to: file(store, k), options: .atomic) }
+            } catch { failed = error.localizedDescription }
+            let result = failed
+            DispatchQueue.main.async { done(result) }
+        }
+    }
+
+    /// 위젯이 읽을 요약. 공용 폴더를 못 쓰면(서명에 App Groups가 없으면) 위젯만 비고 앱은 그대로 된다.
+    func widget(_ text: String, _ done: @escaping (String?) -> Void) {
+        queue.async {
+            var failed: String?
+            do {
+                guard let file = Snapshot.file else { throw CocoaError(.fileNoSuchFile) }
+                try Data(text.utf8).write(to: file, options: .atomic)
             } catch { failed = error.localizedDescription }
             let result = failed
             DispatchQueue.main.async { done(result) }

@@ -39,11 +39,12 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 
 ## 아이폰 앱
 
-맥에서 `ios/MyCards.xcodeproj`를 Xcode로 열고, Signing & Capabilities에서 Team을 고른 뒤 아이폰을 골라 실행한다(iOS 17.5 이상). 웹 파일은 복사본이 아니라 `cards/`의 것을 그대로 담으므로, 고친 뒤 다시 실행하면 앱에도 들어간다.
+맥에서 `ios/open.sh`를 실행하면 최신 코드를 받아 Xcode로 연다. Signing & Capabilities에서 MyCards와 MyCardsWidget의 Team을 고른 뒤 아이폰을 골라 실행한다(iOS 17.5 이상). 고른 팀과 앱 번호는 `ios/Local.xcconfig`에 옮겨 적어 다음에도 쓴다. 웹 파일은 복사본이 아니라 `cards/`의 것을 그대로 담으므로, 고친 뒤 다시 실행하면 앱에도 들어간다.
 
 - 카드와 기록은 앱의 파일로 저장한다(`App.swift`의 `CardStore`). 인터넷을 쓰지 않으며 글꼴과 수식도 `ios/offline/`에 담았다.
 - 발음은 아이폰 목소리로 읽는다. claude.ai에서만 되는 'Claude로 바로 만들기'는 나오지 않고, 요청문을 복사해 쓴다.
 - claude.ai에서 쓰던 카드는 설정의 백업 파일로 옮긴다. 그림과 소리도 들어간다.
+- 위젯은 둘이다(`ios/Widget/`). 단어: 15분마다 바뀌고, 단어장·보여 줄 단어·뜻 가리기를 위젯 편집에서 고른다. 오늘 목표: 외운 횟수와 남은 카드. 위젯은 앱이 공용 폴더(App Groups)에 남긴 요약(`app.js`의 `widgetData`)만 읽고, 본 것을 기록하지 않는다.
 - 맥이 없어도 `.github/workflows/cards-ios.yml`이 빌드하고 시뮬레이터에서 켜 본다.
 
 ## 검사

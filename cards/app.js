@@ -65,7 +65,7 @@ function flush() {
   flushing = null;
   putRows('docs', Object.fromEntries([...pending].map(k => [k, docs.get(k)])));
   pending.clear();
-  push();
+  push(); widget();
 }
 let pushing = false, pushTimer = 0, wait = 1500;
 function push() { if (cloudOk && !pushing && !pushTimer && dirty.size) pushTimer = setTimeout(pushNow, wait); }
@@ -1129,7 +1129,46 @@ document.addEventListener('submit', e => {
     if (old) render(); else go('deck', { id: d.id });
   }
 });
-addEventListener('visibilitychange', () => { if (document.hidden) { if (pushTimer) { clearTimeout(pushTimer); pushNow(); } hush(); } else if (['home', 'stats', 'deck'].includes(V.n)) render(); });
+addEventListener('visibilitychange', () => { if (document.hidden) { if (pushTimer) { clearTimeout(pushTimer); pushNow(); } hush(); widget(true); } else if (['home', 'stats', 'deck'].includes(V.n)) render(); });
+
+/* ================= 아이폰 위젯 =================
+   위젯은 이 요약만 읽는다. 날이 바뀌어도 맞도록 앞으로 이레치를 미리 셈해 둔다. */
+const WIDGET_MAX = 2000;
+function widgetData() {
+  const start = C.dayStart(), R = record(), all = [...cards.values()], by = new Map(), key = C.dayKey(start), end = start + C.DAY;
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const run = i === 0 || i === 1 && R.today ? R.run : 0, left = sum(C.plan(all, deckOf, i ? shift(start, i) : Date.now(), all));
+    return { from: i ? shift(start, i) : 0, done: i ? 0 : R.today, goal: goalOf(), run: run ? T`${run}일째` : '', left: left ? T`남은 카드 ${num(left)}장` : '' };
+  });
+  const cut = (t, n) => { const v = C.bare(t).replace(/\s+/g, ' ').trim(); return v.length > n ? v.slice(0, n - 1) + '…' : v; };
+  const mark = id => { let h = 5381; for (const ch of id + key) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return h; };
+  for (const c of all) {
+    if (c.z || !decks.has(c.d) || !c.b || !c.f.trim() || c.f.length > 200 || /\\\(|\\\[|\$\$/.test(c.f + c.b)) continue;
+    const s = Object.values(c.s || {}), first = s.some(x => x.d < end || x.l > 0);
+    by.has(c.d) || by.set(c.d, []); by.get(c.d).push({ c, first, h: mark(c.id) });
+  }
+  const each = Math.max(20, Math.floor(WIDGET_MAX / Math.max(1, by.size))), words = [];
+  for (const list of by.values()) for (const { c, first } of list.sort((a, b) => b.first - a.first || a.h - b.h).slice(0, each)) {
+    const [e, x] = C.examples(c)[0] || [];
+    words.push({ i: c.id, d: c.d, f: cut(c.f, 80), b: cut(c.b, 120), p: cut(c.p || '', 60), e: cut(e || '', 140), x: cut(x || '', 140), l: langOf(c) || '', w: first ? 1 : 0 });
+  }
+  return { v: 1, days, words, decks: sorted().map(d => ({ id: d.id, name: d.name.split('::').join(' › '), in: [...family(d)] })), t: { goal: T`오늘 목표`, show: T`뜻 보기`, none: T`단어장에 카드를 넣으면 여기에 나옵니다` } };
+}
+let widgetTimer = 0, widgetSent = '';
+function widget(now) {
+  if (!native || !native.widget) return;
+  clearTimeout(widgetTimer);
+  widgetTimer = setTimeout(() => { const v = JSON.stringify(widgetData()); if (v !== widgetSent) { widgetSent = v; native.widget(v).catch(() => { widgetSent = ''; }); } }, now ? 0 : 1200);
+}
+/** 위젯에서 누른 카드를 연다. */
+async function openAsked() {
+  const id = native && native.opened && await native.opened().catch(() => null);
+  if (!id || !cards.has(id) || V.n === 'edit' && V.id === id) return;
+  if (sheet.open) sheet.close();
+  if (V.n === 'study') act.quit();
+  act.card(id);
+}
+window.__opened = openAsked;
 
 /* ================= 시작 ================= */
 // 입력 칸 글자가 16px보다 작으면 아이폰이 화면을 확대한다. 그것을 막는다.
@@ -1139,6 +1178,7 @@ async function boot(old) {
   await openLocal();
   if (old && old.V && screens[old.V.n] && old.V.n !== 'study') { V = { ...old.V, busy: 0 }; stack.push(...(old.stack || []).filter(v => v.n !== 'study')); if (V.n === 'deck' && !decks.has(V.id)) { V = { n: 'home' }; stack.length = 0; } }
   render(true);
+  widget(); openAsked();
   openCloud().catch(() => { cloudSay = T`계정에 연결하지 못해 이 기기에만 저장합니다`; }).finally(() => { if (V.n === 'settings') render(); });
   if (window.claude && claude.use) {
     const use = (n, f) => claude.use(n).then(f, () => {});

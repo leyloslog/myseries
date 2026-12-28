@@ -7,6 +7,8 @@
     load: async () => read(await ask({ op: 'load' })),
     put: (store, rows) => ask({ op: 'put', store, rows: Object.fromEntries(Object.entries(rows).filter(r => r[1] !== undefined).map(([k, v]) => [k, JSON.stringify(v)])) }),
     media: async key => { const v = await ask({ op: 'media', key }); return v ? JSON.parse(v) : null; },
+    widget: text => ask({ op: 'widget', text }),
+    opened: () => ask({ op: 'opened' }),
     save: (name, text) => ask({ op: 'save', name, text }),
   };
   const mark = () => document.documentElement.classList.add('app');

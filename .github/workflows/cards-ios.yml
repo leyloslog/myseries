@@ -22,7 +22,7 @@ jobs:
         run: |
           xcodebuild -version
           set -o pipefail
-          xcodebuild -project cards/ios/MyCards.xcodeproj -scheme MyCards -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:|BUILD" | sort -u
+          xcodebuild -project cards/ios/MyCards.xcodeproj -scheme MyCards -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build | grep -E "error:|warning:|BUILD" | sort -u
       - name: 빌드 (아이폰, 서명 없이)
         run: |
           set -o pipefail
