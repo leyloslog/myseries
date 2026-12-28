@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'drag_select.dart';
 import 'photo_screen.dart';
 import 'style.dart';
 import 'thumb.dart';
@@ -40,14 +41,17 @@ class PhotoGrid extends StatelessWidget {
         final item = m.item(ids[i]);
         if (item == null) return const SizedBox.shrink();
         void open() => PhotoScreen.open(context, item.id, pages ?? ids, selecting: selecting);
-        return PhotoTile(
+        return MetaData(
           key: ValueKey(item.id),
-          item: item,
-          selecting: selecting,
-          selected: m.marked.contains(item.id),
-          caption: showSize && m.bytesOf(item.id) > 0 ? size(m.bytesOf(item.id)) : null,
-          onTap: selecting ? () => m.toggle(item.id) : open,
-          onLongPress: selecting ? open : null,
+          metaData: PhotoSpot(item.id),
+          child: PhotoTile(
+            item: item,
+            selecting: selecting,
+            selected: m.marked.contains(item.id),
+            caption: showSize && m.bytesOf(item.id) > 0 ? size(m.bytesOf(item.id)) : null,
+            onTap: selecting ? () => m.toggle(item.id) : open,
+            onLongPress: selecting ? open : null,
+          ),
         );
       },
     );

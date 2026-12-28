@@ -6,6 +6,7 @@ import '../data/gallery.dart';
 import '../data/tidy_model.dart';
 import 'album_menu.dart';
 import 'chips.dart';
+import 'drag_select.dart';
 import 'make_albums_screen.dart';
 import 'mark_bar.dart';
 import 'photo_grid.dart';
@@ -87,6 +88,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
       appBar: AppBar(
         title: Text(title),
         actions: [
+          if (_selecting) SelectAll(ids),
           TextButton(
             onPressed: () {
               if (_selecting) m.unmark(all);
@@ -105,39 +107,43 @@ class _AlbumScreenState extends State<AlbumScreen> {
       ),
       bottomNavigationBar: MarkBar(onDone: () => setState(() => _selecting = false)),
       body: Builder(
-        builder: (context) => CustomScrollView(
-          slivers: [
-            if (kinds.length > 1)
+        builder: (context) => DragSelect(
+          ids: ids,
+          enabled: _selecting,
+          child: CustomScrollView(
+            slivers: [
+              if (kinds.length > 1)
+                SliverToBoxAdapter(
+                  child: Chips([
+                    ('전체 ${count(all.length)}', kind == null, () => _pick(null)),
+                    for (final (k, n) in kinds)
+                      ('${m.kindLabel(k)} ${count(n)}', kind == k, () => _pick(k)),
+                  ]),
+                ),
               SliverToBoxAdapter(
-                child: Chips([
-                  ('전체 ${count(all.length)}', kind == null, () => _pick(null)),
-                  for (final (k, n) in kinds)
-                    ('${m.kindLabel(k)} ${count(n)}', kind == k, () => _pick(k)),
-                ]),
-              ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        trip != null
-                            ? '${period(trip.start, trip.end)} · ${count(ids.length)}장'
-                            : '${count(ids.length)}장${c == PhotoCategory.video ? ' · 용량이 큰 순서' : ''}',
-                        style: note.copyWith(color: context.dim),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 8, 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          trip != null
+                              ? '${period(trip.start, trip.end)} · ${count(ids.length)}장'
+                              : '${count(ids.length)}장${c == PhotoCategory.video ? ' · 용량이 큰 순서' : ''}',
+                          style: note.copyWith(color: context.dim),
+                        ),
                       ),
-                    ),
-                    if (ids.isNotEmpty) PhoneButton(_forPhone(m, kind)),
-                  ],
+                      if (ids.isNotEmpty) PhoneButton(_forPhone(m, kind)),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            PhotoGrid(ids, selecting: _selecting, showSize: c == PhotoCategory.video),
-            SliverPadding(
-              padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-            ),
-          ],
+              PhotoGrid(ids, selecting: _selecting, showSize: c == PhotoCategory.video),
+              SliverPadding(
+                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
+              ),
+            ],
+          ),
         ),
       ),
     );

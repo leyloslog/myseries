@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/gallery.dart';
 import '../data/tidy_model.dart';
 import 'home_screen.dart';
+import 'korean.dart';
 import 'style.dart';
 
 class TidyApp extends StatefulWidget {
@@ -46,6 +47,7 @@ class _TidyAppState extends State<TidyApp> {
     child: MaterialApp(
       title: '사진정리',
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [Korean.delegate],
       navigatorKey: widget.navigatorKey,
       // 체험판을 컴퓨터에서 볼 때 마우스로도 밀 수 있게 한다.
       scrollBehavior: const MaterialScrollBehavior().copyWith(

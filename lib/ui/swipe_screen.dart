@@ -115,7 +115,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
         child: Row(
           children: [
-            ToolButton(CupertinoIcons.trash, '삭제', item == null || picked ? null : _toss),
+            const SizedBox(width: 48),
             Expanded(
               child: tossed == 0
                   ? Text(
@@ -125,7 +125,10 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
                     )
                   : TextButton(onPressed: _review, child: Text('지울 사진 ${count(tossed)}장 확인')),
             ),
-            picked ? UntossButton(item.id) : const SizedBox(width: 48),
+            // 앨범에서 크게 볼 때와 같은 자리.
+            picked
+                ? UntossButton(item.id)
+                : ToolButton(CupertinoIcons.trash, '삭제', item == null ? null : _toss),
           ],
         ),
       ),

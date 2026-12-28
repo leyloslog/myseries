@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/tidy_model.dart';
+import 'drag_select.dart';
 import 'photo_grid.dart';
 import 'style.dart';
 
@@ -57,36 +58,43 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final whole = m.fullyMarkedGroups;
     final n = m.marked.length;
     return Scaffold(
-      appBar: AppBar(title: const Text('삭제할 사진')),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('남길 사진은 눌러서 빼 주세요.', style: body),
-                  const SizedBox(height: 4),
-                  Text(
-                    ios
-                        ? 'iCloud 사진을 쓰면 아이패드·맥·iCloud에서도 같이 지워져요. 30일 동안은 사진 앱의 "최근 삭제된 항목"에서 되살릴 수 있어요.'
-                        : '휴지통에 30일 동안 있다가 완전히 지워져요. 구글 포토·삼성 클라우드 동기화를 쓰면 그쪽에서도 지워질 수 있어요.',
-                    style: note.copyWith(color: context.dim),
-                  ),
-                  if (whole > 0) ...[
-                    const SizedBox(height: 10),
+      appBar: AppBar(
+        title: const Text('삭제할 사진'),
+        actions: [SelectAll(_ids), const SizedBox(width: 8)],
+      ),
+      body: DragSelect(
+        ids: _ids,
+        enabled: true,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('남길 사진은 눌러서 빼 주세요.', style: body),
+                    const SizedBox(height: 4),
                     Text(
-                      '비슷한 사진 ${count(whole)}묶음은 한 장도 남지 않아요. 확인해 주세요.',
-                      style: note.copyWith(fontWeight: FontWeight.w700),
+                      ios
+                          ? 'iCloud 사진을 쓰면 아이패드·맥·iCloud에서도 같이 지워져요. 30일 동안은 사진 앱의 "최근 삭제된 항목"에서 되살릴 수 있어요.'
+                          : '휴지통에 30일 동안 있다가 완전히 지워져요. 구글 포토·삼성 클라우드 동기화를 쓰면 그쪽에서도 지워질 수 있어요.',
+                      style: note.copyWith(color: context.dim),
                     ),
+                    if (whole > 0) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        '비슷한 사진 ${count(whole)}묶음은 한 장도 남지 않아요. 확인해 주세요.',
+                        style: note.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          PhotoGrid(_ids, selecting: true, showSize: true),
-        ],
+            PhotoGrid(_ids, selecting: true, showSize: true),
+          ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 10, 20, 16),

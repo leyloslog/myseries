@@ -283,7 +283,7 @@ void main() {
     await tap(t, find.byKey(ValueKey(first)));
     await tap(t, find.byTooltip('삭제'));
     expect(model.tossed, [first]);
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
     await tap(t, find.text('정리'));
     await tap(t, find.text('한 장씩 정리'));
@@ -291,9 +291,123 @@ void main() {
     expect(find.byKey(ValueKey(model.items[1].id)), findsOneWidget);
     expect(find.text('15장 남음'), findsOneWidget);
     expect(find.text('지울 사진 1장 확인'), findsOneWidget);
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
     expect(find.text('지우려고 모아 둔 사진'), findsOneWidget);
+  });
+
+  testWidgets('고르는 중에 옆으로 끌면 이어서 선택된다', (t) async {
+    gallery.photos = [for (var i = 0; i < 200; i++) photo('p$i', minute: i)];
+    gallery.files.addAll({for (var i = 0; i < 200; i++) 'p$i': 'cat'});
+    await launch(t);
+    Offset at(String id) => t.getCenter(find.byKey(ValueKey(id)));
+    Set<String> ids(int a, int b) => {for (var i = a; i <= b; i++) 'p$i'};
+
+    // 고르는 중이 아니면 끌어도 아무 일 없다.
+    await t.dragFrom(at('p190'), const Offset(200, 0));
+    await settle(t, 2);
+    expect(model.marked, isEmpty);
+
+    await tap(t, find.text('선택'));
+    expect(find.text('모두 선택'), findsOneWidget);
+    // 최신 사진이 오른쪽 아래. 한 줄에 다섯 장, p195~p199가 맨 아랫줄이다.
+    var hold = await t.startGesture(at('p181'));
+    await hold.moveTo(at('p183'));
+    await t.pump();
+    expect(model.marked, ids(181, 183));
+    // 아래로 내리면 줄째로 이어지고, 되돌리면 도로 풀린다.
+    await hold.moveTo(at('p192'));
+    await t.pump();
+    expect(model.marked, ids(181, 192));
+    await shot(t, '34_drag');
+    await hold.moveTo(at('p184'));
+    await t.pump();
+    expect(model.marked, ids(181, 184));
+    await hold.up();
+    await settle(t, 2);
+    expect(model.marked, ids(181, 184));
+
+    // 이미 고른 사진에서 시작하면 풀린다.
+    hold = await t.startGesture(at('p183'));
+    await hold.moveTo(at('p181'));
+    await t.pump();
+    await hold.up();
+    expect(model.marked, {'p184'});
+
+    // 처음부터 위아래로 움직이면 넘기기다.
+    await t.drag(find.byType(CustomScrollView).first, const Offset(0, 200));
+    await settle(t, 6);
+    expect(model.marked, {'p184'});
+    await t.drag(find.byType(CustomScrollView).first, const Offset(0, -400));
+    await settle(t, 6);
+
+    // 위쪽 끝에 대고 있으면 저절로 넘어가며 이어진다.
+    hold = await t.startGesture(at('p180'));
+    await hold.moveBy(const Offset(60, 0));
+    await hold.moveTo(const Offset(200, 90));
+    for (var i = 0; i < 200; i++) {
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await hold.up();
+    await settle(t, 2);
+    expect(model.marked, containsAll(ids(100, 180)));
+    expect(find.byKey(const ValueKey('p180')), findsNothing);
+    final n = model.marked.length;
+    await t.pump(const Duration(seconds: 1));
+    expect(model.marked, hasLength(n), reason: '손을 떼면 멈춘다');
+
+    await tap(t, find.text('모두 선택'));
+    expect(model.marked, hasLength(200));
+    await tap(t, find.text('선택 해제'));
+    expect(model.marked, isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('정리 분류마다 모두 선택이 있고, 묶음을 넘어 끌어서 고를 수 있다', (t) async {
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await tap(t, find.text('정리'));
+    await tap(t, find.text('지워도 될 사진'));
+    final junk = [for (final e in model.junk.values) ...e];
+    await shot(t, '35_junk');
+    await tap(t, find.descendant(of: find.byType(AppBar), matching: find.text('모두 선택')));
+    expect(model.marked, junk.toSet());
+    await tap(t, find.descendant(of: find.byType(AppBar), matching: find.text('선택 해제')));
+    expect(model.marked, isEmpty);
+    final hold = await t.startGesture(t.getCenter(find.byKey(ValueKey(junk[0]))));
+    await hold.moveBy(const Offset(60, 0));
+    await hold.moveTo(t.getCenter(find.byKey(ValueKey(junk[2]))));
+    await t.pump();
+    await hold.up();
+    expect(model.marked, {...junk.take(3)});
+    await tap(t, find.text('삭제'));
+    expect(find.text('선택 해제'), findsOneWidget);
+    await tap(t, find.text('선택 해제'));
+    expect(find.text('선택한 사진이 없어요'), findsOneWidget);
+    await tap(t, find.byTooltip('뒤로'));
+    await tap(t, find.byTooltip('뒤로'));
+
+    await tap(t, find.text('음식·카페'));
+    await tap(t, find.text('선택'));
+    await shot(t, '36_album_select');
+    await tap(t, find.text('모두 선택'));
+    expect(model.marked, model.inCategory(PhotoCategory.food).toSet());
+  });
+
+  testWidgets('휴지통은 앨범에서 볼 때와 한 장씩 정리에서 같은 자리에 있다', (t) async {
+    await launch(t);
+    await tap(t, find.byKey(const ValueKey('rocket-0')));
+    final viewer = t.getCenter(find.byTooltip('삭제'));
+    await tap(t, find.byTooltip('뒤로'));
+    await tap(t, find.text('정리'));
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await settle(t, 3);
+    await tap(t, find.text('한 장씩 정리'));
+    expect(t.getCenter(find.byTooltip('삭제')), viewer);
+    await tap(t, find.byTooltip('삭제'));
+    await t.fling(find.byType(PageView), const Offset(300, 0), 1500);
+    await settle(t, 6);
+    expect(t.getCenter(find.byTooltip('지울 사진에서 빼기')), viewer);
   });
 
   testWidgets('크게 보기: 두 손가락으로 벌리거나 확대한 채 밀어도 지울 사진이 되지 않는다', (t) async {
@@ -377,7 +491,7 @@ void main() {
     expect(find.text('심하게 흔들린 사진 2'), findsOneWidget);
     expect(find.text('지난 인증번호 캡처 1'), findsOneWidget);
     await shot(t, '9_junk');
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
 
     await tap(t, find.text('스크린샷'));
@@ -435,7 +549,7 @@ void main() {
       if (row == '정리 기록' || row == '한 장씩 정리') await toTop(t);
       await tap(t, find.text(row));
       expect(t.takeException(), isNull, reason: reason);
-      await t.pageBack();
+      await t.tap(find.byTooltip('뒤로'));
       await settle(t, 6);
     }
   });
@@ -458,14 +572,14 @@ void main() {
     await tap(t, find.text('용량이 큰 사진·동영상'));
     expect(find.text('300.0MB'), findsOneWidget);
     await shot(t, '14_large');
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
 
     await tap(t, find.text('27나고야'));
     expect(find.text('1월 1일 – 6일 · 6장'), findsOneWidget);
     expect(find.byType(PhotoTile), findsNWidgets(6));
     await shot(t, '15_trip');
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
 
     await settle(t, 8);
@@ -553,7 +667,7 @@ void main() {
     expect(find.text('12장 남음'), findsOneWidget);
 
     // 나갔다 오면 하던 곳부터.
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
     expect(find.text('지우려고 모아 둔 사진'), findsOneWidget);
     await tap(t, find.text('한 장씩 정리'));
@@ -603,7 +717,7 @@ void main() {
     await t.fling(find.byType(PageView), const Offset(300, 0), 1500);
     await settle(t, 6);
     expect(find.text('이미 본 사진 · 0장 남음'), findsOneWidget);
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
     await tap(t, find.byTooltip('더 보기'));
     await tap(t, find.text('한 장씩 정리'));
@@ -701,7 +815,7 @@ void main() {
     await t.enterText(find.byType(TextField), '없는말');
     await settle(t, 3);
     expect(find.text('찾은 사진이 없어요.'), findsOneWidget);
-    await t.pageBack();
+    await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
 
     gallery.photos.add(photo('fresh', at: now.add(const Duration(hours: 1))));

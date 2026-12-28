@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import 'drag_select.dart';
 import 'photo_grid.dart';
 import 'search_screen.dart';
 import 'style.dart';
@@ -29,20 +30,27 @@ class LibraryTab extends StatelessWidget {
             final fits = top + bottom + rows * box.maxWidth / columns <= box.maxHeight;
             return Directionality(
               textDirection: fits ? TextDirection.ltr : TextDirection.rtl,
-              child: CustomScrollView(
-                key: ValueKey(fits),
-                reverse: !fits,
-                slivers: [
-                  SliverPadding(
-                    padding: EdgeInsets.only(top: fits ? top : bottom, bottom: fits ? bottom : top),
-                    sliver: PhotoGrid(
-                      fits ? oldestFirst : ids,
-                      pages: oldestFirst,
-                      selecting: selecting,
-                      columns: columns,
+              child: DragSelect(
+                ids: fits ? oldestFirst : ids,
+                enabled: selecting,
+                child: CustomScrollView(
+                  key: ValueKey(fits),
+                  reverse: !fits,
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.only(
+                        top: fits ? top : bottom,
+                        bottom: fits ? bottom : top,
+                      ),
+                      sliver: PhotoGrid(
+                        fits ? oldestFirst : ids,
+                        pages: oldestFirst,
+                        selecting: selecting,
+                        columns: columns,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -98,20 +106,14 @@ class LibraryTab extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                 ],
-                Glass(
-                  onTap: () => onSelecting(!selecting),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                    child: Text(
-                      selecting ? '취소' : '선택',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        height: 1.2,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
+                if (selecting) ...[
+                  if (m.marked.containsAll(ids))
+                    _button('선택 해제', () => m.unmark(ids))
+                  else
+                    _button('모두 선택', () => m.mark(ids)),
+                  const SizedBox(width: 8),
+                ],
+                _button(selecting ? '취소' : '선택', () => onSelecting(!selecting)),
               ],
             ),
           ),
@@ -119,4 +121,15 @@ class LibraryTab extends StatelessWidget {
       ],
     );
   }
+
+  Widget _button(String label, VoidCallback onTap) => Glass(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 16, height: 1.2, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
 }

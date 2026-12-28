@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/tidy_model.dart';
+import 'drag_select.dart';
 import 'mark_bar.dart';
 import 'photo_grid.dart';
 import 'style.dart';
@@ -76,29 +77,40 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
       bottomNavigationBar: MarkBar(onDone: () => setState(() => _selecting = false)),
       body: Builder(
-        builder: (context) => CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
-                child: Text(
-                  [
-                    if (!asked)
-                      '캡처와 문서에서 읽은 글자로 찾아요. 읽은 글자는 이 휴대폰 안에만 저장돼요.'
-                    else
-                      ids.isEmpty ? '찾은 사진이 없어요.' : '${count(ids.length)}장',
-                    if (pending > 0) '아직 정리하지 않은 ${count(pending)}장은 찾지 못해요.',
-                  ].join(' '),
-                  style: note.copyWith(color: context.dim),
+        builder: (context) => DragSelect(
+          ids: ids,
+          enabled: _selecting,
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          [
+                            if (!asked)
+                              '캡처와 문서에서 읽은 글자로 찾아요. 읽은 글자는 이 휴대폰 안에만 저장돼요.'
+                            else
+                              ids.isEmpty ? '찾은 사진이 없어요.' : '${count(ids.length)}장',
+                            if (pending > 0) '아직 정리하지 않은 ${count(pending)}장은 찾지 못해요.',
+                          ].join(' '),
+                          style: note.copyWith(color: context.dim),
+                        ),
+                      ),
+                      if (_selecting) SelectAll(ids),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            PhotoGrid(ids, selecting: _selecting),
-            SliverPadding(
-              padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
-            ),
-          ],
+              PhotoGrid(ids, selecting: _selecting),
+              SliverPadding(
+                padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
+              ),
+            ],
+          ),
         ),
       ),
     );

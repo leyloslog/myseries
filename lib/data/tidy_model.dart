@@ -681,6 +681,14 @@ class TidyModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 끌어서 고르는 동안 선택 전체를 바꾼다.
+  void remark(Set<String> ids) {
+    marked
+      ..clear()
+      ..addAll(ids);
+    notifyListeners();
+  }
+
   void unmark(Iterable<String> ids) {
     marked.removeAll(ids.toList());
     notifyListeners();
