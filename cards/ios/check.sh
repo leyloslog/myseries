@@ -19,3 +19,7 @@ run 1-ko ko "$wait document.querySelector('[data-a=sample]').click(); await unti
 run 2-ja ja "$wait const n = __cards.cards.size; document.querySelector('[data-a=study]').click(); await until(() => document.querySelector('.study')); document.querySelector('[data-a=show]').click(); await new Promise(r => setTimeout(r, 800)); return 'cards=' + n + ' title=' + document.title" "cards=12 title=わたしの単語帳"
 run 3-zh zh-Hans "$wait document.querySelector('[data-a=settings]').click(); await new Promise(r => setTimeout(r, 500)); return 'saved=' + document.body.innerText.includes('保存在此手机')" "saved=true"
 run 4-en en "$wait document.querySelector('[data-a=tab][data-v=add]').click(); return 'nav=' + document.querySelector('#nav').innerText.split('\\n')[0]" "nav=Decks"
+# 사진을 내려받지 못하는 곳에서도 볼 수 있게 작게 줄여 기록에 싣는다.
+echo "::group::화면 사진(base64)"
+for f in shots/*.png; do sips -Z 700 -s format jpeg -s formatOptions 45 "$f" --out "$f.jpg" >/dev/null; echo "SHOT $(basename "$f" .png) $(base64 -i "$f.jpg" | tr -d '\n')"; done
+echo "::endgroup::"
