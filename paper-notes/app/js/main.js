@@ -1,7 +1,7 @@
 'use strict';
 const App = (() => {
   const TOOLS = [['hand', '넘기기'], ['pen', '펜', 1], ['marker', '형광펜'], ['eraser', '지우개'], ['lasso', '올가미'], ['text', '글자', 1], ['note', '메모'], ['link', '연결'], ['fold', '접기']];
-  const HINT = { lasso: '글씨를 둘러 그리세요', text: '낱말은 톡, 문장은 끌어서 고르세요', note: '메모를 놓을 자리를 누르세요', link: '시작할 자리와 갈 곳을 차례로 누르세요', fold: '접을 부분을 위아래로 끄세요', hand: '' };
+  const HINT = { lasso: '글씨를 둘러 그리세요', text: '낱말은 톡, 문장은 끌기', note: '메모를 놓을 자리를 누르세요', link: '시작할 자리와 갈 곳을 차례로 누르세요', fold: '접을 부분을 위아래로 끄세요', hand: '' };
   const savePens = () => pref.set('pens', V.pen);
   function setTool(t) { Exam.small(); if (innerWidth <= 1000) Panel.toggle(false); if (V.tool !== t) V.hidePop(); V.tool = t; pref.set('tool', t); V.cancelLink(); bar(); }
   const sw = (cs, cur, f) => h('div', { class: 'sw' }, cs.map(c => h('button', { type: 'button', 'aria-label': '색 ' + c, 'aria-pressed': c === cur, style: '--c:' + c, onclick: () => { f(c); savePens(); bar(); } })));
