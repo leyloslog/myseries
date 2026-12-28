@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 /// 아이콘 그림. 24x24 칸에 그린 선이고, 값은 SVG path다.
-/// 내가 만든 앱들(여백, 나의 책장, 단어장)과 같은 규칙으로 그린다: 굵기 1.7, 둥근 끝, 채우지 않음.
+/// 같이 만드는 앱들(기준은 '나의 책장')과 같은 규칙으로 그린다: 굵기 1.7, 둥근 끝, 채우지 않음.
 abstract final class Ic {
   static const library =
       'M8 8h12v11.5H8zM4.5 15.5V4.5H16.5M8.5 17.5l3.5-4 2.8 2.8 1.7-1.5 3 2.7M16.5 11h.01';
   static const tidy = 'M4.5 10.5h15V20h-15zM6.5 7.2h11M8.5 4h7';
   static const search = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4';
+  static const settings =
+      'M4 8h9M17 8h3M4 16h3M11 16h9M15 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4z';
   static const bars = 'M6 20v-7M12 20V4M18 20v-10';
 
   static const _ring = 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z';
@@ -18,8 +20,8 @@ abstract final class Ic {
   static const close = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
   static const back = 'M14.5 5l-7 7 7 7';
   static const next = 'M9.5 5l7 7-7 7';
-  static const undo = 'M8.5 5l-4 4 4 4M4.5 9H14.5a5 5 0 0 1 0 10H9';
-  static const trash = 'M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 13h9.4l.8-13M10.3 10.5v6M13.7 10.5v6';
+  static const undo = 'M8.5 5L4 9.5 8.5 14M4.5 9.5H15a5 5 0 0 1 0 10h-5';
+  static const trash = 'M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10.5 10.5v6M13.5 10.5v6';
   static const folder = 'M4 6h5.5l2 2.5H20V19H4z';
   static const oneByOne = 'M6 4h12v16H6zM12 15.5V8.5M9.2 11.2L12 8.5l2.8 2.7';
   static const similar = 'M8.5 8.5H20V20H8.5zM15.5 8.5V4H4v11.5h4.5';
@@ -51,7 +53,7 @@ class LineIcon extends StatelessWidget {
     return Semantics(
       label: label,
       child: CustomPaint(
-        size: Size.square(size ?? around.size ?? 23),
+        size: Size.square(size ?? around.size ?? 18),
         painter: _Pen(drawing, color ?? around.color ?? const Color(0xFF000000)),
       ),
     );

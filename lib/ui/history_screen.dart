@@ -38,10 +38,12 @@ class HistoryScreen extends StatelessWidget {
     final all = ModelScope.of(context).history;
     final freed = all.where((e) => e.deed == Deed.trash).fold(0, (n, e) => n + (e.bytes ?? 0));
     return Scaffold(
+      extendBody: true,
+      bottomNavigationBar: const BarSpot(),
       appBar: AppBar(),
       body: all.isEmpty
           ? Center(
-              child: Text(tr('아직 기록이 없어요'), style: body.copyWith(color: context.dim)),
+              child: Text(tr('아직 기록이 없어요'), style: context.body.copyWith(color: context.dim)),
             )
           : ListView.builder(
               padding: EdgeInsets.fromLTRB(spare(context), 0, spare(context), listEnd(context)),
@@ -61,8 +63,11 @@ class HistoryScreen extends StatelessWidget {
                       ),
                     if (first)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 4),
-                        child: Text(fullDate(e.at), style: note.copyWith(color: context.dim)),
+                        padding: EdgeInsets.fromLTRB(20, i == 0 ? 4 : context.between, 20, 6),
+                        child: Text(
+                          fullDate(e.at),
+                          style: context.note.copyWith(color: context.dim),
+                        ),
                       ),
                     ListRow(
                       icon: icon,

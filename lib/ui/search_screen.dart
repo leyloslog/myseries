@@ -39,7 +39,7 @@ class _SearchScreenState extends State<SearchScreen> {
           controller: _query,
           autofocus: true,
           textInputAction: TextInputAction.search,
-          style: body,
+          style: context.body,
           cursorColor: context.ink,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
@@ -48,14 +48,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 ? null
                 : IconButton(
                     tooltip: tr('지우기'),
-                    iconSize: 18,
+                    iconSize: 16,
+                    padding: EdgeInsets.zero,
+                    style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                     icon: LineIcon(Ic.close, color: context.dim),
                     onPressed: () => setState(_query.clear),
                   ),
           ),
         ),
-        actions: [
-          if (ids.isEmpty && !_selecting) const SizedBox(width: 12),
+        actions: acts(context, [
+          if (ids.isEmpty && !_selecting) const SizedBox(width: 8),
           if (ids.isNotEmpty || _selecting)
             TextButton(
               onPressed: () {
@@ -64,8 +66,7 @@ class _SearchScreenState extends State<SearchScreen> {
               },
               child: Text(_selecting ? tr('취소') : tr('선택')),
             ),
-          const SizedBox(width: 8),
-        ],
+        ]),
       ),
       bottomNavigationBar: MarkBar(onDone: () => setState(() => _selecting = false)),
       body: Builder(
@@ -77,7 +78,7 @@ class _SearchScreenState extends State<SearchScreen> {
             slivers: column(context, [
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
                   child: Row(
                     children: [
                       Expanded(
@@ -89,7 +90,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               ids.isEmpty ? tr('찾은 사진이 없어요.') : tr('{0}장', [count(ids.length)]),
                             if (pending > 0) tr('아직 정리하지 않은 {0}장은 찾지 못해요.', [count(pending)]),
                           ].join(' '),
-                          style: note.copyWith(color: context.dim),
+                          style: context.note.copyWith(color: context.dim),
                         ),
                       ),
                       if (_selecting) SelectAll(ids),

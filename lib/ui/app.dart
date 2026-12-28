@@ -104,8 +104,8 @@ class _TidyAppState extends State<TidyApp> with WidgetsBindingObserver {
         child: child!,
       ),
       // 휴대폰의 라이트·다크 설정을 따른다.
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.light, context.type),
+      darkTheme: buildTheme(Brightness.dark, context.type),
       home: const HomeScreen(),
     ),
   );

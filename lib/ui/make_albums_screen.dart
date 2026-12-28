@@ -46,24 +46,24 @@ class PhoneButton extends StatelessWidget {
     final m = ModelScope.read(context);
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(
-          albums.length == 1
-              ? tr('‘{0}’ 앨범을 휴대폰에 만들까요?', [albums.single.name])
-              : tr('휴대폰에 앨범 {0}개를 만들까요?', [count(albums.length)]),
-        ),
-        content: SingleChildScrollView(
-          child: Text(
-            [
-              if (albums.length > 1) '${albums.map((a) => a.name).join(', ')}\n',
-              _explain(m),
-            ].join('\n'),
-          ),
-        ),
+      builder: (context) => AskWindow(
+        title: albums.length == 1
+            ? tr('‘{0}’ 앨범을 휴대폰에 만들까요?', [albums.single.name])
+            : tr('휴대폰에 앨범 {0}개를 만들까요?', [count(albums.length)]),
         actions: [
-          SoftButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
+          SoftButton(
+            inWindow: true,
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('취소')),
+          ),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('만들기'))),
         ],
+        child: Text(
+          [
+            if (albums.length > 1) '${albums.map((a) => a.name).join(', ')}\n',
+            _explain(m),
+          ].join('\n'),
+        ),
       ),
     );
     if (yes == true && context.mounted) await makeOnPhone(context, albums);
@@ -111,7 +111,7 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
     ];
     return Scaffold(
       appBar: AppBar(
-        actions: [
+        actions: acts(context, [
           TextButton(
             onPressed: _busy
                 ? null
@@ -122,8 +122,7 @@ class _MakeAlbumsScreenState extends State<MakeAlbumsScreen> {
                   ),
             child: Text(picked.length == albums.length ? tr('모두 해제') : tr('모두 선택')),
           ),
-          const SizedBox(width: 8),
-        ],
+        ]),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(spare(context), 0, spare(context), 24),

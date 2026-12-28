@@ -19,19 +19,18 @@ class DuplicatesScreen extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        actions: [
+        actions: acts(context, [
           if (extras.isNotEmpty)
             TextButton(
               onPressed: () => allMarked ? m.unmark(extras) : m.mark(extras),
               child: Text(allMarked ? tr('선택 해제') : tr('모두 선택')),
             ),
-          const SizedBox(width: 8),
-        ],
+        ]),
       ),
       bottomNavigationBar: const MarkBar(),
       body: groups.isEmpty
           ? Center(
-              child: Text(tr('비슷한 사진 없음'), style: body.copyWith(color: context.dim)),
+              child: Text(tr('비슷한 사진 없음'), style: context.body.copyWith(color: context.dim)),
             )
           : Builder(
               builder: (context) => ListView.builder(
@@ -61,15 +60,15 @@ class _Group extends StatelessWidget {
     if (keep == null) return const SizedBox.shrink();
 
     Widget tile(PhotoItem p, {required bool best}) => SizedBox(
-      width: 148,
+      width: 130,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 148,
+            height: 130,
             child: PhotoTile(
               item: p,
-              radius: 14,
+              radius: 12,
               selecting: true,
               selected: m.marked.contains(p.id),
               onTap: () => m.toggle(p.id),
@@ -79,7 +78,7 @@ class _Group extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             best ? tr('가장 좋은 사진') : size(m.bytesOf(p.id)),
-            style: note.copyWith(
+            style: context.note.copyWith(
               color: best ? context.ink : context.dim,
               fontWeight: best ? FontWeight.w600 : null,
             ),
@@ -92,13 +91,13 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 8, 2),
+          padding: EdgeInsets.fromLTRB(20, context.between - 14, context.edge, 6),
           child: Row(
             children: [
               Expanded(
                 child: GroupTitle(
                   monthDay(keep.createdAt),
-                  tail: ' · ${tr('{0}장', [count(group.ids.length)])}',
+                  tail: tr('{0}장', [count(group.ids.length)]),
                 ),
               ),
               TextButton(onPressed: () => m.keep(group.ids), child: Text(tr('모두 남기기'))),

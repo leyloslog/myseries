@@ -87,7 +87,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
-        actions: [
+        actions: acts(context, [
           if (_selecting) SelectAll(ids),
           TextButton(
             onPressed: () {
@@ -104,8 +104,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                 icon: const LineIcon(Ic.more),
               ),
             ),
-          const SizedBox(width: 8),
-        ],
+        ]),
       ),
       bottomNavigationBar: MarkBar(onDone: () => setState(() => _selecting = false)),
       body: Builder(
@@ -127,7 +126,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
               ),
               if (kinds.length > 1)
                 SliverToBoxAdapter(
-                  child: Chips([
+                  child: Chips(tabs: true, [
                     (tr('전체 {0}', [count(all.length)]), kind == null, () => _pick(null)),
                     for (final (k, n) in kinds)
                       ('${m.kindLabel(k)} ${count(n)}', kind == k, () => _pick(k)),

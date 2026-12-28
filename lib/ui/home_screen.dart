@@ -144,15 +144,17 @@ class _TabState extends State<_Tab> {
                   isLabelVisible: widget.dot,
                   smallSize: 7,
                   backgroundColor: context.ink,
-                  child: LineIcon(widget.icon, size: 23, color: color),
+                  child: LineIcon(widget.icon, size: 20, color: color),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 // 바의 크기가 앱마다 같도록 글자 크기 설정을 따르지 않는다(아이폰의 탭 막대와 같다).
                 MediaQuery.withNoTextScaling(
                   child: Text(
                     widget.label,
                     maxLines: 1,
-                    style: type(11, FontWeight.w600, em: 0).copyWith(color: color),
+                    style: context
+                        .type(10, 10, FontWeight.w600, em: 0, height: 1.4)
+                        .copyWith(wordSpacing: 0, color: color),
                   ),
                 ),
               ],
@@ -180,12 +182,12 @@ class _Message extends StatelessWidget {
             children: [
               LineIcon(Ic.library, size: 56, color: context.faint),
               const SizedBox(height: 18),
-              Text(title, textAlign: TextAlign.center, style: sectionTitle),
+              Text(title, textAlign: TextAlign.center, style: context.heading),
               const SizedBox(height: 8),
               Text(
                 body,
                 textAlign: TextAlign.center,
-                style: lead.copyWith(color: context.dim),
+                style: context.lead.copyWith(color: context.dim),
               ),
               const SizedBox(height: 14),
               SoftButton(

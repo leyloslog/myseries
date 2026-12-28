@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -496,15 +497,9 @@ void main() {
       await tap(t, find.text(tr('취소')));
       await back();
       await toTop(t);
+      await open('설정', '15settings');
       await open('정리 기록', '14history');
       await back();
-      await t.dragUntilVisible(
-        find.text(tr('새 사진 알림')),
-        find.byType(CustomScrollView).last,
-        const Offset(0, -200),
-      );
-      await settle(t, 2);
-      await check('15settings');
     });
   }
 
@@ -529,20 +524,34 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('오픈소스 라이선스는 정리 기록이 아니라 설정에 있다', (t) async {
+  testWidgets('설정: 가끔 쓰는 것이 모여 있고, 같은 단추나 바깥을 누르면 닫힌다', (t) async {
     await launch(t);
     await tap(t, find.text('정리'));
     await t.runAsync(() => model.scan(ScanRange.all));
     await settle(t, 3);
-    await tap(t, find.text('정리 기록'));
+    expect(find.text('정리 기록'), findsNothing);
     expect(find.text('오픈소스 라이선스'), findsNothing);
-    await tap(t, find.byTooltip('뒤로'));
-    final row = find.text('오픈소스 라이선스');
-    await t.dragUntilVisible(row, find.byType(CustomScrollView).last, const Offset(0, -200));
-    await t.drag(find.byType(CustomScrollView).last, const Offset(0, -500));
-    await settle(t, 3);
+    await tap(t, find.text('설정'));
+    final open = t.getCenter(find.text('설정'));
+    expect(find.text('정리 기록'), findsOneWidget);
     await shot(t, '40_settings');
-    await tap(t, row);
+
+    // 스위치를 바꿔도 메뉴는 열려 있다.
+    final was = model.remind;
+    await tap(t, find.text('새 사진 알림'));
+    expect(model.remind, !was);
+    expect(t.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).value, !was);
+
+    await t.tapAt(open);
+    await settle(t);
+    expect(find.text('정리 기록'), findsNothing, reason: '같은 단추');
+    await tap(t, find.text('설정'));
+    await t.tapAt(const Offset(60, 700));
+    await settle(t);
+    expect(find.text('정리 기록'), findsNothing, reason: '바깥');
+
+    await tap(t, find.text('설정'));
+    await tap(t, find.text('오픈소스 라이선스'));
     expect(find.byType(LicensePage), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -557,7 +566,7 @@ void main() {
       await launch(t, screen: const Size(393 * 2, 852 * 2));
 
       final bar = t.getRect(find.byType(Glass));
-      expect(bar, const Rect.fromLTWH(16, 852 - 34 - 16 - 62, 393 - 32, 62));
+      expect(bar, const Rect.fromLTWH((393 - 340) / 2, 852 - 34 - 16 - 52, 340, 52));
       final cells = [
         for (final e in ['보관함', '정리'])
           find
@@ -567,12 +576,12 @@ void main() {
               )
               .first,
       ];
-      expect([for (final c in cells) t.getSize(c)], everyElement(const Size((393 - 40) / 2, 54)));
+      expect([for (final c in cells) t.getSize(c)], everyElement(const Size(166, 44)));
       Color? fill(int i) => (t.widget<DecoratedBox>(cells[i]).decoration as ShapeDecoration).color;
       const grey = (Color(0xFFF2F2F7), Color(0xFF1C1C1E));
       expect((fill(0), fill(1)), (dark ? grey.$2 : grey.$1, null));
       final icons = find.descendant(of: find.byType(Glass), matching: find.byType(LineIcon));
-      expect([for (final e in icons.evaluate()) e.size], everyElement(const Size.square(23)));
+      expect([for (final e in icons.evaluate()) e.size], everyElement(const Size.square(20)));
       await shot(t, '41_library_${dark ? 'dark' : 'light'}');
 
       await tap(t, find.text('정리').last);
@@ -580,21 +589,30 @@ void main() {
       await t.runAsync(() => model.scan(ScanRange.all));
       await settle(t, 3);
       expect(find.byType(Icon), findsNothing, reason: '선 아이콘만 쓴다');
+      double letters(Finder f) => t
+          .widget<RichText>(find.descendant(of: f, matching: find.byType(RichText)).first)
+          .text
+          .style!
+          .fontSize!;
+      expect(letters(find.text('정리').first), 28);
+      expect(letters(find.text('비슷한 사진')), 15);
+      expect(letters(find.text('앨범')), 15);
       await shot(t, '42_tidy_${dark ? 'dark' : 'light'}');
       // 끝까지 내리면 마지막 줄이 하단 바 위에 있다.
       await t.drag(find.byType(CustomScrollView).last, const Offset(0, -5000));
       await settle(t, 6);
-      expect(t.getRect(find.text('오픈소스 라이선스')).bottom, lessThan(bar.top));
+      expect(t.getRect(find.text('기타')).bottom, lessThan(bar.top));
+      expect(852 - 34 - t.getRect(find.byType(PhotoThumb).last).bottom, closeTo(116, 0.5));
       await shot(t, '43_end_${dark ? 'dark' : 'light'}');
       expect(t.takeException(), isNull);
     });
   }
 
-  testWidgets('넓은 화면에서는 내용이 960, 하단 바가 460을 넘지 않고 가운데에 있다', (t) async {
+  testWidgets('넓은 화면에서는 내용이 960, 하단 바가 340을 넘지 않고 가운데에 있다', (t) async {
     await launch(t, screen: const Size(1366 * 2, 1024 * 2));
     expect(
       t.getRect(find.byType(Glass)),
-      const Rect.fromLTWH((1366 - 460) / 2, 1024 - 34 - 78, 460, 62),
+      const Rect.fromLTWH((1366 - 340) / 2, 1024 - 34 - 68, 340, 52),
     );
     expect(
       t.getRect(find.byType(PhotoTile).first).top,
@@ -615,6 +633,7 @@ void main() {
       Ic.tidy,
       Ic.search,
       Ic.bars,
+      Ic.settings,
       Ic.circle,
       Ic.checked,
       Ic.more,
@@ -646,6 +665,27 @@ void main() {
         reason: '$d $box',
       );
     }
+  });
+
+  testWidgets('휴대폰의 단추와 입력 칸은 높이 32, 본문은 13이다', (t) async {
+    await launch(t, screen: const Size(393 * 2, 852 * 2));
+    await tap(t, find.byTooltip('검색'));
+    expect(t.getSize(find.byType(TextField)).height, closeTo(32, 0.5));
+    expect(t.widget<TextField>(find.byType(TextField)).style!.fontSize, 13);
+    await tap(t, find.byTooltip('뒤로'));
+    await tap(t, find.text('정리'));
+    expect(t.getSize(find.byType(FilledButton)).height, 32);
+    await tap(t, find.text('정리 시작'));
+    await settle(t, 60);
+    await tap(t, find.text('스크린샷'));
+    await tap(t, find.byTooltip('더 보기'));
+    await tap(t, find.text('이름 바꾸기'));
+    expect(t.getSize(find.byType(TextField)).height, closeTo(32, 0.5));
+    for (final e in find.byType(FilledButton).evaluate()) {
+      expect(e.size!.height, 32);
+    }
+    await shot(t, '46_window');
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('크게 보기: 두 손가락으로 벌리거나 확대한 채 밀어도 지울 사진이 되지 않는다', (t) async {
@@ -726,8 +766,9 @@ void main() {
     await t.runAsync(() => model.scan(ScanRange.all));
     await tap(t, find.text('정리'));
     await tap(t, find.text('지워도 될 사진'));
-    expect(find.text('심하게 흔들린 사진 2'), findsOneWidget);
-    expect(find.text('지난 인증번호 캡처 1'), findsOneWidget);
+    expect(find.text('심하게 흔들린 사진'), findsOneWidget);
+    expect(find.text('지난 인증번호 캡처'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
     await shot(t, '9_junk');
     await t.tap(find.byTooltip('뒤로'));
     await settle(t, 6);
@@ -785,6 +826,8 @@ void main() {
       ('정리 기록', '기록'),
     ]) {
       if (row == '정리 기록' || row == '한 장씩 정리') await toTop(t);
+      if (row == '정리 기록') await tap(t, find.text('설정'));
+      expect(t.takeException(), isNull, reason: '설정');
       await tap(t, find.text(row));
       expect(t.takeException(), isNull, reason: reason);
       await t.tap(find.byTooltip('뒤로'));
@@ -840,6 +883,7 @@ void main() {
 
     await settle(t, 40);
     await toTop(t);
+    await tap(t, find.text('설정'));
     await tap(t, find.text('정리 기록'));
     expect(find.text('휴대폰에 앨범 ${gallery.made.length - 1}개 만듦'), findsOneWidget);
     expect(find.text('사진 23장 정리'), findsOneWidget);
@@ -1009,6 +1053,7 @@ void main() {
       {for (final x in model.trips) x.name: x.ids.length},
       {'26파리': 6, '26나고야': 2, '나고야 가족여행': 4},
     );
+    await toTop(t);
 
     await tap(t, find.text('26파리'));
     await tap(t, find.byTooltip('더 보기'));
@@ -1032,8 +1077,8 @@ void main() {
     await t.pump(const Duration(seconds: 6));
     await settle(t, 20);
     expect(find.text('되돌리기'), findsNothing);
-    await t.drag(find.byType(CustomScrollView).last, const Offset(0, -3000));
-    await settle(t);
+    await toTop(t);
+    await tap(t, find.text('설정'));
     await shot(t, '28_settings');
     await tap(t, find.text('여행에서 뺀 곳'));
     await tap(t, find.text('나고야'));

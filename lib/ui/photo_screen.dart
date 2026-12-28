@@ -150,7 +150,7 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
     final marked = m.marked.contains(id), tossed = m.tossed.length;
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 60,
+        toolbarHeight: 52,
         title: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
           child: Column(
@@ -166,7 +166,7 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
                   if (item.isVideo) tr('동영상'),
                   if (bytes > 0) size(bytes),
                 ].join(' · '),
-                style: note.copyWith(color: context.dim, fontWeight: FontWeight.w400),
+                style: context.note.copyWith(color: context.dim, fontWeight: FontWeight.w400),
               ),
             ],
           ),
@@ -216,17 +216,18 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
         child: Row(
           children: [
             item.isVideo
-                ? const SizedBox(width: 48)
+                ? const SizedBox(width: 44)
                 : ToolButton(Ic.folder, tr('앨범 바꾸기'), () => _move(id)),
             Expanded(
               child: tossed == 0 || widget.selecting
                   ? Text(
                       widget.selecting ? tr('위로 밀면 선택') : tr('위로 밀면 삭제'),
                       textAlign: TextAlign.center,
-                      style: note.copyWith(color: context.dim),
+                      style: context.note.copyWith(color: context.dim),
                     )
                   : Center(
-                      child: SoftButton(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded),
                         onPressed: _review,
                         child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
                       ),

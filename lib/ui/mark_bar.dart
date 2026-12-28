@@ -23,13 +23,13 @@ class MarkBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = ModelScope.of(context);
-    if (m.marked.isEmpty) return const SizedBox.shrink();
+    if (m.marked.isEmpty) return last ? const BarSpot() : const SizedBox.shrink();
     final bytes = m.knownBytes(m.marked);
     return BarSpot(
       last: last,
       child: Glass(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 0, 9, 0),
+          padding: const EdgeInsets.fromLTRB(20, 0, 10, 0),
           child: Row(
             children: [
               Expanded(
@@ -39,12 +39,19 @@ class MarkBar extends StatelessWidget {
                     tr('{0}장 선택됨', [count(m.marked.length)]) +
                         (bytes == null ? '' : ' · ${size(bytes)}'),
                     maxLines: 2,
-                    style: type(15, FontWeight.w600, height: 1.25),
+                    style: context.type(13, 13, FontWeight.w600, height: 1.25),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              FilledButton(onPressed: () => _review(context), child: Text(tr('삭제'))),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(56, 32),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                onPressed: () => _review(context),
+                child: Text(tr('삭제')),
+              ),
             ],
           ),
         ),

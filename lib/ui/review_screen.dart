@@ -58,7 +58,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final whole = m.fullyMarkedGroups;
     final n = m.marked.length;
     return Scaffold(
-      appBar: AppBar(actions: [SelectAll(_ids), const SizedBox(width: 8)]),
+      appBar: AppBar(actions: acts(context, [SelectAll(_ids)])),
       body: DragSelect(
         ids: _ids,
         enabled: true,
@@ -70,9 +70,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr('삭제할 사진'), style: largeTitle(context)),
-                    const SizedBox(height: 8),
-                    Text(tr('남길 사진은 눌러서 빼 주세요.'), style: lead.copyWith(color: context.dim)),
+                    Text(tr('삭제할 사진'), style: context.title),
+                    const SizedBox(height: 6),
+                    Text(tr('남길 사진은 눌러서 빼 주세요.'), style: context.lead.copyWith(color: context.dim)),
                     const SizedBox(height: 8),
                     Text(
                       ios
@@ -80,14 +80,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
                               'iCloud 사진을 쓰면 아이패드·맥·iCloud에서도 같이 지워져요. 30일 동안은 사진 앱의 "최근 삭제된 항목"에서 되살릴 수 있어요.',
                             )
                           : tr('휴지통에 30일 동안 있다가 완전히 지워져요. 구글 포토·삼성 클라우드 동기화를 쓰면 그쪽에서도 지워질 수 있어요.'),
-                      style: note.copyWith(color: context.dim),
+                      style: context.note.copyWith(color: context.dim),
                     ),
                     if (whole > 0) ...[
                       const SizedBox(height: 10),
-                      Text(
-                        tr('비슷한 사진 {0}묶음은 한 장도 남지 않아요. 확인해 주세요.', [count(whole)]),
-                        style: note.copyWith(fontWeight: FontWeight.w700),
-                      ),
+                      NoticeBox(tr('비슷한 사진 {0}묶음은 한 장도 남지 않아요. 확인해 주세요.', [count(whole)])),
                     ],
                   ],
                 ),
@@ -152,7 +149,7 @@ class _DoneScreenState extends State<DoneScreen> {
                       ? tr('사진 {0}장을 삭제했어요', [count(n)])
                       : tr('사진 {0}장을 되돌렸어요', [count(_restored!)]),
                   textAlign: TextAlign.center,
-                  style: sectionTitle,
+                  style: context.heading,
                 ),
                 const SizedBox(height: 8),
                 if (_restored == null)
@@ -162,7 +159,7 @@ class _DoneScreenState extends State<DoneScreen> {
                       bytes == null ? tr('저장 공간이 늘어나요.') : tr('저장 공간 {0}가 늘어나요.', [size(bytes)]),
                     ].join('\n'),
                     textAlign: TextAlign.center,
-                    style: lead.copyWith(color: context.dim),
+                    style: context.lead.copyWith(color: context.dim),
                   ),
                 const Spacer(),
                 FilledButton(

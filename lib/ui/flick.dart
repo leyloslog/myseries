@@ -133,7 +133,7 @@ class PhotoTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
       child: Text(
         text,
-        style: type(15, FontWeight.w600, height: 1.2).copyWith(color: context.paper),
+        style: context.type(13, 15, FontWeight.w600, height: 1.2).copyWith(color: context.paper),
       ),
     ),
   );

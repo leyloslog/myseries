@@ -28,7 +28,7 @@ class _LargeScreenState extends State<LargeScreen> {
     final ids = video ? videos : photos;
     return Scaffold(
       extendBody: true,
-      appBar: AppBar(actions: [SelectAll(ids), const SizedBox(width: 8)]),
+      appBar: AppBar(actions: acts(context, [SelectAll(ids)])),
       bottomNavigationBar: const MarkBar(),
       body: Builder(
         builder: (context) => DragSelect(

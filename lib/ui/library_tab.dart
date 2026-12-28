@@ -22,10 +22,11 @@ class LibraryTab extends StatelessWidget {
     // 제목과 개수가 끝나는 곳. 제목은 넓은 화면에서, 둘 다 글자를 키우면 커진다.
     final head =
         inset.top +
-        28 +
+        context.pageTop +
+        (context.wide ? 8 : 6) +
         MediaQuery.textScalerOf(context)
             .clamp(maxScaleFactor: 1.3)
-            .scale(largeTitle(context).fontSize! * 1.1 + 15 * 1.45);
+            .scale(context.title.fontSize! * 1.1 + context.lead.fontSize! * context.lead.height!);
     return Stack(
       children: [
         LayoutBuilder(
@@ -86,7 +87,12 @@ class LibraryTab extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: EdgeInsets.fromLTRB(20 + spare(context), inset.top + 20, 20 + spare(context), 0),
+          padding: EdgeInsets.fromLTRB(
+            20 + spare(context),
+            inset.top + context.pageTop,
+            context.edge + spare(context),
+            0,
+          ),
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.3,
             child: Row(
@@ -99,12 +105,12 @@ class LibraryTab extends StatelessWidget {
                       children: [
                         FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text(tr('보관함'), style: largeTitle(context)),
+                          child: Text(tr('보관함'), style: context.title),
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: context.wide ? 8 : 6),
                         Text(
                           tr('{0}개의 항목', [count(ids.length)]),
-                          style: lead.copyWith(color: context.dim),
+                          style: context.lead.copyWith(color: context.dim),
                         ),
                       ],
                     ),
@@ -113,9 +119,10 @@ class LibraryTab extends StatelessWidget {
                 if (!selecting) ...[
                   IconButton(
                     tooltip: tr('검색'),
+                    padding: EdgeInsets.zero,
+                    constraints: BoxConstraints.tightFor(width: 36, height: context.type.control),
                     style: IconButton.styleFrom(
-                      backgroundColor: context.card,
-                      fixedSize: const Size.square(44),
+                      foregroundColor: context.dim,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     onPressed: () =>
@@ -123,14 +130,12 @@ class LibraryTab extends StatelessWidget {
                             .push(MaterialPageRoute<void>(builder: (_) => const SearchScreen())),
                     icon: const LineIcon(Ic.search),
                   ),
-                  const SizedBox(width: 8),
                 ],
                 if (selecting) ...[
                   if (m.marked.containsAll(ids))
                     _button(tr('선택 해제'), () => m.unmark(ids))
                   else
                     _button(tr('모두 선택'), () => m.mark(ids)),
-                  const SizedBox(width: 8),
                 ],
                 _button(selecting ? tr('취소') : tr('선택'), () => onSelecting(!selecting)),
               ],
@@ -142,5 +147,5 @@ class LibraryTab extends StatelessWidget {
   }
 
   Widget _button(String label, VoidCallback onTap) =>
-      SoftButton(onPressed: onTap, child: Text(label));
+      TextButton(onPressed: onTap, child: Text(label));
 }

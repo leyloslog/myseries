@@ -81,7 +81,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     final d = item?.createdAt;
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 60,
+        toolbarHeight: 52,
         title: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
           child: Column(
@@ -95,7 +95,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
                     : item != null && m.verdictOf(item.id) != null
                     ? tr('이미 본 사진 · {0}장 남음', [count(left)])
                     : tr('{0}장 남음', [count(left)]),
-                style: note.copyWith(color: context.dim, fontWeight: FontWeight.w400),
+                style: context.note.copyWith(color: context.dim, fontWeight: FontWeight.w400),
               ),
             ],
           ),
@@ -114,16 +114,17 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
       bottomNavigationBar: BarSpot(
         child: Row(
           children: [
-            const SizedBox(width: 48),
+            const SizedBox(width: 44),
             Expanded(
               child: tossed == 0
                   ? Text(
                       tr('위로 밀면 삭제, 옆으로 넘기면 남기기'),
                       textAlign: TextAlign.center,
-                      style: note.copyWith(color: context.dim),
+                      style: context.note.copyWith(color: context.dim),
                     )
                   : Center(
-                      child: SoftButton(
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(tapTargetSize: MaterialTapTargetSize.padded),
                         onPressed: _review,
                         child: Text(tr('지울 사진 {0}장 확인', [count(tossed)])),
                       ),
@@ -172,12 +173,12 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
       children: [
         LineIcon(Ic.checked, size: 56, color: context.ink),
         const SizedBox(height: 18),
-        Text(tr('끝까지 봤어요'), style: sectionTitle),
+        Text(tr('끝까지 봤어요'), style: context.heading),
         const SizedBox(height: 8),
         Text(
           tossed == 0 ? tr('지우기로 한 사진은 없어요.') : tr('아직 지우지 않았어요. 확인한 뒤 한꺼번에 지워요.'),
           textAlign: TextAlign.center,
-          style: lead.copyWith(color: context.dim),
+          style: context.lead.copyWith(color: context.dim),
         ),
         const SizedBox(height: 24),
         if (tossed > 0)

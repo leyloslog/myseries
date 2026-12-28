@@ -67,17 +67,13 @@ class _TidyTabState extends State<TidyTab> {
     final list = CustomScrollView(
       slivers: column(context, [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 8, 12),
+          padding: EdgeInsets.fromLTRB(20, context.pageTop, context.edge, 2),
           sliver: SliverToBoxAdapter(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text(tr('정리'), style: largeTitle(context))),
-                if (m.history.isNotEmpty)
-                  TextButton(
-                    onPressed: () => _open(const HistoryScreen()),
-                    child: Text(tr('정리 기록')),
-                  ),
+                Expanded(child: Text(tr('정리'), style: context.title)),
+                const _Settings(),
               ],
             ),
           ),
@@ -168,42 +164,6 @@ class _TidyTabState extends State<TidyTab> {
                 onTap: () => _open(AlbumScreen.category(a.key)),
               ),
           ]),
-          _heading(tr('설정')),
-          SliverToBoxAdapter(
-            child: MergeSemantics(
-              child: ListRow(
-                title: tr('새 사진 알림'),
-                note: tr('마지막 정리 뒤 새 사진이 {0}장 쌓이면 알려드려요', [TidyModel.remindAt]),
-                plain: true,
-                action: CupertinoSwitch(
-                  value: m.remind,
-                  activeTrackColor: context.ink,
-                  thumbColor: context.paper,
-                  onChanged: (on) async {
-                    await m.setRemind(on);
-                    await Reminder.sync(m);
-                  },
-                ),
-              ),
-            ),
-          ),
-          if (m.notTrips.isNotEmpty)
-            SliverToBoxAdapter(
-              child: ListRow(
-                title: tr('여행에서 뺀 곳'),
-                value: count(m.notTrips.length),
-                trailing: Ic.next,
-                onTap: () => _notTrips(m),
-              ),
-            ),
-          SliverToBoxAdapter(
-            child: ListRow(
-              title: tr('오픈소스 라이선스'),
-              trailing: Ic.next,
-              onTap: () => showLicensePage(context: context, applicationName: tr('사진정리')),
-              last: true,
-            ),
-          ),
         ],
       ]),
     );
@@ -212,13 +172,6 @@ class _TidyTabState extends State<TidyTab> {
       padding: EdgeInsets.only(top: inset.top),
       child: list,
     );
-  }
-
-  Future<void> _notTrips(TidyModel m) async {
-    final place = await pickFrom<NotTrip>(context, title: tr('눌러서 다시 여행으로 묶기'), [
-      for (final p in m.notTrips) (value: p, title: p.name, note: null, icon: null),
-    ]);
-    if (place != null) await m.allowTrip(place);
   }
 
   List<Widget> _rows(List<(String, String, String, VoidCallback?)> rows) => [
@@ -234,13 +187,13 @@ class _TidyTabState extends State<TidyTab> {
   ];
 
   Widget _heading(String text, {Widget? action}) => SliverPadding(
-    padding: const EdgeInsets.fromLTRB(20, 24, 8, 8),
+    padding: EdgeInsets.fromLTRB(20, context.between, context.edge, 6),
     sliver: SliverToBoxAdapter(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
+        constraints: BoxConstraints(minHeight: context.type.control),
         child: Row(
           children: [
-            Expanded(child: Text(text, style: sectionTitle)),
+            Expanded(child: Text(text, style: context.heading)),
             ?action,
           ],
         ),
@@ -250,22 +203,16 @@ class _TidyTabState extends State<TidyTab> {
 
   Widget _grid(List<Widget> albums) => SliverPadding(
     padding: const EdgeInsets.symmetric(horizontal: 20),
-    sliver: SliverLayoutBuilder(
-      builder: (context, box) {
-        final across = (box.crossAxisExtent / (220 + 14)).ceil();
-        final cover = (box.crossAxisExtent - 14 * (across - 1)) / across;
-        return SliverGrid.builder(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: across,
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 18,
-            // 정사각형 표지 아래에 글자 두 줄.
-            mainAxisExtent: cover + MediaQuery.textScalerOf(context).scale(46) + 8,
-          ),
-          itemCount: albums.length,
-          itemBuilder: (_, i) => albums[i],
-        );
-      },
+    // 휴대폰은 한 줄에 하나, 넓은 화면은 둘.
+    sliver: SliverGrid.builder(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: context.wide ? 2 : 1,
+        crossAxisSpacing: 32,
+        mainAxisSpacing: 8,
+        mainAxisExtent: _Album.cover(context),
+      ),
+      itemCount: albums.length,
+      itemBuilder: (_, i) => albums[i],
     ),
   );
 
@@ -276,10 +223,10 @@ class _TidyTabState extends State<TidyTab> {
       children: [
         Row(
           children: [
-            Expanded(child: Text(tr('사진을 정리하는 중'), style: rowTitle)),
+            Expanded(child: Text(tr('사진을 정리하는 중'), style: context.heading)),
             Text(
               '${count(m.scanDone)} / ${count(m.scanTotal)}',
-              style: tally.copyWith(
+              style: context.tally.copyWith(
                 color: context.dim,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -300,7 +247,7 @@ class _TidyTabState extends State<TidyTab> {
             Expanded(
               child: Text(
                 tr('앱을 나가 있어도 이어서 정리해요. 멈춰도 여기까지는 저장돼요.'),
-                style: note.copyWith(color: context.dim),
+                style: context.note.copyWith(color: context.dim),
               ),
             ),
             SoftButton(onPressed: m.stopScan, child: Text(tr('멈추기'))),
@@ -351,7 +298,7 @@ class _TidyTabState extends State<TidyTab> {
                   Text(
                     tr('종류별로 나누기만 하고 지우지는 않아요.\n사진은 기기 밖으로 나가지 않아요.'),
                     textAlign: TextAlign.center,
-                    style: note.copyWith(color: context.dim),
+                    style: context.type.foot.copyWith(color: context.dim),
                   ),
                 ],
               ),
@@ -368,7 +315,7 @@ class _TidyTabState extends State<TidyTab> {
       context: context,
       isScrollControlled: true,
       builder: (sheet) => SafeArea(
-        minimum: const EdgeInsets.only(top: 12, bottom: 20),
+        minimum: const EdgeInsets.only(top: 8, bottom: 16),
         child: SingleChildScrollView(
           child: _picker(sheet, ModelScope.of(sheet), onStart: () => Navigator.pop(sheet)),
         ),
@@ -384,6 +331,9 @@ class _Album extends StatelessWidget {
   final List<String> ids;
   final VoidCallback onTap;
 
+  /// 왼쪽 그림의 크기.
+  static double cover(BuildContext context) => context.wide ? 160 : 130;
+
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
@@ -392,32 +342,123 @@ class _Album extends StatelessWidget {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: context.ink.withValues(alpha: 0.08), width: 0.5),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: PhotoThumb(ids.first, size: 480),
-              ),
+          Container(
+            width: cover(context),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: context.ink.withValues(alpha: 0.08), width: 0.5),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox.expand(child: PhotoThumb(ids.first, size: 480)),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: rowTitle),
-          Text(
-            note,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: type(14, FontWeight.w400).copyWith(color: context.dim),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.heading),
+                SizedBox(height: context.wide ? 4 : 3),
+                Text(
+                  note,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.note.copyWith(color: context.dim),
+                ),
+              ],
+            ),
           ),
         ],
       ),
+    ),
+  );
+}
+
+/// 제목 줄 오른쪽 끝의 설정. 가끔 쓰는 것은 모두 여기에 있다.
+class _Settings extends StatelessWidget {
+  const _Settings();
+
+  void _open(BuildContext button) => dropDown<void>(button, (menu) {
+    final m = ModelScope.of(menu);
+    void go(VoidCallback then) {
+      Navigator.pop(menu);
+      then();
+    }
+
+    return [
+      if (m.history.isNotEmpty)
+        MenuRow(
+          tr('정리 기록'),
+          () => go(
+            () =>
+                Navigator.of(button)
+                    .push(MaterialPageRoute<void>(builder: (_) => const HistoryScreen())),
+          ),
+        ),
+      if (m.hasResults)
+        MergeSemantics(
+          child: MenuRow(
+            tr('새 사진 알림'),
+            () => _remind(m, !m.remind),
+            note: tr('마지막 정리 뒤 새 사진이 {0}장 쌓이면 알려드려요', [TidyModel.remindAt]),
+            tail: SizedBox(
+              height: 26,
+              child: FittedBox(
+                child: CupertinoSwitch(
+                  value: m.remind,
+                  activeTrackColor: menu.ink,
+                  thumbColor: menu.paper,
+                  onChanged: (on) => _remind(m, on),
+                ),
+              ),
+            ),
+          ),
+        ),
+      if (m.notTrips.isNotEmpty)
+        MenuRow(
+          tr('여행에서 뺀 곳'),
+          () => go(() => _notTrips(button, m)),
+          tail: Text(count(m.notTrips.length), style: menu.tally.copyWith(color: menu.dim)),
+        ),
+      MenuRow(
+        tr('오픈소스 라이선스'),
+        () => go(() => showLicensePage(context: button, applicationName: tr('사진정리'))),
+      ),
+    ];
+  });
+
+  Future<void> _remind(TidyModel m, bool on) async {
+    await m.setRemind(on);
+    await Reminder.sync(m);
+  }
+
+  Future<void> _notTrips(BuildContext context, TidyModel m) async {
+    final place = await pickFrom<NotTrip>(context, title: tr('눌러서 다시 여행으로 묶기'), [
+      for (final p in m.notTrips) (value: p, title: p.name, note: null, icon: null),
+    ]);
+    if (place != null) await m.allowTrip(place);
+  }
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      minimumSize: Size(44, context.wide ? 44 : 40),
+      textStyle: Theme.of(context).textButtonTheme.style!.textStyle!
+          .resolve({})!
+          .merge(context.type(13, 15, FontWeight.w500)),
+    ),
+    onPressed: () => _open(context),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        LineIcon(Ic.settings, size: context.icon, color: context.dim),
+        const SizedBox(width: 6),
+        Text(tr('설정')),
+      ],
     ),
   );
 }

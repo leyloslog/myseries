@@ -251,19 +251,20 @@ class _DemoGallery implements Gallery {
   Future<bool> _ask(String text, {String? yes, String? note}) async =>
       await showDialog<bool>(
         context: _navigator.currentContext!,
-        builder: (context) => AlertDialog(
-          backgroundColor: Theme.of(context).bottomSheetTheme.backgroundColor,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-          title: Text(text, style: body.copyWith(fontWeight: FontWeight.w600)),
-          content: Text(
-            note ?? tr('실제 앱에서는 휴대폰이 띄우는 확인 창이에요.'),
-            style: TextStyle(fontSize: 13, height: 1.4, color: context.dim),
-          ),
+        builder: (context) => AskWindow(
+          title: text,
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
-            TextButton(onPressed: () => Navigator.pop(context, true), child: Text(yes ?? tr('허용'))),
+            SoftButton(
+              inWindow: true,
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(tr('취소')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(yes ?? tr('허용')),
+            ),
           ],
+          child: Text(note ?? tr('실제 앱에서는 휴대폰이 띄우는 확인 창이에요.')),
         ),
       ) ??
       false;

@@ -16,11 +16,11 @@ class JunkScreen extends StatelessWidget {
     final all = [for (final ids in junk.values) ...ids];
     return Scaffold(
       extendBody: true,
-      appBar: AppBar(actions: [SelectAll(all), const SizedBox(width: 8)]),
+      appBar: AppBar(actions: acts(context, [SelectAll(all)])),
       bottomNavigationBar: const MarkBar(),
       body: junk.isEmpty
           ? Center(
-              child: Text(tr('확인할 사진 없음'), style: body.copyWith(color: context.dim)),
+              child: Text(tr('확인할 사진 없음'), style: context.body.copyWith(color: context.dim)),
             )
           : Builder(
               builder: (context) => DragSelect(
@@ -37,13 +37,13 @@ class JunkScreen extends StatelessWidget {
                     for (final e in junk.entries) ...[
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
+                          padding: EdgeInsets.fromLTRB(20, context.between - 6, context.edge, 6),
                           // 글자를 키워 좁아지면 버튼이 다음 줄로 내려간다.
                           child: Wrap(
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              GroupTitle(e.key.label, tail: ' ${count(e.value.length)}'),
+                              GroupTitle(e.key.label, tail: count(e.value.length)),
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
