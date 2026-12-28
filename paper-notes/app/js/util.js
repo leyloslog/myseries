@@ -96,7 +96,7 @@ addEventListener('pointerdown', e => {
 }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { closeMenu(); e.stopPropagation(); } }, true);
 addEventListener('resize', closeMenu);
-const menu = (at, items) => popover(at, items.filter(Boolean).map(i => i === '-' ? h('hr') :
+const menu = (at, items) => popover(at, items.filter(Boolean).map(i => i === '-' ? h('hr') : i instanceof Node ? i :
   h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); i.do(); } }, i.on != null ? h('b', { class: 'tick' }, i.on ? '✓' : '') : null, i.label)), 'menu');
 const toggle = (label, on, f, sub, off) => h('button', { type: 'button', class: 'swrow', role: 'switch', 'aria-checked': on, disabled: off, onclick: f }, h('span', {}, label, sub && h('small', {}, sub)), h('i', { class: 'switch' }));
 const segs = (a, cur, f, label) => h('div', { class: 'seg', role: 'group', 'aria-label': label }, a.map(([v, n]) => h('button', { type: 'button', 'aria-pressed': v === cur, onclick: () => f(v) }, n)));

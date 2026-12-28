@@ -25,17 +25,17 @@ const Exp = (() => {
     for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
     const ws = Words.of(i.id); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
-    if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
+    if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${q.o.im ? '[캡처] ' : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
     if (rf.length) L.push('## 참고문헌', '', ...rf.map(r => `${r.n}. ${r.x}`), '');
     return L.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
   }
   const notes = () => save(safe(titleOf(V.it)) + ' 정리.md', notesText(V.it, V.all('q'), V.all('n'), V.ann.docs.get('refs')?.v || [])).catch(() => {});
 
   // ── 필기한 PDF
-  function card(text, quote, w, bg, bold) {
-    const S = bold ? 10.5 : memoPt(), Q = S * .8, LS = S * 1.42, LQ = Q * 1.35, K = 3, c = document.createElement('canvas'), g = c.getContext('2d'), F = s => `${s}px "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`, wrap = (t, f, W) => { g.font = f; const out = []; for (const para of t.split('\n')) { let l = ''; for (const ch of para) { if (g.measureText(l + ch).width > W) { const sp = l.lastIndexOf(' '); if (sp > l.length * .5 && ch !== ' ') { out.push(l.slice(0, sp)); l = l.slice(sp + 1) + ch; } else { out.push(l); l = ch === ' ' ? '' : ch; } } else l += ch; } out.push(l); } return out; };
-    const q = quote ? wrap(quote, F(Q), w - 18) : [], t = text ? wrap(text, F(S), w - 12) : [], H = 8 + q.length * LQ + (q.length ? 4 : 0) + t.length * LS + 4; c.width = w * K; c.height = Math.ceil(H * K); g.scale(K, K); g.fillStyle = bg; g.fillRect(0, 0, w, H); g.textBaseline = 'top'; let y = 6;
-    if (bg === '#ffffff') { g.strokeStyle = '#c7c7cc'; g.lineWidth = .6; g.strokeRect(.3, .3, w - .6, H - .6); } if (q.length) { g.fillStyle = '#000'; g.fillRect(6, y, 1.5, q.length * LQ); g.font = F(Q); g.fillStyle = '#555'; q.forEach(l => { g.fillText(l, 12, y + 1); y += LQ; }); y += 4; } g.font = F(S); g.fillStyle = bold ? '#fff' : '#1b1b1f'; t.forEach(l => { g.fillText(l, 6, y + 1); y += LS; });
+  function card(text, quote, w, bg, bold, ims = []) {
+    const S = bold ? 10.5 : memoPt(), Q = S * .8, LS = S * 1.42, LQ = Q * 1.35, K = ims.length ? 6 : 3, IH = m => (w - 12) * m.height / m.width, c = document.createElement('canvas'), g = c.getContext('2d'), F = s => `${s}px "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`, wrap = (t, f, W) => { g.font = f; const out = []; for (const para of t.split('\n')) { let l = ''; for (const ch of para) { if (g.measureText(l + ch).width > W) { const sp = l.lastIndexOf(' '); if (sp > l.length * .5 && ch !== ' ') { out.push(l.slice(0, sp)); l = l.slice(sp + 1) + ch; } else { out.push(l); l = ch === ' ' ? '' : ch; } } else l += ch; } out.push(l); } return out; };
+    const q = quote ? wrap(quote, F(Q), w - 18) : [], t = text ? wrap(text, F(S), w - 12) : [], H = 8 + q.length * LQ + (q.length ? 4 : 0) + ims.reduce((a, m) => a + IH(m) + 4, 0) + t.length * LS + 4; c.width = w * K; c.height = Math.ceil(H * K); g.scale(K, K); g.fillStyle = bg; g.fillRect(0, 0, w, H); g.textBaseline = 'top'; let y = 6;
+    if (bg === '#ffffff') { g.strokeStyle = '#c7c7cc'; g.lineWidth = .6; g.strokeRect(.3, .3, w - .6, H - .6); } if (q.length) { g.fillStyle = '#000'; g.fillRect(6, y, 1.5, q.length * LQ); g.font = F(Q); g.fillStyle = '#555'; q.forEach(l => { g.fillText(l, 12, y + 1); y += LQ; }); y += 4; } for (const m of ims) { g.drawImage(m, 6, y, w - 12, IH(m)); y += IH(m) + 4; } g.font = F(S); g.fillStyle = bold ? '#fff' : '#1b1b1f'; t.forEach(l => { g.fillText(l, 6, y + 1); y += LS; });
     return { url: c.toDataURL('image/png'), w, h: H };
   }
   const inv = m => { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
@@ -62,7 +62,7 @@ const Exp = (() => {
       }
       for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
       const img = async (cd, x, y) => { const e = await doc.embedPng(cd.url), name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
-      for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#000000', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
+      for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c, false, await V.images(o)), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#000000', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
       L.push(op('Q')); pg.pushOperators(...L);
     }
     for (const [o, [pg, u, v]] of box) { const d = o.to.i === it.id && tm.get(o.to.p); if (!d) continue; pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(u[0], v[0]), Math.min(u[1], v[1]), Math.max(u[0], v[0]), Math.max(u[1], v[1])], Border: [0, 0, 0], Dest: [d.pg.ref, 'XYZ', null, d.pt(0, Math.max(0, o.to.y - 40))[1], null] }))); }
@@ -78,9 +78,10 @@ const Exp = (() => {
   // ── 백업: 서지·정리·필기 전부. PDF 원본은 크기 때문에 넣지 않는다
   async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`여백 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
   // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
-  function backupDlg(pick) {
+  function backupDlg(pick, papers) {
     const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. PDF 원본은 크기 때문에 들어가지 않습니다.'), btn('백업 저장', () => { m.done(); backup(); }, 'primary'),
-      h('h3', {}, '불러오기'), h('p', { class: 'dim' }, '저장해 둔 백업 파일(.json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.'), btn('백업 불러오기', () => { m.done(); pick(); })));
+      h('h3', {}, '불러오기'), h('p', { class: 'dim' }, '저장해 둔 백업 파일(.json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.'), btn('백업 불러오기', () => { m.done(); pick(); }),
+      papers && [h('h3', {}, 'EndNote로 보내기'), h('p', { class: 'dim' }, '지금 목록에 보이는 논문의 서지를 EndNote용 파일로 저장합니다. 주제를 골라 두면 그 논문만 들어갑니다.'), btn('EndNote로 보내기', () => { m.done(); papers(); })]));
   }
   // 읽기 화면의 내보내기: 어떤 자료든 같은 자리에서 고른다
   function share() {

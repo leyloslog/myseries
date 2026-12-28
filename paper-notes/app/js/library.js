@@ -29,7 +29,7 @@ const Lib = (() => {
   // '추가'와 '설정'의 목록은 어느 카테고리에서 눌러도 같다. 논문을 꺼 두면 논문 전용 두 줄만 빠진다
   const paper = () => shown().includes('paper');
   const addMenu = e => menu(e.currentTarget, [{ label: 'PDF 불러오기', do: pick }, { label: '빈 노트 만들기', do: blankDlg }, paper() && '-', paper() && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, paper() && { label: 'EndNote 파일 불러오기', do: pick }]);
-  const setMenu = e => menu(e.currentTarget, [{ label: '카테고리 편집', do: Cats.settings }, { label: '메모 글자 크기', do: App.settings }, '-', { label: '모은 단어', do: Words.open }, { label: '자료 여러 개 고르기', do: () => { picking = true; render(); } }, paper() && { label: '논문 목록을 EndNote로', do: papersOut }, '-', { label: '백업', do: () => Exp.backupDlg(pick) }, { label: '사용법', do: App.help }]);
+  const setMenu = e => menu(e.currentTarget, [{ label: '카테고리 편집', do: Cats.settings }, { label: '모은 단어', do: Words.open }, { label: '자료 여러 개 고르기', do: () => { picking = true; render(); } }, '-', { label: '백업', do: () => Exp.backupDlg(pick, paper() && papersOut) }, { label: '사용법', do: App.help }]);
   // 논문이나 전체를 보고 있으면 지금 보이는 논문만, 다른 카테고리에서는 모든 논문
   const papersOut = () => Exp.library((['all', 'paper'].includes(S.sp) ? list() : Store.live()).filter(i => i.kind === 'paper'));
   function render() {
