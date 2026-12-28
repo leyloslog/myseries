@@ -7,6 +7,8 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 |---|---|
 | `core.js` | 표·엑셀·안키 읽기, 복습 날짜(FSRS), 두 기기의 기록 합치기. 화면과 무관 |
 | `app.js`, `app.css` | 화면, 발음, 저장 |
+| `lang.js` | 화면 글의 번역(영어·중국어·일본어). 앱의 글은 한국어로 적고 T\`…\`로 감싼다 |
+| `texts.js` | 언어마다 다른 AI 요청문, 칸 이름, 예시 단어장 |
 | `vendor/` | ts-fsrs 5.4.2, fflate 0.8.2, fzstd 0.1.1, sql.js 1.13.0 (`LICENSES.txt`) |
 
 ## 가져오는 파일
@@ -26,6 +28,10 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 
 여백이 `단어, 뜻, 예문(읽은 문장), 메모(출처), 단어장` 칸으로 내보낸 표를 붙여넣거나 파일로 가져온다. 뜻이 없어도 들어오고, 단어장 화면에서 읽은 문장에 맞춰 AI로 채운다. 같은 단어장에 뜻 없이 넣어 둔 단어가 뜻과 함께 다시 들어오면 새 카드를 만들지 않고 그 카드를 채운다.
 
+## 언어
+
+화면은 한국어, 영어, 중국어(간체), 일본어로 나온다. 기본은 시스템 언어이고 설정의 화면 언어에서 바꾼다. 네 언어가 아니면 영어로 나온다. 단어장 이름과 카드 내용은 옮기지 않는다. AI 요청문도 화면 언어를 따라, 뜻과 번역을 그 언어로 받는다. 파일의 칸 이름은 네 언어를 모두 읽는다.
+
 ## 디자인
 
 기준은 나의 책장이다. `app.css`의 첫 부분은 네 앱에 똑같이 들어가는 것이라 네 앱을 함께 바꿀 때만 고치고, 이 앱에만 있는 것은 그 아래에 있다. 640px 이하는 휴대폰 값, 그보다 넓으면 한 단계 큰 값을 쓴다.
@@ -34,5 +40,5 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 
 ```
 node --test test/core.test.js
-PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & PART=4 node test/app.test.js & wait   # playwright 필요
+PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & PART=4 node test/app.test.js & PART=5 node test/app.test.js & wait   # playwright 필요
 ```

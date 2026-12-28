@@ -6,22 +6,22 @@
 
   /* ---------- 표 읽기 ---------- */
   const NAMES = {
-    f: '단어 앞면 앞 표현 용어 질문 문제 어휘 word front term expression question vocabulary vocab text 単語 漢字 한자',
-    b: '뜻 뒷면 뒤 의미 답 정답 해석 설명 번역 한국어 meaning back definition answer translation korean 意味',
-    p: '발음 발음기호 읽기 읽는법 병음 요미가나 히라가나 후리가나 pronunciation reading ipa phonetic pinyin kana furigana',
-    e: '예문 예시 문장 원문 원문문장 읽은문장 나온문장 논문문장 문맥 context example examplesentence sentence 例文',
-    x: '예문뜻 예문해석 예문번역 예문의미 examplemeaning exampletranslation sentencemeaning sentencetranslation',
-    n: '메모 비고 노트 참고 출처 논문 논문제목 자료 source paper reference note notes memo extra backextra',
-    o: '품사 pos partofspeech wordclass',
-    k: '함께쓰는말 어울리는말 자주쓰는표현 연어 collocation collocations phrase phrases',
-    y: '비슷한말 반대말 비슷한말반대말 유의어 동의어 반의어 synonym synonyms antonym antonyms',
-    h: '도움말 외우는법 암기법 암기팁 팁 어원 헷갈리는점 주의 tip tips mnemonic hint etymology',
-    w: '쓰는상황 주로쓰는상황 상황 쓰임 용법 뉘앙스 situation usage context when',
-    v: '활용형 활용 변화형 변화 어형변화 시제 forms wordforms conjugation inflection conjugations inflections',
-    i: '그림 이미지 사진 그림문자 이모지 image picture photo img emoji',
-    a: '소리 음성 녹음 audio sound voice pronunciationaudio',
-    t: '태그 분류 주제 카테고리 tag category topic tags category',
-    g: '단어장 덱 deck deckname',
+    f: '단어 앞면 앞 표현 용어 질문 문제 어휘 word front term expression question vocabulary vocab text 単語 漢字 한자 单词 单字 生词 词汇 短语 表达 用语 用語 表現 問題 问题 正面',
+    b: '뜻 뒷면 뒤 의미 답 정답 해석 설명 번역 한국어 meaning back definition answer translation korean 意味 释义 意思 含义 解释 中文 中文意思 日本語 訳 和訳 定義 定义 答案 答え 背面',
+    p: '발음 발음기호 읽기 읽는법 병음 요미가나 히라가나 후리가나 pronunciation reading ipa phonetic pinyin kana furigana 発音 読み 読み方 发音 音标 拼音 读音',
+    e: '예문 예시 문장 원문 원문문장 읽은문장 나온문장 논문문장 문맥 context example examplesentence sentence 例文 例句 上下文 文脈',
+    x: '예문뜻 예문해석 예문번역 예문의미 examplemeaning exampletranslation sentencemeaning sentencetranslation 例句释义 例句翻译 例句意思 例文訳 例文の訳 例文意味 例文の意味',
+    n: '메모 비고 노트 참고 출처 논문 논문제목 자료 source paper reference note notes memo extra backextra 备注 笔记 出处 メモ 備考 出典',
+    o: '품사 pos partofspeech wordclass 词性 品詞',
+    k: '함께쓰는말 어울리는말 자주쓰는표현 연어 collocation collocations phrase phrases 常用搭配 搭配 よく使う組み合わせ コロケーション',
+    y: '비슷한말 반대말 비슷한말반대말 유의어 동의어 반의어 synonym synonyms antonym antonyms synonymsopposites 近义词 反义词 近反义词 同义词 類義語 対義語 類義語・対義語 同義語',
+    h: '도움말 외우는법 암기법 암기팁 팁 어원 헷갈리는점 주의 tip tips mnemonic hint etymology 提示 记忆方法 ヒント 覚え方 語源',
+    w: '쓰는상황 주로쓰는상황 상황 쓰임 용법 뉘앙스 situation usage context when 使用场景 用法 場面 使う場面 使い方',
+    v: '활용형 활용 변화형 변화 어형변화 시제 forms wordforms conjugation inflection conjugations inflections 词形变化 词形 活用形 活用',
+    i: '그림 이미지 사진 그림문자 이모지 image picture photo img emoji 图片 表情符号 画像 絵文字',
+    a: '소리 음성 녹음 audio sound voice pronunciationaudio 声音 音频 音声',
+    t: '태그 분류 주제 카테고리 tag category topic tags categories 分类 标签 主题 分類 タグ カテゴリ',
+    g: '단어장 덱 deck deckname 单词本 牌组 単語帳 デッキ',
   };
   const MANY = 'nkyhtwv'; // 칸이 여럿이어도 이어 붙이는 것
   const ROLE = {};
@@ -172,7 +172,7 @@
     const shared = [...get('xl/sharedStrings.xml').matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map(m => inner(m[1]));
     const name = Object.keys(files).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n))
       .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))[0];
-    if (!name) throw new Error('시트가 없습니다');
+    if (!name) throw Object.assign(new Error(Core.say.sheet), { say: 1 });
     const rows = [...get(name).matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)].map(m => {
       const out = [];
       for (const [, at, body] of m[1].matchAll(/<c((?:\s[^>]*?)?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
@@ -228,7 +228,7 @@
       const face = Math.max(0, roles.indexOf('f'));
       if (img) { c.i = unent(img[1] || img[2] || img[3]); try { c.i = decodeURIComponent(c.i); } catch (e) { /* 적힌 그대로 */ } if (/<img/i.test(raw[face])) c.front = 1; }
       if (snd) c.a = unent(snd[1]);
-      if (!c.f && c.front) c.f = '그림을 보고 답하세요';
+      if (!c.f && c.front) c.f = Core.say.look;
       if (!c.f) c.f = rest.shift();
       if (!c.b && !/\{\{c\d+::/.test(c.f || '')) c.b = rest.shift();
       if (rest.length) c.n = [c.n, ...rest].filter(Boolean).join('\n');
@@ -237,10 +237,12 @@
     return { cards };
   }
 
-  function toCsv(cards, deckName) {
+  function toCsv(cards, deckName, names) {
     const cell = s => /[",\n\r]/.test(s = String(s ?? '')) ? '"' + s.replace(/"/g, '""') + '"' : s;
     const ex = cards.map(examples), no = Array.from({ length: Math.max(1, ...ex.map(e => e.length)) }, (_, i) => i);
-    const head = ['단어', '뜻', '품사', '발음', ...no.flatMap(i => ['예문' + (i ? i + 1 : ''), '예문뜻' + (i ? i + 1 : '')]), '쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장'];
+    // 칸 이름: 단어 뜻 품사 발음 / 예문 예문뜻 / 나머지. 어느 언어로 내보내도 다시 읽을 수 있다(NAMES).
+    const [one, two, rest] = names || [['단어', '뜻', '품사', '발음'], ['예문', '예문뜻'], ['쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장']];
+    const head = [...one, ...no.flatMap(i => two.map(t => (t + (i ? i + 1 : '')).trim())), ...rest];
     return '\uFEFF' + [head, ...cards.map((c, n) => [c.f, c.b, c.o, c.p, ...no.flatMap(i => ex[n][i] || ['', '']), c.w, c.v, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.n, deckName(c)])]
       .map(r => r.map(cell).join(',')).join('\r\n');
   }
@@ -255,9 +257,9 @@
   }
 
   /** 이름만 보고 외우는 목적을 짐작한다. */
-  const guessUse = s => /토익|토플|텝스|오픽|아이엘츠|jlpt|jpt|hsk|toeic|toefl|ielts|수능|내신|시험|자격증|기출|고시|공무원/i.test(s) ? 'exam'
-    : /여행|공항|호텔|관광|travel|trip/i.test(s) ? 'travel' : /회화|일상|대화|인사|speaking/i.test(s) ? 'talk'
-    : /업무|비즈니스|회사|회의|이메일|면접|business/i.test(s) ? 'work' : /논문|전공|학교|수업|강의|통계|의학|법학|생물|화학|물리|경제|역사|한국사|용어/i.test(s) ? 'study' : '';
+  const guessUse = s => /토익|토플|텝스|오픽|아이엘츠|jlpt|jpt|hsk|toeic|toefl|ielts|수능|내신|시험|자격증|기출|고시|공무원|\bexam|考试|考研|四级|六级|雅思|托福|試験|英検|受験/i.test(s) ? 'exam'
+    : /여행|공항|호텔|관광|travel|trip|airport|hotel|旅行|旅游|机场|酒店|空港|ホテル|観光/i.test(s) ? 'travel' : /회화|일상|대화|인사|speaking|conversation|口语|会话|日常|会話|挨拶/i.test(s) ? 'talk'
+    : /업무|비즈니스|회사|회의|이메일|면접|business|meeting|interview|商务|工作|会议|邮件|面试|ビジネス|仕事|会議|メール|面接/i.test(s) ? 'work' : /논문|전공|학교|수업|강의|통계|의학|법학|생물|화학|물리|경제|역사|한국사|용어|statistics|biology|chemistry|physics|history|medical|论文|专业|统计|医学|法学|生物|化学|物理|经济|历史|术语|用語|論文|専門|統計|経済|歴史/i.test(s) ? 'study' : '';
   const isEmoji = s => !!s && s.length <= 16 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) && !/[\p{L}]/u.test(s);
 
   /* ---------- 카드에서 나오는 질문 ----------
@@ -289,12 +291,12 @@
   }
   function gap(ms) {
     const m = Math.max(1, Math.round(ms / 6e4));
-    if (m < 60) return m + '분';
-    if (m < 1440) return Math.round(m / 60) + '시간';
+    if (m < 60) return m + Core.say.units[0];
+    if (m < 1440) return Math.round(m / 60) + Core.say.units[1];
     const d = Math.round(m / 1440);
-    if (d < 31) return d + '일';
-    if (d < 365) return Math.round(d / 30.4) + '달';
-    return (d / 365).toFixed(1).replace('.0', '') + '년';
+    if (d < 31) return d + Core.say.units[2];
+    if (d < 365) return Math.round(d / 30.4) + Core.say.units[3];
+    return (d / 365).toFixed(1).replace('.0', '') + Core.say.units[4];
   }
 
   /** 오늘 볼 것. 새 카드는 단어장마다 하루 개수까지만, 같은 카드의 다른 질문은 다음 날로 미룬다. */
@@ -354,6 +356,6 @@
     return newer(a, b);
   }
 
-  const Core = { examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
+  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);

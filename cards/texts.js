@@ -1,0 +1,347 @@
+/* 언어마다 통째로 다른 글: AI 요청문, 파일의 칸 이름, 주제 예시, 예시 단어장.
+   칸 이름은 core.js의 NAMES에 있는 것만 쓴다. 그래야 AI가 준 답과 내보낸 파일을 다시 읽는다.
+   wish가 받는 것: count 장 수, had 이미 만든 카드, v 적은 내용, use 목적(goal은 그 이름), cats 지금까지 쓴 분류, name 외울 말의 이름 */
+const TEXTS = {};
+TEXTS.ko = {
+  cols: ['단어', '뜻', '품사', '발음', '예문1', '예문뜻1', '예문2', '예문뜻2', '예문3', '예문뜻3', '쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류'],
+  csv: null,
+  paste: '단어,뜻,발음,예문,예문뜻\nresilient,회복력 있는,/rɪˈzɪliənt/,She is resilient.,그녀는 회복력이 있다.',
+  asCsv: '\n\n[답하는 형식]\n설명 없이 CSV 코드 블록 하나로만 답해 줘. 첫 줄은 아래와 똑같이 쓰고, 쉼표나 줄바꿈이 들어간 칸은 큰따옴표로 감싸 줘. 파일을 만들 수 있으면 같은 내용을 UTF-8 CSV 파일로도 줘.\n',
+  asJson: cols => `\n\n[답하는 형식]\n마크다운이나 설명 없이 JSON 배열만 답한다. 각 항목은 ${cols.map(c => `"${c}"`).join(', ')} 문자열 필드를 가진다.`,
+  topics: [['토익 빈출 동사', 'en-US', 'exam'], ['공항·호텔에서 쓰는 영어', 'en-US', 'travel'], ['영어 회의 표현', 'en-US', 'work'], ['JLPT N3 형용사', 'ja-JP', 'exam'], ['일본 여행 기본 표현', 'ja-JP', 'travel'], ['통계학 기본 용어', 'none', 'study'], ['한국사 주요 사건', 'none', 'exam']],
+  aim: {
+  exam: '시험에서 실제로 자주 묻는 뜻과 문맥을 먼저 다룬다. 예문은 그 시험 지문에 나올 법한 상황으로 쓴다(토익이면 업무 메일, 공지, 회의, 주문). 도움말에는 시험에서 헷갈리기 쉬운 짝이나 함정을 적는다.',
+  travel: '여행지에서 바로 말하거나 듣거나 읽게 되는 것을 고른다. 예문은 직원에게 그대로 말할 수 있거나 직원에게 들을 문장으로 쓴다.',
+  talk: '일상 대화에서 자주 쓰는 것을 고른다. 예문은 실제로 말하듯 짧게 쓰고, 격식체인지 편한 말인지가 중요하면 도움말에 적는다.',
+  work: '메일, 회의, 보고에서 쓰는 것을 고른다. 예문은 그대로 옮겨 써도 되는 업무 문장으로 쓰고, 정중함의 차이가 있으면 도움말에 적는다.',
+  study: '그 분야의 기초부터 차례로 고른다. 정의는 정확하게 쓰고, 비슷한 개념과의 차이를 도움말에 적는다.',
+  hobby: '처음 배우는 사람이 흥미를 느낄 만한 것부터 고른다. 배경 이야기는 도움말에 짧게 적는다.',
+},
+  wish: ({ count, had, v, use, goal, cats, name }) => {
+  const word = v.lang !== 'none', l = word ? name.replace(' (미국)', '(미국식)').replace(' (영국)', '(영국식)') || '외국어' : '';
+  const read = /일본/.test(l) ? '전체를 히라가나로' : /중국/.test(l) ? '성조 부호를 붙인 병음으로' : /외국어/.test(l) ? '영어는 IPA 발음기호, 일본어는 히라가나, 중국어는 병음으로' : 'IPA 발음기호를 / / 사이에. 강세 표시를 넣는다';
+  const FORMS = /일본/.test(l) ? '동사는 ます형, て형, ない형, 과거형, 가능형, 의지형. い형용사와 な형용사는 부정형, 과거형, て형, 부사형. 예: ます형: 食べます | て형: 食べて | ない형: 食べない | 과거형: 食べた'
+    : /중국/.test(l) ? '글자가 바뀌지 않는 말이므로, 동사는 완료(了), 경험(过), 부정, 가능(会·能)을 붙인 꼴을 적는다. 예: 완료: 吃了 | 경험: 吃过 | 부정: 不吃'
+    : /외국어|영어/.test(l) ? '동사는 3인칭 단수, 과거형, 과거분사, 진행형, 미래형과 파생된 명사·형용사. 명사는 복수형과 파생된 동사·형용사. 형용사는 비교급, 최상급과 파생된 부사·명사. 파생어에는 뜻을 괄호로 붙인다. 예: 3인칭 단수: hires | 과거형: hired | 과거분사: hired | 진행형: hiring | 미래형: will hire | 명사: hiring(채용)'
+    : '동사는 현재형(1·2·3인칭 단수), 과거형, 미래형, 과거분사. 명사는 복수형과 성. 형용사는 여성형과 복수형. 파생어에는 뜻을 괄호로 붙인다. 이름: 꼴 | 이름: 꼴 모양으로 적는다';
+  return `너는 한국인 학습자를 위한 ${word ? l + ' 어휘' : '암기'} 교재를 만드는 편집자다. 아래 조건으로 암기 카드 ${count}장을 만들어 줘.
+
+[조건]
+- 목적: ${goal || '주제에 맞게 판단'}
+- 수준: ${(v.level || '').trim() || '주제에 맞게 판단'}
+${(v.want || '').trim() ? `- 쓸 상황과 바라는 점 (가장 먼저 지킨다): ${v.want.trim()}\n` : ''}- 주제 또는 자료:
+"""
+${(v.topic || '').trim()}
+"""
+
+[고르는 기준]
+- ${TEXTS.ko.aim[use] || '주제와 직접 관련되고 자주 쓰는 것부터 고른다.'}
+${v.fill ? `- 자료는 이미 외우고 있는 '단어: 뜻' 목록이다. 목록에 있는 것만, 하나도 빠짐없이 쓴다.
+- 단어 칸에는 목록의 철자를 그대로 옮기고, 나머지 칸은 적힌 뜻에 맞춰 채운다.
+- '뜻 없음'이라고 적힌 것은 뜻도 채운다. 읽은 문장이 있으면 그 문장에서 쓰인 뜻을 맨 앞에 쓰고, 예문1에는 읽은 문장을 한 글자도 바꾸지 말고 그대로, 예문뜻1에는 그 번역을 쓴다. 전문 용어이면 그 분야에서 쓰는 우리말 용어를 쓴다.` : `- 자료가 긴 글이면 그 글에 나온 것 중 수준에 맞고 외울 가치가 있는 것만 고른다. 단어 목록이면 목록에 있는 것을 빠짐없이 쓴다.
+- 이 수준의 학습자가 이미 알 만한 쉬운 것과, 거의 쓰이지 않는 것은 뺀다. 가장 중요한 것부터 쓴다.
+- 같은 것을 두 번 쓰지 않는다. 파생어끼리는 대표 하나만 카드로 만들고 나머지는 ${word ? '활용형 칸' : '도움말'}에 적는다.`}${had.length ? `\n- 이미 만든 카드이니 다시 쓰지 않는다: ${had.map(c => c.f).join(', ')}` : ''}
+
+[칸마다 쓰는 법]
+${word ? `- 단어: 사전에 실린 기본형. 표현이면 표현 그대로.
+- 뜻: 한국어로 짧게. 이 목적에서 가장 많이 쓰는 뜻을 먼저, 많아도 세 개까지.
+- 품사: 동사, 명사, 형용사, 표현처럼 한국어로.
+- 발음: ${read}.
+- 예문1·2·3: 그 단어가 꼭 들어간 자연스러운 문장 세 개. 서로 다른 상황으로 쓰고, 동사는 시제나 꼴도 서로 다르게 쓴다. 단어의 뜻이 문맥에서 드러나고 너무 길지 않게(15단어 안팎).
+- 예문뜻1·2·3: 같은 번호 예문의 자연스러운 한국어 번역.
+- 쓰는 상황: 누가 어디서 언제 주로 쓰는지, 말투가 격식 있는지 편한지 한두 문장으로. 예: 회사 메일과 공지에서 자주 쓰는 격식 있는 말. 친구 사이에는 get을 더 쓴다.
+- 활용형: '이름: 꼴'을 | 로 이어서 한 칸에 쓴다. ${FORMS}. 활용이 없는 말이나 표현이면 비운다.
+- 함께 쓰는 말: 실제로 자주 붙어 다니는 말 2~3개를 뜻과 함께. 예: submit a report 보고서를 제출하다
+- 비슷한 말: 비슷한 말과 반대말을 1~2개씩. 예: 비슷 hand in / 반대 withdraw. 마땅한 것이 없으면 비운다.
+- 도움말: 외우는 데 정말 도움이 되는 것 한 가지만 한 문장으로. 어원, 헷갈리는 단어와의 차이, 문법상 주의할 점 중에서 고른다.` : `- 단어: 용어 또는 질문. 답이 하나로 정해지게 쓴다.
+- 뜻: 답을 한두 문장으로. 핵심어를 앞에 둔다.
+- 품사, 발음: 비운다.
+- 예문1·2·3: 이해를 돕는 구체적인 예를 서로 다르게 세 개까지.
+- 예문뜻1·2·3: 비운다.
+- 쓰는 상황: 이 용어가 주로 어디에 나오거나 언제 쓰이는지 한 문장.
+- 활용형: 비운다.
+- 함께 쓰는 말: 같이 외워야 할 관련 용어 2~3개.
+- 비슷한 말: 헷갈리기 쉬운 개념과 그 차이. 없으면 비운다.
+- 도움말: 외우는 요령이나 자주 틀리는 점 한 문장.`}
+- 그림: 뜻이 바로 떠오르는 그림문자(이모지) 하나. 딱 맞는 것이 없으면 비운다.
+- 분류: 전체 카드를 소주제 3~6개로 나누고, 카드마다 하나씩 붙인다. 띄어쓰기 없는 짧은 한국어로 쓴다. 예: 회의, 인사, 계약${cats.length ? `\n  지금까지 쓴 분류: ${cats.join(', ')}. 맞는 것이 있으면 같은 이름을 쓴다.` : ''}
+
+[내기 전에 확인]
+- 발음, 뜻, 예문${word ? ', 활용형' : ''}이 서로 맞는지 하나씩 다시 본다.
+- 확실하지 않은 내용은 지어내지 말고 그 칸을 비운다. 기출 연도나 출처를 꾸며 내지 않는다.`;
+  },
+  sampleName: '예시: 여행 영어', sampleLang: 'en-US',
+  sample: `단어,뜻,품사,발음,예문1,예문뜻1,예문2,예문뜻2,예문3,예문뜻3,쓰는 상황,활용형,함께 쓰는 말,비슷한 말,도움말,그림,분류
+boarding pass,탑승권,명사,/ˈbɔːrdɪŋ pæs/,Please have your boarding pass ready.,탑승권을 준비해 주세요.,I lost my boarding pass at the gate.,게이트에서 탑승권을 잃어버렸어요.,Did you print the boarding passes?,탑승권을 출력했나요?,"공항에서 체크인, 보안 검색, 탑승할 때 듣고 말하는 말.",복수형: boarding passes,print a boarding pass 탑승권을 출력하다,,board는 '타다'라는 뜻이라 '타는 데 필요한 표'입니다.,🎫,공항
+layover,"경유, 잠깐 머무름",명사,/ˈleɪoʊvər/,We have a three-hour layover in Tokyo.,도쿄에서 세 시간 경유한다.,Our layover was longer than the flight.,경유 시간이 비행시간보다 길었다.,I will have a layover in Dubai next week.,다음 주에 두바이에서 경유할 거예요.,비행기를 갈아탈 때. 항공권을 살 때도 자주 보인다.,복수형: layovers | 동사: lay over(경유하다),a long layover 긴 경유,비슷 stopover,보통 24시간이 안 되면 layover라고 합니다.,⏳,공항
+aisle seat,통로 쪽 자리,명사,/ˈaɪl siːt/,"Could I get an aisle seat, please?",통로 쪽 자리로 주시겠어요?,I always choose an aisle seat.,저는 언제나 통로 쪽 자리를 골라요.,The aisle seats were all taken.,통로 쪽 자리는 모두 찼어요.,항공권을 예약하거나 체크인하면서 자리를 고를 때.,복수형: aisle seats,,반대 window seat,aisle의 s는 소리 내지 않습니다.,💺,공항
+declare,"신고하다, 선언하다",동사,/dɪˈkler/,Do you have anything to declare?,신고할 물건이 있습니까?,She declared two bottles of wine.,그녀는 와인 두 병을 신고했다.,He is declaring the camera at customs.,그는 세관에서 카메라를 신고하고 있다.,"세관에서는 물건을 신고할 때, 뉴스에서는 공식적으로 선언할 때 쓰는 격식 있는 말.","3인칭 단수: declares | 과거형: declared | 과거분사: declared | 진행형: declaring | 미래형: will declare | 명사: declaration(신고서, 선언)",declare goods 물품을 신고하다,,세관에서 듣는 질문입니다. 없으면 Nothing to declare.,🛃,공항
+itinerary,여행 일정,명사,/aɪˈtɪnəreri/,Here is a copy of our itinerary.,여기 저희 일정표 사본이에요.,The itinerary changed at the last minute.,일정이 막판에 바뀌었다.,I will email you the itinerary tonight.,오늘 밤 일정표를 메일로 보내 드릴게요.,"여행사, 출장 메일, 입국 심사에서 쓴다. 편한 말로는 plan을 쓴다.",복수형: itineraries,a travel itinerary 여행 일정표,비슷 schedule,,🗓️,여행준비
+vacancy,빈방,명사,/ˈveɪkənsi/,Do you have any vacancies tonight?,오늘 밤 빈방이 있나요?,The sign said no vacancy.,간판에 빈방 없음이라고 적혀 있었다.,There were no vacancies in the whole town.,온 동네에 빈방이 하나도 없었다.,숙소에서 빈방을 물을 때. 회사에서는 빈 일자리를 뜻한다.,복수형: vacancies | 형용사: vacant(비어 있는),,반대 no vacancy 빈방 없음,'비어 있는'이라는 뜻의 vacant에서 온 말입니다.,🛏️,숙소
+complimentary,무료로 제공되는,형용사,/ˌkɑːmplɪˈmentəri/,Breakfast is complimentary.,아침 식사는 무료입니다.,We offer complimentary shuttle service.,저희는 무료 셔틀을 운행합니다.,The drinks were complimentary.,음료는 무료였다.,호텔과 항공사 안내문에서 쓰는 격식 있는 말. 일상에서는 free라고 한다.,명사: compliment(칭찬),complimentary breakfast 무료 아침 식사,비슷 free,complementary(서로 보완하는)와 철자가 다릅니다.,🎁,숙소
+deposit,보증금,명사,/dɪˈpɑːzɪt/,The deposit will be refunded at checkout.,보증금은 체크아웃할 때 돌려드립니다.,We paid a deposit last week.,지난주에 보증금을 냈다.,You will lose your deposit if you cancel.,취소하면 보증금을 돌려받지 못합니다.,"호텔 체크인, 렌터카, 집을 빌릴 때. 은행에서는 입금을 뜻한다.",복수형: deposits | 동사 과거형: deposited(입금했다),pay a deposit 보증금을 내다,,,💰,숙소
+receipt,영수증,명사,/rɪˈsiːt/,"Can I have a receipt, please?",영수증 주시겠어요?,She kept all the receipts.,그녀는 영수증을 모두 보관했다.,I will send the receipt by email.,영수증을 메일로 보내 드리겠습니다.,"가게에서 계산할 때, 회사에서 비용을 처리할 때.",복수형: receipts | 동사: receive(받다),keep the receipt 영수증을 보관하다,,p는 소리 내지 않습니다.,🧾,쇼핑
+refund,환불,명사,/ˈriːfʌnd/,I would like a refund.,환불받고 싶어요.,They refunded my ticket yesterday.,어제 표를 환불받았다.,The store will refund the full amount.,가게에서 전액을 환불해 줄 것이다.,물건을 돌려주거나 예약을 취소할 때.,복수형: refunds | 동사 과거형: refunded | 형용사: refundable(환불되는),get a refund 환불받다,,물건을 바꾸는 것은 exchange입니다.,💸,쇼핑
+allergic,알레르기가 있는,형용사,/əˈlɜːrdʒɪk/,I am allergic to peanuts.,저는 땅콩 알레르기가 있어요.,He was allergic to the cat.,그는 고양이 알레르기가 있었다.,Are you allergic to any food?,알레르기가 있는 음식이 있나요?,식당에서 주문하거나 병원에서 말할 때.,명사: allergy(알레르기),be allergic to ~에 알레르기가 있다,,뒤에 to를 씁니다.,🥜,식당
+fare,교통 요금,명사,/fer/,How much is the bus fare?,버스 요금이 얼마예요?,Bus fares went up last month.,지난달에 버스 요금이 올랐다.,The taxi fare will be about ten dollars.,택시 요금은 10달러쯤 나올 거예요.,"버스, 택시, 비행기처럼 탈것에 내는 돈을 말할 때.",복수형: fares,bus fare 버스 요금,,fee는 서비스나 입장에 내는 돈입니다.,🚌,교통`,
+};
+
+/* 영어·중국어·일본어 예시 단어장은 칸을 ¦로 나눠 적고 CSV로 바꾼다 */
+const sampleCsv = (cols, text) => [cols.join(','), ...text.trim().split('\n').map(l => l.split('¦').map(x => `"${x.trim().replace(/"/g, '""')}"`).join(','))].join('\n');
+
+TEXTS.en = {
+  cols: ['Word', 'Meaning', 'Part of speech', 'Pronunciation', 'Example 1', 'Example meaning 1', 'Example 2', 'Example meaning 2', 'Example 3', 'Example meaning 3', 'Usage', 'Forms', 'Collocations', 'Synonyms', 'Tip', 'Emoji', 'Category'],
+  csv: [['Word', 'Meaning', 'Part of speech', 'Pronunciation'], ['Example ', 'Example meaning '], ['Usage', 'Forms', 'Collocations', 'Synonyms', 'Tip', 'Emoji', 'Category', 'Notes', 'Deck']],
+  paste: 'Word,Meaning,Pronunciation,Example,Example meaning\nla cuenta,"the bill, the check",/ˈkwenta/,"La cuenta, por favor.","The check, please."',
+  asCsv: '\n\n[Answer format]\nAnswer with one CSV code block and nothing else. Copy the first row exactly as below, and wrap any cell that contains a comma or line break in double quotes. If you can create files, also give the same content as a UTF-8 CSV file.\n',
+  asJson: cols => `\n\n[Answer format]\nAnswer with a JSON array only, without markdown or explanation. Each item has these string fields: ${cols.map(c => `"${c}"`).join(', ')}.`,
+  topics: [['Spanish for travel', 'es-ES', 'travel'], ['JLPT N5 verbs', 'ja-JP', 'exam'], ['Everyday Korean phrases', 'ko-KR', 'talk'], ['French food words', 'fr-FR', 'travel'], ['HSK 3 words', 'zh-CN', 'exam'], ['Basic statistics terms', 'none', 'study'], ['Key events in world history', 'none', 'exam']],
+  aim: {
+    exam: 'Start with the meanings and contexts the exam really asks about. Write examples that could appear in that exam. In Tip, note pairs and traps that are easy to confuse in the exam.',
+    travel: 'Pick what a traveler will say, hear or read on the spot. Write examples that can be said to staff as they are, or that staff would say.',
+    talk: 'Pick what is common in daily conversation. Keep examples short, the way people really talk, and note in Tip when formal or casual speech matters.',
+    work: 'Pick what is used in email, meetings and reports. Write work sentences that can be reused as they are, and note differences in politeness in Tip.',
+    study: 'Go in order from the basics of the field. Keep definitions exact, and explain the difference from similar concepts in Tip.',
+    hobby: 'Start with what a beginner would find interesting. Put background stories briefly in Tip.',
+  },
+  wish: ({ count, had, v, use, goal, cats, name }) => {
+    const word = v.lang !== 'none', k = (v.lang || '').slice(0, 2), l = name || 'foreign language';
+    const read = { ja: 'all in hiragana', zh: 'pinyin with tone marks', ko: 'Revised Romanization' }[k] || (k ? 'IPA between / /, with stress marks' : 'IPA for European languages, hiragana for Japanese, pinyin for Chinese, romanization for Korean');
+    const forms = { ja: 'For verbs: masu form, te form, nai form, past, potential, volitional. For i- and na-adjectives: negative, past, te form, adverb. Example: Masu: 食べます | Te: 食べて | Nai: 食べない | Past: 食べた',
+      zh: 'Chinese words do not inflect, so for verbs give them with completion (了), experience (过), negation and ability (会/能). Example: Done: 吃了 | Experience: 吃过 | Negative: 不吃',
+      ko: 'For verbs and adjectives: polite present (해요), past (했어요), future (할 거예요), negative, and the form before a noun. Example: Present: 먹어요 | Past: 먹었어요 | Future: 먹을 거예요 | Negative: 안 먹어요 | Before a noun: 먹는',
+      en: 'For verbs: third person, past, past participle, -ing form and related nouns or adjectives. For nouns: plural and related verbs or adjectives. For adjectives: comparative, superlative and related adverbs or nouns. Add the meaning of related words in parentheses. Example: Third person: hires | Past: hired | Past participle: hired | -ing: hiring | Noun: hiring(recruitment)' }[k]
+      || 'For verbs: present (first, second and third person singular), past, future and past participle. For nouns: plural and gender. For adjectives: feminine and plural. Add the meaning of related words in parentheses. Write them as Name: form | Name: form';
+    return `You are an editor of ${word ? l + ' vocabulary' : 'study'} material for English-speaking learners. Make ${count} flashcards under the conditions below.
+
+[Conditions]
+- Purpose: ${goal || 'judge from the topic'}
+- Level: ${(v.level || '').trim() || 'judge from the topic'}
+${(v.want || '').trim() ? `- Situation and wishes (follow these first): ${v.want.trim()}\n` : ''}- Topic or material:
+"""
+${(v.topic || '').trim()}
+"""
+
+[What to pick]
+- ${TEXTS.en.aim[use] || 'Pick what is directly related to the topic and common first.'}
+${v.fill ? `- The material is a list of 'word: meaning' the learner already studies. Use only what is on the list, and leave nothing out.
+- Copy the spelling in the list into Word exactly, and fill in the other fields to fit the meaning given.
+- Where it says 'no meaning', fill in the meaning too. If there is a sentence the learner read, put the meaning used in that sentence first, copy the sentence into Example 1 without changing a letter, and put its translation in Example meaning 1. For a technical term, use the established English term of the field.` : `- If the material is a long text, pick only what appears in it, fits the level and is worth learning. If it is a word list, use everything on it.
+- Leave out what a learner at this level surely knows and what is hardly ever used. Put the most important first.
+- Do not repeat anything. Of related words, make one card for the main one and put the rest in ${word ? 'Forms' : 'Tip'}.`}${had.length ? `\n- These cards exist already, so do not write them again: ${had.map(c => c.f).join(', ')}` : ''}
+
+[How to write each field]
+${word ? `- Word: the dictionary form. If it is an expression, the expression as it is.
+- Meaning: short, in English. The most common meaning for this purpose first, three at most.
+- Part of speech: in English, such as verb, noun, adjective, phrase.
+- Pronunciation: ${read}.
+- Example 1, 2, 3: three natural sentences that contain the word. Use different situations and, for verbs, different tenses or forms. The context should show the meaning, at about 15 words or fewer.
+- Example meaning 1, 2, 3: a natural English translation of the example with the same number.
+- Usage: one or two sentences in English on who uses it, where and when, and whether it is formal or casual.
+- Forms: 'Name: form' joined with | in one cell. ${forms}. Leave empty for words or expressions without forms.
+- Collocations: 2 or 3 words it often goes with, with their meaning in English.
+- Synonyms: 1 or 2 similar words and opposites, such as: similar … / opposite …. Leave empty if there is nothing fitting.
+- Tip: one sentence in English with the one thing that helps most to remember it: origin, difference from a word easily confused with it, or a point of grammar.` : `- Word: a term or a question with exactly one answer.
+- Meaning: the answer in one or two sentences, key words first.
+- Part of speech, Pronunciation: leave empty.
+- Example 1, 2, 3: up to three different concrete examples that help understanding.
+- Example meaning 1, 2, 3: leave empty.
+- Usage: one sentence on where or when this term appears.
+- Forms: leave empty.
+- Collocations: 2 or 3 related terms worth learning together.
+- Synonyms: a concept easily confused with it and the difference. Leave empty if there is none.
+- Tip: one sentence on how to remember it or on a common mistake.`}
+- Emoji: one emoji that brings the meaning to mind. Leave empty if nothing fits.
+- Category: divide all cards into 3 to 6 subtopics and give each card one. Short English, without spaces. Example: Meetings, Hiring, Contracts${cats.length ? `\n  Categories used so far: ${cats.join(', ')}. Use the same name where one fits.` : ''}
+
+[Check before you answer]
+- Check again, card by card, that pronunciation, meaning${word ? ', examples and forms' : ' and examples'} agree with each other.
+- Do not make up what you are not sure of. Leave that field empty. Do not invent exam years or sources.`;
+  },
+  sampleName: 'Sample: Travel Spanish', sampleLang: 'es-ES',
+};
+TEXTS.en.sample = sampleCsv(TEXTS.en.cols, `
+la cuenta¦the bill, the check¦noun¦/la ˈkwenta/¦La cuenta, por favor.¦The check, please.¦Ya pagamos la cuenta.¦We already paid the bill.¦¿Me trae la cuenta?¦Could you bring me the check?¦Said to a waiter when you are ready to pay.¦Plural: las cuentas | Verb: contar(to count, to tell)¦pedir la cuenta to ask for the check¦similar la factura (invoice)¦It also means "account", as in a bank account.¦🧾¦Restaurant
+el billete¦ticket; banknote¦noun¦/el biˈʎete/¦Quiero un billete de ida y vuelta.¦I want a round-trip ticket.¦Perdí mi billete de tren.¦I lost my train ticket.¦¿Dónde se compran los billetes?¦Where do you buy the tickets?¦At stations and airports in Spain. In Latin America people say boleto or pasaje.¦Plural: los billetes¦billete de ida one-way ticket¦similar el boleto¦The same word is used for paper money.¦🎫¦Transport
+la habitación¦room¦noun¦/la aβitaˈθjon/¦Tengo una habitación reservada.¦I have a room booked.¦La habitación era muy tranquila.¦The room was very quiet.¦¿Hay habitaciones libres?¦Are there any rooms free?¦At a hotel, when checking in or asking for a room.¦Plural: las habitaciones¦habitación doble double room¦similar el cuarto¦The plural drops the accent mark: habitaciones.¦🛏️¦Hotel
+la salida¦exit; departure¦noun¦/la saˈliða/¦¿Dónde está la salida?¦Where is the exit?¦La salida es a las ocho.¦The departure is at eight.¦Las salidas están en la segunda planta.¦Departures are on the second floor.¦On signs in stations, airports and buildings.¦Plural: las salidas | Verb: salir(to leave)¦salida de emergencia emergency exit¦opposite la entrada, la llegada¦It comes from salir, to go out.¦🚪¦Transport
+pedir¦to ask for, to order¦verb¦/peˈðiɾ/¦Quiero pedir un café.¦I want to order a coffee.¦Pedimos dos platos.¦We ordered two dishes.¦¿Ya han pedido?¦Have you ordered yet?¦For ordering food and for requesting something.¦Present: pido, pides, pide | Past: pedí | Future: pediré | Past participle: pedido¦pedir ayuda to ask for help¦¦To ask a question, use preguntar instead.¦🍽️¦Restaurant
+necesitar¦to need¦verb¦/neθesiˈtaɾ/¦Necesito un taxi.¦I need a taxi.¦Necesitábamos más tiempo.¦We needed more time.¦¿Necesita ayuda?¦Do you need help?¦Polite and useful almost anywhere.¦Present: necesito, necesitas, necesita | Past: necesité | Future: necesitaré | Past participle: necesitado¦necesitar ayuda to need help¦¦It takes the thing directly, with no preposition.¦🙋¦Basics
+gratis¦free of charge¦adjective, adverb¦/ˈɡɾatis/¦El desayuno es gratis.¦Breakfast is free.¦Entramos gratis al museo.¦We got into the museum for free.¦¿El wifi es gratis?¦Is the wifi free?¦For prices only. Libre means free as in available.¦¦entrada gratis free entry¦similar gratuito¦It never changes form.¦🎁¦Money
+barato¦cheap, inexpensive¦adjective¦/baˈɾato/¦Busco un hotel barato.¦I’m looking for a cheap hotel.¦La comida era muy barata.¦The food was very cheap.¦¿Hay algo más barato?¦Is there anything cheaper?¦When shopping or comparing prices.¦Feminine: barata | Plural: baratos, baratas¦más barato cheaper¦opposite caro¦It agrees with the noun: un vuelo barato, una mesa barata.¦💸¦Money
+la parada¦stop (bus, metro)¦noun¦/la paˈɾaða/¦¿Cuál es la próxima parada?¦What is the next stop?¦Nos bajamos en la parada equivocada.¦We got off at the wrong stop.¦La parada está enfrente del banco.¦The stop is across from the bank.¦On buses, the metro and taxis.¦Plural: las paradas | Verb: parar(to stop)¦parada de autobús bus stop¦¦A big train station is la estación.¦🚏¦Transport
+la farmacia¦pharmacy, drugstore¦noun¦/la faɾˈmaθja/¦¿Hay una farmacia cerca?¦Is there a pharmacy nearby?¦La farmacia estaba cerrada.¦The pharmacy was closed.¦Voy a la farmacia.¦I’m going to the pharmacy.¦When you feel ill. Look for a green cross.¦Plural: las farmacias¦farmacia de guardia pharmacy open at night¦¦The stress is on -ma-.¦💊¦Basics
+`);
+
+TEXTS.zh = {
+  cols: ['单词', '释义', '词性', '发音', '例句1', '例句释义1', '例句2', '例句释义2', '例句3', '例句释义3', '使用场景', '词形变化', '常用搭配', '近反义词', '提示', '表情符号', '分类'],
+  csv: [['单词', '释义', '词性', '发音'], ['例句', '例句释义'], ['使用场景', '词形变化', '常用搭配', '近反义词', '提示', '表情符号', '分类', '备注', '单词本']],
+  paste: '单词,释义,发音,例句,例句释义\nresilient,有韧性的,/rɪˈzɪliənt/,She is resilient.,她很有韧性。',
+  asCsv: '\n\n[回答格式]\n不要解释，只用一个 CSV 代码块回答。第一行与下面完全一致，含有逗号或换行的单元格用双引号括起来。如果能生成文件，请再提供一份内容相同的 UTF-8 CSV 文件。\n',
+  asJson: cols => `\n\n[回答格式]\n不要使用 markdown 或解释，只回答 JSON 数组。每一项包含以下字符串字段：${cols.map(c => `"${c}"`).join(', ')}。`,
+  topics: [['四级高频动词', 'en-US', 'exam'], ['机场和酒店英语', 'en-US', 'travel'], ['英语会议用语', 'en-US', 'work'], ['JLPT N3 形容词', 'ja-JP', 'exam'], ['韩语日常会话', 'ko-KR', 'talk'], ['统计学基础术语', 'none', 'study'], ['世界史重要事件', 'none', 'exam']],
+  aim: {
+    exam: '优先选考试中真正常考的意思和语境。例句写成该考试文章里会出现的情景。提示里写考试中容易混淆的词或陷阱。',
+    travel: '选旅途中马上要说、要听、要看的内容。例句写成可以直接对工作人员说，或会从工作人员口中听到的句子。',
+    talk: '选日常对话中常用的内容。例句像真实说话一样简短，如果正式与随意的区别重要，写在提示里。',
+    work: '选邮件、会议、汇报中使用的内容。例句写成可以直接套用的工作句子，礼貌程度有差别时写在提示里。',
+    study: '从该领域的基础开始依次选择。定义要准确，与相近概念的区别写在提示里。',
+    hobby: '从初学者会感兴趣的内容开始选。背景故事简短写在提示里。',
+  },
+  wish: ({ count, had, v, use, goal, cats, name }) => {
+    const word = v.lang !== 'none', k = (v.lang || '').slice(0, 2), l = name || '外语';
+    const read = { ja: '全部写平假名', zh: '带声调的拼音', ko: '国立国语院罗马字' }[k] || (k ? '国际音标，写在 / / 之间，并标出重音' : '英语写国际音标，日语写平假名，韩语写罗马字');
+    const forms = { ja: '动词写ます形、て形、ない形、过去形、可能形、意志形。い形容词和な形容词写否定形、过去形、て形、副词形。例：ます形: 食べます | て形: 食べて | ない形: 食べない | 过去形: 食べた',
+      ko: '动词和形容词写敬语现在时（해요）、过去时（했어요）、将来时（할 거예요）、否定、修饰名词的形式。例：现在: 먹어요 | 过去: 먹었어요 | 将来: 먹을 거예요 | 否定: 안 먹어요 | 修饰名词: 먹는',
+      zh: '动词写带“了”“过”、否定和“会／能”的形式。例：完成: 吃了 | 经历: 吃过 | 否定: 不吃',
+      en: '动词写第三人称单数、过去式、过去分词、进行式、将来式以及派生的名词、形容词。名词写复数和派生的动词、形容词。形容词写比较级、最高级和派生的副词、名词。派生词在括号里注明意思。例：第三人称单数: hires | 过去式: hired | 过去分词: hired | 进行式: hiring | 将来式: will hire | 名词: hiring(招聘)' }[k]
+      || '动词写现在时（第一、二、三人称单数）、过去时、将来时、过去分词。名词写复数和性。形容词写阴性和复数。派生词在括号里注明意思。格式为 名称: 形式 | 名称: 形式';
+    return `你是为中文母语学习者编写${word ? l + '词汇' : '记忆'}教材的编辑。请按以下条件制作 ${count} 张记忆卡片。
+
+[条件]
+- 目的：${goal || '根据主题判断'}
+- 水平：${(v.level || '').trim() || '根据主题判断'}
+${(v.want || '').trim() ? `- 使用场合和要求（最优先遵守）：${v.want.trim()}\n` : ''}- 主题或材料：
+"""
+${(v.topic || '').trim()}
+"""
+
+[选择标准]
+- ${TEXTS.zh.aim[use] || '优先选与主题直接相关且常用的内容。'}
+${v.fill ? `- 材料是学习者已经在背的“单词: 释义”列表。只写列表里的内容，一个也不要遗漏。
+- “单词”列照抄列表中的拼写，其余各列按写明的释义补全。
+- 写着“无释义”的，也要补上释义。如果有读到的句子，把该句中的意思写在最前面，例句1一字不改地照抄该句，例句释义1写它的翻译。专业术语请用该领域通用的中文术语。` : `- 如果材料是长文，只选文中出现、符合水平且值得记的内容。如果是单词表，表中的内容全部写上，不要遗漏。
+- 去掉这个水平的学习者应该已经会的简单内容和几乎不用的内容。最重要的写在前面。
+- 不要重复。派生词只用一个代表做成卡片，其余写在${word ? '词形变化' : '提示'}列。`}${had.length ? `\n- 以下卡片已经做过，不要再写：${had.map(c => c.f).join(', ')}` : ''}
+
+[各列写法]
+${word ? `- 单词：词典收录的原形。如果是短语，照原样写。
+- 释义：用简体中文简短写。先写在这个目的下最常用的意思，最多三个。
+- 词性：用中文写，如动词、名词、形容词、短语。
+- 发音：${read}。
+- 例句1、2、3：三个包含该单词的自然句子。场景各不相同，动词还要使用不同的时态或形式。要能从上下文看出意思，不要太长（15 个词左右）。
+- 例句释义1、2、3：对应编号例句的自然中文翻译。
+- 使用场景：用一两句话说明谁在哪里、什么时候常用，语气是正式还是随意。
+- 词形变化：把“名称: 形式”用 | 连接写在一格里。${forms}。没有变化的词或短语留空。
+- 常用搭配：2~3 个实际常用的搭配，并附意思。
+- 近反义词：近义词和反义词各 1~2 个。例：近 hand in / 反 withdraw。没有合适的就留空。
+- 提示：只写一句最有助于记忆的内容，从词源、与易混词的区别、语法注意点中选择。` : `- 单词：术语或问题，答案要唯一。
+- 释义：用一两句话写答案，关键词放在前面。
+- 词性、发音：留空。
+- 例句1、2、3：最多三个有助理解的不同具体例子。
+- 例句释义1、2、3：留空。
+- 使用场景：用一句话说明这个术语主要出现在哪里或何时使用。
+- 词形变化：留空。
+- 常用搭配：2~3 个应一起记的相关术语。
+- 近反义词：容易混淆的概念及其区别。没有就留空。
+- 提示：一句记忆方法或常见错误。`}
+- 表情符号：一个能马上想到意思的 emoji。没有合适的就留空。
+- 分类：把全部卡片分成 3~6 个小主题，每张卡片写一个。用不含空格的简短中文。例：会议、招聘、合同${cats.length ? `\n  已用过的分类：${cats.join(', ')}。合适的话使用相同名称。` : ''}
+
+[提交前检查]
+- 逐张再次确认发音、释义、例句${word ? '、词形变化' : ''}是否相符。
+- 不确定的内容不要编造，把那一格留空。不要虚构考试年份或出处。`;
+  },
+  sampleName: '示例：旅行英语', sampleLang: 'en-US',
+};
+TEXTS.zh.sample = sampleCsv(TEXTS.zh.cols, `
+boarding pass¦登机牌¦名词¦/ˈbɔːrdɪŋ pæs/¦Please have your boarding pass ready.¦请准备好您的登机牌。¦I lost my boarding pass at the gate.¦我在登机口把登机牌弄丢了。¦Did you print the boarding passes?¦你打印登机牌了吗？¦在机场值机、安检、登机时会听到和说到。¦复数: boarding passes¦print a boarding pass 打印登机牌¦¦board 是“登上（飞机、船）”的意思。¦🎫¦机场
+layover¦转机停留¦名词¦/ˈleɪoʊvər/¦We have a three-hour layover in Tokyo.¦我们在东京转机停留三小时。¦Our layover was longer than the flight.¦我们转机的时间比飞行时间还长。¦I will have a layover in Dubai next week.¦下周我会在迪拜转机。¦换乘飞机时使用，买机票时也常见。¦复数: layovers¦a long layover 长时间转机¦近 stopover¦通常不超过 24 小时的叫 layover。¦⏳¦机场
+aisle seat¦靠过道的座位¦名词¦/ˈaɪl siːt/¦Could I get an aisle seat, please?¦可以给我一个靠过道的座位吗？¦I always choose an aisle seat.¦我总是选靠过道的座位。¦The aisle seats were all taken.¦靠过道的座位都没了。¦订机票或值机选座时使用。¦复数: aisle seats¦¦反 window seat¦aisle 里的 s 不发音。¦💺¦机场
+declare¦申报；宣布¦动词¦/dɪˈkler/¦Do you have anything to declare?¦您有需要申报的物品吗？¦She declared two bottles of wine.¦她申报了两瓶葡萄酒。¦He is declaring the camera at customs.¦他正在海关申报相机。¦在海关指申报物品，在新闻里指正式宣布，语气正式。¦第三人称单数: declares | 过去式: declared | 过去分词: declared | 进行式: declaring | 将来式: will declare | 名词: declaration(申报单，宣言)¦declare goods 申报物品¦¦没有要申报的就说 Nothing to declare.¦🛃¦机场
+itinerary¦行程安排¦名词¦/aɪˈtɪnəreri/¦Here is a copy of our itinerary.¦这是我们的行程表。¦The itinerary changed at the last minute.¦行程在最后一刻变了。¦I will email you the itinerary tonight.¦今晚我会把行程发到你的邮箱。¦用于旅行社、出差邮件和入境检查，平时说 plan 更随意。¦复数: itineraries¦a travel itinerary 旅行行程表¦近 schedule¦¦🗓️¦行前准备
+vacancy¦空房¦名词¦/ˈveɪkənsi/¦Do you have any vacancies tonight?¦今晚有空房吗？¦The sign said no vacancy.¦牌子上写着没有空房。¦There were no vacancies in the whole town.¦整个镇上都没有空房。¦在住处询问空房时使用，在公司里指空缺职位。¦复数: vacancies | 形容词: vacant(空着的)¦no vacancy 客满¦¦来自表示“空着的”的 vacant。¦🛏️¦住宿
+complimentary¦免费赠送的¦形容词¦/ˌkɑːmplɪˈmentəri/¦Breakfast is complimentary.¦早餐免费。¦We offer complimentary shuttle service.¦我们提供免费班车。¦The drinks were complimentary.¦饮料是免费的。¦酒店和航空公司的正式用语，平时说 free。¦名词: compliment(称赞)¦complimentary breakfast 免费早餐¦近 free¦注意与 complementary（互补的）拼写不同。¦🎁¦住宿
+deposit¦押金¦名词¦/dɪˈpɑːzɪt/¦The deposit will be refunded at checkout.¦押金会在退房时退还。¦We paid a deposit last week.¦我们上周付了押金。¦You will lose your deposit if you cancel.¦如果取消，押金不退。¦入住酒店、租车、租房时使用，在银行指存款。¦复数: deposits | 动词过去式: deposited(存入了)¦pay a deposit 付押金¦¦¦💰¦住宿
+receipt¦收据，小票¦名词¦/rɪˈsiːt/¦Can I have a receipt, please?¦可以给我小票吗？¦She kept all the receipts.¦她保留了所有收据。¦I will send the receipt by email.¦我会用邮件发送收据。¦在商店付款或公司报销时使用。¦复数: receipts | 动词: receive(收到)¦keep the receipt 保留收据¦¦p 不发音。¦🧾¦购物
+refund¦退款¦名词¦/ˈriːfʌnd/¦I would like a refund.¦我想退款。¦They refunded my ticket yesterday.¦他们昨天退了我的票款。¦The store will refund the full amount.¦商店会全额退款。¦退货或取消预订时使用。¦复数: refunds | 动词过去式: refunded | 形容词: refundable(可退款的)¦get a refund 得到退款¦¦换货是 exchange。¦💸¦购物
+allergic¦过敏的¦形容词¦/əˈlɜːrdʒɪk/¦I am allergic to peanuts.¦我对花生过敏。¦He was allergic to the cat.¦他对那只猫过敏。¦Are you allergic to any food?¦您对什么食物过敏吗？¦在餐厅点餐或在医院说明情况时使用。¦名词: allergy(过敏)¦be allergic to 对……过敏¦¦后面接 to。¦🥜¦餐厅
+fare¦车费，票价¦名词¦/fer/¦How much is the bus fare?¦公交车费多少钱？¦Bus fares went up last month.¦上个月公交车费涨了。¦The taxi fare will be about ten dollars.¦出租车费大约十美元。¦指乘坐公交、出租车、飞机等交通工具的费用。¦复数: fares¦bus fare 公交车费¦¦fee 指服务费或入场费。¦🚌¦交通
+`);
+
+TEXTS.ja = {
+  cols: ['単語', '意味', '品詞', '発音', '例文1', '例文訳1', '例文2', '例文訳2', '例文3', '例文訳3', '使う場面', '活用形', 'よく使う組み合わせ', '類義語', 'ヒント', '絵文字', '分類'],
+  csv: [['単語', '意味', '品詞', '発音'], ['例文', '例文訳'], ['使う場面', '活用形', 'よく使う組み合わせ', '類義語', 'ヒント', '絵文字', '分類', 'メモ', '単語帳']],
+  paste: '単語,意味,発音,例文,例文訳\nresilient,立ち直る力のある,/rɪˈzɪliənt/,She is resilient.,彼女には立ち直る力がある。',
+  asCsv: '\n\n[答え方]\n説明なしで、CSVのコードブロック1つだけで答えてください。1行目は下とまったく同じに書き、カンマや改行を含むセルは二重引用符で囲んでください。ファイルを作れる場合は、同じ内容をUTF-8のCSVファイルでもください。\n',
+  asJson: cols => `\n\n[答え方]\nマークダウンや説明なしで、JSON配列だけで答える。各項目は次の文字列フィールドを持つ：${cols.map(c => `"${c}"`).join(', ')}。`,
+  topics: [['TOEIC頻出動詞', 'en-US', 'exam'], ['空港・ホテルの英語', 'en-US', 'travel'], ['英語の会議表現', 'en-US', 'work'], ['TOPIK初級の単語', 'ko-KR', 'exam'], ['韓国旅行の基本表現', 'ko-KR', 'travel'], ['統計学の基本用語', 'none', 'study'], ['日本史の主なできごと', 'none', 'exam']],
+  aim: {
+    exam: '試験で実際によく問われる意味と文脈を先に扱う。例文はその試験の文章に出そうな場面で書く。ヒントには試験でまぎらわしい組や引っかけを書く。',
+    travel: '旅先ですぐに言う、聞く、読むものを選ぶ。例文は、スタッフにそのまま言える文か、スタッフから聞く文にする。',
+    talk: '日常会話でよく使うものを選ぶ。例文は実際に話すように短く書き、丁寧か、くだけた言い方かが大事ならヒントに書く。',
+    work: 'メール、会議、報告で使うものを選ぶ。例文はそのまま使える仕事の文にし、丁寧さに違いがあればヒントに書く。',
+    study: 'その分野の基礎から順に選ぶ。定義は正確に書き、似た概念との違いをヒントに書く。',
+    hobby: '初めて学ぶ人が興味を持ちそうなものから選ぶ。背景の話はヒントに短く書く。',
+  },
+  wish: ({ count, had, v, use, goal, cats, name }) => {
+    const word = v.lang !== 'none', k = (v.lang || '').slice(0, 2), l = name || '外国語';
+    const read = { ja: 'すべてひらがなで', zh: '声調記号を付けたピンインで', ko: 'カタカナと文化観光部式ローマ字で' }[k] || (k ? 'IPA発音記号を / / の間に。強勢記号も入れる' : '英語はIPA発音記号、中国語はピンイン、韓国語はローマ字で');
+    const forms = { zh: '語形が変わらないので、動詞は完了（了）、経験（过）、否定、可能（会・能）を付けた形を書く。例：完了: 吃了 | 経験: 吃过 | 否定: 不吃',
+      ko: '動詞と形容詞は、丁寧な現在（해요）、過去（했어요）、未来（할 거예요）、否定、名詞を修飾する形。例：現在: 먹어요 | 過去: 먹었어요 | 未来: 먹을 거예요 | 否定: 안 먹어요 | 連体形: 먹는',
+      ja: '動詞はます形、て形、ない形、過去形、可能形、意志形。形容詞は否定形、過去形、て形、副詞形。例：ます形: 食べます | て形: 食べて',
+      en: '動詞は三人称単数、過去形、過去分詞、進行形、未来形と、派生した名詞・形容詞。名詞は複数形と、派生した動詞・形容詞。形容詞は比較級、最上級と、派生した副詞・名詞。派生語には意味をかっこで付ける。例：三人称単数: hires | 過去形: hired | 過去分詞: hired | 進行形: hiring | 未来形: will hire | 名詞: hiring(採用)' }[k]
+      || '動詞は現在形（一・二・三人称単数）、過去形、未来形、過去分詞。名詞は複数形と性。形容詞は女性形と複数形。派生語には意味をかっこで付ける。名前: 形 | 名前: 形 のように書く';
+    return `あなたは日本語話者の学習者のために${word ? l + 'の語彙' : '暗記'}教材を作る編集者です。次の条件で暗記カードを${count}枚作ってください。
+
+[条件]
+- 目的：${goal || 'テーマに合わせて判断'}
+- レベル：${(v.level || '').trim() || 'テーマに合わせて判断'}
+${(v.want || '').trim() ? `- 使う場面と希望（最優先で守る）：${v.want.trim()}\n` : ''}- テーマまたは資料：
+"""
+${(v.topic || '').trim()}
+"""
+
+[選ぶ基準]
+- ${TEXTS.ja.aim[use] || 'テーマに直接関係し、よく使うものから選ぶ。'}
+${v.fill ? `- 資料は、すでに覚えている「単語: 意味」のリスト。リストにあるものだけを、一つも漏らさず書く。
+- 単語の列にはリストのつづりをそのまま写し、残りの列は書かれた意味に合わせて埋める。
+- 「意味なし」とあるものは意味も埋める。読んだ文があれば、その文での意味を最初に書き、例文1には読んだ文を一字も変えずにそのまま、例文訳1にはその訳を書く。専門用語なら、その分野で使う日本語の用語を書く。` : `- 資料が長い文章なら、その中に出てくるもののうち、レベルに合い覚える価値のあるものだけを選ぶ。単語リストなら、リストにあるものをすべて書く。
+- このレベルの学習者がもう知っていそうな易しいものと、ほとんど使われないものは除く。大事なものから書く。
+- 同じものを二度書かない。派生語どうしは代表の一つだけをカードにし、残りは${word ? '活用形の列' : 'ヒント'}に書く。`}${had.length ? `\n- すでに作ったカードなので、もう書かない：${had.map(c => c.f).join(', ')}` : ''}
+
+[列ごとの書き方]
+${word ? `- 単語：辞書に載っている基本形。表現なら表現のまま。
+- 意味：日本語で短く。この目的で最もよく使う意味を先に、多くても三つまで。
+- 品詞：動詞、名詞、形容詞、表現のように日本語で。
+- 発音：${read}。
+- 例文1・2・3：その単語が必ず入った自然な文を三つ。違う場面で書き、動詞は時制や形も変える。文脈から意味がわかり、長すぎないように（15語前後）。
+- 例文訳1・2・3：同じ番号の例文の自然な日本語訳。
+- 使う場面：だれがどこでいつよく使うか、丁寧かくだけた言い方かを一、二文で。
+- 活用形：「名前: 形」を | でつないで一つのセルに書く。${forms}。活用のない語や表現なら空ける。
+- よく使う組み合わせ：実際によく一緒に使う言葉を2〜3個、意味と一緒に。
+- 類義語：似た言葉と反対の言葉を1〜2個ずつ。例：類 hand in / 反 withdraw。適当なものがなければ空ける。
+- ヒント：覚えるのに本当に役立つことを一つだけ、一文で。語源、まぎらわしい単語との違い、文法上の注意から選ぶ。` : `- 単語：用語または質問。答えが一つに決まるように書く。
+- 意味：答えを一、二文で。大事な言葉を前に置く。
+- 品詞、発音：空ける。
+- 例文1・2・3：理解を助ける具体的な例を、違うものを三つまで。
+- 例文訳1・2・3：空ける。
+- 使う場面：この用語が主にどこに出るか、いつ使うかを一文で。
+- 活用形：空ける。
+- よく使う組み合わせ：一緒に覚えたい関連用語を2〜3個。
+- 類義語：まぎらわしい概念とその違い。なければ空ける。
+- ヒント：覚えるコツか、よくある間違いを一文で。`}
+- 絵文字：意味がすぐ浮かぶ絵文字を一つ。ぴったりのものがなければ空ける。
+- 分類：全体のカードを小さなテーマ3〜6個に分け、カードごとに一つ付ける。スペースのない短い日本語で書く。例：会議、採用、契約${cats.length ? `\n  これまでに使った分類：${cats.join(', ')}。合うものがあれば同じ名前を使う。` : ''}
+
+[出す前に確認]
+- 発音、意味、例文${word ? '、活用形' : ''}が互いに合っているか、一枚ずつ見直す。
+- 確かでない内容は作り上げず、その欄を空ける。過去問の年度や出典をでっち上げない。`;
+  },
+  sampleName: 'サンプル：旅行の英語', sampleLang: 'en-US',
+};
+TEXTS.ja.sample = sampleCsv(TEXTS.ja.cols, `
+boarding pass¦搭乗券¦名詞¦/ˈbɔːrdɪŋ pæs/¦Please have your boarding pass ready.¦搭乗券をご用意ください。¦I lost my boarding pass at the gate.¦ゲートで搭乗券をなくしました。¦Did you print the boarding passes?¦搭乗券を印刷しましたか？¦空港のチェックイン、保安検査、搭乗のときに聞いたり言ったりする。¦複数形: boarding passes¦print a boarding pass 搭乗券を印刷する¦¦board は「乗り込む」という意味です。¦🎫¦空港
+layover¦乗り継ぎの待ち時間¦名詞¦/ˈleɪoʊvər/¦We have a three-hour layover in Tokyo.¦東京で3時間の乗り継ぎ待ちがあります。¦Our layover was longer than the flight.¦乗り継ぎの待ち時間は飛行時間より長かった。¦I will have a layover in Dubai next week.¦来週ドバイで乗り継ぎます。¦飛行機を乗り継ぐとき。航空券を買うときにもよく見る。¦複数形: layovers¦a long layover 長い乗り継ぎ¦類 stopover¦ふつう24時間以内なら layover といいます。¦⏳¦空港
+aisle seat¦通路側の席¦名詞¦/ˈaɪl siːt/¦Could I get an aisle seat, please?¦通路側の席をお願いできますか？¦I always choose an aisle seat.¦私はいつも通路側の席を選びます。¦The aisle seats were all taken.¦通路側の席はすべて埋まっていました。¦航空券の予約やチェックインで席を選ぶとき。¦複数形: aisle seats¦¦反 window seat¦aisle の s は発音しません。¦💺¦空港
+declare¦申告する、宣言する¦動詞¦/dɪˈkler/¦Do you have anything to declare?¦申告するものはありますか？¦She declared two bottles of wine.¦彼女はワインを2本申告した。¦He is declaring the camera at customs.¦彼は税関でカメラを申告しています。¦税関では品物を申告するとき、ニュースでは公式に宣言するときに使うかたい言葉。¦三人称単数: declares | 過去形: declared | 過去分詞: declared | 進行形: declaring | 未来形: will declare | 名詞: declaration(申告書、宣言)¦declare goods 品物を申告する¦¦何もなければ Nothing to declare. と言います。¦🛃¦空港
+itinerary¦旅程、旅行の日程¦名詞¦/aɪˈtɪnəreri/¦Here is a copy of our itinerary.¦こちらが私たちの旅程表です。¦The itinerary changed at the last minute.¦旅程が直前に変わった。¦I will email you the itinerary tonight.¦今夜、旅程表をメールで送ります。¦旅行会社、出張のメール、入国審査で使う。気軽には plan という。¦複数形: itineraries¦a travel itinerary 旅程表¦類 schedule¦¦🗓️¦旅の準備
+vacancy¦空室¦名詞¦/ˈveɪkənsi/¦Do you have any vacancies tonight?¦今夜、空室はありますか？¦The sign said no vacancy.¦看板には満室と書いてあった。¦There were no vacancies in the whole town.¦町じゅうに空室が一つもなかった。¦宿で空室をたずねるとき。会社では空いている職を指す。¦複数形: vacancies | 形容詞: vacant(空いている)¦no vacancy 満室¦¦「空いている」という意味の vacant からできた言葉です。¦🛏️¦宿
+complimentary¦無料で提供される¦形容詞¦/ˌkɑːmplɪˈmentəri/¦Breakfast is complimentary.¦朝食は無料です。¦We offer complimentary shuttle service.¦無料の送迎バスをご用意しています。¦The drinks were complimentary.¦飲み物は無料だった。¦ホテルや航空会社の案内で使うかたい言葉。ふだんは free という。¦名詞: compliment(ほめ言葉)¦complimentary breakfast 無料の朝食¦類 free¦complementary（補い合う）とはつづりが違います。¦🎁¦宿
+deposit¦保証金、預かり金¦名詞¦/dɪˈpɑːzɪt/¦The deposit will be refunded at checkout.¦保証金はチェックアウトのときにお返しします。¦We paid a deposit last week.¦先週、保証金を払いました。¦You will lose your deposit if you cancel.¦キャンセルすると保証金は戻りません。¦ホテルのチェックイン、レンタカー、部屋を借りるとき。銀行では預金を指す。¦複数形: deposits | 動詞の過去形: deposited(預けた)¦pay a deposit 保証金を払う¦¦¦💰¦宿
+receipt¦領収書、レシート¦名詞¦/rɪˈsiːt/¦Can I have a receipt, please?¦レシートをいただけますか？¦She kept all the receipts.¦彼女はレシートをすべて取っておいた。¦I will send the receipt by email.¦領収書をメールで送ります。¦店で会計するとき、会社で経費を処理するとき。¦複数形: receipts | 動詞: receive(受け取る)¦keep the receipt レシートを取っておく¦¦p は発音しません。¦🧾¦買い物
+refund¦返金¦名詞¦/ˈriːfʌnd/¦I would like a refund.¦返金をお願いします。¦They refunded my ticket yesterday.¦昨日、チケット代を返金してもらった。¦The store will refund the full amount.¦店が全額を返金します。¦品物を返すとき、予約を取り消すとき。¦複数形: refunds | 動詞の過去形: refunded | 形容詞: refundable(返金できる)¦get a refund 返金してもらう¦¦品物の交換は exchange です。¦💸¦買い物
+allergic¦アレルギーがある¦形容詞¦/əˈlɜːrdʒɪk/¦I am allergic to peanuts.¦私はピーナッツアレルギーがあります。¦He was allergic to the cat.¦彼は猫アレルギーだった。¦Are you allergic to any food?¦食べ物のアレルギーはありますか？¦レストランで注文するとき、病院で話すとき。¦名詞: allergy(アレルギー)¦be allergic to 〜にアレルギーがある¦¦後ろに to を付けます。¦🥜¦レストラン
+fare¦運賃¦名詞¦/fer/¦How much is the bus fare?¦バスの運賃はいくらですか？¦Bus fares went up last month.¦先月、バスの運賃が上がった。¦The taxi fare will be about ten dollars.¦タクシー代は10ドルくらいでしょう。¦バス、タクシー、飛行機など乗り物に払うお金をいうとき。¦複数形: fares¦bus fare バスの運賃¦¦fee はサービスや入場に払うお金です。¦🚌¦交通
+`);
+if (typeof module === 'object') module.exports = TEXTS;
