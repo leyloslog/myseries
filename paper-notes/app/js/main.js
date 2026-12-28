@@ -3,7 +3,7 @@ const App = (() => {
   const TOOLS = [['hand', '넘기기'], ['pen', '펜', 1], ['marker', '형광펜'], ['eraser', '지우개'], ['lasso', '올가미'], ['text', '글자', 1], ['note', '메모'], ['link', '연결'], ['fold', '접기']];
   const HINT = { lasso: '글씨를 둘러 그리세요', text: '문장을 끌어 고르세요', note: '메모를 놓을 자리를 누르세요', link: '시작할 자리와 갈 곳을 차례로 누르세요', fold: '접을 부분을 위아래로 끄세요', hand: '' };
   const savePens = () => pref.set('pens', V.pen);
-  function setTool(t) { if (innerWidth <= 1000) Panel.toggle(false); if (V.tool !== t) V.hidePop(); V.tool = t; pref.set('tool', t); V.cancelLink(); bar(); }
+  function setTool(t) { Exam.small(); if (innerWidth <= 1000) Panel.toggle(false); if (V.tool !== t) V.hidePop(); V.tool = t; pref.set('tool', t); V.cancelLink(); bar(); }
   const sw = (cs, cur, f) => h('div', { class: 'sw' }, cs.map(c => h('button', { type: 'button', 'aria-label': '색 ' + c, 'aria-pressed': c === cur, style: '--c:' + c, onclick: () => { f(c); savePens(); bar(); } })));
   const ws = (a, cur, f) => h('div', { class: 'ws' }, a.map((w, i) => h('button', { type: 'button', 'aria-label': `굵기 ${i + 1}`, 'aria-pressed': w === cur, onclick: () => { f(w); savePens(); bar(); } }, h('i', { style: `--w:${4 + i * 4}px` }))));
   const seg = (a, cur, f) => segs(a, cur, v => { f(v); savePens(); bar(); });
@@ -18,7 +18,7 @@ const App = (() => {
   function bar() {
     if (hidden(V.tool)) V.tool = 'hand';
     fill($('#tools'), TOOLS.map(([t, n, gap]) => hidden(t) ? null : [gap && h('i', { class: 'tgap' }), h('button', { type: 'button', class: 'tool', 'aria-pressed': V.tool === t, onclick: () => setTool(t) }, icon(t), h('span', {}, n))]));
-    fill($('#opts'), opts()); $('#opts').classList.toggle('tip', !!$('#opts .hint')); $('#sc').dataset.tool = V.tool; zoomInfo();
+    fill($('#opts'), opts()); $('#opts').classList.toggle('tip', !!$('#opts .hint')); $('#sc').dataset.tool = V.tool; zoomInfo(); Exam.sync();
   }
   // 맞춤에서 벗어나면 배율을 보여 주고, 누르면 언제든 제자리로 돌아온다
   function zoomInfo() {
@@ -36,11 +36,11 @@ const App = (() => {
     closeMenu(); $('#library').hidden = true; $('#reader').hidden = false; $('#reader').classList.toggle('nopanel', innerWidth <= 1000 || !pref.get('panel', true)); V.sel = null; const my = opening = {}; pref.set('at', { i: it.id, ...(to || {}) });
     V.cur = null; $('#rtitle').textContent = titleOf(it); $('#bpage').textContent = ''; const p = V.open(it, to || (it.pos && { p: it.pos[0], y: it.pos[1] }));
     try { await p; } catch (e) { console.error(e); $('#vload').hidden = false; $('#vload').textContent = e?.name === 'PasswordException' ? '암호가 걸린 PDF라 열 수 없습니다.' : 'PDF를 열지 못했습니다: ' + (e?.message || ''); }
-    if (opening !== my || V.it !== it) return; V.cur = null; Panel.open(it); V.layout(); page(); bar();
+    if (opening !== my || V.it !== it) return; V.cur = null; Exam.enter(); Panel.open(it); V.layout(); page(); bar();
     if (!V.pdf && !it.blanks?.length) add($('#vload'), [h('br'), btn('PDF 넣기', () => Lib.attach(it), 'primary')]);
     $('#goback').hidden = !V.back.length;
   }
-  function leave() { const w = V.it && V.where(); if (V.it) { Panel.close(); if (w) { V.it.pos = [w.p, Math.round(w.y)]; Store.putItem(V.it); } } }
+  function leave() { const w = V.it && V.where(); if (V.it) { Exam.leave(); Panel.close(); if (w) { V.it.pos = [w.p, Math.round(w.y)]; Store.putItem(V.it); } } }
   async function shut() { closeMenu(); $('#toast').hidden = true; opening = null; document.activeElement?.blur?.(); leave(); V.back = []; V.cancelLink(); await V.close(); pref.set('at', null); $('#reader').hidden = true; $('#library').hidden = false; Lib.render(); }
 
   function gotoDlg() {
@@ -54,6 +54,7 @@ const App = (() => {
     const m = modal('쪽 이동과 찾기', [h('div', { class: 'inline' }, i, btn('이동', go, 'primary')), V.pdf && h('div', { class: 'inline' }, q, btn('찾기', find)), out]);
   }
   function more(e) {
+    Exam.small();
     if (innerWidth <= 1000) Panel.toggle(false);
     const it = V.it, cur = V.cur, T = TYPES[it.kind], fin = V.finger ?? !V.penSeen;
     menu(e.currentTarget, [{ label: '손가락으로도 쓰기', on: fin, do: () => { V.finger = !fin; pref.set('finger', V.finger); toast(V.finger ? '손가락으로도 씁니다. 두 손가락으로 넘깁니다.' : '손가락은 넘기기에만 씁니다'); } }, '-',
@@ -64,7 +65,7 @@ const App = (() => {
   function settings() {
     const box = h('div'), save = o => { Store.putItem({ ...Store.settings(), ...o }); draw(); if (V.it) V.layout(); Lib.render(); };
     const draw = () => { const on = shown(), n = s => Store.live().filter(i => SPACES[s].kinds.includes(i.kind)).length; fill(box,
-      h('h3', {}, '홈 화면에 보이기'), ['paper', 'study', 'score'].map(s => { const y = on.includes(s); return toggle(SPACES[s].name, y, () => save({ hide: ['paper', 'study', 'score'].filter(x => x === s ? y : !on.includes(x)) }), `자료 ${n(s)}개${y ? '' : ' · 숨김'}`, y && on.length === 1); }),
+      h('h3', {}, '홈 화면에 보이기'), PARTS.map(s => { const y = on.includes(s); return toggle(SPACES[s].name, y, () => save({ hide: PARTS.filter(x => x === s ? y : !on.includes(x)) }), `자료 ${n(s)}개${y ? '' : ' · 숨김'}`, y && on.length === 1); }),
       h('p', { class: 'dim' }, '끄면 홈 화면의 메뉴와 목록에서만 사라집니다. 자료와 필기는 지워지지 않고, 다시 켜면 그대로 보입니다. 하나는 켜 두어야 합니다.'),
       h('h3', {}, '메모 글자 크기'), segs([['s', '작게'], ['m', '보통'], ['l', '크게']], Store.settings().memo || 'm', v => save({ memo: v }), '메모 글자 크기')); };
     draw(); modal('설정', box);
@@ -73,7 +74,7 @@ const App = (() => {
   // 노트: 종이 모양, 줄 간격, 좌우 너비
   const papers = (kind, cur, f, gap = 1) => h('div', { class: 'papers' }, Object.entries(PAPERS).filter(([k]) => k !== 'staff' && kind !== 'score' || kind === 'score' && k !== 'grid').map(([k, n]) => h('button', { type: 'button', 'aria-pressed': k === cur, onclick: () => f(k) }, h('i', { style: 'background:' + V.paperCSS(k, .55, gap).replace('none', '') + ';background-color:#fff' }), n)));
   function noteBox(e) {
-    const box = h('div', { class: 'nbox' }), pop = popover(e.currentTarget, box); if (!pop) return; Panel.toggle(false, true); // 창이 겹치지 않게 정리 칸은 닫는다
+    const box = h('div', { class: 'nbox' }), pop = popover(e.currentTarget, box); if (!pop) return; Panel.toggle(false, true); Exam.small(); // 창이 겹치지 않게 정리 칸은 닫는다
     const it = V.it, W = [.32, .5, .8, 1], pw = V.pages[0]?.w || 595, near = s => !V[s] ? 0 : W.reduce((a, r) => Math.abs(pw * r - V[s]) < Math.abs(pw * a - V[s]) ? r : a);
     const set = o => { Object.assign(it, o); Store.putItem(it); pref.set('paper.' + it.kind, { paper: it.paper, gap: it.gap }); V.layout(); draw(); };
     const draw = () => fill(box, h('h3', {}, '노트 모양'), papers(it.kind, it.paper || 'line', k => set({ paper: k }), it.gap),
@@ -82,11 +83,11 @@ const App = (() => {
     draw(); const r = e.currentTarget.getBoundingClientRect(); pop.style.left = clamp(r.right - pop.offsetWidth, 8, innerWidth - pop.offsetWidth - 8) + 'px';
   }
   function help() {
-    modal('사용법', h('dl', { class: 'help' }, [['쓰기', '펜슬로 쓰고 손가락으로 넘깁니다. 펜슬이 없으면 더 보기에서 ‘손가락으로도 쓰기’를 켭니다. 선 끝에서 잠깐 멈추면 직선이 됩니다.'], ['확대', '두 손가락으로 벌리거나 오므립니다. 오른쪽 아래 단추를 누르면 화면에 다시 맞춥니다. 두 손가락으로 톡 치면 되돌리기, 세 손가락은 다시 하기입니다.'], ['접기', '접기 도구에서 안 읽을 부분을 끌거나, 두 손가락으로 위아래를 짚고 꼬집습니다. 여러 쪽에 걸쳐도 됩니다. 접은 곳을 누르면 펴지고, 옆의 ‘접기’를 누르면 다시 접힙니다.'], ['노트', '위쪽 노트 단추에서 줄·도트·모눈·민노트를 고르고, PDF 왼쪽과 오른쪽 너비를 정합니다. PDF와 이어진 한 장이라 선을 걸쳐 그을 수 있습니다.'], ['연결', '연결 도구로 두 곳을 차례로 누릅니다. 처음 자리를 누른 뒤 서재로 나가 다른 자료를 열어도 이어집니다.'], ['옮길 문장', '글자 도구로 문장을 고르면 쪽수와 함께 모입니다. 서지에 시작 쪽이 있으면 실제 학술지 쪽 번호로 적힙니다.'], ['메모에 글씨 쓰기', '메모 칸에 펜슬로 쓰면 아이패드의 손글씨 입력이 글자로 바꿔 줍니다(설정 ▸ Apple Pencil에서 켠 경우).']].map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
+    modal('사용법', h('dl', { class: 'help' }, [['쓰기', '펜슬로 쓰고 손가락으로 넘깁니다. 펜슬이 없으면 더 보기에서 ‘손가락으로도 쓰기’를 켭니다. 선 끝에서 잠깐 멈추면 직선이 됩니다.'], ['확대', '두 손가락으로 벌리거나 오므립니다. 오른쪽 아래 단추를 누르면 화면에 다시 맞춥니다. 두 손가락으로 톡 치면 되돌리기, 세 손가락은 다시 하기입니다.'], ['접기', '접기 도구에서 안 읽을 부분을 끌거나, 두 손가락으로 위아래를 짚고 꼬집습니다. 여러 쪽에 걸쳐도 됩니다. 접은 곳을 누르면 펴지고, 옆의 ‘접기’를 누르면 다시 접힙니다.'], ['노트', '위쪽 노트 단추에서 줄·도트·모눈·민노트를 고르고, PDF 왼쪽과 오른쪽 너비를 정합니다. PDF와 이어진 한 장이라 선을 걸쳐 그을 수 있습니다.'], ['기출문제', '위쪽 OMR 단추나 작은 창을 누르면 답안지가 열립니다. 시험지를 누르면 다시 작은 창으로 줄고, 작은 창은 끌어 옮길 수 있습니다. 번호를 누르면 다시 볼 문제로 표시합니다. 끝낸 뒤 정답을 넣으면 채점됩니다.'], ['연결', '연결 도구로 두 곳을 차례로 누릅니다. 처음 자리를 누른 뒤 서재로 나가 다른 자료를 열어도 이어집니다.'], ['옮길 문장', '글자 도구로 문장을 고르면 쪽수와 함께 모입니다. 서지에 시작 쪽이 있으면 실제 학술지 쪽 번호로 적힙니다.'], ['메모에 글씨 쓰기', '메모 칸에 펜슬로 쓰면 아이패드의 손글씨 입력이 글자로 바꿔 줍니다(설정 ▸ Apple Pencil에서 켠 경우).']].map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])));
   }
 
   async function start() {
-    V.init(); Lib.init(); V.openItem = (id, to) => open(Store.items.get(id), to); V.showPanel = t => { if (!$('#reader').classList.contains('nopanel')) Panel.go(t); }; V.onpage = page; V.ontool = bar;
+    V.init(); Lib.init(); Exam.init(); V.openItem = (id, to) => open(Store.items.get(id), to); V.showPanel = t => { if (!$('#reader').classList.contains('nopanel')) Panel.go(t); }; V.onpage = page; V.ontool = bar;
     const undoState = () => { $('#bundo').disabled = !V.undoS.length; $('#bredo').disabled = !V.redoS.length; }; V.onchange = k => { undoState(); Panel.changed(k); }; V.onopen = undoState;
     $('#reader').classList.toggle('nopanel', innerWidth <= 1000 || !pref.get('panel', true));
     const on = (i, f) => { $('#' + i).onclick = f; }; on('bback', shut); on('bundo', () => V.undo()); on('bredo', () => V.redo()); on('bpanel', () => Panel.toggle()); on('bmoreR', more); on('bpage', gotoDlg); on('goback', V.goBack); on('lcancel', V.cancelLink); on('bzin', () => V.zoom(1.25)); on('bzout', () => V.zoom(.8)); on('bfit', e => e.currentTarget.dataset.do === 'mode' ? V.fitMode() : V.fit()); on('bnote', noteBox); on('pclose', () => Panel.toggle(false)); V.onview = zoomInfo;

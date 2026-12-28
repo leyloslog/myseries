@@ -21,6 +21,7 @@ const Exp = (() => {
 
   function notesText(i, quotes, memos, rf) {
     const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
+    if (i.kind === 'exam') L.push(...Exam.text(i));
     for (const [k, n] of T.f) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
     if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');

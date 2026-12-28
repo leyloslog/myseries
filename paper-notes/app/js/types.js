@@ -10,6 +10,8 @@ const TYPES = {
   note: { name: '학습노트', st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'toc', 'memo', 'ai'], bib: ['title', 'subject', 'date'],
     f: [['summary', '핵심 정리', ''], ['question', '질문', '수업이나 공부 중 생긴 질문']] },
   etc: { name: '기타 자료', st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'toc', 'quote', 'memo', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', '메모', '']] },
+  exam: { name: '기출문제', st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'memo'], bib: ['title'],
+    f: [['wrong', '오답 정리', '틀린 까닭과 다시 볼 개념']] },
   score: { name: '악보', st: ['연습 전', '연습 중', '완성'], ml: 0, mr: 0, paper: 'staff', turn: 1, hide: ['text', 'fold'], tabs: ['info', 'memo'], bib: ['title', 'authors', 'key'],
     f: [['spots', '연습할 곳', '마디 번호와 주의할 점']] },
 };
@@ -17,10 +19,12 @@ const SPACES = {
   all: { name: '전체', ic: 'home' },
   paper: { name: '논문', ic: 'file', kinds: ['paper'] },
   study: { name: '공부', ic: 'book', kinds: ['book', 'note', 'etc'] },
+  exam: { name: '기출', ic: 'omr', kinds: ['exam'] },
   score: { name: '악보', ic: 'music', kinds: ['score'] },
 };
 // 홈 화면에서 숨긴 쓰임새. 자료는 그대로 있고 서재에서만 보이지 않는다
-const shown = () => { const off = Store.settings().hide || [], on = Object.keys(SPACES).filter(s => s !== 'all' && !off.includes(s)); return on.length ? on : ['paper', 'study', 'score']; };
+const PARTS = Object.keys(SPACES).filter(s => s !== 'all');
+const shown = () => { const off = Store.settings().hide || [], on = PARTS.filter(s => !off.includes(s)); return on.length ? on : PARTS; };
 const kindsOf = s => s === 'all' ? shown().flatMap(x => SPACES[x].kinds) : SPACES[s].kinds;
 // 메모 글자 크기(종이 위 포인트). 논문 본문이 보통 9~10.5pt라 그보다 조금 작게 둔다
 const MEMO = { s: 6.5, m: 8, l: 10 }, memoPt = () => MEMO[Store.settings().memo] || MEMO.m;

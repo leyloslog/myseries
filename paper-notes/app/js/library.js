@@ -1,16 +1,18 @@
 'use strict';
 // 서재: 종류·주제·상태로 묶어 보기, 불러오기, PubMed 찾기
 const Lib = (() => {
-  const S = { by: 'none', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '' }, picked = new Set(); let picking = false, thumbs = new Map();
+  const S = { by: 'none', byx: 'exam', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '' }, picked = new Set(); let picking = false, thumbs = new Map();
   if (!SPACES[S.sp]) S.sp = 'all';
-  const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, sort: S.sort }), inSp = i => kindsOf(S.sp).includes(i.kind);
-  const hay = i => [titleOf(i), ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
+  const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, byx: S.byx, sort: S.sort }), inSp = i => kindsOf(S.sp).includes(i.kind);
+  const by = () => S.sp === 'exam' ? S.byx : S.by; // 기출은 처음부터 시험별로 묶는다
+  const hay = i => [titleOf(i), i.ex?.name, i.ex?.round, i.ex?.subj, ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
   const list = () => Store.live().filter(i => inSp(i) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
     .sort((a, b) => S.sort === 'title' ? titleOf(a).localeCompare(titleOf(b), 'ko') : S.sort === 'year' ? (b.bib?.year || '').localeCompare(a.bib?.year || '') : S.sort === 'author' ? byOf(a).localeCompare(byOf(b), 'ko') : S.sort === 'add' ? b.at - a.at : (b.op || b.at) - (a.op || a.at));
   function groups(l) {
-    if (S.by === 'none') return [['', l]]; const m = new Map(), put = (k, i) => { m.has(k) || m.set(k, []); m.get(k).push(i); };
-    for (const i of l) if (S.by === 'topic') { const t = S.topic ? [S.topic] : i.topics?.length ? i.topics : ['주제 없음']; t.forEach(k => put(k, i)); } else if (S.by === 'st') put(i.st || '상태 없음', i); else put(i.bib?.year || '연도 없음', i);
-    const ord = S.by === 'st' ? [...new Set(Object.values(TYPES).flatMap(t => t.st))] : null; return [...m].sort((a, b) => /없음$/.test(a[0]) - /없음$/.test(b[0]) || (ord ? ord.indexOf(a[0]) - ord.indexOf(b[0]) : S.by === 'year' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0], 'ko')));
+    const B = by(); if (B === 'none') return [['', l]]; const m = new Map(), put = (k, i) => { m.has(k) || m.set(k, []); m.get(k).push(i); };
+    for (const i of l) if (B === 'exam') put(i.ex?.name || '시험 이름 없음', i); else if (B === 'topic') { const t = S.topic ? [S.topic] : i.topics?.length ? i.topics : ['주제 없음']; t.forEach(k => put(k, i)); } else if (B === 'st') put(i.st || '상태 없음', i); else put(i.bib?.year || '연도 없음', i);
+    if (B === 'exam') { const D = a => { const n = Exam.dleft(a[1].find(i => i.ex?.date)?.ex.date); return n == null ? 1e6 : n < 0 ? 1e5 - n : n; }; return [...m].sort((a, b) => D(a) - D(b) || a[0].localeCompare(b[0], 'ko')); } // 가까운 시험부터
+    const ord = B === 'st' ? [...new Set(Object.values(TYPES).flatMap(t => t.st))] : null; return [...m].sort((a, b) => /없음$/.test(a[0]) - /없음$/.test(b[0]) || (ord ? ord.indexOf(a[0]) - ord.indexOf(b[0]) : B === 'year' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0], 'ko')));
   }
   const set = o => { Object.assign(S, o); keep(); render(); };
 
@@ -23,22 +25,23 @@ const Lib = (() => {
     const cite = S.sp === 'paper';
     fill($('#tmenu'), cite && PM.on() && h('button', { type: 'button', onclick: () => pubmed() }, 'PubMed'), cite && h('button', { type: 'button', onclick: endnote }, 'EndNote'), h('button', { type: 'button', onclick: App.settings }, '설정'), h('button', { type: 'button', id: 'bmore', 'aria-haspopup': 'true', onclick: moreMenu }, '더 보기'));
   }
-  const addMenu = e => { const can = k => S.sp === 'all' ? shown().includes(k) : S.sp === k; menu(e.currentTarget, [{ label: S.sp === 'score' ? '악보 PDF 불러오기' : 'PDF 불러오기', do: pick }, can('paper') && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, can('paper') && { label: 'EndNote 파일 불러오기', do: pick }, can('study') && { label: '빈 노트 만들기', do: () => blankDlg('note') }, can('score') && { label: '빈 오선지 만들기', do: () => blankDlg('score') }]); };
+  const addMenu = e => { const can = k => S.sp === 'all' ? shown().includes(k) : S.sp === k; menu(e.currentTarget, [{ label: S.sp === 'score' ? '악보 PDF 불러오기' : S.sp === 'exam' ? '기출문제 PDF 불러오기' : 'PDF 불러오기', do: pick }, can('paper') && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, can('paper') && { label: 'EndNote 파일 불러오기', do: pick }, can('study') && { label: '빈 노트 만들기', do: () => blankDlg('note') }, can('score') && { label: '빈 오선지 만들기', do: () => blankDlg('score') }]); };
   const endnote = e => menu(e.currentTarget, [{ label: 'EndNote 파일 불러오기', do: pick }, { label: '보이는 논문 내보내기', do: () => Exp.library(list()) }]);
   const moreMenu = e => menu(e.currentTarget, [{ label: '여러 개 고르기', do: () => { picking = true; render(); } }, '-', { label: '전체 백업 저장', do: Exp.backup }, { label: '백업 불러오기', do: pick }, '-', { label: '예시로 연습하기', do: () => Sample.open() }, { label: '사용법', do: App.help }]);
   function render() {
     if ($('#library').hidden) return; side(); status();
     const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(kindsOf(S.sp).flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
     fill($('#stf'), ['', ...sts].map(s => h('option', { value: s, selected: S.st === s }, s || '모든 상태')));
-    $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; $('#sby').value = S.by; $('#ssort').value = S.sort;
+    $('#ltitle').textContent = S.sp === 'all' ? '여백' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], S.sp !== 'exam' && ['year', '연도별']].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
     const box = $('#items'); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
     if (!mine.length) return fill(box, Store.state.remote === 'wait' ? h('p', { class: 'dim' }, '서재를 불러오는 중') : welcome());
     if (!l.length) return fill(box, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));
-    fill(box, groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length)), a.map(row)))); lazy();
+    fill(box, groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), a.map(row)))); lazy();
   }
+  const dates = a => { const d = a.find(i => i.ex?.date)?.ex.date; return d ? h('span', { class: 'gd' }, h('b', { class: 'dd' }, Exam.dday(d)), Exam.day(d)) : null; };
   function row(i) {
     const T = TYPES[i.kind], b = i.bib || {}, open = () => picking ? (picked.has(i.id) ? picked.delete(i.id) : picked.add(i.id), render()) : App.open(i);
-    const line = [S.sp !== 'paper' && S.sp !== 'score' && T.name, byOf(i), b.year, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
+    const line = [!['paper', 'score', 'exam'].includes(S.sp) && T.name, ...exLine(i), byOf(i), b.year, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
     return h('article', { class: 'it' + (picking && picked.has(i.id) ? ' on' : '') }, h('button', { type: 'button', class: 'cover', data: { id: i.id }, 'aria-label': titleOf(i) + ' 열기', onclick: open }, h('span', {}, T.name)),
       h('button', { type: 'button', class: 'main', onclick: open }, h('strong', {}, titleOf(i)), h('span', {}, line), i.f?.summary ? h('em', {}, i.f.summary.slice(0, 160)) : i.topics?.length ? h('em', {}, i.topics.join(', ')) : null),
       h('select', { class: 'st s' + T.st.indexOf(i.st), 'aria-label': '상태', onchange: e => { i.st = e.target.value; Store.putItem(i); render(); } }, T.st.map(s => h('option', { selected: s === i.st }, s))),
@@ -53,6 +56,7 @@ const Lib = (() => {
     const draw = () => fill(box, [...known].map(t => h('button', { type: 'button', class: 'chip', 'aria-pressed': cur.has(t), onclick: () => { cur.has(t) ? cur.delete(t) : cur.add(t); draw(); } }, t))), more = () => { const t = inp.value.trim(); if (t) { known.add(t); cur.add(t); inp.value = ''; draw(); } }; draw();
     const m = modal('주제 정하기', [box, h('div', { class: 'inline' }, inp, btn('더하기', more))], [btn('저장', () => { more(); a.forEach(i => setTopics(i, [...cur])); m.done(); stopPick(); }, 'primary')]);
   }
+  function exLine(i) { if (i.kind !== 'exam') return []; const x = i.ex || {}, t = i.tries?.find(t => t.of); return [by() !== 'exam' && x.name, by() !== 'exam' && Exam.dday(x.date), x.round, x.subj, x.n && x.n + '문항', x.min && x.min + '분', t && `최근 ${t.pt}점`]; }
   const stopPick = () => { picking = false; picked.clear(); render(); };
 
   let io; function lazy() {
@@ -60,9 +64,9 @@ const Lib = (() => {
   }
   function status() { const s = Store.state, e = $('#sync'); e.textContent = s.error || (s.remote === 'on' ? (s.pending ? '저장 중' : `자료 ${Store.live().filter(inSp).length}개 · 계정에 저장됨`) : s.remote === 'wait' ? '연결 중' : s.remote === 'slow' ? '계정 저장소가 응답하지 않아 이 기기에 저장 중' : '이 기기에만 저장됨'); }
 
-  const ART = { all: 'M30 18h62v112H30zM92 18h62v112H92zM42 36h38M42 48h38M42 60h26M42 84h38M42 96h38M42 108h20M104 40h38M104 58h38M104 76h38M104 94h38M104 112h38', study: 'M95 34C76 22 52 20 26 24v98c26-4 50-2 69 10 19-12 43-14 69-10V24c-26-4-50-2-69 10zM95 34v98M42 48c12-1 24 1 36 6M42 66c12-1 24 1 36 6M112 54c12-5 24-7 36-6M112 72c12-5 24-7 36-6', score: 'M20 40h150M20 54h150M20 68h150M20 82h150M20 96h150M62 88a9 7 0 11-18 0 9 7 0 0118 0zM62 88V36l52-10v52M114 78a9 7 0 11-18 0 9 7 0 0118 0z' };
+  const ART = { all: 'M30 18h62v112H30zM92 18h62v112H92zM42 36h38M42 48h38M42 60h26M42 84h38M42 96h38M42 108h20M104 40h38M104 58h38M104 76h38M104 94h38M104 112h38', study: 'M95 34C76 22 52 20 26 24v98c26-4 50-2 69 10 19-12 43-14 69-10V24c-26-4-50-2-69 10zM95 34v98M42 48c12-1 24 1 36 6M42 66c12-1 24 1 36 6M112 54c12-5 24-7 36-6M112 72c12-5 24-7 36-6', exam: 'M36 14h118v122H36zM52 34h14M52 56h14M52 78h14M52 100h14M84 27a5 7 0 100 14 5 7 0 000-14zM106 27a5 7 0 100 14 5 7 0 000-14zM128 27a5 7 0 100 14 5 7 0 000-14zM84 49a5 7 0 100 14 5 7 0 000-14zM106 49a5 7 0 100 14 5 7 0 000-14zM128 49a5 7 0 100 14 5 7 0 000-14zM84 71a5 7 0 100 14 5 7 0 000-14zM106 71a5 7 0 100 14 5 7 0 000-14zM128 71a5 7 0 100 14 5 7 0 000-14zM84 93a5 7 0 100 14 5 7 0 000-14zM106 93a5 7 0 100 14 5 7 0 000-14zM128 93a5 7 0 100 14 5 7 0 000-14z', score: 'M20 40h150M20 54h150M20 68h150M20 82h150M20 96h150M62 88a9 7 0 11-18 0 9 7 0 0118 0zM62 88V36l52-10v52M114 78a9 7 0 11-18 0 9 7 0 0118 0z' };
   function welcome() {
-    const W = { all: ['읽을 자료를 넣어 보세요', '논문은 서지와 참고문헌까지, 전공서적은 목차와 단원 정리, 악보는 메트로놈과 연습 기록이 함께 열립니다.'], paper: ['첫 논문을 넣어 보세요', 'PDF를 고르면 저자·연도·제목을 PubMed에서 채웁니다. EndNote에서 내보낸 파일도 넣을 수 있습니다.'], study: ['공부할 자료를 넣어 보세요', '전공서적과 수업 자료를 넣거나, 빈 노트를 만들어 바로 쓸 수 있습니다.'], score: ['첫 악보를 넣어 보세요', '한 쪽씩 넘기며 보고, 메트로놈과 연습 기록을 함께 씁니다.'] }[S.sp];
+    const W = { all: ['읽을 자료를 넣어 보세요', '논문은 서지와 참고문헌까지, 전공서적은 목차와 단원 정리, 악보는 메트로놈과 연습 기록이 함께 열립니다.'], paper: ['첫 논문을 넣어 보세요', 'PDF를 고르면 저자·연도·제목을 PubMed에서 채웁니다. EndNote에서 내보낸 파일도 넣을 수 있습니다.'], study: ['공부할 자료를 넣어 보세요', '전공서적과 수업 자료를 넣거나, 빈 노트를 만들어 바로 쓸 수 있습니다.'], exam: ['첫 기출문제를 넣어 보세요', '시험일과 제한 시간을 적어 두면 디데이와 남은 시간이 보이고, OMR에 답을 표시한 뒤 채점할 수 있습니다.'], score: ['첫 악보를 넣어 보세요', '한 쪽씩 넘기며 보고, 메트로놈과 연습 기록을 함께 씁니다.'] }[S.sp];
     const s = icon(''); s.setAttribute('viewBox', '0 0 190 150'); s.removeAttribute('class'); s.firstChild.setAttribute('d', ART[S.sp] || ART.all);
     return h('div', { class: 'welcome' }, s, h('h2', {}, W[0]), h('p', {}, W[1]), h('div', { class: 'link' }, btn('PDF 불러오기', pick, 'primary'), S.sp === 'paper' && PM.on() && btn('PubMed에서 찾기', () => pubmed()), S.sp === 'study' && btn('빈 노트', () => blankDlg('note')), S.sp === 'score' && btn('빈 오선지', () => blankDlg('score')), ['all', 'paper'].includes(S.sp) && btn('예시로 연습하기', () => Sample.open())));
   }
@@ -80,18 +84,18 @@ const Lib = (() => {
   }
   // 먼저 쓰임새를 고르고, 공부 자료만 한 번 더 나눈다
   function kindDlg(files) {
-    const guess = n => /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', vis = shown(), ks = files.map(f => { const k = guess(f.name); return vis.includes(spaceOf(k)) ? k : SPACES[vis[0]].kinds[0]; }), box = h('div', { class: 'klist' });
-    const say = k => TYPES[k].f.map(x => x[1]).join(', ') + ({ paper: ', 옮길 문장, 참고문헌, 서지', score: ', 메트로놈, 연습 기록', etc: ', 옮길 문장', book: ', 목차, 옮길 문장', note: ', 목차' })[k];
-    const draw = () => fill(box, files.map((f, n) => { const pickK = k => { ks[n] = k; draw(); }, sp = spaceOf(ks[n]); return h('fieldset', {}, h('legend', {}, f.name.replace(/\.pdf$/i, '')), vis.length > 1 && segs(vis.map(k => [k, SPACES[k].name]), sp, k => pickK(SPACES[k].kinds[0]), '쓰임새'), sp === 'study' && segs(SPACES.study.kinds.map(k => [k, TYPES[k].name]), ks[n], pickK, '종류'), h('p', { class: 'dim' }, say(ks[n]))); })); draw();
+    const guess = n => S.sp === 'exam' ? 'exam' : /기출|모의고사|모의평가|시험지|문제지|past.?paper/i.test(n) ? 'exam' : /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', vis = shown(), ks = files.map(f => { const k = guess(f.name); return vis.includes(spaceOf(k)) ? k : SPACES[vis[0]].kinds[0]; }), box = h('div', { class: 'klist' });
+    const say = k => TYPES[k].f.map(x => x[1]).join(', ') + ({ paper: ', 옮길 문장, 참고문헌, 서지', score: ', 메트로놈, 연습 기록', exam: ', OMR, 타이머, 디데이, 채점', etc: ', 옮길 문장', book: ', 목차, 옮길 문장', note: ', 목차' })[k];
+    const draw = () => fill(box, files.map((f, n) => { const pickK = k => { ks[n] = k; draw(); }, sp = spaceOf(ks[n]); return h('fieldset', {}, h('legend', {}, f.name.replace(/\.pdf$/i, '')), vis.length > 1 && segs(vis.map(k => [k, SPACES[k].name]), sp, k => pickK(SPACES[k].kinds[0]), '쓰임새'), sp === 'study' && segs(SPACES.study.kinds.map(k => [k, TYPES[k].name]), ks[n], pickK, '종류'), h('p', { class: 'dim' }, say(ks[n]))); }), ks.includes('exam') && h('fieldset', { class: 'exbox' }, h('legend', {}, files.length > 1 ? '시험 정보 (기출문제에 함께 적용)' : '시험 정보'), xf)); const ex = { c: 5 }, xf = Exam.form(ex, () => {}); draw();
     const tp = h('input', { id: 'imptopic', list: 'topics', placeholder: '주제 (없어도 됩니다)', value: S.topic });
-    const m = modal(files.length === 1 ? '어떤 자료인가요?' : `자료 ${files.length}개의 종류`, [box, tp], [btn('불러오기', async () => { m.done(); const made = []; for (let i = 0; i < files.length; i++) made.push(await addPDF(files[i], ks[i], tp.value)); render(); if (made.length === 1 && made[0]) App.open(made[0]); }, 'primary')]);
+    const m = modal(files.length === 1 ? '어떤 자료인가요?' : `자료 ${files.length}개의 종류`, [box, tp], [btn('불러오기', async () => { m.done(); const made = []; for (let i = 0; i < files.length; i++) made.push(await addPDF(files[i], ks[i], tp.value, ex)); render(); if (made.length === 1 && made[0]) App.open(made[0]); }, 'primary')]);
   }
-  async function addPDF(f, kind, topic) {
-    const it = newItem(kind, { title: f.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ') }); it.title = it.bib.title; if (topic?.trim()) it.topics = [topic.trim()];
+  async function addPDF(f, kind, topic, ex) {
+    const it = newItem(kind, { title: f.name.replace(/\.pdf$/i, '').replace(/[_]+/g, ' ') }); it.title = it.bib.title; if (topic?.trim()) it.topics = [topic.trim()]; if (kind === 'exam') it.ex = { c: 5, ...ex };
     try {
       const buf = await f.arrayBuffer(); let use = it; await (await V.loadPDF(buf)).destroy(); // 깨졌거나 암호가 걸린 파일은 여기서 걸러진다
       if (kind === 'paper') { toast('서지 정보를 찾는 중'); const id = await probe(buf).catch(e => { if (e?.name === 'PasswordException') throw e; return null; }); if (id) { const have = Store.live().find(i => i.kind === 'paper' && !i.hasPdf && Bib.same(i.bib, id.sure || { doi: id.doi, title: id.title })); if (have) { use = have; if (topic?.trim()) use.topics = [...new Set([...use.topics || [], topic.trim()])]; } else if (id.sure) { it.bib = { ...it.bib, ...id.sure }; it.first = firstPage(id.sure.pages); } else { if (id.title.length > 15) it.bib.title = id.title; it.bib.doi = id.doi; } toast(have ? '서재에 있던 문헌에 PDF를 붙였습니다' : id.sure ? 'PubMed에서 서지를 채웠습니다' : 'PubMed에서 확실한 짝을 찾지 못했습니다. 정리 칸에서 찾아 넣을 수 있습니다.'); } }
-      await Store.putPDF(use, buf); if (use.local === 2) toast('32MB가 넘어 원본은 이 기기에만 저장됩니다. 필기는 계정에 저장됩니다.'); return use;
+      await Store.putPDF(use, buf); if (use.ex) Exam.share(use.ex, use); if (use.local === 2) toast('32MB가 넘어 원본은 이 기기에만 저장됩니다. 필기는 계정에 저장됩니다.'); return use;
     } catch (e) { modal('불러오지 못했습니다', h('p', {}, `${f.name}: ${e?.name === 'PasswordException' ? '암호가 걸린 PDF입니다. 암호를 푼 파일로 다시 넣어 주세요.' : e?.name === 'InvalidPDFException' ? '파일이 깨져 있습니다. 다시 내려받아 주세요.' : e?.message || '오류'}`)); return null; }
   }
   async function probe(buf) { const d = await V.loadPDF(buf); try { const old = V.pdf, lines = []; const meta = (await d.getMetadata().catch(() => null))?.info?.Title; for (let n = 1; n <= Math.min(2, d.numPages); n++) lines.push(...await linesOf(d, n)); V.pdf = old; return await PM.identify(lines, meta); } finally { d.destroy(); } }
@@ -119,7 +123,7 @@ const Lib = (() => {
   }
   function init() {
     $('#file').addEventListener('change', e => take([...e.target.files])); $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
-    $('#sby').onchange = e => set({ by: e.target.value }); $('#ssort').onchange = e => set({ sort: e.target.value }); $('#stf').onchange = e => set({ st: e.target.value });
+    $('#sby').onchange = e => set({ [S.sp === 'exam' ? 'byx' : 'by']: e.target.value }); $('#ssort').onchange = e => set({ sort: e.target.value }); $('#stf').onchange = e => set({ st: e.target.value });
     const P = () => [...picked].map(i => Store.items.get(i)).filter(Boolean); $('#ptopic').onclick = () => picked.size && topicDlg(P()); $('#pexp').onclick = () => Exp.library(P().filter(i => TYPES[i.kind].cite)); $('#pdel').onclick = () => picked.size && del(P()); $('#pend').onclick = stopPick;
     const L = $('#library'); L.addEventListener('dragover', e => e.preventDefault()); L.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
     let t; Store.onchange(() => { clearTimeout(t); t = setTimeout(() => { status(); if (!$('#library').contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') render(); }, 80); });

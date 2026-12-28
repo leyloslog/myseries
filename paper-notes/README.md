@@ -6,11 +6,12 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 
 | 파일 | 내용 |
 |---|---|
-| `app/js/types.js` | 쓰임새(논문·공부·악보)와, 자료 종류마다 다른 칸·탭·도구 |
+| `app/js/types.js` | 쓰임새(논문·공부·기출·악보)와, 자료 종류마다 다른 칸·탭·도구 |
 | `app/style.css` | 흑백, Pretendard. 나의 책장·나의 단어장과 같은 색 이름과 알약 메뉴 |
 | `app/js/viewer.js` | PDF 그리기, 좌우 여백, 접기, 메모, 연결, 펜·손가락 입력 |
 | `app/js/ink.js` | 획 압축, 보정, 필압, 지우개·올가미 계산 |
 | `app/js/bib.js` | RIS·ENW·NBIB·EndNote XML·BibTeX 읽기, RIS·BibTeX 쓰기, 참고문헌 뽑기 |
+| `app/js/exam.js` | 기출문제: 시험 정보, 디데이, 타이머, OMR(큰 창·작은 창), 채점 |
 | `app/js/store.js` | 이 기기(IndexedDB)와 계정 저장소를 맞추기, 두 기기 필기 합치기 |
 | `app/js/services.js` | PubMed 커넥터, Claude 번역·요약 |
 | `app/js/panel.js` `library.js` `export.js` `sample.js` `main.js` | 정리 칸, 서재, 내보내기, 연습 문서, 화면 틀 |
@@ -28,6 +29,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 
 ```
 node test/unit.js     # 서지·참고문헌·필기 계산
+node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
 node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (playwright 필요)
 ```
 
