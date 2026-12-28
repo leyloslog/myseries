@@ -1,0 +1,304 @@
+/* 화면과 상관없는 부분: 표 읽기, 카드 나누기, 복습 날짜 계산, 두 기기의 기록 합치기 */
+(function (root) {
+  'use strict';
+  const node = typeof module === 'object' && module.exports;
+  const FS = node ? require('./vendor/ts-fsrs.js') : root.FSRS;
+
+  /* ---------- 표 읽기 ---------- */
+  const NAMES = {
+    f: '단어 앞면 앞 표현 용어 질문 문제 어휘 word front term expression question vocabulary vocab text 単語 漢字 한자',
+    b: '뜻 뒷면 뒤 의미 답 정답 해석 설명 번역 한국어 meaning back definition answer translation korean 意味',
+    p: '발음 발음기호 읽기 읽는법 병음 요미가나 히라가나 후리가나 pronunciation reading ipa phonetic pinyin kana furigana',
+    e: '예문 예시 example examplesentence sentence 例文',
+    x: '예문뜻 예문해석 예문번역 예문의미 examplemeaning exampletranslation sentencemeaning sentencetranslation',
+    n: '메모 비고 노트 참고 품사 note notes memo extra backextra pos partofspeech hint',
+    t: '태그 분류 tag tags category',
+    g: '단어장 덱 deck deckname',
+  };
+  const ROLE = {};
+  for (const r in NAMES) for (const w of NAMES[r].split(' ')) ROLE[w] = r;
+  const roleOf = s => ROLE[String(s).toLowerCase().replace(/[\s_\-()·.:*]/g, '')] || '';
+
+  function parseCsv(text, sep) {
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c !== '"') cur += c;
+        else if (text[i + 1] === '"') { cur += '"'; i++; } else q = false;
+      } else if (c === '"' && cur === '') q = true;
+      else if (c === sep) { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); rows.push(row); row = []; cur = '';
+      } else cur += c;
+    }
+    row.push(cur); rows.push(row);
+    return rows.map(r => r.map(c => c.trim())).filter(r => r.some(Boolean));
+  }
+
+  function guessSep(text) {
+    let best = null, top = 0;
+    for (const s of ['\t', ',', ';']) {
+      const rows = parseCsv(text.slice(0, 20000), s).slice(0, 30);
+      const wide = rows.filter(r => r.length > 1);
+      if (wide.length < Math.max(1, rows.length * 0.7)) continue;
+      const n = wide[0].length, same = wide.filter(r => r.length === n).length / rows.length;
+      const score = same * 10 + (s === '\t' ? 3 : 0);
+      if (score > top) { top = score; best = s; }
+    }
+    return best;
+  }
+
+  /** 글을 칸으로 나눈 표로 바꾼다. AI 답변에 섞인 설명 줄과 코드 표시는 걷어 낸다. */
+  function readText(raw) {
+    let text = String(raw).replace(/^\uFEFF/, '').trim();
+    const fence = text.match(/```[\w-]*\s*\n([\s\S]*?)```/);
+    if (fence) text = fence[1].trim();
+    if (/^[\[{]/.test(text)) { try { return readJson(JSON.parse(text)); } catch (e) { /* 표로 읽어 본다 */ } }
+    let sep = null, head = null;
+    // 안키가 내보낸 글 파일은 첫머리에 #separator:tab 같은 줄이 있다.
+    while (/^#[\w ]+:/.test(text)) {
+      const end = text.search(/\r?\n/), line = end < 0 ? text : text.slice(0, end);
+      const [, k, v] = line.match(/^#([\w ]+):(.*)$/);
+      if (k === 'separator') sep = { tab: '\t', comma: ',', semicolon: ';', pipe: '|', space: ' ' }[v.trim().toLowerCase()] || v.trim();
+      if (k === 'columns') head = v;
+      text = end < 0 ? '' : text.slice(end).trimStart();
+    }
+    const lines = text.split(/\r?\n/);
+    const bars = lines.filter(l => /^\s*\|.*\|\s*$/.test(l));
+    if (!sep && bars.length > 1) {
+      return table(bars.map(l => l.trim().slice(1, -1).split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|').replace(/<br\s*\/?>/g, '\n')))
+        .filter(r => !r.every(c => /^:?-+:?$/.test(c))));
+    }
+    sep = sep || guessSep(text);
+    if (sep) return table(parseCsv(head ? head + '\n' + text : text, sep));
+    // "apple - 사과" 처럼 적은 목록
+    const pairs = lines.map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').match(/^(.+?)\s*(?:\s[-–—=]\s|\s?[:：]\s)\s*(.+)$/)).filter(Boolean);
+    if (pairs.length) return table(pairs.map(m => [m[1].trim(), m[2].trim()]));
+    return table(lines.map(l => [l.trim()]).filter(r => r[0]));
+  }
+
+  function readJson(v) {
+    if (!Array.isArray(v)) v = Object.values(v || {}).find(Array.isArray) || [];
+    if (Array.isArray(v[0])) return table(v.map(r => r.map(c => String(c ?? ''))));
+    v = v.filter(o => o && typeof o === 'object');
+    const keys = [...new Set(v.flatMap(Object.keys))];
+    const one = c => Array.isArray(c) ? c.join(' ') : c == null ? '' : String(c);
+    return table([keys, ...v.map(o => keys.map(k => one(o[k])))], true);
+  }
+
+  const KANA = /[\u3040-\u30ff]/, HANGUL = /[\uac00-\ud7a3]/, HAN = /[\u3400-\u9fff]/;
+
+  /** {head, rows, roles}: 칸마다 어떤 내용인지(roles)까지 짐작한다. */
+  function table(all, hasHead) {
+    const width = Math.max(0, ...all.map(r => r.length));
+    all = all.map(r => Array.from({ length: width }, (_, i) => r[i] ?? ''));
+    let roles = (all[0] || []).map(roleOf);
+    const known = hasHead || roles.includes('f') || roles.filter(Boolean).length >= 2;
+    const head = known ? all[0] : null, rows = known ? all.slice(1) : all;
+    if (!known) roles = roles.map(() => '');
+    roles = roles.map((r, i) => r && roles.indexOf(r) !== i ? '' : r);
+    const col = i => rows.slice(0, 40).map(r => r[i]).filter(Boolean);
+    const free = () => roles.findIndex((r, i) => !r && col(i).length);
+    if (!roles.includes('f') && free() >= 0) roles[free()] = 'f';
+    if (!roles.includes('b') && free() >= 0) roles[free()] = 'b';
+    if (!known) for (let i; (i = free()) >= 0;) {
+      const c = col(i), most = t => c.filter(t).length > c.length * 0.6;
+      const kind = most(s => /^[\[/].*[\]/]$/.test(s) || (KANA.test(s) && !HAN.test(s) && s.length < 16)) ? 'p'
+        : !roles.includes('e') ? 'e' : HANGUL.test(c.join('')) ? 'x' : 'n';
+      if (roles.includes(kind)) break;
+      roles[i] = kind;
+    }
+    return { head, rows, roles };
+  }
+
+  const toCards = t => t.rows.map(r => {
+    const c = {};
+    t.roles.forEach((k, i) => { if (k && r[i]) c[k] = c[k] ? c[k] + '\n' + r[i] : r[i]; });
+    return c;
+  }).filter(c => c.f);
+
+  function decode(bytes) {
+    const D = (n, o) => new TextDecoder(n, o);
+    if (bytes[0] === 0xff && bytes[1] === 0xfe) return D('utf-16le').decode(bytes);
+    if (bytes[0] === 0xfe && bytes[1] === 0xff) return D('utf-16be').decode(bytes);
+    try { return D('utf-8', { fatal: true }).decode(bytes); } catch (e) { return D('euc-kr').decode(bytes); }
+  }
+
+  const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  const unent = s => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) => {
+    if (e[0] !== '#') return ENT[e.toLowerCase()] ?? m;
+    const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+  });
+
+  /** 엑셀 파일의 첫 시트. files는 압축을 푼 {이름: 바이트}. */
+  function readXlsx(files) {
+    const get = n => files[n] ? new TextDecoder().decode(files[n]) : '';
+    const inner = s => unent([...s.replace(/<rPh[\s\S]*?<\/rPh>/g, '').matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m => m[1]).join(''));
+    const shared = [...get('xl/sharedStrings.xml').matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map(m => inner(m[1]));
+    const name = Object.keys(files).filter(n => /^xl\/worksheets\/[^/]+\.xml$/.test(n))
+      .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))[0];
+    if (!name) throw new Error('시트가 없습니다');
+    const rows = [...get(name).matchAll(/<row(?:\s[^>]*)?>([\s\S]*?)<\/row>/g)].map(m => {
+      const out = [];
+      for (const [, at, body] of m[1].matchAll(/<c((?:\s[^>]*?)?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+        const ref = (at.match(/\sr="([A-Z]+)/) || [])[1];
+        const i = ref ? [...ref].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1 : out.length;
+        const v = ((body || '').match(/<v>([\s\S]*?)<\/v>/) || [])[1] ?? '';
+        const type = (at.match(/\st="(\w+)"/) || [])[1];
+        out[i] = (type === 's' ? shared[+v] : type === 'inlineStr' ? inner(body || '') : unent(v)) || '';
+      }
+      return Array.from(out, c => (c || '').trim());
+    }).filter(r => r.some(Boolean));
+    return table(rows);
+  }
+
+  const plain = h => unent(String(h).replace(/\[sound:[^\]]*\]/g, '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<br\s*\/?>|<\/(div|p|li|tr)>/gi, '\n').replace(/<[^>]+>/g, ''))
+    .replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+
+  /** 안키 파일(sql.js로 연 데이터베이스) → 카드. 그림과 소리 파일은 가져오지 않는다. */
+  function readAnki(db) {
+    const q = s => { const r = db.exec(s)[0]; return r ? r.values : []; };
+    const tables = q("select name from sqlite_master where type='table'").map(r => r[0]);
+    const fields = {}, decks = {};
+    if (tables.includes('fields')) {
+      for (const [nt, ord, name] of q('select ntid, ord, name from fields')) (fields[nt] = fields[nt] || [])[ord] = name;
+      for (const [id, name] of q('select id, name from decks')) decks[id] = String(name).split('\x1f').join('::');
+    } else {
+      const [models, ds] = q('select models, decks from col')[0].map(JSON.parse);
+      for (const id in models) fields[id] = models[id].flds.sort((a, b) => a.ord - b.ord).map(f => f.name);
+      for (const id in ds) decks[id] = ds[id].name;
+    }
+    const home = {};
+    for (const [nid, did] of q('select nid, did from cards')) home[nid] = home[nid] || did;
+    let media = 0;
+    const cards = q('select id, cast(mid as text), flds, tags from notes').map(([id, mid, flds, tags]) => {
+      if (/\[sound:|<img/i.test(flds)) media++;
+      const vals = flds.split('\x1f').map(plain), names = fields[mid] || [], c = { t: tags.trim(), g: decks[home[id]] || '' };
+      const roles = vals.map((v, i) => roleOf(names[i] || ''));
+      vals.forEach((v, i) => { if (v && roles[i] && !c[roles[i]]) c[roles[i]] = v; });
+      const rest = vals.filter((v, i) => v && !roles[i]);
+      if (!c.f) c.f = rest.shift();
+      if (!c.b && !/\{\{c\d+::/.test(c.f || '')) c.b = rest.shift();
+      if (rest.length) c.n = [c.n, ...rest].filter(Boolean).join('\n');
+      return c;
+    }).filter(c => c.f);
+    return { cards, media };
+  }
+
+  function toCsv(cards, deckName) {
+    const cell = s => /[",\n\r]/.test(s = String(s ?? '')) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    return '\uFEFF' + [['단어', '뜻', '발음', '예문', '예문뜻', '메모', '태그', '단어장'],
+      ...cards.map(c => [c.f, c.b, c.p, c.e, c.x, c.n, (c.t || []).join(' '), deckName(c)])]
+      .map(r => r.map(cell).join(',')).join('\r\n');
+  }
+
+  /* ---------- 말의 종류 ---------- */
+  function guessLang(texts) {
+    const s = texts.join(' ');
+    if (KANA.test(s)) return 'ja-JP';
+    if (HANGUL.test(s)) return 'ko-KR';
+    if (HAN.test(s)) return 'zh-CN';
+    return /[a-z]/i.test(s) ? 'en-US' : 'ko-KR';
+  }
+
+  /* ---------- 카드에서 나오는 질문 ----------
+     f: 단어→뜻, r: 뜻→단어, c1 c2…: 빈칸 */
+  const clozes = s => [...new Set([...String(s).matchAll(/\{\{c(\d+)::/g)].map(m => 'c' + m[1]))].sort();
+  const unitsOf = (card, deck) => {
+    const c = clozes(card.f);
+    return c.length ? c : deck && deck.rev && card.b ? ['f', 'r'] : ['f'];
+  };
+
+  /* ---------- 복습 날짜 (FSRS) ---------- */
+  const DAY = 864e5;
+  const dayStart = (t = Date.now()) => { const d = new Date(t - 4 * 36e5); d.setHours(4, 0, 0, 0); return +d; };
+  const dayKey = t => { const d = new Date(t - 4 * 36e5), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+  const engines = {};
+  const engine = keep => engines[keep] = engines[keep] || FS.fsrs(FS.generatorParameters({ request_retention: keep, enable_fuzz: true, maximum_interval: 3650 }));
+  const open = (s, now) => s ? {
+    due: new Date(s.d), stability: s.s, difficulty: s.i, elapsed_days: 0, scheduled_days: s.sd, learning_steps: s.ls,
+    reps: s.r, lapses: s.l, state: s.st, last_review: new Date(s.lr),
+  } : FS.createEmptyCard(new Date(now));
+  /** 네 가지 답을 골랐을 때 각각의 다음 상태. s가 없으면 새 카드. */
+  function preview(s, keep, now) {
+    const all = engine(keep).repeat(open(s, now), new Date(now)), out = {};
+    for (const g of [1, 2, 3, 4]) {
+      const c = all[g].card, r = n => Math.round(n * 1e4) / 1e4;
+      out[g] = { d: +c.due, s: r(c.stability), i: r(c.difficulty), sd: c.scheduled_days, ls: c.learning_steps, r: c.reps, l: c.lapses, st: c.state, lr: now, f: s ? s.f : now };
+    }
+    return out;
+  }
+  function gap(ms) {
+    const m = Math.max(1, Math.round(ms / 6e4));
+    if (m < 60) return m + '분';
+    if (m < 1440) return Math.round(m / 60) + '시간';
+    const d = Math.round(m / 1440);
+    if (d < 31) return d + '일';
+    if (d < 365) return Math.round(d / 30.4) + '달';
+    return (d / 365).toFixed(1).replace('.0', '') + '년';
+  }
+
+  /** 오늘 볼 것. 새 카드는 단어장마다 하루 개수까지만, 같은 카드의 다른 질문은 다음 날로 미룬다. */
+  function plan(cards, deckOf, now) {
+    const start = dayStart(now), end = start + DAY, learn = [], review = [], fresh = [], used = {};
+    for (const c of cards) for (const k in c.s || {}) if (c.s[k].f >= start) used[c.d] = (used[c.d] || 0) + 1;
+    for (const c of cards) {
+      if (c.z) continue;
+      const deck = deckOf(c.d);
+      if (!deck) continue;
+      const units = unitsOf(c, deck), s = c.s || {};
+      let busy = units.some(u => s[u] && s[u].lr >= start);
+      for (const u of units) {
+        const x = s[u];
+        if (!x) continue;
+        if (x.st === 1 || x.st === 3) { learn.push({ c, u, d: x.d }); busy = true; }
+        else if (x.d < end) { review.push({ c, u, d: x.d }); busy = true; }
+      }
+      const u = units.find(k => !s[k]);
+      if (u && !busy) {
+        const cap = deck.day ?? 20;
+        if ((used[c.d] || 0) < cap) { used[c.d] = (used[c.d] || 0) + 1; fresh.push({ c, u }); }
+      }
+    }
+    learn.sort((a, b) => a.d - b.d); review.sort((a, b) => a.d - b.d);
+    return { learn, review, fresh };
+  }
+  /** 복습 사이에 새 카드를 고르게 끼운다. */
+  function weave(a, b) {
+    const out = [], n = a.length + b.length;
+    for (let i = 0, x = 0, y = 0; i < n; i++) out.push(y < b.length && (x >= a.length || (y + 1) / (b.length + 1) <= (x + 1) / (a.length + 1)) ? b[y++] : a[x++]);
+    return out;
+  }
+
+  /* ---------- 써서 맞히기 ---------- */
+  const norm = s => String(s).normalize('NFKC').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,!?。、！？~"“”]/g, '').replace(/\s+/g, ' ').trim();
+  function same(typed, card, u) {
+    const t = norm(typed);
+    if (!t) return false;
+    const answers = u[0] === 'c' ? [clozeText(card.f, u)] : [card.f, ...card.f.split(/[,/;\n]/), ...(card.p && KANA.test(card.p) ? [card.p] : [])];
+    const core = a => norm(a.replace(/\([^)]*\)|\[[^\]]*\]/g, '')).replace(/^(to|a|an|the) /, '');
+    return answers.some(a => norm(a) === t || core(a) && core(a) === core(typed));
+  }
+  const CLOZE = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
+  const clozeText = (s, u) => [...s.matchAll(CLOZE)].filter(m => 'c' + m[1] === u).map(m => m[2]).join(', ');
+  const bare = s => String(s || '').replace(CLOZE, '$2').replace(/\*\*(.+?)\*\*/g, '$1');
+
+  /* ---------- 두 기기의 기록 합치기: 카드마다 나중에 고친 쪽 ---------- */
+  const newer = (a, b) => !a ? b : !b ? a : (b.m || 0) > (a.m || 0) ? b : a;
+  function merge(key, a, b) {
+    if (!a || !b) return a || b;
+    if (key[0] === 'k') {
+      const cards = { ...a.cards };
+      for (const id in b.cards) cards[id] = newer(cards[id], b.cards[id]);
+      return { cards };
+    }
+    return newer(a, b);
+  }
+
+  const Core = { roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, CLOZE, clozeText, bare, merge };
+  if (node) module.exports = Core; else root.Core = Core;
+})(typeof self !== 'undefined' ? self : this);

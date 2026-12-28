@@ -1,0 +1,151 @@
+/* 진짜 브라우저(크로미움)에서 화면을 눌러 보는 검사.
+   node test/app.test.js [화면 사진을 둘 폴더] [katex 폴더]
+   PART=1(한 기기에서 이어지는 흐름), PART=2(계정, 화면 폭, 많은 카드)로 나눠 동시에 돌릴 수 있다. 인터넷 없이 돌도록 글꼴은 저장소의 것을 쓴다. */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), assert = require('assert');
+const root = path.join(__dirname, '..'), out = process.argv[2], katex = process.argv[3];
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const server = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'text/plain' }); r.end(b); }); });
+
+/* claude.ai를 흉내 낸 것: 두 창이 같은 저장소를 나눠 쓴다. */
+const cloudMock = store => ({
+  async expose(page) {
+    await page.exposeFunction('__set', (k, v) => { store.set(k, v); });
+    await page.exposeFunction('__all', () => [...store]);
+    await page.addInitScript(() => {
+      const listeners = [];
+      const snap = async () => { const all = await window.__all(); return { metadata: { fromCache: false }, docs: all.map(([id, d]) => ({ id, exists: true, data: () => JSON.parse(d) })) }; };
+      window.__sync = async () => { const s = await snap(); listeners.forEach(f => f(s)); };
+      const db = { collection: () => ({ doc: id => ({ set: d => window.__set(id, JSON.stringify(d)) }), onSnapshot: f => { listeners.push(f); snap().then(f); } }) };
+      const sample = async (p, o) => { window.__prompt = p; o.onText({ text: '[{"단어":"a"' }); return { text: '```json\n[{"단어":"猫","뜻":"고양이","발음":"ねこ","예문":"猫がいる。","예문뜻":"고양이가 있다.","태그":"동물"},{"단어":"犬","뜻":"개","발음":"いぬ","예문":"","예문뜻":"","태그":"동물"}]\n```', truncated: false }; };
+      window.claude = { use: async n => ({ db, user: { id: async () => 'u1' }, sample, downloads: { save: async f => { window.__saved = f; } }, tts: null, assets: null }[n] ?? null) };
+    });
+  },
+});
+
+(async () => {
+  await new Promise(r => server.listen(0, r));
+  const url = `http://localhost:${server.address().port}/`, browser = await chromium.launch(), errors = [];
+  const open = async (o = {}, store) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, locale: 'ko-KR', ...o });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push(e.stack)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
+    await page.route('https://cdn.jsdelivr.net/**', r => {
+      const u = r.request().url();
+      if (/pretendard/.test(u)) return r.fulfill({ contentType: 'text/css', body: ['Regular 400', 'SemiBold 600', 'Bold 700'].map(x => { const [n, w] = x.split(' '); return `@font-face{font-family:"Pretendard Variable";font-weight:${w};src:url(https://cdn.jsdelivr.net/f/${n})}`; }).join('') });
+      if (/\/f\//.test(u)) return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'font/otf', body: fs.readFileSync(path.join(root, '../assets/fonts/Pretendard-' + u.split('/').pop() + '.otf')) });
+      const f = katex && path.join(katex, 'dist', u.split('/dist/')[1] || '');
+      return f && fs.existsSync(f) ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, path: f }) : r.abort();
+    });
+    await page.addInitScript(() => {
+      window.__said = [];
+      Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [{ name: 'Samantha', lang: 'en-US', voiceURI: 's' }, { name: 'Kyoko (Enhanced)', lang: 'ja-JP', voiceURI: 'k' }], speak: u => { window.__said.push([u.text, u.lang]); u.onstart && u.onstart(); }, cancel() {}, addEventListener() {} } });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    });
+    if (store) await cloudMock(store).expose(page);
+    await page.goto(url); await page.waitForSelector('h1');
+    const p = { page, ctx };
+    p.tap = (a, v) => page.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}`).first().click();
+    p.text = () => page.innerText('body'); p.said = () => page.evaluate(() => window.__said.splice(0));
+    p.shot = async n => { if (out) { await page.waitForTimeout(250); await page.screenshot({ path: path.join(out, n + '.png') }); } };
+    p.wide = async n => { const w = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert(w <= 0, n + ' 화면이 옆으로 넘침 ' + w); };
+    p.file = (name, buffer) => page.setInputFiles('#file', { name, mimeType: 'application/octet-stream', buffer });
+    p.toast = () => page.innerText('#toast');
+    return p;
+  };
+  const has = async (p, ...w) => { const t = await p.text(); for (const x of w) assert(t.includes(x), `'${x}'가 없음:\n${t}`); };
+  let part = 1;
+  const step = async (n, f) => { if ((process.env.PART || part) != part) return; await f(); console.log('✓ ' + n); };
+
+  const p = await open(), { page } = p;
+  await step('처음 화면과 예시 단어장', async () => {
+    await has(p, '첫 단어장을 만들어 보세요'); await p.shot('01-처음'); await p.tap('sample'); await has(p, '예시: 여행 영어', '12장'); await p.shot('02-단어장');
+    await p.tap('back'); await has(p, '오늘 외울 카드', '새 카드 12'); await p.shot('03-홈'); await p.wide('홈');
+  });
+  await step('뒤집기: 자동 발음, 답 보기, 네 단추, 되돌리기', async () => {
+    await p.said(); await p.tap('study'); let s = await p.said(); assert.equal(s[0][1], 'en-US'); await p.shot('04-앞면');
+    await page.click('#face'); await has(p, '다시', '어려움', '알맞음', '쉬움', '10분'); await p.shot('05-답');
+    await p.tap('grade', 3); await has(p, '외우는 중 1', '새 카드 11'); await p.tap('undo'); await has(p, '외우는 중 0', '새 카드 12');
+    assert.equal(await page.evaluate(() => [...__cards.cards.values()].filter(c => c.s && Object.keys(c.s).length).length), 0);
+    await page.keyboard.press(' '); await page.keyboard.press('4'); await has(p, '새 카드 11');
+  });
+  await step('밀어서 답하기', async () => {
+    await p.tap('show'); const b = await page.locator('#face').boundingBox();
+    await page.evaluate(([x, y]) => { const f = document.querySelector('#face'), e = (t, dx) => f.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerType: 'touch', clientX: x + dx, clientY: y })); e('pointerdown', 0); e('pointermove', -60); e('pointermove', -160); e('pointerup', -160); }, [b.x + 250, b.y + 100]);
+    await has(p, '외우는 중 1', '새 카드 10'); await p.tap('quit');
+  });
+  await step('새로 열어도 기록이 남음', async () => { await page.waitForTimeout(200); await page.reload(); await page.waitForSelector('.today'); await has(p, '새 카드 10', '2번 외움'); });
+  await step('쓰기, 고르기, 듣기', async () => {
+    await p.tap('deck'); await p.tap('mode', 'type'); await p.tap('study'); await p.said();
+    const w = () => page.evaluate(() => { const S = __cards.S; return __cards.cards.get(S.cur.c); });
+    await page.fill('#k-typed', (await w()).f.toUpperCase()); await p.shot('06-쓰기'); await page.keyboard.press('Enter'); await has(p, '맞았어요'); assert.equal((await p.said()).length, 1);
+    await p.tap('grade', 3); await page.fill('#k-typed', 'zzz'); await page.keyboard.press('Enter'); await has(p, '쓴 답 zzz'); assert(await page.locator('.hot[data-v="1"]').count()); await p.shot('07-틀림'); await p.tap('quit');
+    await p.tap('mode', 'choice'); await p.tap('study'); assert.equal(await page.locator('.opts button').count(), 4);
+    const i = await page.evaluate(() => { const S = __cards.S; return S.opts.indexOf(__cards.cards.get(S.cur.c).b); }); await p.tap('choose', i); await p.shot('08-고르기'); assert(await page.locator('.hot[data-v="3"]').count()); await p.tap('quit');
+    await p.tap('mode', 'listen'); await p.said(); await p.tap('study'); const c = await w(); assert.equal((await p.said())[0][0], c.f); assert(!(await p.text()).includes(c.f)); await p.shot('09-듣기'); await p.tap('quit'); await p.tap('mode', 'flip');
+  });
+  await step('일정과 상관없이 전체 보기는 기록을 바꾸지 않음', async () => {
+    const j = () => page.evaluate(() => JSON.stringify([...__cards.docs].filter(d => d[0] !== 'set'))); const a = await j();
+    await p.tap('cram'); await has(p, '12장 남음'); for (let i = 0; i < 12; i++) { await p.tap('show'); await p.tap('grade', 3); } await has(p, '다 봤어요', '100%'); await p.shot('10-끝'); await p.tap('quit'); assert.equal(await j(), a);
+  });
+  await step('카드 쓰기: 빈칸, 수식, 사진, 태그', async () => {
+    await p.tap('newCard'); await page.fill('#k-f', '대한민국의 수도는 {{c1::서울::도시}}이다'); await page.fill('#k-t', '지리 한국'); await page.fill('#k-memo', '넓이 \\( x^2 \\)');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await p.tap('photo'); await page.setInputFiles('#file', { name: 'a.png', mimeType: 'image/png', buffer: png }); await page.waitForSelector('img.pic'); await p.wide('쓰기'); await p.shot('11-쓰기'); await p.tap('saveCard'); await p.tap('back'); await has(p, '13장', '대한민국의 수도는 서울이다');
+    await page.evaluate(() => { for (const c of __cards.cards.values()) if (!c.f.includes('수도')) c.z = 1; }); await p.tap('study'); await has(p, '도시'); assert(!(await p.text()).includes('서울'));
+    await p.tap('show'); await has(p, '서울'); if (katex) await page.waitForSelector('.katex'); await p.shot('12-빈칸'); await p.tap('quit'); await page.evaluate(() => { for (const c of __cards.cards.values()) c.z = 0; });
+  });
+  await step('붙여넣기와 칸 맞추기, 겹치는 카드 빼기', async () => {
+    await p.tap('back'); await p.tap('tab', 'add'); await p.shot('13-추가'); await p.tap('paste'); await page.fill('#k-text', '맛있는 말,영어\n사과,apple\n배,pear\n사과,apple'); await p.tap('readPaste'); await has(p, '이미 있거나 겹치는');
+    await page.selectOption('#k-role0', 'b'); await page.selectOption('#k-role1', 'f'); await page.fill('#k-name', '과일::기본'); await p.wide('가져오기'); await p.shot('14-확인'); assert.equal(await page.locator('.prev b').nth(1).innerText(), 'apple'); await p.tap('doImport'); await has(p, '기본', '3장');
+  });
+  const zip = o => Buffer.from(require('../vendor/fflate.js').zipSync(o));
+  const SQL = await require('../vendor/sql-asm.js')();
+  await step('안키 apkg 가져오기 (새 압축 형식)', async () => {
+    const d = new SQL.Database();
+    d.run('create table fields(ntid,ord,name); create table decks(id,name); create table col(models,decks); create table notes(id,mid,flds,tags); create table cards(nid,did)');
+    d.run('insert into fields values(1,0,"Expression"),(1,1,"Meaning"),(1,2,"Reading"); insert into decks values(7,"JLPT"),(8,"JLPT\x1fN5")');
+    d.run('insert into notes values(1,1,"食べる\x1f먹다\x1fたべる"," 동사 "),(2,1,"<b>飲む</b>\x1f마시다\x1fのむ","")'); d.run('insert into cards values(1,8),(2,7)');
+    await p.tap('back'); await p.tap('tab', 'add'); await p.file('일본어.apkg', Buffer.alloc(1)).catch(() => {});
+    await p.tap('pickFile'); await p.file('일본어.apkg', zip({ 'collection.anki2': new Uint8Array(3), 'collection.anki21b': zlib.zstdCompressSync(Buffer.from(d.export())), media: new Uint8Array(1) }));
+    await page.waitForSelector('text=넣기 전에 확인'); await has(p, '2장', '飲む', 'たべる'); assert.equal(await page.inputValue('#k-lang'), 'ja-JP'); await p.tap('doImport'); await has(p, 'JLPT', 'N5'); await p.shot('15-여러 단어장');
+  });
+  await step('엑셀 가져오기, 읽을 수 없는 파일', async () => {
+    const s = require('../vendor/fflate.js').strToU8, cell = t => `<c t="inlineStr"><is><t>${t}</t></is></c>`;
+    await p.tap('tab', 'add'); await p.tap('pickFile'); await p.file('시험.xlsx', zip({ 'xl/workbook.xml': s('<x/>'), 'xl/worksheets/sheet1.xml': s(`<row>${cell('단어')}${cell('뜻')}</row><row>${cell('sun')}${cell('해')}</row>`) }));
+    await page.waitForSelector('text=넣기 전에 확인'); await has(p, '1장', 'sun'); await p.tap('back');
+    await p.tap('pickFile'); await p.file('x.zip', Buffer.from('PK\x03\x04broken')); await page.waitForFunction(() => /읽을 수/.test(document.querySelector('#toast').innerText));
+  });
+  await step('찾기, 거르기, 여러 장 고르기, 지우고 되돌리기', async () => {
+    await p.tap('tab', 'find'); await page.fill('#k-q', '환불'); assert.equal(await page.locator('#hits li').count(), 1); await page.fill('#k-q', ''); await p.shot('16-찾기'); await p.wide('찾기');
+    await page.selectOption('#k-tag', '공항'); assert.equal(await page.locator('#hits li').count(), 4); await p.tap('select'); await p.tap('bulk', 'all'); await p.shot('17-고르기'); await p.tap('bulk', 'del'); assert.equal(await page.evaluate(() => __cards.cards.size), 14); await p.tap('toastUndo'); assert.equal(await page.evaluate(() => __cards.cards.size), 18);
+    await p.tap('filter', 'new'); assert(await page.locator('#hits li').count() < 18);
+  });
+  await step('통계', async () => {
+    await page.evaluate(() => { const D = 864e5, ds = {}; for (let i = 1; i < 60; i++) if (i % 7) { const k = Core.dayKey(Date.now() - i * D); ds[k] = { n: 10 + i * 13 % 50, rv: 20, rvok: 18 }; } __cards.docs.set('s-x-1', { days: ds, m: 1 }); let i = 0; for (const c of __cards.cards.values()) if (i++ < 9) c.s = { f: { d: Date.now() + i * 1.3 * D, st: 2, sd: i * 5, l: 0, r: 3, s: 5, i: 5, ls: 0, lr: Date.now() - D, f: 1 } }; });
+    await p.tap('tab', 'stats'); await has(p, '7일', '90%'); await p.tap('due', 3); await p.wide('통계'); await p.shot('18-통계'); if (out) await page.screenshot({ path: path.join(out, '19-통계 전체.png'), fullPage: true });
+  });
+  await step('단어장 이름 바꾸기, 양쪽 묻기, 지우기', async () => {
+    await p.tap('tab', 'home'); await page.click('text=JLPT'); await p.tap('deckMenu'); await p.shot('20-단어장 설정'); await page.fill('#k-dname', '일본어'); await p.tap('flip'); await page.click('dialog .go'); await has(p, '일본어', '뜻→단어도 묻기');
+    assert(await page.evaluate(() => [...__cards.decks.values()].some(d => d.name === '일본어::N5'))); await p.tap('deckMenu'); await p.tap('deckDel'); await p.tap('yes'); assert(!(await p.text()).includes('일본어')); await p.tap('toastUndo'); await has(p, '일본어');
+  });
+  await step('백업을 저장하고 새 기기에서 불러오기', async () => {
+    await p.tap('settings'); await p.wide('설정'); await p.shot('21-설정');
+    const [dl] = await Promise.all([page.waitForEvent('download'), p.tap('backup')]), body = fs.readFileSync(await dl.path());
+    const q = await open(); await q.tap('pickFile'); await q.file('백업.json', body); await q.page.waitForSelector('dialog[open]'); await has(q, '카드 18장'); await q.tap('yes'); assert.equal(await q.page.evaluate(() => __cards.cards.size), 18); await q.ctx.close();
+  });
+  part = 2;
+  await step('claude.ai: AI로 만들고, 두 기기가 이어짐', async () => {
+    const store = new Map(), a = await open({ colorScheme: 'dark' }, store); await a.tap('ai'); await a.page.waitForSelector('[data-a=aiMake]'); await a.page.selectOption('#k-lang', 'ja-JP'); await a.page.fill('#k-topic', '동물 이름'); await a.shot('22-AI 어두운 화면'); await a.tap('aiMake'); await a.page.waitForSelector('text=넣기 전에 확인'); await a.shot('23-AI 결과'); await a.tap('doImport');
+    await a.tap('study'); await a.tap('show'); await a.shot('24-일본어'); await a.tap('grade', 4); await a.page.waitForTimeout(3500); assert(store.size >= 3, [...store.keys()].join());
+    const b = await open({}, store); await b.page.waitForSelector('text=동물 이름'); await has(b, '새 카드 1', '1번 외움'); await b.tap('study'); await b.tap('show'); await b.tap('grade', 4); await b.tap('quit'); await b.page.waitForTimeout(2500);
+    await a.tap('quit'); await a.page.evaluate(() => __sync()); await a.page.waitForTimeout(200); await a.tap('back'); await has(a, '오늘 2번 외웠습니다'); await a.tap('settings'); await has(a, '내 Claude 계정에 저장했습니다'); await a.tap('csv'); assert((await a.page.evaluate(() => __saved.data)).includes('猫')); await a.ctx.close(); await b.ctx.close();
+  });
+  await step('좁은 화면(320)과 넓은 화면', async () => {
+    for (const w of [320, 1280]) { const q = await open({ viewport: { width: w, height: 700 } }); await q.tap('sample'); for (const t of ['home', 'find', 'stats', 'add']) { await q.page.evaluate(() => 0); if (t === 'home') await q.tap('back'); else await q.tap('tab', t); await q.wide(w + t); } await q.tap('ai'); await q.wide('ai'); await q.tap('back'); await q.tap('tab', 'home'); await q.tap('study'); await q.wide('외우기'); await q.shot('25-폭' + w); await q.ctx.close(); }
+  });
+  await step('카드 6,000장', async () => {
+    const q = await open(); await q.tap('pickFile'); await q.file('큰.csv', Buffer.from('단어,뜻\n' + Array.from({ length: 6000 }, (_, i) => `word${i},뜻 ${i}`).join('\n'))); await q.page.waitForSelector('text=넣기 전에 확인'); let t = Date.now(); await q.tap('doImport'); await has(q, '6,000장'); const a = Date.now() - t; t = Date.now(); await q.tap('study'); await q.page.waitForSelector('#face'); await q.tap('show'); await q.tap('grade', 3); console.log(`  넣기 ${a}ms, 외우기 시작부터 첫 답까지 ${Date.now() - t}ms`); assert(a < 5000); await q.ctx.close();
+  });
+  assert.deepEqual(errors, []);
+  console.log('모두 통과'); await browser.close(); server.close();
+})().catch(e => { console.error(e); process.exit(1); });
