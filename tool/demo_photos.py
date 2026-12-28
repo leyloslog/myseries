@@ -163,10 +163,23 @@ def vary(img):
     return img
 
 
-def some(img, n, lo, hi, **info):
+SEOUL = (37.55, 126.99)
+# 여행: (며칠 전에 시작, 며칠 동안, 위치)
+BEIJING, JEJU, NAGOYA = (62, 4, (39.99, 116.27)), (205, 3, (33.46, 126.7)), (124, 5, (35.17, 136.90))
+
+
+def spot(trip):
+    """찍은 때와 곳. 여행이 아니면 집 근처."""
+    start, days, at = trip or (0, 0, SEOUL)
+    ago = start * DAY - R.randint(0, days * DAY - 600) if trip else when()
+    return ago, [round(c + R.uniform(-.03, .03), 4) for c in at]
+
+
+def some(img, n, lo, hi, trip=None, **info):
     for _ in range(n):
+        ago, at = spot(trip)
         s = R.uniform(lo, hi)
-        add(vary(crop(img, R.uniform(0, 1 - s), R.uniform(0, .55), s, R.choice([.75, 1, 1.33]))), when(),
+        add(vary(crop(img, R.uniform(0, 1 - s), R.uniform(0, .55), s, R.choice([.75, 1, 1.33]))), ago, at=at,
             mb=R.uniform(1.6, 5.2), **SMALL, **info)
 
 
@@ -192,16 +205,49 @@ def scenery():
     return im
 
 
-some(temple, 44, .35, .8, labels=SKY)
+some(temple, 44, .35, .8, BEIJING, labels=SKY)
 some(rocket, 18, .4, .9, labels={'Sky': .85, 'Tower': .8})
-some(flower, 22, .4, .8, labels=FLOWER)
+some(flower, 14, .4, .8, labels=FLOWER)
+some(flower, 8, .4, .8, NAGOYA, labels=FLOWER)
 some(cat, 34, .4, .8, labels=CAT)
-some(coffee, 34, .4, .8, labels=CUP)
+some(coffee, 22, .4, .8, labels=CUP)
+some(coffee, 12, .4, .8, NAGOYA, labels=CUP)
 some(bike, 30, .35, .8, labels=BIKE)
 some(src('brick.png'), 5, .4, .9, labels={'Pattern': .6})
 some(src('gravel.png'), 5, .4, .9, labels={'Pattern': .6})
-for _ in range(34):
-    add(scenery(), when(), mb=R.uniform(1.5, 4), labels={'Sky': .92}, **SMALL)
+for i in range(34):
+    ago, at = spot(NAGOYA if i % 3 == 0 else JEJU)
+    add(scenery(), ago, at=at, mb=R.uniform(1.5, 4), labels={'Sky': .92}, **SMALL)
+
+
+def bowl():
+    """위에서 내려다본 비빔밥."""
+    im = Image.new('RGB', (300, 300), R.choice(['#7A5A42', '#D9D2C7', '#3B3A38']))
+    g = ImageDraw.Draw(im)
+    x, y, r = 150 + R.randint(-20, 20), 150 + R.randint(-20, 20), R.randint(100, 128)
+    g.ellipse((x - r, y - r, x + r, y + r), fill=R.choice(['#1E1E1E', '#F4F1EA', '#4A5A60']))
+    r -= 12
+    a = R.randint(0, 90)
+    tops = R.sample(['#D9772B', '#5E8C3A', '#F0E3B8', '#7B4A2B', '#C9412E', '#E9D26A', '#8A6B4F'], 6)
+    for k, c in enumerate(tops):
+        g.pieslice((x - r, y - r, x + r, y + r), a + k * 60, a + k * 60 + 60, fill=c)
+    for _ in range(160):
+        q, d = R.uniform(0, 6.3), R.uniform(0, r - 6)
+        px, py = x + d * math.cos(q), y + d * math.sin(q)
+        c = im.getpixel((int(px), int(py)))
+        g.line((px, py, px + R.randint(-9, 9), py + R.randint(-9, 9)), fill=tuple(int(v * R.uniform(.75, 1.2)) for v in c), width=3)
+    g.ellipse((x - 30, y - 30, x + 30, y + 30), fill='#FBF7EE')
+    g.ellipse((x - 15, y - 15, x + 15, y + 15), fill='#F3A712')
+    return im
+
+
+for i in range(20):
+    ago, at = spot(NAGOYA if i % 4 == 0 else JEJU if i % 4 == 1 else None)
+    add(vary(bowl()), ago, at=at, mb=R.uniform(1.6, 4), labels={'Food': .95, 'Bento': .8, 'Tableware': .8}, **SMALL)
+for i, mb in enumerate([612, 344, 128, 73]):
+    add(vary(crop([temple, cat, rocket, bike][i], .1, .05, .6, .75)), when(), mb=mb, video=True, seconds=int(mb / 2), **SMALL)
+for img in [temple, rocket, flower]:
+    add(vary(crop(img, .05, .05, .85, 1.33)), when(), w=8064, mb=R.uniform(18, 46), labels=SKY, **SMALL)
 
 TALK = ['내일 몇 시?', '도착하면 연락해', '사진 보내줘', '응 알겠어', '오늘 저녁 뭐 먹지', '거기 좋더라', '회의 끝났어', '주말에 보자', '고마워!', '잠깐만', '지금 가는 중', '생일 축하해', '표 예매했어', '비 온대']
 WORDS = [('캔버스 가방', '원'), ('머그컵 세트', '원'), ('러닝화', '원'), ('무선 이어폰', '원'), ('책상 의자', '원'), ('겨울 코트', '원')]
@@ -249,6 +295,20 @@ for _ in range(26):
     small_page(R.choice(WORDS)[0], [f'{R.randint(19, 189)},000원', R.choice(['무료 배송', '10% 할인', '오늘 출발']), '장바구니 담기'])
 for _ in range(22):
     small_page(R.choice(SPOTS), ['영업 중', f'방문자 리뷰 {R.randint(20, 900)}', '예약하기'])
+for _ in range(13):
+    rows = [f'{s}   {60 + k * 2}   {44 + k * 2}   {50 + k * 2}' for k, s in enumerate('S M L XL'.split())]
+    small_page('사이즈표', ['     총장  어깨너비  가슴단면', *rows])
+for _ in range(12):
+    total = R.randint(8, 90) * 500
+
+    def slip(g):
+        g.text((78, 60), '전자 영수증', font=f(17, 'SemiBold'), fill='#111')
+        for k, (a, b) in enumerate([('커피', total // 2), ('빵', total - total // 2), ('합계', total)]):
+            g.text((24, 120 + k * 34), a, font=f(14), fill='#333')
+            g.text((150, 120 + k * 34), f'{b:,}원', font=f(14), fill='#333')
+        g.line((24, 180, 216, 180), fill='#bbb')
+        g.text((24, 250), '승인번호 00000000 (예시)', font=f(12), fill='#777')
+    capture(f'전자 영수증\n합계 {total}원\n승인번호', slip, 'white')
 for _ in range(9):
     code = f'인증번호 {R.randint(100000, 999999)}'
     capture(f'{code}\n[예시] 입력해 주세요', lambda g: (g.text((20, 210), code, font=f(18, 'SemiBold'), fill='#111'),

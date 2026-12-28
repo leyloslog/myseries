@@ -4,9 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../core/models.dart';
 import '../data/gallery.dart';
 import '../data/tidy_model.dart';
-import 'category_screen.dart';
+import 'album_screen.dart';
 import 'duplicates_screen.dart';
+import 'history_screen.dart';
 import 'junk_screen.dart';
+import 'large_screen.dart';
+import 'make_albums_screen.dart';
 import 'scan.dart';
 import 'scan_show.dart';
 import 'style.dart';
@@ -40,6 +43,8 @@ class _TidyTabState extends State<TidyTab> {
     final inset = MediaQuery.paddingOf(context);
     final similar = m.duplicates.fold(0, (n, g) => n + g.extras.length);
     final junk = m.junk.values.fold(0, (n, ids) => n + ids.length);
+    final large = m.large(video: true).length + m.large(video: false).length;
+    final trips = m.trips;
     final albums = m.categories.entries.toList()
       ..sort((a, b) {
         // '기타'는 많아도 맨 뒤에 둔다.
@@ -51,8 +56,19 @@ class _TidyTabState extends State<TidyTab> {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(20, inset.top + 14, 20, 12),
-          sliver: const SliverToBoxAdapter(child: Text('정리', style: largeTitle)),
+          padding: EdgeInsets.fromLTRB(20, inset.top + 14, 12, 12),
+          sliver: SliverToBoxAdapter(
+            child: Row(
+              children: [
+                const Expanded(child: Text('정리', style: largeTitle)),
+                if (m.history.isNotEmpty)
+                  TextButton(
+                    onPressed: () => _open(const HistoryScreen()),
+                    child: const Text('정리 기록'),
+                  ),
+              ],
+            ),
+          ),
         ),
         if (m.scanning)
           SliverToBoxAdapter(child: _progress(context, m))
@@ -75,6 +91,13 @@ class _TidyTabState extends State<TidyTab> {
                   value: count(junk),
                   trailing: CupertinoIcons.chevron_forward,
                   onTap: junk == 0 ? null : () => _open(const JunkScreen()),
+                ),
+                ListRow(
+                  icon: CupertinoIcons.chart_bar,
+                  title: '용량이 큰 사진·동영상',
+                  value: count(large),
+                  trailing: CupertinoIcons.chevron_forward,
+                  onTap: large == 0 ? null : () => _open(const LargeScreen()),
                   last: m.pendingIn(ScanRange.all) == 0 && m.access != GalleryAccess.limited,
                 ),
                 if (m.pendingIn(ScanRange.all) case final n when n > 0)
@@ -97,36 +120,74 @@ class _TidyTabState extends State<TidyTab> {
                   ),
               ],
             ),
-          const SliverPadding(
-            padding: EdgeInsets.fromLTRB(20, 28, 20, 12),
-            sliver: SliverToBoxAdapter(child: Text('앨범', style: sectionTitle)),
+          if (trips.isNotEmpty) ...[
+            _heading('여행'),
+            _grid([
+              for (final t in trips)
+                _Album(
+                  title: t.name,
+                  note: '${period(t.start, t.end)} · ${count(t.ids.length)}장',
+                  ids: t.ids,
+                  onTap: () => _open(AlbumScreen.trip(t.name)),
+                ),
+            ]),
+          ],
+          _heading(
+            '앨범',
+            action: m.scanning
+                ? null
+                : TextButton(
+                    onPressed: () => _open(const MakeAlbumsScreen()),
+                    child: const Text('휴대폰에 만들기'),
+                  ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            sliver: SliverGrid.builder(
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 220,
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 18,
-                // 정사각형 표지 아래에 글자 두 줄.
-                mainAxisExtent:
-                    (MediaQuery.sizeOf(context).width - 54) / 2 * 1.0 +
-                    MediaQuery.textScalerOf(context).scale(46) +
-                    8,
+          _grid([
+            for (final a in albums)
+              _Album(
+                title: a.key.label,
+                note: count(a.value.length),
+                ids: a.value,
+                onTap: () => _open(AlbumScreen.category(a.key)),
               ),
-              itemCount: albums.length,
-              itemBuilder: (_, i) => _Album(
-                title: albums[i].key.label,
-                ids: albums[i].value,
-                onTap: () => _open(CategoryScreen(albums[i].key)),
-              ),
-            ),
-          ),
+          ]),
         ],
         SliverPadding(padding: EdgeInsets.only(bottom: inset.bottom + 24)),
       ],
     );
   }
+
+  Widget _heading(String text, {Widget? action}) => SliverPadding(
+    padding: const EdgeInsets.fromLTRB(20, 24, 12, 8),
+    sliver: SliverToBoxAdapter(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Row(
+          children: [
+            Expanded(child: Text(text, style: sectionTitle)),
+            ?action,
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _grid(List<Widget> albums) => SliverPadding(
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    sliver: SliverGrid.builder(
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 220,
+        crossAxisSpacing: 14,
+        mainAxisSpacing: 18,
+        // 정사각형 표지 아래에 글자 두 줄.
+        mainAxisExtent:
+            (MediaQuery.sizeOf(context).width - 54) / 2 * 1.0 +
+            MediaQuery.textScalerOf(context).scale(46) +
+            8,
+      ),
+      itemCount: albums.length,
+      itemBuilder: (_, i) => albums[i],
+    ),
+  );
 
   Widget _progress(BuildContext context, TidyModel m) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
@@ -157,7 +218,10 @@ class _TidyTabState extends State<TidyTab> {
         Row(
           children: [
             Expanded(
-              child: Text('앱을 켜 두세요. 멈춰도 여기까지는 저장돼요.', style: note.copyWith(color: context.dim)),
+              child: Text(
+                '앱을 나가 있어도 이어서 정리해요. 멈춰도 여기까지는 저장돼요.',
+                style: note.copyWith(color: context.dim),
+              ),
             ),
             TextButton(onPressed: m.stopScan, child: const Text('멈추기')),
           ],
@@ -251,16 +315,16 @@ class _TidyTabState extends State<TidyTab> {
 }
 
 class _Album extends StatelessWidget {
-  const _Album({required this.title, required this.ids, required this.onTap});
+  const _Album({required this.title, required this.note, required this.ids, required this.onTap});
 
-  final String title;
+  final String title, note;
   final List<String> ids;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: '$title ${ids.length}장',
+    label: '$title $note',
     excludeSemantics: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -288,7 +352,12 @@ class _Album extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w600),
           ),
-          Text(count(ids.length), style: TextStyle(fontSize: 15, height: 1.35, color: context.dim)),
+          Text(
+            note,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 15, height: 1.35, color: context.dim),
+          ),
         ],
       ),
     ),

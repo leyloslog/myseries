@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../core/history.dart';
 import '../core/models.dart';
 
 /// 분석 결과와 내가 고친 내용을 기기 안 파일로 보관한다.
@@ -9,7 +10,8 @@ class Store {
   Store(Directory dir)
     : _analyses = File('${dir.path}/analyses.jsonl'),
       _choices = File('${dir.path}/choices.json'),
-      _plain = File('${dir.path}/plain');
+      _plain = File('${dir.path}/plain'),
+      _history = File('${dir.path}/history.jsonl');
 
   final File _analyses;
   final File _choices;
@@ -17,24 +19,39 @@ class Store {
   /// 이 파일이 있으면 정리 애니메이션을 끈 것이다.
   final File _plain;
 
+  /// 언제 무엇을 정리했는지.
+  final File _history;
+
   Future<Map<String, Analysis>> loadAnalyses() async {
     final out = <String, Analysis>{};
-    if (!await _analyses.exists()) return out;
-    // 앱이 쓰는 도중 꺼져 마지막 줄이 깨졌을 수 있어 줄마다 따로 읽는다.
-    for (final line in const LineSplitter().convert(
-      utf8.decode(await _analyses.readAsBytes(), allowMalformed: true),
-    )) {
-      Object? json;
-      try {
-        json = jsonDecode(line);
-      } on FormatException {
-        continue;
-      }
+    await for (final json in _lines(_analyses)) {
       final a = Analysis.tryParse(json);
       if (a != null) out[a.id] = a;
     }
     return out;
   }
+
+  /// 앱이 쓰는 도중 꺼져 마지막 줄이 깨졌을 수 있어 줄마다 따로 읽는다.
+  Stream<Object?> _lines(File file) async* {
+    if (!await file.exists()) return;
+    for (final line in const LineSplitter().convert(
+      utf8.decode(await file.readAsBytes(), allowMalformed: true),
+    )) {
+      try {
+        yield jsonDecode(line);
+      } on FormatException {
+        continue;
+      }
+    }
+  }
+
+  /// 오래된 것부터.
+  Future<List<HistoryEntry>> loadHistory() async => [
+    await for (final json in _lines(_history)) ?HistoryEntry.tryParse(json),
+  ];
+
+  Future<void> addHistory(HistoryEntry e) =>
+      _history.writeAsString('\n${jsonEncode(e.toJson())}\n', mode: FileMode.append, flush: true);
 
   Future<void> append(List<Analysis> items) => _analyses.writeAsString(
     '\n${items.map((a) => jsonEncode(a.toJson())).join('\n')}\n',

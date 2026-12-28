@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# 아이폰 시뮬레이터의 사진 앱에 앨범이 실제로 만들어지는지 확인한다(맥에서만 돈다).
+# ML Kit은 시뮬레이터에서 돌지 않아, 앨범을 만드는 코드(AlbumWriter.swift)만 작은 앱에 넣어 돌린다.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+id=com.soyellll.albumscheck
+app=build/ios_check/Check.app
+rm -rf build/ios_check && mkdir -p "$app"
+
+cat >build/ios_check/main.swift <<'SWIFT'
+import Foundation
+import Photos
+
+func check(_ ok: Bool, _ what: String) {
+  print(ok ? "확인: \(what)" : "실패: \(what)")
+  if !ok { exit(1) }
+}
+func albums() -> [String: Int] {
+  var out: [String: Int] = [:]
+  guard let folder = AlbumWriter.findFolder() else { return out }
+  PHCollection.fetchCollections(in: folder, options: nil).enumerateObjects { c, _, _ in
+    let album = c as! PHAssetCollection
+    out[album.localizedTitle!] = PHAsset.fetchAssets(in: album, options: nil).count
+  }
+  return out
+}
+setbuf(stdout, nil)
+do {
+  let all = PHAsset.fetchAssets(with: nil)
+  let before = all.count
+  check(before >= 4, "사진 \(before)장")
+  let ids = (0..<4).map { all.object(at: $0).localIdentifier }
+  check(try AlbumWriter.write([("27나고야", Array(ids[0..<3])), ("카페", Array(ids[2..<4]))]) == 4, "네 장을 넣음")
+  check(albums() == ["27나고야": 3, "카페": 2], "폴더 안에 앨범 두 개, 한 장은 양쪽에")
+  check(try AlbumWriter.write([("27나고야", ids)]) == 4, "다시 만들기")
+  check(albums() == ["27나고야": 4, "카페": 2], "같은 앨범에 빠진 사진만 더해짐")
+  check(PHAsset.fetchAssets(with: nil).count == before, "사진이 복사되거나 지워지지 않음")
+  print("통과")
+  exit(0)
+} catch {
+  print("실패: \(error)")
+  exit(1)
+}
+SWIFT
+cat >"$app/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>$id</string>
+<key>CFBundleExecutable</key><string>Check</string>
+<key>CFBundleName</key><string>Check</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>MinimumOSVersion</key><string>16.0</string>
+<key>NSPhotoLibraryUsageDescription</key><string>검사</string>
+</dict></plist>
+PLIST
+xcrun --sdk iphonesimulator swiftc -target "$(uname -m)-apple-ios16.0-simulator" \
+  ios/Runner/AlbumWriter.swift build/ios_check/main.swift -o "$app/Check"
+codesign -s - "$app"
+
+phone=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+xcrun simctl boot "$phone" || true
+xcrun simctl bootstatus "$phone" -b >/dev/null
+xcrun simctl addmedia "$phone" test/fixtures/{cat,coffee,bike,rocket}.jpg
+xcrun simctl install "$phone" "$app"
+xcrun simctl privacy "$phone" grant photos "$id"
+xcrun simctl launch --console-pty "$phone" "$id" | tee build/ios_check/out.txt
+grep -q '^통과' build/ios_check/out.txt

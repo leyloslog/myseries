@@ -1,7 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:photo_tidy/core/history.dart';
 import 'package:photo_tidy/core/models.dart';
+import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/gallery.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
@@ -36,7 +38,13 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   Future<TidyModel> open() async {
-    final m = TidyModel(gallery: gallery, analyzer: analyzer, store: Store(dir), now: () => now);
+    final m = TidyModel(
+      gallery: gallery,
+      analyzer: analyzer,
+      store: Store(dir),
+      now: () => now,
+      cities: () async => Cities.parse(File('assets/cities.tsv').readAsStringSync()),
+    );
     await m.start();
     return m;
   }
@@ -154,7 +162,93 @@ void main() {
 
   test('저장 파일 끝이 깨져도 나머지를 읽는다', () async {
     await (await open()).scan(ScanRange.all);
-    File('${dir.path}/analyses.jsonl').writeAsStringSync('{"v":1,"id":"x', mode: FileMode.append);
+    File('${dir.path}/analyses.jsonl').writeAsStringSync('{"v":2,"id":"x', mode: FileMode.append);
     expect((await open()).analyzedCount, 6);
+  });
+
+  /// 나고야에서 찍은 커피 사진 6장을 더한다.
+  void travel() {
+    for (var i = 0; i < 6; i++) {
+      final id = 'nagoya$i';
+      gallery.photos.add(photo(id, at: DateTime(2027, 1, 1 + i ~/ 2, 9 + i)));
+      gallery.places[id] = (35.17, 136.9);
+      analyzer.files[id] = 'coffee';
+    }
+  }
+
+  test('여행은 종류와 함께 따로 묶이고, 지운 사진은 빠진다', () async {
+    analyzer = FakeAnalyzer({...files});
+    travel();
+    final m = await open();
+    await m.scan(ScanRange.all);
+    expect(m.trips.single.name, '27나고야');
+    expect(m.trips.single.ids, hasLength(6));
+    expect(m.inCategory(PhotoCategory.food), hasLength(7), reason: '음식 앨범에도 그대로 있다');
+    await m.trash(['nagoya0']);
+    expect(m.trips.single.ids, hasLength(5));
+    expect((await open()).trips.single.name, '27나고야', reason: '다시 켜도 남는다');
+  });
+
+  test('휴대폰에 앨범을 만든다: 옮기는 기기에서는 한 장이 한 앨범에만 들어간다', () async {
+    analyzer = FakeAnalyzer({...files});
+    travel();
+    final m = await open();
+    await m.scan(ScanRange.all);
+    final all = m.albums;
+    expect(all.map((a) => a.name), containsAll(['27나고야', '카페', '동물', '스크린샷 인증번호', '동영상']));
+    expect(all.expand((a) => a.ids).toSet(), {for (final p in m.items) p.id}, reason: '빠진 사진이 없다');
+
+    expect(await m.makeAlbums(all), m.items.length);
+    expect(gallery.made['27나고야'], hasLength(6));
+    expect(gallery.made['카페'], hasLength(7), reason: 'iOS는 여러 앨범에 함께 보인다');
+
+    gallery
+      ..made.clear()
+      ..albumsMoveFiles = true;
+    await m.makeAlbums(all);
+    expect(gallery.made['카페'], ['coffee']);
+    final placed = gallery.made.values.expand((e) => e).toList();
+    expect(placed.toSet(), hasLength(placed.length));
+
+    gallery
+      ..made.clear()
+      ..approve = false;
+    final before = m.history.length;
+    expect(await m.makeAlbums(all), 0);
+    expect(m.history, hasLength(before), reason: '취소하면 기록하지 않는다');
+  });
+
+  test('앨범을 직접 바꾼 사진도 휴대폰 앨범에서 빠지지 않는다', () async {
+    final m = await open();
+    await m.scan(ScanRange.all);
+    await m.move('blurry', PhotoCategory.food);
+    await m.move('coffee', PhotoCategory.screenshot);
+    expect(m.albums.firstWhere((a) => a.name == '음식').ids, ['blurry']);
+    expect(m.albums.firstWhere((a) => a.name == '스크린샷 기타').ids, ['coffee']);
+  });
+
+  test('용량이 큰 사진과 동영상을 큰 순서로 보여준다', () async {
+    gallery.photos.add(photo('clip', minute: 50, video: true));
+    gallery.sizes.addAll({'movie': 60 << 20, 'clip': 900 << 20, 'coffee': 12 << 20});
+    final m = await open();
+    await m.scan(ScanRange.all);
+    expect(m.large(video: true), ['clip', 'movie']);
+    expect(m.large(video: false), ['coffee']);
+    await m.keep(['clip']);
+    expect(m.large(video: true), ['movie']);
+  });
+
+  test('정리·삭제·되돌리기를 기록하고 다시 켜도 남는다', () async {
+    final m = await open();
+    await m.scan(ScanRange.all);
+    await m.scan(ScanRange.all);
+    final gone = (await m.trash(['cat2'])).ids;
+    await m.restore(gone);
+    final again = (await open()).history;
+    expect(again.map((e) => e.deed), [Deed.restore, Deed.trash, Deed.scan]);
+    expect(again.last.photos, 6);
+    expect(again.last.stopped, isFalse);
+    expect(again[1].bytes, 2 << 20);
+    expect(again[1].at, now);
   });
 }

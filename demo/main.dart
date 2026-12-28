@@ -6,7 +6,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:photo_tidy/core/history.dart';
 import 'package:photo_tidy/core/models.dart';
+import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/gallery.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
@@ -23,6 +25,8 @@ Future<void> main() async {
     for (final j in list.cast<Map<String, Object?>>()) j['id']! as String: _Sample(j),
   };
 
+  final cities = Cities.parse(await rootBundle.loadString('assets/cities.tsv'));
+
   TidyModel? running;
   // 버전을 누를 때마다 처음 상태로 돌아가, 정리되는 모습을 다시 볼 수 있다.
   void restart(bool animate) {
@@ -33,6 +37,7 @@ Future<void> main() async {
       gallery: _DemoGallery(samples, navigator),
       analyzer: _DemoAnalyzer(samples),
       store: _MemoryStore(animate),
+      cities: () async => cities,
     );
     runApp(TidyApp(key: UniqueKey(), model: model, navigatorKey: navigator));
     unawaited(model.start());
@@ -56,6 +61,10 @@ class _Sample {
         text: j['text'] as String? ?? '',
         metrics: _metrics(j['m']! as Map<String, Object?>),
       ),
+      place = switch (j['at']) {
+        [final num lat, final num lng] => (lat.toDouble(), lng.toDouble()),
+        _ => null,
+      },
       item = _item(j);
 
   static ImageMetrics _metrics(Map<String, Object?> j) => ImageMetrics(
@@ -83,6 +92,7 @@ class _Sample {
   final Uint8List data;
   final int bytes;
   final Signals signals;
+  final (double, double)? place;
   final PhotoItem item;
 }
 
@@ -105,6 +115,21 @@ class _DemoGallery implements Gallery {
   Future<Uint8List?> thumbnail(String id, int size) async => _samples[id]?.data;
   @override
   Future<int> bytesOf(String id) async => _samples[id]?.bytes ?? 0;
+  @override
+  Future<(double, double)?> placeOf(String id) async => _samples[id]?.place;
+
+  @override
+  bool get albumsMoveFiles => false;
+
+  @override
+  Future<int> makeAlbums(List<Album> albums) async {
+    final n = {for (final a in albums) ...a.ids}.length;
+    final names = albums.take(3).map((a) => '‘${a.name}’').join(', ');
+    final more = albums.length > 3 ? ' 등 ${albums.length}개' : '';
+    return await _ask('$names$more 앨범을\n사진 앱에 만들까요?', yes: '만들기', note: '체험판이라 실제로 만들지는 않아요.')
+        ? n
+        : 0;
+  }
 
   @override
   Future<Set<String>> trash(List<String> ids) async {
@@ -124,7 +149,11 @@ class _DemoGallery implements Gallery {
   }
 
   /// 실제 앱에서는 이 자리에 휴대폰의 시스템 확인 창이 뜬다.
-  Future<bool> _ask(String text) async =>
+  Future<bool> _ask(
+    String text, {
+    String yes = '허용',
+    String note = '실제 앱에서는 휴대폰이 띄우는 확인 창이에요.',
+  }) async =>
       await showDialog<bool>(
         context: _navigator.currentContext!,
         builder: (context) => AlertDialog(
@@ -132,10 +161,10 @@ class _DemoGallery implements Gallery {
           surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
           title: Text(text, style: body.copyWith(fontWeight: FontWeight.w600)),
-          content: Text('실제 앱에서는 휴대폰이 띄우는 확인 창이에요.', style: note.copyWith(color: context.dim)),
+          content: Text(note, style: TextStyle(fontSize: 13, height: 1.4, color: context.dim)),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-            TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('허용')),
+            TextButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
           ],
         ),
       ) ??
@@ -150,7 +179,7 @@ class _DemoAnalyzer implements Analyzer {
   @override
   Future<Signals> read(PhotoItem item) async {
     // 휴대폰에서 한 장을 읽는 데 걸리는 시간을 흉내 낸다.
-    await Future<void>.delayed(const Duration(milliseconds: 60));
+    await Future<void>.delayed(const Duration(milliseconds: 40));
     return _samples[item.id]!.signals;
   }
 
@@ -165,6 +194,10 @@ class _MemoryStore implements Store {
 
   @override
   Future<Map<String, Analysis>> loadAnalyses() async => {};
+  @override
+  Future<List<HistoryEntry>> loadHistory() async => [];
+  @override
+  Future<void> addHistory(HistoryEntry e) async {}
   @override
   Future<void> append(List<Analysis> items) async {}
   @override

@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 
 import '../core/classifier.dart';
 import '../core/duplicates.dart';
+import '../core/history.dart';
 import '../core/models.dart';
+import '../core/trips.dart';
 import 'gallery.dart';
 import 'store.dart';
 
@@ -25,19 +27,25 @@ class TrashResult {
   final int? bytes;
 }
 
+List<Trip> _findTrips((List<Spot>, Cities) input) => findTrips(input.$1, input.$2);
+
 /// 앱 전체 상태. 화면은 이것만 보고 그린다.
 class TidyModel extends ChangeNotifier {
   TidyModel({
     required this.gallery,
     required this.analyzer,
     required this.store,
+    Future<Cities> Function()? cities,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now,
+       _loadCities = cities;
 
   final Gallery gallery;
   final Analyzer analyzer;
   final Store store;
   final DateTime Function() _now;
+  final Future<Cities> Function()? _loadCities;
+  Cities? _cities;
 
   GalleryAccess? access;
   bool loading = true;
@@ -49,6 +57,10 @@ class TidyModel extends ChangeNotifier {
   Map<String, PhotoCategory> _moved = {};
   Set<String> _kept = {};
   List<DuplicateGroup> _groups = [];
+  List<Trip> _trips = [];
+
+  /// 정리·삭제·되돌리기·앨범 만들기 기록. 최신순.
+  List<HistoryEntry> history = [];
 
   /// 지울 목록. 시스템 확인 창을 통과하기 전에는 아무것도 지우지 않는다.
   final marked = <String>{};
@@ -77,6 +89,7 @@ class TidyModel extends ChangeNotifier {
       _moved = moved;
       _kept = kept;
       animate = await store.loadAnimate();
+      history = (await store.loadHistory()).reversed.toList();
       await _reload();
     }
     loading = false;
@@ -136,6 +149,7 @@ class TidyModel extends ChangeNotifier {
 
     var next = 0;
     final sinceNotice = Stopwatch()..start();
+    final began = _now();
     final unsaved = <Analysis>[];
     Future<void> flush() async {
       if (unsaved.isEmpty) return;
@@ -169,7 +183,27 @@ class TidyModel extends ChangeNotifier {
       await _regroup();
     } finally {
       scanning = false;
+      if (scanDone > 0) {
+        await _log(
+          HistoryEntry(
+            at: began,
+            deed: Deed.scan,
+            photos: scanDone,
+            seconds: _now().difference(began).inSeconds,
+            stopped: scanDone < scanTotal,
+          ),
+        );
+      }
       notifyListeners();
+    }
+  }
+
+  Future<void> _log(HistoryEntry e) async {
+    history = [e, ...history];
+    try {
+      await store.addHistory(e);
+    } catch (error) {
+      debugPrint('기록 저장 실패: $error');
     }
   }
 
@@ -184,7 +218,8 @@ class TidyModel extends ChangeNotifier {
       final bytes = await gallery.bytesOf(p.id);
       final signals = p.isVideo ? const Signals() : await analyzer.read(p);
       if (!p.isVideo && signals.metrics == null) return null;
-      return classify(p, signals, bytes: bytes);
+      final place = p.isScreenshot ? null : await gallery.placeOf(p.id);
+      return classify(p, signals, bytes: bytes, place: place);
     } catch (e) {
       debugPrint('분석 실패 ${p.id}: $e');
       return null;
@@ -197,6 +232,16 @@ class TidyModel extends ChangeNotifier {
         if (_analyses[p.id] case final a?) (p, a),
     ];
     _groups = input.length < 500 ? findDuplicates(input) : await compute(findDuplicates, input);
+    final spots = <Spot>[
+      for (final (p, a) in input)
+        if (a.place case (final lat, final lng)) (id: p.id, at: p.createdAt, lat: lat, lng: lng),
+    ];
+    if (spots.isEmpty || _loadCities == null) {
+      _trips = [];
+    } else {
+      final cities = _cities ??= await _loadCities();
+      _trips = await compute(_findTrips, (spots, cities));
+    }
   }
 
   // ---- 결과 ----
@@ -215,10 +260,85 @@ class TidyModel extends ChangeNotifier {
 
   PhotoCategory? categoryOf(String id) => _moved[id] ?? _analyses[id]?.category;
 
-  List<String> inCategory(PhotoCategory c, {ShotKind? shot}) {
+  /// 앨범을 직접 바꾼 사진은 그 앨범의 기본 갈래로 본다.
+  SubKind? kindOf(String id) {
+    final c = categoryOf(id), kind = _analyses[id]?.kind;
+    if (kind?.parent == c) return kind;
+    return switch (c) {
+      PhotoCategory.food => SubKind.meal,
+      PhotoCategory.screenshot => SubKind.other,
+      _ => null,
+    };
+  }
+
+  /// 여행별 사진. 최근 여행부터.
+  List<Trip> get trips => [
+    for (final t in _trips)
+      if (t.keepOnly(_byId.containsKey) case final alive when alive.ids.isNotEmpty) alive,
+  ];
+
+  /// 화면에 보이는 큰 묶음(여행, 종류)을 한 사진이 한 곳에만 들어가게 나눈 것. 여행이 먼저다.
+  List<Album> get folders => _exclusive([
+    for (final t in trips) (name: t.name, ids: t.ids),
+    for (final e in categories.entries) (name: e.key.label, ids: e.value),
+  ]);
+
+  /// 휴대폰 갤러리에 만들 수 있는 앨범 전부.
+  List<Album> get albums => [
+    for (final t in trips) (name: t.name, ids: t.ids),
+    for (final e in categories.entries)
+      if (SubKind.values.any((k) => k.parent == e.key))
+        for (final k in SubKind.values)
+          if (inCategory(e.key, kind: k) case final ids when ids.isNotEmpty)
+            (name: k.albumName, ids: ids),
+    for (final e in categories.entries)
+      if (!SubKind.values.any((k) => k.parent == e.key)) (name: e.key.label, ids: e.value),
+  ];
+
+  static List<Album> _exclusive(List<Album> albums) {
+    final used = <String>{};
+    return [
+      for (final a in albums)
+        if (a.ids.where(used.add).toList() case final ids when ids.isNotEmpty)
+          (name: a.name, ids: ids),
+    ];
+  }
+
+  /// [picked]를 휴대폰 갤러리의 진짜 앨범으로 만든다. 넣은 사진 수를 돌려준다.
+  Future<int> makeAlbums(List<Album> picked) async {
+    if (_asking) return 0;
+    _asking = true;
+    // 파일이 옮겨지는 기기에서는 한 사진이 한 앨범에만 들어갈 수 있다.
+    final albums = gallery.albumsMoveFiles ? _exclusive(picked) : picked;
+    final int n;
+    try {
+      n = await gallery.makeAlbums(albums);
+    } finally {
+      _asking = false;
+    }
+    if (n > 0) {
+      await _log(HistoryEntry(at: _now(), deed: Deed.albums, photos: n, albums: albums.length));
+      notifyListeners();
+    }
+    return n;
+  }
+
+  /// 용량이 큰 순서. 남기기로 한 것은 뺀다.
+  List<String> large({required bool video}) => [
+    for (final p in items)
+      if (p.isVideo == video &&
+          !_kept.contains(p.id) &&
+          bytesOf(p.id) >= (video ? largeVideo : largePhoto))
+        p.id,
+  ]..sort((a, b) => bytesOf(b).compareTo(bytesOf(a)));
+
+  static const largePhoto = 10 << 20;
+  static const largeVideo = 50 << 20;
+
+  List<String> inCategory(PhotoCategory c, {SubKind? kind}) {
     final ids = [
       for (final p in items)
-        if (categoryOf(p.id) == c && (shot == null || _analyses[p.id]?.shotKind == shot)) p.id,
+        if (categoryOf(p.id) == c && (kind == null || kindOf(p.id) == kind)) p.id,
     ];
     if (c == PhotoCategory.video) {
       ids.sort((a, b) => bytesOf(b).compareTo(bytesOf(a)));
@@ -315,6 +435,9 @@ class TidyModel extends ChangeNotifier {
       ];
       gone.forEach(_byId.remove);
       marked.removeAll(gone);
+      await _log(
+        HistoryEntry(at: _now(), deed: Deed.trash, photos: gone.length, bytes: result.bytes),
+      );
       // 남긴 한 장이 지워졌을 수 있으니 묶음을 다시 계산한다.
       await _regroup();
       notifyListeners();
@@ -332,6 +455,7 @@ class TidyModel extends ChangeNotifier {
       _asking = false;
     }
     if (back.isNotEmpty) {
+      await _log(HistoryEntry(at: _now(), deed: Deed.restore, photos: back.length));
       await _reload();
       notifyListeners();
     }

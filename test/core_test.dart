@@ -49,14 +49,36 @@ void main() {
       );
     });
 
+    test('음식 사진을 식사와 카페로 다시 나눈다', () {
+      SubKind? k(Map<String, double> l) => run(photo('a'), Signals(labels: l)).kind;
+      expect(k(const {'Food': 0.9, 'Sushi': 0.8, 'Tableware': 0.9}), SubKind.meal);
+      expect(k(const {'Food': 0.9, 'Coffee': 0.8, 'Tableware': 0.9}), SubKind.cafe);
+      expect(k(const {'Cake': 0.9, 'Pizza': 0.6}), SubKind.cafe);
+      expect(k(const {'Food': 0.9}), SubKind.meal);
+      expect(run(photo('a'), const Signals(labels: {'Dog': 0.9})).kind, isNull);
+      final real = File('test/fixtures/mlkit_labels.txt').readAsLinesSync().toSet();
+      expect(cafeLabels.difference(real), isEmpty);
+    });
+
     test('스크린샷을 글자로 다시 나눈다', () {
-      expect(classifyShot('인증번호는 123456'), ShotKind.code);
-      expect(classifyShot('고객님의 택배가 배송 완료되었습니다'), ShotKind.delivery);
-      expect(classifyShot('오늘의 특가 무료 배송 장바구니 32,000원'), ShotKind.shopping);
-      expect(classifyShot('연남동 맛집 영업 중 방문자 리뷰 312'), ShotKind.place);
-      expect(classifyShot('오후 3:20 안녕 오후 3:25 응'), ShotKind.chat);
-      expect(classifyShot('좋아 2¢3:20 f 오후 3:25 출발할게'), ShotKind.chat);
-      expect(classifyShot('9:41 아무 글자'), ShotKind.other);
+      expect(classifyShot('인증번호는 123456'), SubKind.code);
+      expect(classifyShot('고객님의 택배가 배송 완료되었습니다'), SubKind.delivery);
+      expect(classifyShot('오늘의 특가 무료 배송 장바구니 32,000원'), SubKind.shopping);
+      expect(classifyShot('연남동 맛집 영업 중 방문자 리뷰 312'), SubKind.place);
+      expect(classifyShot('사이즈표 S M L 총장 68 70 72 바로 구매'), SubKind.sizes);
+      expect(classifyShot('어깨너비 48 가슴 단면 55 소매길이 60'), SubKind.sizes);
+      expect(classifyShot('이체 완료 50,000원 받는 분'), SubKind.document);
+      expect(classifyShot('전자 영수증 합계 9,500원 할인 500원'), SubKind.document);
+      expect(classifyShot('장바구니 합계 32,000원 무료 배송'), SubKind.shopping);
+      expect(
+        classifyShot('거기 맛있대 오후 1:02 얼마야 오후 1:03 9,000원 할인하더라 오후 1:05'),
+        SubKind.chat,
+        reason: '대화에서 가격을 얘기해도 대화다',
+      );
+      expect(classifyShot('맛집 영업시간 오전 11:00 ~ 오후 3:00 오후 5:00 라스트오더'), SubKind.place);
+      expect(classifyShot('오후 3:20 안녕 오후 3:25 응'), SubKind.chat);
+      expect(classifyShot('좋아 2¢3:20 f 오후 3:25 출발할게'), SubKind.chat);
+      expect(classifyShot('9:41 아무 글자'), SubKind.other);
     });
   });
 
@@ -189,6 +211,8 @@ void main() {
     expect(json.toString(), isNot(contains('482913')));
     expect(Analysis.tryParse(json)!.toJson().toString(), json.toString());
     expect(Analysis.tryParse({...json, 'v': 0}), isNull);
+    final b = classify(photo('b'), const Signals(), bytes: 1, place: (35.17, 136.9));
+    expect(Analysis.tryParse(b.toJson())!.place, (35.17, 136.9));
     expect(Analysis.tryParse('깨진 값'), isNull);
   });
 }

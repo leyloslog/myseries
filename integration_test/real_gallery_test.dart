@@ -1,17 +1,21 @@
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_tidy/core/models.dart';
+import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/device_analyzer.dart';
 import 'package:photo_tidy/data/device_gallery.dart';
 import 'package:photo_tidy/data/gallery.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
 import 'package:photo_tidy/ui/app.dart';
+import 'package:photo_tidy/ui/scan.dart';
 
 /// 진짜 갤러리·진짜 ML Kit으로 돌린다. tool/e2e_android.sh 가 사진을 넣고,
 /// 시스템 삭제 확인 창의 "허용"을 눌러 준다. 갤러리 사진을 지우므로
@@ -20,18 +24,35 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('실제 갤러리에서 분석하고, 지우고, 되돌린다', (t) async {
-    const expected = 12;
+    const expected = 17;
     final dir = await (await getTemporaryDirectory()).createTemp('e2e');
     final gallery = DeviceGallery();
     final analyzer = DeviceAnalyzer(gallery);
-    final model = TidyModel(gallery: gallery, analyzer: analyzer, store: Store(dir));
+    final model = TidyModel(
+      gallery: gallery,
+      analyzer: analyzer,
+      store: Store(dir),
+      cities: () async => Cities.parse(await rootBundle.loadString('assets/cities.tsv')),
+    );
     await t.pumpWidget(TidyApp(model: model));
     await model.start();
     await t.pump();
     expect(model.access, GalleryAccess.full);
     expect(model.items, hasLength(expected));
 
-    await model.scan(ScanRange.all);
+    // 정리를 시작하고 앱을 나간다. 끝나면 스크립트가 앱을 다시 연다.
+    AppLifecycleState? state() => WidgetsBinding.instance.lifecycleState;
+    var away = false;
+    final scan = scanAwake(model, ScanRange.all);
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await SystemNavigator.pop();
+    model.addListener(() => away |= state() == AppLifecycleState.paused && model.scanning);
+    await scan;
+    expect(away, isTrue, reason: '앱을 나간 동안에도 정리가 이어졌다');
+    for (var i = 0; i < 90 && state() != AppLifecycleState.resumed; i++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    expect(state(), AppLifecycleState.resumed);
     await t.pump(const Duration(seconds: 1));
 
     final names = <String, String>{};
@@ -41,7 +62,7 @@ void main() {
       final a = model.analysis(p.id);
       // ignore: avoid_print
       print(
-        'E2E ${names[p.id]}: ${a?.category.label} / ${a?.shotKind?.label} / '
+        'E2E ${names[p.id]}: ${a?.category.label} / ${a?.kind?.label} / '
         '${a?.junk?.label} / ${a?.bytes}B / 얼굴 ${a?.hasFace}',
       );
     }
@@ -63,8 +84,8 @@ void main() {
     expect(model.categoryOf(id('coffee')), PhotoCategory.food);
     expect(model.analysis(id('portrait'))!.hasFace, isTrue);
     expect(model.categoryOf(id('receipt')), PhotoCategory.document);
-    expect(model.analysis(id('otp'))!.shotKind, ShotKind.code, reason: '한글 글자 인식');
-    expect(model.analysis(id('chat_a'))!.shotKind, ShotKind.chat);
+    expect(model.analysis(id('otp'))!.kind, SubKind.code, reason: '한글 글자 인식');
+    expect(model.analysis(id('chat_a'))!.kind, SubKind.chat);
     expect(model.junk[JunkReason.blurry], contains(id('bike_blurry')));
     expect(model.junk[JunkReason.dark], contains(id('dark')));
     final group = model.duplicates.firstWhere((g) => g.ids.contains(id('cat')));
@@ -85,6 +106,20 @@ void main() {
     // 시스템 확인 창 → 허용
     expect(await model.restore(target), 2);
     expect(await DeviceGallery().load(), hasLength(expected));
+
+    // 여행 묶기와 진짜 앨범 만들기. 시스템 확인 창 → 허용
+    final trip = {for (var i = 1; i <= 5; i++) id('trip_$i')};
+    expect(model.trips.single.name, '26나고야');
+    expect(model.trips.single.ids.toSet(), trip);
+    expect(await model.makeAlbums(model.albums), expected);
+    await model.refresh();
+    expect(model.items, hasLength(expected));
+    expect(model.pendingIn(ScanRange.all), 0, reason: '옮겨도 다시 분석하지 않는다');
+    expect(model.items.where((p) => p.isScreenshot), hasLength(3), reason: '옮겨도 스크린샷으로 안다');
+    final paths = await PhotoManager.getAssetPathList(type: RequestType.common);
+    final album = paths.firstWhere((p) => p.name == '26나고야');
+    expect({for (final e in await album.getAssetListRange(start: 0, end: 99)) e.id}, trip);
+    expect(model.history.map((e) => e.deed.name), ['albums', 'restore', 'trash', 'scan']);
 
     // ignore: avoid_print
     print('E2E 통과 (${Platform.operatingSystemVersion})');

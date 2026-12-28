@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'models.dart';
 
 /// ML Kit 기본 모델의 라벨 → 폴더. 모델에 있는 이름인지 테스트에서 확인한다.
@@ -174,9 +176,40 @@ const labelRules = <PhotoCategory, Set<String>>{
   PhotoCategory.document: {'Paper', 'Receipt', 'Passport', 'Newspaper', 'Whiteboard', 'Blackboard'},
 };
 
+/// 음식 라벨 가운데 카페로 볼 것.
+const cafeLabels = {
+  'Coffee',
+  'Cappuccino',
+  'Cup',
+  'Cake',
+  'Icing',
+  'Cookie',
+  'Gelato',
+  'Juice',
+  'Pie',
+  'Pasteles',
+};
+
+/// 식사인지 카페인지 가려 주지 못하는 라벨.
+const _vagueFood = {'Food', 'Cuisine', 'Eating', 'Tableware', 'Cutlery', 'Bread', 'Fruit'};
+
 final _receipt = RegExp(
   r'영수증|합\s*계|부가세|승인번호|사업자\s*등록|계약서|계약\s*(번호|기간|금액)|임대차|견적서|세금계산서|receipt|invoice|contract',
   caseSensitive: false,
+);
+
+/// 캡처에서만 문서로 볼 말. 상품 화면에도 나오는 '합계', '할인'은 넣지 않는다.
+final _papers = RegExp(
+  r'영수증|부가세|승인번호|사업자\s*등록|계약서|임대차|견적서|세금계산서|거래\s*(내역|명세)|이체\s*(완료|결과|확인)|송금\s*(완료|확인)|'
+  r'청구서|고지서|명세서|증명서|신청서|확인서|통지서|안내문|공고문|보고서|제\s*\d+\s*조|receipt|invoice|contract',
+  caseSensitive: false,
+);
+final _sizeTitle = RegExp(
+  r'사이즈\s*(표|가이드|안내|정보|조견표|차트)|실측\s*(사이즈|표)|size\s*(chart|guide|table)',
+  caseSensitive: false,
+);
+final _sizeWord = RegExp(
+  r'총\s*장|어깨\s*(너비|단면)|가슴\s*(단면|둘레)|소매\s*(길이|기장|통)|허리\s*(단면|둘레)|엉덩이\s*(단면|둘레)|허벅지\s*(단면|둘레)|밑위|밑단|발\s*길이|굽\s*높이',
 );
 final _code = RegExp(
   r'인증\s*(번호|코드)|verification code|one[- ]time (pass|code)|\bOTP\b',
@@ -215,16 +248,31 @@ bool isJunkDue(PhotoItem p, JunkReason reason, DateTime now) {
   };
 }
 
-ShotKind classifyShot(String text) {
-  if (_code.hasMatch(text)) return ShotKind.code;
+SubKind classifyShot(String text) {
+  if (_code.hasMatch(text)) return SubKind.code;
+  // 말풍선마다 '오후 3:20'이 붙는다. 대화에서 맛집이나 가격을 얘기해도 대화로 본다.
+  final times = _chatTime.allMatches(text).length;
+  final place = _place.hasMatch(text);
+  if (times >= 3 && !place) return SubKind.chat;
+  final measures = {for (final m in _sizeWord.allMatches(text)) m[0]!.replaceAll(' ', '')};
+  if (_sizeTitle.hasMatch(text) || measures.length >= 2) return SubKind.sizes;
+  if (_papers.hasMatch(text)) return SubKind.document;
   // 상품 화면의 "무료 배송" 같은 문구와 섞이지 않도록 쇼핑을 먼저 걸러낸다.
   final shopping = _shopping.hasMatch(text);
-  if (_delivery.hasMatch(text) && !shopping) return ShotKind.delivery;
-  if (_place.hasMatch(text)) return ShotKind.place;
-  if (shopping) return ShotKind.shopping;
+  if (_delivery.hasMatch(text) && !shopping) return SubKind.delivery;
+  if (place) return SubKind.place;
+  if (shopping) return SubKind.shopping;
   // 글자 인식이 '오후'를 놓치기도 해서, 하나만 온전하면 나머지는 시각만 본다.
-  if (_chatTime.hasMatch(text) && _anyTime.allMatches(text).length >= 2) return ShotKind.chat;
-  return ShotKind.other;
+  if (times > 0 && _anyTime.allMatches(text).length >= 2) return SubKind.chat;
+  return SubKind.other;
+}
+
+/// 카페 라벨이 식사 라벨보다 뚜렷하면 카페.
+SubKind classifyFood(Map<String, double> labels) {
+  double best(Iterable<String> names) => names.map((n) => labels[n] ?? 0).reduce(max);
+  final cafe = best(cafeLabels);
+  final meal = best(labelRules[PhotoCategory.food]!.difference(cafeLabels).difference(_vagueFood));
+  return cafe > meal ? SubKind.cafe : SubKind.meal;
 }
 
 /// 글자를 읽어야 분류를 정할 수 있는 사진인지. 글자 인식은 느려서 필요한 때만 한다.
@@ -264,12 +312,13 @@ PhotoCategory _categoryOf(PhotoItem p, Signals s) {
 }
 
 /// 얼굴·영수증·계약·즐겨찾기는 후보에서 항상 뺀다.
-JunkReason? _junkOf(PhotoItem p, Signals s, PhotoCategory c, ShotKind? shot) {
+JunkReason? _junkOf(PhotoItem p, Signals s, PhotoCategory c, SubKind? kind) {
   if (p.isVideo || p.isFavorite || s.faceCount > 0) return null;
-  if (c == PhotoCategory.document || _receipt.hasMatch(s.text)) return null;
+  final paper = c == PhotoCategory.document || kind == SubKind.document;
+  if (paper || _receipt.hasMatch(s.text)) return null;
 
-  if (shot == ShotKind.code) return JunkReason.code;
-  if (shot == ShotKind.delivery) return JunkReason.delivery;
+  if (kind == SubKind.code) return JunkReason.code;
+  if (kind == SubKind.delivery) return JunkReason.delivery;
 
   final m = s.metrics;
   if (m == null || s.text.trim().length >= 10) return null;
@@ -281,16 +330,21 @@ JunkReason? _junkOf(PhotoItem p, Signals s, PhotoCategory c, ShotKind? shot) {
   return null;
 }
 
-Analysis classify(PhotoItem p, Signals s, {required int bytes}) {
+Analysis classify(PhotoItem p, Signals s, {required int bytes, (double, double)? place}) {
   final category = _categoryOf(p, s);
-  final shot = category == PhotoCategory.screenshot ? classifyShot(s.text) : null;
+  final kind = switch (category) {
+    PhotoCategory.screenshot => classifyShot(s.text),
+    PhotoCategory.food => classifyFood(s.labels),
+    _ => null,
+  };
   return Analysis(
     id: p.id,
     modifiedAt: p.modifiedAt,
     category: category,
     bytes: bytes,
-    shotKind: shot,
-    junk: _junkOf(p, s, category, shot),
+    place: place,
+    kind: kind,
+    junk: _junkOf(p, s, category, kind),
     hasFace: s.faceCount > 0,
     textHash: _fnv1a(s.text.replaceAll(RegExp(r'\s'), '')),
     metrics: s.metrics,

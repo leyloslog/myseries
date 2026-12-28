@@ -1,6 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 
 import '../core/models.dart';
@@ -15,7 +15,7 @@ class DeviceGallery implements Gallery {
 
   static const _permission = PermissionRequestOption(
     iosAccessLevel: IosAccessLevel.readWrite,
-    androidPermission: AndroidPermission(type: RequestType.common, mediaLocation: false),
+    androidPermission: AndroidPermission(type: RequestType.common, mediaLocation: true),
   );
 
   @override
@@ -95,6 +95,18 @@ class DeviceGallery implements Gallery {
   }
 
   @override
+  Future<(double, double)?> placeOf(String id) async {
+    try {
+      final at = await _entities[id]?.latlngAsync();
+      // 위치를 못 잡은 사진에 0,0이 적히는 일이 있다.
+      if (at == null || (at.latitude == 0 && at.longitude == 0)) return null;
+      return (at.latitude, at.longitude);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
   Future<Set<String>> trash(List<String> ids) async {
     // 그사이 다른 앱에서 지운 사진이 섞이면 요청 전체가 실패하므로 먼저 거른다.
     final alive = <String>[];
@@ -138,4 +150,21 @@ class DeviceGallery implements Gallery {
     back.forEach(_trashed.remove);
     return back;
   }
+
+  static const _albums = MethodChannel('photo_tidy/albums');
+
+  @override
+  bool get albumsMoveFiles => Platform.isAndroid;
+
+  @override
+  Future<int> makeAlbums(List<Album> albums) async =>
+      await _albums.invokeMethod<int>('make', [
+        for (final a in albums)
+          {
+            'name': a.name,
+            'ids': a.ids,
+            'video': [for (final id in a.ids) _entities[id]?.type == AssetType.video],
+          },
+      ]) ??
+      0;
 }

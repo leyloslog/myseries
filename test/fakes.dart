@@ -61,7 +61,26 @@ class FakeGallery implements Gallery {
   Future<Uint8List?> thumbnail(String id, int size) async =>
       files[id] == null ? null : fixture(files[id]!);
   @override
-  Future<int> bytesOf(String id) async => 2 << 20;
+  Future<int> bytesOf(String id) async => sizes[id] ?? 2 << 20;
+
+  final sizes = <String, int>{};
+  final places = <String, (double, double)>{};
+  @override
+  Future<(double, double)?> placeOf(String id) async => places[id];
+
+  @override
+  bool albumsMoveFiles = false;
+
+  /// 휴대폰 갤러리에 만들어진 앨범.
+  final made = <String, List<String>>{};
+  @override
+  Future<int> makeAlbums(List<Album> albums) async {
+    if (!approve) return 0;
+    for (final a in albums) {
+      made[a.name] = a.ids;
+    }
+    return {for (final a in albums) ...a.ids}.length;
+  }
 
   @override
   Future<Set<String>> trash(List<String> ids) async {

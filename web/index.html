@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <base href="$FLUTTER_BASE_HREF">
 <title>사진정리 체험판</title>
-<meta name="claude:search" content="휴대폰 사진을 앨범으로 나누고 비슷한 사진과 흔들린 사진을 골라 지우는 앱 '사진정리'의 웹 체험판. 예시 사진 381장으로 보관함, 정리, 앨범, 삭제, 되돌리기를 직접 눌러볼 수 있다. 애플 사진 앱처럼 단순한 흑백 화면이고 라이트와 다크를 따른다.">
+<meta name="claude:search" content="휴대폰 사진을 앨범으로 나누고 비슷한 사진과 흔들린 사진을 골라 지우는 앱 '사진정리'의 웹 체험판. 예시 사진 433장으로 보관함, 정리, 앨범, 삭제, 되돌리기를 직접 눌러볼 수 있다. 애플 사진 앱처럼 단순한 흑백 화면이고 라이트와 다크를 따른다.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 @font-face{font-family:Pretendard;font-weight:400;src:url(assets/assets/fonts/Pretendard-Regular.otf)}
@@ -41,17 +41,19 @@ small{display:block;font-size:13px;line-height:1.5;color:var(--dim)}
 <main>
  <div class="about">
   <h1>사진정리 체험판</h1>
-  <p>예시 사진 381장으로 움직여요. 내 갤러리와는 연결되지 않아요.</p>
+  <p>예시 사진 433장으로 움직여요. 내 갤러리와는 연결되지 않아요.</p>
   <div class="pick" role="group" aria-label="버전">
    <button type="button" aria-pressed="true">애니메이션</button>
    <button type="button" aria-pressed="false">기본</button>
   </div>
   <ul>
-   <li><b>보관함</b>모든 사진을 봐요. 눌러서 크게 보고, ‘선택’으로 여러 장을 골라요.</li>
-   <li><b>정리</b>‘정리 시작’을 누르면 음식, 인물, 여행 같은 앨범으로 나눠요. 애니메이션 버전은 그 모습이 전체 화면으로 나오고, 기본 버전은 진행 막대만 나와요. 버전 버튼을 다시 누르면 처음부터 볼 수 있어요.</li>
-   <li><b>비슷한 사진 · 지워도 될 사진</b>지울 만한 사진을 모아 보여줘요. 고른 뒤 ‘삭제’를 누르면 한 번 더 확인해요.</li>
+   <li><b>정리</b>‘정리 시작’을 누르면 앨범으로 나눠요. 애니메이션 버전은 그 모습이 전체 화면으로 나와요. 버전 버튼을 다시 누르면 처음부터 볼 수 있어요.</li>
+   <li><b>여행</b>집에서 먼 곳에서 이어 찍은 사진을 ‘26나고야’처럼 묶어요.</li>
+   <li><b>지울 사진</b>비슷한 사진, 지워도 될 사진, 용량이 큰 항목을 모아 보여줘요. 고른 뒤 ‘삭제’를 누르면 한 번 더 확인해요.</li>
+   <li><b>휴대폰에 만들기</b>나눈 앨범을 골라 사진 앱에도 만들어요. 체험판에서는 흉내만 내요.</li>
+   <li><b>정리 기록</b>언제 몇 장을 정리하고 지웠는지 남아요.</li>
   </ul>
-  <small>체험판은 사진 속 내용을 미리 적어 두었고, 삭제 확인 창은 흉내예요. 실제 앱은 휴대폰 안의 AI가 사진을 읽고, 휴대폰이 띄우는 창에서 허용해야 갤러리에서 지워져요. 아이폰에서는 되돌리기 대신 사진 앱의 ‘최근 삭제된 항목’에서 복구해요.<br><br>예시 사진: scikit-image 예제 이미지, 누각 danielbuechele, 꽃 vultilion(Flickr, CC BY 2.0). 일부는 잘라내거나 흐리게 바꿨고, 노을 그림, 캡처, 영수증은 지어낸 예시예요. 글꼴 Pretendard(SIL OFL 1.1).</small>
+  <small>체험판은 사진 속 내용을 미리 적어 두었고, 삭제 확인 창은 흉내예요. 실제 앱은 휴대폰 안의 AI가 사진을 읽고, 휴대폰이 띄우는 창에서 허용해야 갤러리에서 지워져요. 아이폰에서는 되돌리기 대신 사진 앱의 ‘최근 삭제된 항목’에서 복구해요.<br><br>예시 사진: scikit-image 예제 이미지, 누각 danielbuechele, 꽃 vultilion(Flickr, CC BY 2.0). 일부는 잘라내거나 흐리게 바꿨고, 비빔밥과 노을 그림, 캡처, 영수증, 찍은 곳과 날짜는 지어낸 예시예요. 도시 이름 GeoNames(CC BY 4.0). 글꼴 Pretendard(SIL OFL 1.1).</small>
  </div>
  <div class="phone"><div id="app"><p id="wait">불러오는 중</p></div></div>
 </main>

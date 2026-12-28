@@ -133,6 +133,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
               Text(
                 [
                   m.categoryOf(id)?.label ?? '정리 전',
+                  if (m.trips.where((t) => t.ids.contains(id)).firstOrNull case final t?) t.name,
                   if (item.isVideo) '동영상',
                   if (bytes > 0) size(bytes),
                 ].join(' · '),

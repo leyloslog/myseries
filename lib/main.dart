@@ -1,7 +1,9 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'core/trips.dart';
 import 'data/device_analyzer.dart';
 import 'data/device_gallery.dart';
 import 'data/store.dart';
@@ -16,6 +18,14 @@ Future<void> main() async {
     gallery: gallery,
     analyzer: DeviceAnalyzer(gallery),
     store: Store(await getApplicationSupportDirectory()),
+    cities: () async => Cities.parse(await rootBundle.loadString('assets/cities.tsv')),
+  );
+  LicenseRegistry.addLicense(
+    () => Stream.value(
+      const LicenseEntryWithLineBreaks([
+        'GeoNames',
+      ], '도시 이름과 위치: GeoNames (geonames.org), CC BY 4.0'),
+    ),
   );
   runApp(TidyApp(model: model));
   await model.start();

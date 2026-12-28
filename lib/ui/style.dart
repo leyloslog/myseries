@@ -132,6 +132,13 @@ String size(int bytes) {
   return '${(bytes / 1024).ceil()}KB';
 }
 
+/// '1월 1일 – 5일'
+String period(DateTime a, DateTime b) {
+  final from = '${a.month}월 ${a.day}일';
+  if (a.year == b.year && a.month == b.month) return a.day == b.day ? from : '$from – ${b.day}일';
+  return '$from – ${b.month}월 ${b.day}일';
+}
+
 /// 평소에는 화면을 꽉 채우고, 글자를 키워 내용이 넘치면 스크롤된다.
 class FillScroll extends StatelessWidget {
   const FillScroll({super.key, required this.child});
@@ -180,6 +187,8 @@ class ListRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.last = false,
+    this.note,
+    this.plain = false,
   });
 
   final String title;
@@ -189,9 +198,15 @@ class ListRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool last;
 
+  /// 제목 아래 작은 글씨.
+  final String? note;
+
+  /// 누르는 줄이 아니라 읽기만 하는 줄. 흐리게 하지 않는다.
+  final bool plain;
+
   @override
   Widget build(BuildContext context) {
-    final color = onTap == null ? context.dim : context.ink;
+    final color = onTap == null && !plain ? context.dim : context.ink;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -209,7 +224,17 @@ class ListRow extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: Text(title, style: body.copyWith(color: color)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: body.copyWith(color: color)),
+                            if (note != null)
+                              Text(
+                                note!,
+                                style: TextStyle(fontSize: 13, height: 1.5, color: context.dim),
+                              ),
+                          ],
+                        ),
                       ),
                       if (value != null) Text(value!, style: body.copyWith(color: context.dim)),
                       if (trailing != null) ...[

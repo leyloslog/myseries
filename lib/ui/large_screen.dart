@@ -1,0 +1,62 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/tidy_model.dart';
+import 'chips.dart';
+import 'mark_bar.dart';
+import 'photo_grid.dart';
+import 'style.dart';
+
+/// 용량을 많이 차지하는 동영상과 사진.
+class LargeScreen extends StatefulWidget {
+  const LargeScreen({super.key});
+
+  @override
+  State<LargeScreen> createState() => _LargeScreenState();
+}
+
+class _LargeScreenState extends State<LargeScreen> {
+  bool? _video;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = ModelScope.of(context);
+    final videos = m.large(video: true), photos = m.large(video: false);
+    // 다 지워서 비어버린 쪽에 머물지 않게 한다.
+    final video = photos.isEmpty || (videos.isNotEmpty && (_video ?? true));
+    final ids = video ? videos : photos;
+    return Scaffold(
+      extendBody: true,
+      appBar: AppBar(title: const Text('용량이 큰 항목')),
+      bottomNavigationBar: const MarkBar(),
+      body: Builder(
+        builder: (context) => CustomScrollView(
+          slivers: [
+            if (videos.isNotEmpty && photos.isNotEmpty)
+              SliverToBoxAdapter(
+                child: Chips([
+                  ('동영상 ${count(videos.length)}', video, () => setState(() => _video = true)),
+                  ('사진 ${count(photos.length)}', !video, () => setState(() => _video = false)),
+                ]),
+              ),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Text(
+                  ids.isEmpty
+                      ? '확인할 항목 없음'
+                      : '${(video ? TidyModel.largeVideo : TidyModel.largePhoto) >> 20}MB가 넘는 '
+                            '${video ? '동영상' : '사진'}, 큰 순서 · 모두 ${size(m.bytesOfAll(ids))}',
+                  style: note.copyWith(color: context.dim),
+                ),
+              ),
+            ),
+            PhotoGrid(ids, selecting: true, showSize: true),
+            SliverPadding(
+              padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 24),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

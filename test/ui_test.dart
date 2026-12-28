@@ -7,13 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_tidy/core/models.dart';
+import 'package:photo_tidy/core/trips.dart';
 import 'package:photo_tidy/data/gallery.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
 import 'package:photo_tidy/ui/app.dart';
-import 'package:photo_tidy/ui/category_screen.dart';
+import 'package:photo_tidy/ui/album_screen.dart';
 import 'package:photo_tidy/ui/photo_screen.dart';
-import 'package:photo_tidy/ui/style.dart' show size;
 import 'package:photo_tidy/ui/thumb.dart';
 
 import 'fakes.dart';
@@ -82,6 +82,7 @@ void main() {
       analyzer: FakeAnalyzer(files),
       store: Store(dir),
       now: () => now,
+      cities: () async => Cities.parse(File('assets/cities.tsv').readAsStringSync()),
     );
   });
   // 애니메이션을 끈 흐름이 기본이고, 켠 흐름은 따로 확인한다.
@@ -166,6 +167,11 @@ void main() {
     expect(gallery.photos, hasLength(16));
   });
 
+  Future<void> toTop(WidgetTester t) async {
+    await t.drag(find.byType(CustomScrollView).last, const Offset(0, 3000));
+    await settle(t, 6);
+  }
+
   Future<void> startShow(WidgetTester t) async {
     await launch(t);
     await tap(t, find.text('정리'));
@@ -175,27 +181,28 @@ void main() {
     await t.pump();
   }
 
-  testWidgets('정리 애니메이션이 끝까지 나오고 실제 결과를 보여준다', (t) async {
+  testWidgets('정리 애니메이션은 읽기와 앨범 나누기만 하고 바로 결과로 넘어간다', (t) async {
     await startShow(t);
     final seen = <String>{};
-    for (var i = 0; i < 260 && find.text('결과 보기').evaluate().isEmpty; i++) {
+    for (
+      var i = 0;
+      i < 200 &&
+          (i < 5 ||
+              find.textContaining('보기').evaluate().isNotEmpty ||
+              find.text('건너뛰기').evaluate().isNotEmpty);
+      i++
+    ) {
       await settle(t, 1);
       expect(t.takeException(), isNull);
       for (final w in t.widgetList<Text>(find.byType(Text))) {
         if (w.data case final s? when seen.add(s)) await shot(t, 'show_${seen.length}');
       }
     }
-    await settle(t, 20);
-    final spare = {
-      for (final g in model.duplicates) ...g.extras.keys,
-      for (final ids in model.junk.values) ...ids,
-    };
-    expect(seen, containsAll(['내용 읽는 중', '비슷한 사진 발견', '앨범으로 나누는 중']));
-    expect(find.text(size(model.bytesOfAll(spare))), findsOneWidget);
-    expect(find.text('16장 가운데 ${spare.length}장'), findsOneWidget);
-    expect(gallery.trashCalls, isEmpty, reason: '흩어지는 연출은 실제 삭제가 아니다');
-    expect(gallery.photos, hasLength(16));
-    await tap(t, find.text('결과 보기'));
+    expect(seen, containsAll(['내용 읽는 중', '앨범으로 나누는 중']));
+    expect(seen.where((s) => s.contains('발견') || s.contains('스크린샷도')), isEmpty);
+    expect(gallery.trashCalls, isEmpty);
+    await settle(t, 8);
+    expect(find.text('건너뛰기'), findsNothing);
     expect(find.text('앨범'), findsOneWidget);
   });
 
@@ -214,12 +221,11 @@ void main() {
     t.view.physicalSize = const Size(640, 1136);
     t.platformDispatcher.textScaleFactorTestValue = 1.6;
     addTearDown(t.platformDispatcher.clearAllTestValues);
-    for (var i = 0; i < 260 && find.text('결과 보기').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 90; i++) {
       await settle(t, 1);
       expect(t.takeException(), isNull);
     }
-    await tap(t, find.text('결과 보기'));
-    expect(t.takeException(), isNull);
+    expect(find.text('건너뛰기'), findsNothing);
   });
 
   testWidgets('보관함: 분석하지 않아도 골라서 지우고, 크게 보다가 지우고 되돌린다', (t) async {
@@ -314,10 +320,7 @@ void main() {
     await tap(t, find.text('스크린샷'));
     expect(find.text('대화 2'), findsOneWidget);
     await tap(t, find.text('인증번호 1'));
-    final photo = find.descendant(
-      of: find.byType(CategoryScreen),
-      matching: find.byType(PhotoTile),
-    );
+    final photo = find.descendant(of: find.byType(AlbumScreen), matching: find.byType(PhotoTile));
     expect(photo, findsOneWidget);
     await shot(t, '10_album');
 
@@ -359,7 +362,57 @@ void main() {
     model.mark(['cat-0']);
     await settle(t);
     expect(t.takeException(), isNull);
-    await tap(t, find.text('비슷한 사진'));
-    expect(t.takeException(), isNull);
+    for (final (row, reason) in [('비슷한 사진', '비슷한 사진'), ('휴대폰에 만들기', '앨범 만들기'), ('정리 기록', '기록')]) {
+      if (row == '정리 기록') await toTop(t);
+      await tap(t, find.text(row));
+      expect(t.takeException(), isNull, reason: reason);
+      await t.pageBack();
+      await settle(t, 6);
+    }
+  });
+
+  testWidgets('여행 앨범, 큰 항목, 휴대폰에 앨범 만들기, 정리 기록', (t) async {
+    for (var i = 0; i < 6; i++) {
+      final id = 'trip-$i';
+      gallery.files[id] = ['rocket', 'coffee', 'cat'][i % 3];
+      gallery.photos.add(photo(id, at: DateTime(2027, 1, 1 + i, 10)));
+      gallery.places[id] = (35.17, 136.9);
+    }
+    gallery.photos.add(photo('clip', video: true));
+    gallery.files['clip'] = 'bike';
+    gallery.sizes['clip'] = 300 << 20;
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await tap(t, find.text('정리'));
+    await shot(t, '13_trips');
+
+    await tap(t, find.text('용량이 큰 사진·동영상'));
+    expect(find.text('300.0MB'), findsOneWidget);
+    await shot(t, '14_large');
+    await t.pageBack();
+    await settle(t, 6);
+
+    await tap(t, find.text('27나고야'));
+    expect(find.text('1월 1일 – 6일'), findsOneWidget);
+    expect(find.byType(PhotoTile), findsNWidgets(6));
+    await shot(t, '15_trip');
+    await t.pageBack();
+    await settle(t, 6);
+
+    await tap(t, find.text('휴대폰에 만들기'));
+    await shot(t, '16_make');
+    expect(gallery.made, isEmpty);
+    await tap(t, find.text('카페'));
+    await tap(t, find.textContaining('개 만들기'));
+    expect(gallery.made['27나고야'], hasLength(6));
+    expect(gallery.made.keys, isNot(contains('카페')), reason: '고르지 않은 앨범');
+    expect(gallery.made.keys, isNot(contains('기타')), reason: '분류 못 한 것은 처음에 빼 둔다');
+
+    await settle(t, 40);
+    await toTop(t);
+    await tap(t, find.text('정리 기록'));
+    expect(find.text('휴대폰에 앨범 ${gallery.made.length}개 만듦'), findsOneWidget);
+    expect(find.text('사진 23장 정리'), findsOneWidget);
+    await shot(t, '17_history');
   });
 }

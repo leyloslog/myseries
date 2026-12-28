@@ -1,0 +1,91 @@
+package com.soyellll.photo_tidy
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.IBinder
+import android.os.PowerManager
+
+/**
+ * 정리하는 동안 떠 있는 알림. 이 서비스가 있으면 앱을 나가거나 화면을 꺼도
+ * 시스템이 앱을 멈추지 않는다. 분석은 앱 안에서 그대로 돈다.
+ */
+class ScanService : Service() {
+    private var awake: PowerManager.WakeLock? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val done = intent?.getIntExtra("done", 0) ?: 0
+        val total = intent?.getIntExtra("total", 0) ?: 0
+        startForeground(ID, working(this, done, total), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        // 화면이 꺼져도 CPU가 잠들지 않게 한다. 시스템 한도(하루 6시간)에 맞춰 스스로 풀린다.
+        awake = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "photo_tidy:scan")
+            .apply { setReferenceCounted(false); acquire(6 * 60 * 60 * 1000L) }
+        return START_NOT_STICKY
+    }
+
+    /** 최근 앱 목록에서 밀어 없애면 분석도 끝나므로 알림을 남기지 않는다. */
+    override fun onTaskRemoved(rootIntent: Intent?) = stopSelf()
+
+    override fun onTimeout(startId: Int, fgsType: Int) = stopSelf()
+
+    override fun onDestroy() {
+        awake?.release()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val ID = 7302
+        private const val CHANNEL = "scan"
+
+        fun start(context: Context, done: Int, total: Int) {
+            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+                NotificationChannel(CHANNEL, "사진 정리", NotificationManager.IMPORTANCE_LOW),
+            )
+            context.startForegroundService(
+                Intent(context, ScanService::class.java).putExtra("done", done).putExtra("total", total),
+            )
+        }
+
+        fun progress(context: Context, done: Int, total: Int) =
+            context.getSystemService(NotificationManager::class.java).notify(ID, working(context, done, total))
+
+        fun finish(context: Context, done: Int, away: Boolean) {
+            context.stopService(Intent(context, ScanService::class.java))
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.cancel(ID)
+            // 앱을 보고 있으면 화면에 결과가 나오므로 알리지 않는다.
+            if (away) {
+                manager.notify(
+                    ID + 1,
+                    base(context).setContentTitle("사진 정리를 마쳤어요")
+                        .setContentText("%,d장을 앨범으로 나눴어요".format(done))
+                        .setAutoCancel(true).build(),
+                )
+            }
+        }
+
+        private fun working(context: Context, done: Int, total: Int): Notification =
+            base(context).setContentTitle("사진을 정리하는 중")
+                .setContentText("%,d / %,d장".format(done, total))
+                .setProgress(total, done, total == 0)
+                .setOngoing(true).setOnlyAlertOnce(true).build()
+
+        private fun base(context: Context) = Notification.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_scan)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context, 0,
+                    context.packageManager.getLaunchIntentForPackage(context.packageName),
+                    PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+    }
+}

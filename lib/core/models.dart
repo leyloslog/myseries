@@ -2,11 +2,11 @@ import 'dart:typed_data';
 
 /// 사진이 들어갈 폴더.
 enum PhotoCategory {
-  food('음식'),
+  food('음식·카페'),
   selfie('셀카'),
   people('인물'),
   pet('동물'),
-  travel('여행·풍경'),
+  travel('풍경'),
   shopping('물건'),
   document('문서·영수증'),
   screenshot('스크린샷'),
@@ -17,17 +17,25 @@ enum PhotoCategory {
   final String label;
 }
 
-/// 스크린샷 하위 폴더.
-enum ShotKind {
-  chat('대화'),
-  place('맛집·장소'),
-  shopping('쇼핑'),
-  code('인증번호'),
-  delivery('배송 알림'),
-  other('기타');
+/// 앨범 안에서 한 번 더 나눈 갈래.
+enum SubKind {
+  meal(PhotoCategory.food, '음식'),
+  cafe(PhotoCategory.food, '카페'),
+  chat(PhotoCategory.screenshot, '대화'),
+  shopping(PhotoCategory.screenshot, '쇼핑 상품'),
+  sizes(PhotoCategory.screenshot, '사이즈표'),
+  document(PhotoCategory.screenshot, '문서·영수증'),
+  place(PhotoCategory.screenshot, '맛집·장소'),
+  code(PhotoCategory.screenshot, '인증번호'),
+  delivery(PhotoCategory.screenshot, '배송 알림'),
+  other(PhotoCategory.screenshot, '기타');
 
-  const ShotKind(this.label);
+  const SubKind(this.parent, this.label);
+  final PhotoCategory parent;
   final String label;
+
+  /// 휴대폰 갤러리에 만들 앨범 이름.
+  String get albumName => parent == PhotoCategory.screenshot ? '스크린샷 $label' : label;
 }
 
 /// "지워도 될 것"으로 고른 이유.
@@ -121,25 +129,29 @@ class Analysis {
     required this.modifiedAt,
     required this.category,
     required this.bytes,
-    this.shotKind,
+    this.kind,
     this.junk,
     this.hasFace = false,
     this.textHash = 0,
     this.metrics,
+    this.place,
   });
 
   /// 분류 규칙이 바뀌면 올린다. 이전 버전 결과는 다시 분석한다.
-  static const version = 1;
+  static const version = 2;
 
   final String id;
   final DateTime modifiedAt;
   final PhotoCategory category;
   final int bytes;
-  final ShotKind? shotKind;
+  final SubKind? kind;
   final JunkReason? junk;
   final bool hasFace;
   final int textHash;
   final ImageMetrics? metrics;
+
+  /// 찍은 곳(위도, 경도). 여행을 묶는 데만 쓰고 기기 밖으로 보내지 않는다.
+  final (double, double)? place;
 
   bool isFreshFor(PhotoItem p) =>
       p.modifiedAt.millisecondsSinceEpoch == modifiedAt.millisecondsSinceEpoch;
@@ -150,10 +162,11 @@ class Analysis {
     'm': modifiedAt.millisecondsSinceEpoch,
     'c': category.name,
     'b': bytes,
-    if (shotKind != null) 's': shotKind!.name,
+    if (kind != null) 's': kind!.name,
     if (junk != null) 'j': junk!.name,
     if (hasFace) 'f': 1,
     if (textHash != 0) 't': textHash,
+    if (place case (final lat, final lng)) 'at': [lat, lng],
     if (metrics case final x?) ...{
       'h': x.hash.toList(),
       'rgb': x.color,
@@ -174,10 +187,14 @@ class Analysis {
         modifiedAt: DateTime.fromMillisecondsSinceEpoch(j['m']! as int),
         category: PhotoCategory.values.byName(j['c']! as String),
         bytes: j['b']! as int,
-        shotKind: j['s'] == null ? null : ShotKind.values.byName(j['s']! as String),
+        kind: j['s'] == null ? null : SubKind.values.byName(j['s']! as String),
         junk: j['j'] == null ? null : JunkReason.values.byName(j['j']! as String),
         hasFace: j['f'] == 1,
         textHash: (j['t'] as int?) ?? 0,
+        place: switch (j['at']) {
+          [final num lat, final num lng] => (lat.toDouble(), lng.toDouble()),
+          _ => null,
+        },
         metrics: hash == null
             ? null
             : ImageMetrics(
