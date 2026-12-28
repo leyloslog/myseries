@@ -12,6 +12,7 @@ const toBook = b => ({
   year: (String(b.publishDate || '').match(/\d{4}/) || [''])[0],
   pages: b.pages > 0 ? b.pages : 0,
   tall: b.length > 0 ? b.length : 0, // 책 세로 길이(mm)
+  price: b.shopPrice > 0 ? Math.round(b.shopPrice) : 0, // 정가(원)
   genre: (b.goodsSortNm || '').split('-').slice(1, 2).join('').trim(),
 });
 
