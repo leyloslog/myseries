@@ -21,16 +21,34 @@ class SwipeScreen extends StatefulWidget {
 }
 
 class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStateMixin, Flick {
-  late List<String> _deck = _makeDeck();
-  final _pages = PageController();
-  var _at = 0;
+  late List<String> _deck;
+  late int _at;
+  late final PageController _pages;
 
-  /// 하던 곳부터 이어지게 아직 안 본 사진만 넣는다. 다 봤으면 처음부터 다시 본다.
-  List<String> _makeDeck() {
-    final m = ModelScope.read(context);
-    final all = widget.ids ?? [for (final p in m.items) p.id];
-    final unseen = all.where((id) => m.verdictOf(id) == null).toList();
-    return unseen.isEmpty ? [...all] : unseen;
+  /// 이미 본 사진까지 처음부터 다시 보는 중.
+  var _again = false;
+
+  List<String> get _all => widget.ids ?? [for (final p in ModelScope.read(context).items) p.id];
+
+  /// 하던 곳에서 이어지되, 앞서 본 사진도 왼쪽에 본 순서대로 두어 되짚어 볼 수 있게 한다.
+  /// 다 봤으면 처음부터 다시 본다.
+  @override
+  void initState() {
+    super.initState();
+    final (seen, fresh) = ModelScope.read(context).bySeen(_all);
+    _again = fresh.isEmpty;
+    _deck = _again ? [..._all] : [...seen, ...fresh];
+    _at = _again ? 0 : seen.length;
+    _pages = PageController(initialPage: _at);
+  }
+
+  void _restart() {
+    setState(() {
+      _again = true;
+      _deck = [..._all];
+      _at = 0;
+    });
+    _pages.jumpToPage(0);
   }
 
   @override
@@ -73,13 +91,23 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 60,
+        actions: [
+          if (!_again && item != null && left < _deck.length)
+            TextButton(onPressed: _restart, child: const Text('처음부터')),
+        ],
         title: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.2,
           child: Column(
             children: [
               Text(d == null ? widget.title : '${d.year}년 ${d.month}월 ${d.day}일'),
               Text(
-                left == 0 ? '모두 봤어요' : '${count(left)}장 남음',
+                item == null && left == 0
+                    ? '모두 봤어요'
+                    : _again
+                    ? '${count((_at + 1).clamp(0, _deck.length))} / ${count(_deck.length)}'
+                    : item != null && m.verdictOf(item.id) != null
+                    ? '이미 본 사진 · ${count(left)}장 남음'
+                    : '${count(left)}장 남음',
                 style: note.copyWith(color: context.dim, fontWeight: FontWeight.w400),
               ),
             ],
@@ -90,7 +118,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
         controller: _pages,
         itemCount: _deck.length + 1,
         onPageChanged: (i) {
-          // 옆으로 넘긴 사진은 남기되, 본 것으로 적어 다음에 다시 나오지 않게 한다.
+          // 옆으로 넘긴 사진은 남기되, 본 것으로 적어 다음에는 그 뒤부터 이어지게 한다.
           if (i > _at && _at < _deck.length) m.judge(_deck[_at], Verdict.seen);
           setState(() => _at = i);
         },
@@ -162,6 +190,8 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
           FilledButton(onPressed: _review, child: Text('사진 ${count(tossed)}장 확인하고 지우기'))
         else
           FilledButton(onPressed: () => Navigator.pop(context), child: const Text('완료')),
+        const SizedBox(height: 4),
+        TextButton(onPressed: _restart, child: const Text('처음부터 다시 보기')),
       ],
     ),
   );

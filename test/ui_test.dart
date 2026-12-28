@@ -530,6 +530,25 @@ void main() {
     expect(find.text('지우려고 모아 둔 사진'), findsOneWidget);
     await tap(t, find.text('한 장씩 정리'));
     expect(find.byKey(ValueKey(ids[4])), findsOneWidget);
+    expect(find.text('12장 남음'), findsOneWidget);
+
+    // 마음이 바뀌면 왼쪽으로 되짚어 앞서 본 사진을 다시 볼 수 있다.
+    for (var i = 0; i < 3; i++) {
+      await t.fling(page, const Offset(300, 0), 1500);
+      await settle(t, 6);
+    }
+    expect(find.byKey(ValueKey(ids[1])), findsOneWidget);
+    expect(find.text('이미 본 사진 · 12장 남음'), findsOneWidget);
+    await shot(t, '32_seen');
+    // 처음부터 다시 보다가 나가도 하던 곳은 그대로다.
+    await tap(t, find.text('처음부터'));
+    expect(find.byKey(ValueKey(ids[0])), findsOneWidget);
+    expect(find.text('1 / 16'), findsOneWidget);
+    await shot(t, '33_again');
+    await t.pageBack();
+    await settle(t, 6);
+    await tap(t, find.text('한 장씩 정리'));
+    expect(find.byKey(ValueKey(ids[4])), findsOneWidget);
 
     await tap(t, find.text('지울 사진 3장 확인'));
     await tap(t, find.byKey(ValueKey(ids[3])).last);
@@ -558,6 +577,12 @@ void main() {
     }
     expect(find.text('끝까지 봤어요'), findsOneWidget);
     await shot(t, '21_end');
+    await tap(t, find.text('처음부터 다시 보기'));
+    expect(find.text('1 / $n'), findsOneWidget);
+    for (var i = 0; i < n; i++) {
+      await t.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+      await settle(t, 6);
+    }
     await tap(t, find.text('완료'));
     expect(find.byType(AlbumScreen), findsOneWidget);
   });

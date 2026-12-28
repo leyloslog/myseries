@@ -629,6 +629,21 @@ class TidyModel extends ChangeNotifier {
 
   // ---- 한 장씩 정리 ----
 
+  /// [ids]를 이미 본 것(본 순서대로)과 아직 안 본 것(받은 순서대로)으로 나눈다.
+  (List<String> seen, List<String> fresh) bySeen(Iterable<String> ids) {
+    final all = ids.toSet();
+    return (
+      [
+        for (final id in _verdicts.keys)
+          if (all.contains(id)) id,
+      ],
+      [
+        for (final id in all)
+          if (!_verdicts.containsKey(id)) id,
+      ],
+    );
+  }
+
   Verdict? verdictOf(String id) => _verdicts[id];
 
   bool _isKept(String id) => _kept.contains(id) || _verdicts[id] == Verdict.keep;
