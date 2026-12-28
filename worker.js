@@ -72,11 +72,16 @@ async function films(q, id, key) {
   if (!q && !/^[0-9A-Z]{6,12}$/.test(id)) return json({ items: [] });
   if (!key) return json({ error: '영화 검색 인증키가 아직 등록되지 않았습니다' }, 503);
   const path = id ? `searchMovieInfo.json?movieCd=${id}` : `searchMovieList.json?itemPerPage=50&movieNm=${encodeURIComponent(q.slice(0, 80))}`;
-  const res = await fetch(`https://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/${path}&key=${encodeURIComponent(key)}`, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '300-599': 0 } } });
-  const body = await res.json().catch(() => null);
+  // 공식 문서의 주소가 http라서, https가 응답하지 않으면 문서대로 한 번 더 요청합니다
+  let res, body = null;
+  for (const scheme of ['https', 'http']) {
+    res = await fetch(`${scheme}://www.kobis.or.kr/kobisopenapi/webservice/rest/movie/${path}&key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(8000), cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 600, '300-599': 0 } } }).catch(() => null);
+    body = await res?.json().catch(() => null);
+    if (body) break;
+  }
   if (body?.faultInfo) return json({ error: '영화 검색 인증키나 하루 사용량을 확인해 주세요' }, 502);
   const list = id ? body?.movieInfoResult && [body.movieInfoResult.movieInfo] : body?.movieListResult?.movieList;
-  if (!res.ok || !Array.isArray(list)) return json({ error: '영화 검색이 응답하지 않습니다' }, 502);
+  if (!res?.ok || !Array.isArray(list)) return json({ error: '영화 검색이 응답하지 않습니다' }, 502);
   // 제목이 똑같은 영화를 먼저, 그다음은 최근 영화부터 보여 줍니다
   const flat = t => t.replace(/\s/g, '').toLowerCase();
   const items = list.filter(m => m?.movieCd && !/성인물/.test(m.repGenreNm || '')).map(toFilm).filter(m => m.title && /^[0-9A-Z]{6,12}$/.test(m.id));
