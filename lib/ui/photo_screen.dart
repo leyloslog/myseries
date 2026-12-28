@@ -6,7 +6,7 @@ import '../core/album_book.dart';
 import '../core/models.dart';
 import 'flick.dart';
 import 'style.dart';
-import 'swipe_screen.dart' show reviewTossed;
+import 'swipe_screen.dart' show UntossButton, reviewTossed;
 import 'thumb.dart';
 
 /// 크게 보기. 옆으로 넘기고, 위로 밀어 지울 사진에 모으고, 분류가 틀렸으면 앨범을 바꾼다.
@@ -126,11 +126,11 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
     return widget.selecting ? m.marked.contains(id) : m.verdictOf(id) == Verdict.toss;
   }
 
-  void _pick(String id, bool on) {
+  void _pick(String id) {
     final m = ModelScope.read(context);
     if (!widget.selecting) {
-      m.judge(id, on ? Verdict.toss : Verdict.keep);
-    } else if (m.marked.contains(id) != on) {
+      m.judge(id, Verdict.toss);
+    } else if (!m.marked.contains(id)) {
       m.toggle(id);
     }
   }
@@ -148,13 +148,10 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
 
   void _flickUp() {
     final next = _next;
-    flyOut(
-      up: true,
-      then: () {
-        _pick(_ids[_at], true);
-        if (next != null) _pages.jumpToPage(next);
-      },
-    );
+    flyOut(() {
+      _pick(_ids[_at]);
+      if (next != null) _pages.jumpToPage(next);
+    });
   }
 
   Future<void> _review() async {
@@ -244,11 +241,8 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
               final n? => _photo(n),
               null => null,
             },
-            up: widget.selecting ? '선택' : '삭제',
+            label: widget.selecting ? '선택' : '삭제',
             onUp: _flickUp,
-            // 모아 둔 사진을 아래로 밀면 도로 뺀다.
-            down: widget.selecting ? '선택 해제' : '남기기',
-            onDown: picked ? () => flyOut(up: false, then: () => _pick(id, false)) : null,
             badge: !picked
                 ? null
                 : widget.selecting
@@ -279,6 +273,8 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
                     marked ? '선택 해제' : '선택',
                     () => m.toggle(id),
                   )
+                : _picked(id)
+                ? UntossButton(id)
                 : ToolButton(CupertinoIcons.trash, '삭제', _busy ? null : () => _trash(id)),
           ],
         ),

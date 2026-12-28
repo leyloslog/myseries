@@ -248,15 +248,15 @@ void main() {
     await settle(t, 6);
     expect(model.tossed, [ids[1], ids[2], ids[3]]);
 
-    // 아직 모으지 않은 사진은 아래로 밀어도 그대로고, 모은 사진은 도로 빠진다.
+    // 아직 모으지 않은 사진은 아래로 밀어도 그대로고, 모은 사진은 버튼으로 뺀다.
     await t.drag(page, const Offset(0, 300));
     await settle(t, 6);
     expect(model.verdictOf(ids[0]), isNull);
     await t.fling(page, const Offset(-300, 0), 1500);
     await settle(t, 6);
     expect(find.text('지울 사진'), findsOneWidget);
-    await t.drag(page, const Offset(0, 300));
-    await settle(t, 6);
+    await shot(t, '31_untoss');
+    await tap(t, find.byTooltip('지울 사진에서 빼기'));
     expect(model.tossed, [ids[2], ids[3]]);
 
     await tap(t, find.text('지울 사진 2장 확인'));
@@ -466,7 +466,7 @@ void main() {
     await shot(t, '17_history');
   });
 
-  testWidgets('한 장씩: 위는 삭제, 아래는 남기기, 옆은 넘기기. 확인해야 지워진다', (t) async {
+  testWidgets('한 장씩: 위로 밀면 삭제, 옆으로 넘기면 남기기. 확인해야 지워진다', (t) async {
     await launch(t);
     await t.runAsync(() => model.scan(ScanRange.all));
     await tap(t, find.text('정리'));
@@ -491,9 +491,23 @@ void main() {
     await settle(t, 6);
     expect(model.verdictOf(ids[0]), Verdict.toss);
 
+    // 아래로는 아무 일도 없다.
     await t.drag(page, const Offset(0, 300));
     await settle(t, 6);
-    expect(model.verdictOf(ids[1]), Verdict.keep);
+    expect(model.verdictOf(ids[1]), isNull);
+    expect(find.byTooltip('지울 사진에서 빼기'), findsNothing);
+
+    // 옆으로 돌아가면 잘못 올린 사진을 뺄 수 있다.
+    await t.fling(page, const Offset(300, 0), 1500);
+    await settle(t, 6);
+    await tap(t, find.byTooltip('지울 사진에서 빼기'));
+    expect(model.tossed, isEmpty);
+    await t.drag(page, const Offset(0, -300));
+    await settle(t, 6);
+    expect(model.tossed, [ids[0]]);
+    await t.fling(page, const Offset(-300, 0), 1500);
+    await settle(t, 6);
+    expect(model.verdictOf(ids[1]), Verdict.seen);
 
     await t.fling(page, const Offset(-300, 0), 1500);
     await settle(t, 6);
@@ -539,7 +553,8 @@ void main() {
     await tap(t, find.text('한 장씩 정리'));
     final n = model.inCategory(PhotoCategory.pet).length;
     for (var i = 0; i < n; i++) {
-      await tap(t, find.byTooltip('남기기'));
+      await t.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+      await settle(t, 6);
     }
     expect(find.text('끝까지 봤어요'), findsOneWidget);
     await shot(t, '21_end');

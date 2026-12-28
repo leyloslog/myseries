@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'style.dart';
 
-/// 사진을 위아래로 밀어 결정하는 움직임. 한 장씩 정리와 크게 보기가 같이 쓴다.
+/// 사진을 위로 밀어 지울 사진에 모으는 움직임. 한 장씩 정리와 크게 보기가 같이 쓴다.
 mixin Flick<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixin<T> {
   late final _fly = AnimationController.unbounded(vsync: this);
   var _flying = false;
@@ -18,12 +18,12 @@ mixin Flick<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixi
   }
 
   /// 사진을 화면 밖으로 밀어낸 뒤 [then]을 부른다. [then]에서 다음 사진으로 넘긴다.
-  Future<void> flyOut({required bool up, required VoidCallback then}) async {
+  Future<void> flyOut(VoidCallback then) async {
     if (_flying) return;
     _flying = true;
     final height = MediaQuery.sizeOf(context).height;
     await _fly.animateTo(
-      up ? -height : height,
+      -height,
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeIn,
     );
@@ -33,25 +33,21 @@ mixin Flick<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixi
     _flying = false;
   }
 
-  void _end(DragEndDetails d, VoidCallback onUp, VoidCallback? onDown) {
+  void _end(DragEndDetails d, VoidCallback onUp) {
     final v = d.velocity.pixelsPerSecond.dy, y = _fly.value;
     if (y < -_far || (v < -_fast && y < 0)) {
       onUp();
-    } else if (onDown != null && (y > _far || (v > _fast && y > 0))) {
-      onDown();
     } else {
       _fly.animateTo(0, duration: const Duration(milliseconds: 180), curve: Curves.easeOut);
     }
   }
 
   /// 밀 수 있는 사진. [behind]는 밀려난 자리에 보일 다음 사진, [badge]는 이미 내린 결정.
-  /// [onDown]이 없으면 아래로는 밀리지 않는다.
+  /// 아래로는 밀리지 않는다.
   Widget flickable({
     required Widget photo,
-    required String up,
+    required String label,
     required VoidCallback onUp,
-    String? down,
-    VoidCallback? onDown,
     Widget? behind,
     String? badge,
     bool enabled = true,
@@ -65,10 +61,10 @@ mixin Flick<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixi
             ..onUpdate = (d) {
               if (_flying) return;
               final y = _fly.value + d.delta.dy;
-              _fly.value = onDown == null && y > 0 ? 0 : y;
+              _fly.value = y > 0 ? 0 : y;
             }
             ..onEnd = (d) {
-              if (!_flying) _end(d, onUp, onDown);
+              if (!_flying) _end(d, onUp);
             }
             ..onCancel = () {
               if (!_flying) _fly.value = 0;
@@ -88,8 +84,8 @@ mixin Flick<T extends StatefulWidget> on State<T>, SingleTickerProviderStateMixi
               Transform.translate(offset: Offset(0, y), child: photo),
               if (y != 0)
                 Align(
-                  alignment: y < 0 ? const Alignment(0, 0.8) : const Alignment(0, -0.8),
-                  child: Opacity(opacity: sure, child: PhotoTag(y < 0 ? up : down ?? '')),
+                  alignment: const Alignment(0, 0.8),
+                  child: Opacity(opacity: sure, child: PhotoTag(label)),
                 )
               else if (badge != null)
                 IgnorePointer(

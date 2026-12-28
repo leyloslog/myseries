@@ -7,7 +7,7 @@ import 'review_screen.dart';
 import 'style.dart';
 import 'thumb.dart';
 
-/// 한 장씩 정리. 위로 밀면 삭제, 아래로 밀면 남기기, 옆으로는 사진 넘기기.
+/// 한 장씩 정리. 위로 밀면 삭제, 옆으로 넘기면 남기기.
 /// 여기서는 '지울 사진'에 모으기만 하고, 확인 화면에서 한꺼번에 지운다.
 class SwipeScreen extends StatefulWidget {
   const SwipeScreen({super.key, this.ids, this.title = '한 장씩 정리'});
@@ -39,16 +39,13 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     super.dispose();
   }
 
-  void _decide(Verdict v) {
+  void _toss() {
     if (_at >= _deck.length) return;
-    flyOut(
-      up: v == Verdict.toss,
-      then: () {
-        ModelScope.read(context).judge(_deck[_at], v);
-        // 밀려난 사진 뒤에 다음 사진이 이미 보이므로 넘기는 움직임은 필요 없다.
-        _pages.jumpToPage(_at + 1);
-      },
-    );
+    flyOut(() {
+      ModelScope.read(context).judge(_deck[_at], Verdict.toss);
+      // 밀려난 사진 뒤에 다음 사진이 이미 보이므로 넘기는 움직임은 필요 없다.
+      _pages.jumpToPage(_at + 1);
+    });
   }
 
   Future<void> _review() async {
@@ -71,6 +68,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     final item = _at < _deck.length ? m.item(_deck[_at]) : null;
     final left = _deck.where((id) => m.verdictOf(id) == null).length;
     final tossed = m.tossed.length;
+    final picked = item != null && m.verdictOf(item.id) == Verdict.toss;
     final d = item?.createdAt;
     return Scaffold(
       appBar: AppBar(
@@ -102,25 +100,17 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
         child: Row(
           children: [
-            ToolButton(
-              CupertinoIcons.trash,
-              '삭제',
-              item == null ? null : () => _decide(Verdict.toss),
-            ),
+            ToolButton(CupertinoIcons.trash, '삭제', item == null || picked ? null : _toss),
             Expanded(
               child: tossed == 0
                   ? Text(
-                      '위로 밀면 삭제, 아래로 밀면 남기기',
+                      '위로 밀면 삭제, 옆으로 넘기면 남기기',
                       textAlign: TextAlign.center,
                       style: note.copyWith(color: context.dim),
                     )
                   : TextButton(onPressed: _review, child: Text('지울 사진 ${count(tossed)}장 확인')),
             ),
-            ToolButton(
-              CupertinoIcons.checkmark_alt,
-              '남기기',
-              item == null ? null : () => _decide(Verdict.keep),
-            ),
+            picked ? UntossButton(item.id) : const SizedBox(width: 48),
           ],
         ),
       ),
@@ -132,15 +122,9 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     return flickable(
       photo: _photo(i),
       behind: i + 1 < _deck.length ? _photo(i + 1) : null,
-      up: '삭제',
-      onUp: () => _decide(Verdict.toss),
-      down: '남기기',
-      onDown: () => _decide(Verdict.keep),
-      badge: switch (ModelScope.of(context).verdictOf(_deck[i])) {
-        Verdict.toss => '지울 사진',
-        Verdict.keep => '남긴 사진',
-        _ => null,
-      },
+      label: '삭제',
+      onUp: _toss,
+      badge: ModelScope.of(context).verdictOf(_deck[i]) == Verdict.toss ? '지울 사진' : null,
     );
   }
 
@@ -194,4 +178,18 @@ Future<void> reviewTossed(BuildContext context) async {
     if (m.item(id) != null && !m.marked.contains(id)) m.judge(id, Verdict.keep);
   }
   m.unmark(ids);
+}
+
+/// 잘못 올린 사진을 지울 사진에서 뺀다. 이미 모은 사진을 볼 때만 보인다.
+class UntossButton extends StatelessWidget {
+  const UntossButton(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => ToolButton(
+    CupertinoIcons.arrow_uturn_left,
+    '지울 사진에서 빼기',
+    () => ModelScope.read(context).judge(id, Verdict.keep),
+  );
 }
