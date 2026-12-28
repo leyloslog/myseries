@@ -275,8 +275,6 @@ blockquote{font-size:15px}.more{margin-top:22px;padding-top:14px;gap:20px}.goal 
 <div id="toast" role="status" hidden><span></span><button>되돌리기</button></div>
 <script>
 {
-/* 아이폰은 16px보다 작은 입력 칸을 누르면 화면을 확대한다. 손가락 확대는 그대로 되고 저절로 커지는 것만 막는다 */
-if(/iPhone|iPad|iPod/.test(navigator.userAgent)){const v=document.querySelector('meta[name=viewport]');if(v)v.content+=',maximum-scale=1'}
 // 언어: 시스템 언어를 따르고, 아래쪽에서 직접 고를 수도 있다. 한국어 문구가 열쇠이고 TRD에 영어, 일본어, 중국어 순으로 적는다
 const LGS=['ko','en','ja','zh'],LG=(()=>{let s='';try{s=localStorage.getItem('my-shelf-lang')}catch{}return LGS.includes(s)?s:(navigator.languages?.length?navigator.languages:[navigator.language||'']).map(x=>x.slice(0,2).toLowerCase()).find(x=>LGS.includes(x))||'en'})();
 const TRD=`{0}권	{0} book{0s}	{0}冊	{0}本
