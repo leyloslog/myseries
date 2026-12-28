@@ -117,6 +117,8 @@ li:last-child>.row>span.in,.row.last>span.in{border-bottom:0}
 .sw{--h:30px;width:calc(var(--h)*1.65);height:var(--h);border-radius:99px;background:var(--faint);position:relative;flex:none;transition:background .2s}
 .sw::after{content:"";position:absolute;left:2px;top:2px;width:calc(var(--h) - 4px);height:calc(var(--h) - 4px);border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 4px #0003}
 [aria-checked=true] .sw{background:var(--ink)}[aria-checked=true] .sw::after{transform:translateX(calc(var(--h)*.65));background:var(--bg)}
+/* 내 단어장: 나눠 고르기에서 첫 글자까지의 간격을 네 보기 모두 같게. 줄 안쪽 여백만큼 뺀 값이다 */
+.view.all{margin-top:23px}.view.tag{margin-top:17px}
 /* 칸 */
 .ui-label{margin-top:8px}
 .ui-input{-webkit-appearance:none;appearance:none}
@@ -217,6 +219,7 @@ main .ui-soft:not(.pill){padding:0;background:none;color:var(--dim);font-weight:
 .acts{gap:4px 16px;margin-top:12px}
 .today strong{font-size:44px}.today p{margin:4px 0 10px}
 .row{gap:12px}.row>span.in{min-height:44px;padding-block:7px}.row .t>small{margin-top:3px}.row.cmd .t>b,div.row .t>b{font-size:13px}.row.cmd>span.in{min-height:40px}
+.view.all{margin-top:15px}.view.tag{margin-top:10px}
 .chk{width:22px;height:22px}.sw{--h:24px}
 .two{column-gap:10px}
 select.ui-input{padding-right:24px;background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%}textarea.ui-input{min-height:64px;padding-block:6px}

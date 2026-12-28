@@ -346,7 +346,7 @@ screens.home = () => {
   return `${homeTop()}
   <section class="today">${n ? `<p>오늘 외울 카드</p><strong class="num">${num(n)}</strong><p>새 카드 ${num(p.fresh.length)} · 복습 ${num(p.review.length + p.learn.length)}${today.n ? ` · 오늘 ${num(today.n)}번 외움` : ''}</p><button class="ui-main" data-a="study">외우기</button>`
     : `<p>${cards.size ? '오늘 볼 카드를 다 봤어요' : '아직 카드가 없어요'}</p><p>${today.n ? `오늘 ${num(today.n)}번 외웠습니다. ` : ''}${cards.size ? nextDue() : '아래 추가에서 카드를 넣어 주세요.'}</p>`}</section>
-  <h2>내 단어장</h2>${seg('view', cf.view, [['all', '전체'], ['lang', '언어별'], ['use', '목적별'], ['tag', '분류별']], '나눠 보기')}${sections()}`;
+  <h2>내 단어장</h2>${seg('view', cf.view, [['all', '전체'], ['lang', '언어별'], ['use', '목적별'], ['tag', '분류별']], '나눠 보기')}<div class="view ${cf.view}">${sections()}</div>`;
 };
 /** 단어장마다 {t: 모두, a: 새 카드, w: 복습}. 딸린 단어장까지 더한다. */
 function counts() {
@@ -442,7 +442,7 @@ screens.find = () => {
 };
 function hits() {
   const all = found(), n = V.show || 100;
-  return `<p class="note" style="margin:14px 0 4px">${V.sel ? `${num(V.sel.length)}장 선택함 · ` : ''}${num(all.length)}장</p>${list(all.slice(0, n).map(cardRow))}${all.length > n ? `<button class="ui-soft" data-a="showMore">더 보기</button>` : ''}`;
+  return `<p class="note" style="margin:14px 0 4px">${V.sel ? `${num(V.sel.length)}장 선택함 · ` : ''}${num(all.length)}장</p>${V.f === 'hard' && !all.length ? '<p class="note">외운 카드를 다음 복습 때 모두 세 번 ‘몰라요’로 답하면 여기에 모입니다. 처음 외우는 중에 누른 것은 세지 않습니다.</p>' : ''}${list(all.slice(0, n).map(cardRow))}${all.length > n ? `<button class="ui-soft" data-a="showMore">더 보기</button>` : ''}`;
 }
 
 /* ---------- 카드 쓰기 ---------- */
