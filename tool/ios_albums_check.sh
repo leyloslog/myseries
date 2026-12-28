@@ -97,17 +97,16 @@ tcc="$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/TCC/TCC.d
 xcrun simctl list devices booted
 sqlite3 -header "$tcc" "select service, client, client_type, auth_value, auth_reason, auth_version, length(csreq) from access where client = '$id'" || true
 
-run() {
-  xcrun simctl launch --console-pty "$phone" "$id" | tee build/ios_check/out.txt
-  grep -q '^통과' build/ios_check/out.txt
-}
-run && exit 0
-grep -q '^권한 대답 없음' build/ios_check/out.txt || exit 1
-
 # simctl이 적는 사진 권한은 예전 형식이라 새 iOS가 다시 묻는다. '모든 사진 허용' 형식으로 고친다.
-xcrun simctl spawn "$phone" log show --last 2m --style compact --predicate 'process == "tccd" AND eventMessage CONTAINS "Photos"' | tail -15 || true
 xcrun simctl shutdown "$phone"
 sqlite3 "$tcc" "update access set auth_value = 2, auth_version = 2, csreq = null where client = '$id'"
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b >/dev/null
-run
+
+# 켠 직후에는 앱 등록이 덜 끝나 열리지 않을 때가 있다. 열리지 않은 때만 다시 해 본다.
+for _ in 1 2 3 4 5 6; do
+  xcrun simctl launch --console-pty "$phone" "$id" | tee build/ios_check/out.txt || true
+  grep -qE '사진 권한|대답 없음|실패' build/ios_check/out.txt && break
+  sleep 15
+done
+grep -q '^통과' build/ios_check/out.txt

@@ -643,6 +643,10 @@ void main() {
     await tap(t, find.byTooltip('더 보기'));
     await tap(t, find.text('여행이 아니에요'));
     expect(model.trips.map((x) => x.name), ['26파리']);
+    // 저장이 끝나야 안내가 뜬다. 느린 기계에서도 기다린다.
+    for (var i = 0; i < 100 && find.text('되돌리기').evaluate().isEmpty; i++) {
+      await settle(t, 1);
+    }
     expect(find.text('되돌리기'), findsOneWidget);
     await t.pump(const Duration(seconds: 6));
     await settle(t, 20);
