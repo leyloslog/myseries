@@ -1,18 +1,23 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/gestures.dart' show DeviceGestureSettings;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/album_book.dart';
 import '../core/models.dart';
+import 'flick.dart';
 import 'style.dart';
+import 'swipe_screen.dart' show reviewTossed;
 import 'thumb.dart';
 
-/// 크게 보기. 옆으로 넘기고, 분류가 틀렸으면 앨범을 바꾸고, 바로 지울 수 있다.
+/// 크게 보기. 옆으로 넘기고, 위로 밀어 지울 사진에 모으고, 분류가 틀렸으면 앨범을 바꾼다.
+/// 아래 버튼은 그 한 장을 바로 지운다.
 class PhotoScreen extends StatefulWidget {
   const PhotoScreen(this.id, this.ids, {super.key, this.selecting = false});
 
   final String id;
   final List<String> ids;
 
-  /// 고르는 중에 열었으면 지우기 대신 선택 버튼을 둔다.
+  /// 고르는 중에 열었으면 지우기 대신 선택 버튼을 두고, 위로 밀어도 선택이 된다.
   final bool selecting;
 
   static void open(BuildContext context, String id, List<String> ids, {bool selecting = false}) =>
@@ -24,7 +29,7 @@ class PhotoScreen extends StatefulWidget {
   State<PhotoScreen> createState() => _PhotoScreenState();
 }
 
-class _PhotoScreenState extends State<PhotoScreen> {
+class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStateMixin, Flick {
   late final _ids = [...widget.ids];
   late var _at = _ids.indexOf(widget.id);
   late final _pages = PageController(initialPage: _at);
@@ -116,13 +121,75 @@ class _PhotoScreenState extends State<PhotoScreen> {
     }
   }
 
+  bool _picked(String id) {
+    final m = ModelScope.read(context);
+    return widget.selecting ? m.marked.contains(id) : m.verdictOf(id) == Verdict.toss;
+  }
+
+  void _pick(String id, bool on) {
+    final m = ModelScope.read(context);
+    if (!widget.selecting) {
+      m.judge(id, on ? Verdict.toss : Verdict.keep);
+    } else if (m.marked.contains(id) != on) {
+      m.toggle(id);
+    }
+  }
+
+  /// 위로 민 다음에 보일 사진. 뒤에 남은 사진이 없으면 앞쪽에서 찾는다.
+  int? get _next {
+    for (var i = _at + 1; i < _ids.length; i++) {
+      if (!_picked(_ids[i])) return i;
+    }
+    for (var i = _at - 1; i >= 0; i--) {
+      if (!_picked(_ids[i])) return i;
+    }
+    return null;
+  }
+
+  void _flickUp() {
+    final next = _next;
+    flyOut(
+      up: true,
+      then: () {
+        _pick(_ids[_at], true);
+        if (next != null) _pages.jumpToPage(next);
+      },
+    );
+  }
+
+  Future<void> _review() async {
+    final id = _ids[_at];
+    final nav = Navigator.of(context);
+    await reviewTossed(context);
+    if (!mounted) return;
+    final m = ModelScope.read(context);
+    final left = _ids.where((id) => m.item(id) != null).toList();
+    if (left.isEmpty) return nav.pop();
+    // 보던 사진이 지워졌으면 그 앞에 남은 사진에서 이어 본다.
+    final before = _ids.take(_at).where((id) => m.item(id) != null).length;
+    setState(() {
+      _ids
+        ..clear()
+        ..addAll(left);
+      final same = left.indexOf(id);
+      _at = same >= 0 ? same : before.clamp(0, left.length - 1);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pages.hasClients) _pages.jumpToPage(_at);
+    });
+  }
+
+  Widget _photo(int i) => SizedBox.expand(
+    child: PhotoThumb(_ids[i], key: ValueKey(_ids[i]), size: 1600, fit: BoxFit.contain),
+  );
+
   @override
   Widget build(BuildContext context) {
     final m = ModelScope.of(context);
     final item = _at < 0 ? null : m.item(_ids[_at]);
     if (item == null) return Scaffold(appBar: AppBar());
     final id = item.id, d = item.createdAt, bytes = m.bytesOf(id);
-    final marked = m.marked.contains(id);
+    final marked = m.marked.contains(id), tossed = m.tossed.length;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 60,
@@ -156,22 +223,56 @@ class _PhotoScreenState extends State<PhotoScreen> {
           _zoom.value = Matrix4.identity();
         }),
         itemBuilder: (_, i) {
-          final photo = SizedBox.expand(
-            child: PhotoThumb(_ids[i], key: ValueKey(_ids[i]), size: 1600, fit: BoxFit.contain),
+          if (i != _at) return _photo(i);
+          final picked = _picked(id);
+          return flickable(
+            // 확대한 동안에는 미는 것이 사진을 둘러보는 동작이다.
+            enabled: !_zoomed && !_busy,
+            // 확대하지 않았을 때 한 손가락 움직임은 넘기기와 밀기에 양보한다. 그러지 않으면
+            // 빠르게 튕길 때 확대 기능이 먼저 가져가 아무 일도 일어나지 않는다.
+            photo: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                gestureSettings: _zoomed ? null : const DeviceGestureSettings(touchSlop: 1e6),
+              ),
+              child: InteractiveViewer(
+                transformationController: _zoom,
+                maxScale: 5,
+                child: ColoredBox(color: context.paper, child: _photo(i)),
+              ),
+            ),
+            behind: switch (_next) {
+              final n? => _photo(n),
+              null => null,
+            },
+            up: widget.selecting ? '선택' : '삭제',
+            onUp: _flickUp,
+            // 모아 둔 사진을 아래로 밀면 도로 뺀다.
+            down: widget.selecting ? '선택 해제' : '남기기',
+            onDown: picked ? () => flyOut(up: false, then: () => _pick(id, false)) : null,
+            badge: !picked
+                ? null
+                : widget.selecting
+                ? '선택됨'
+                : '지울 사진',
           );
-          return i == _at
-              ? InteractiveViewer(transformationController: _zoom, maxScale: 5, child: photo)
-              : photo;
         },
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 14),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             item.isVideo
                 ? const SizedBox(width: 48)
                 : ToolButton(CupertinoIcons.folder, '앨범 바꾸기', () => _move(id)),
+            Expanded(
+              child: tossed == 0 || widget.selecting
+                  ? Text(
+                      widget.selecting ? '위로 밀면 선택' : '위로 밀면 삭제',
+                      textAlign: TextAlign.center,
+                      style: note.copyWith(color: context.dim),
+                    )
+                  : TextButton(onPressed: _review, child: Text('지울 사진 ${count(tossed)}장 확인')),
+            ),
             widget.selecting
                 ? ToolButton(
                     marked ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,

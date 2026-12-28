@@ -208,10 +208,99 @@ void main() {
     await launch(t);
     final ids = [for (final p in model.items) p.id];
     await tap(t, find.byKey(ValueKey(ids[4])));
-    await t.fling(find.byType(PageView), const Offset(-300, 0), 1500);
+    // 첫 움직임부터 크게 튀는 빠른 손짓.
+    final quick = await t.startGesture(t.getCenter(find.byType(PageView)));
+    for (var i = 0; i < 5; i++) {
+      await quick.moveBy(const Offset(-60, 0));
+    }
+    await quick.up();
     await settle(t);
     await tap(t, find.byTooltip('삭제'));
     expect(gallery.trashBin.single.id, ids[3], reason: '오른쪽은 더 최신 사진');
+  });
+
+  testWidgets('앨범에서 크게 볼 때도 위로 밀면 지울 사진에 모인다', (t) async {
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await tap(t, find.text('정리'));
+    await tap(t, find.text('음식·카페'));
+    final ids = model.inCategory(PhotoCategory.food);
+    expect(ids, hasLength(4));
+    await tap(t, find.byKey(ValueKey(ids[2])));
+    final page = find.byType(PageView);
+    final hold = await t.startGesture(t.getCenter(page));
+    for (var i = 0; i < 6; i++) {
+      await hold.moveBy(const Offset(0, -40));
+    }
+    await settle(t, 2);
+    await shot(t, '29_photo_up');
+    await hold.up();
+    await settle(t, 6);
+    expect(model.tossed, [ids[2]]);
+    expect(gallery.trashCalls, isEmpty, reason: '확인하기 전에는 지우지 않는다');
+    await shot(t, '30_photo_next');
+
+    // 마지막 장까지 모으면 앞쪽에 남은 사진으로 간다.
+    await t.drag(page, const Offset(0, -300));
+    await settle(t, 6);
+    expect(model.tossed, [ids[2], ids[3]]);
+    await t.drag(page, const Offset(0, -300));
+    await settle(t, 6);
+    expect(model.tossed, [ids[1], ids[2], ids[3]]);
+
+    // 아직 모으지 않은 사진은 아래로 밀어도 그대로고, 모은 사진은 도로 빠진다.
+    await t.drag(page, const Offset(0, 300));
+    await settle(t, 6);
+    expect(model.verdictOf(ids[0]), isNull);
+    await t.fling(page, const Offset(-300, 0), 1500);
+    await settle(t, 6);
+    expect(find.text('지울 사진'), findsOneWidget);
+    await t.drag(page, const Offset(0, 300));
+    await settle(t, 6);
+    expect(model.tossed, [ids[2], ids[3]]);
+
+    await tap(t, find.text('지울 사진 2장 확인'));
+    await tap(t, find.text('사진 2장 삭제'));
+    await tap(t, find.text('완료'));
+    expect(gallery.trashBin.map((p) => p.id).toSet(), {ids[2], ids[3]});
+    expect(find.byType(PhotoScreen), findsOneWidget);
+    expect(find.byKey(ValueKey(ids[1])), findsOneWidget, reason: '보던 사진에서 이어진다');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('크게 보기: 두 손가락으로 벌리거나 확대한 채 밀어도 지울 사진이 되지 않는다', (t) async {
+    await launch(t);
+    await tap(t, find.byKey(const ValueKey('rocket-0')));
+    final c = t.getCenter(find.byType(PageView));
+    final a = await t.startGesture(c - const Offset(0, 20), pointer: 7);
+    final b = await t.startGesture(c + const Offset(0, 20), pointer: 8);
+    for (var i = 0; i < 8; i++) {
+      await a.moveBy(const Offset(0, -20));
+      await b.moveBy(const Offset(0, 20));
+      await t.pump();
+    }
+    await a.up();
+    await b.up();
+    await settle(t, 6);
+    final zoom = t.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    expect(zoom.transformationController!.value.getMaxScaleOnAxis(), greaterThan(1.5));
+    await t.drag(find.byType(PageView), const Offset(0, -300));
+    await settle(t, 6);
+    expect(model.tossed, isEmpty);
+  });
+
+  testWidgets('고르는 중에 크게 보면 위로 밀어 선택한다', (t) async {
+    await launch(t);
+    await t.runAsync(() => model.scan(ScanRange.all));
+    await tap(t, find.text('정리'));
+    await tap(t, find.text('지워도 될 사진'));
+    final id = model.junk.values.first.first;
+    await t.longPress(find.byKey(ValueKey(id)));
+    await settle(t, 6);
+    await t.drag(find.byType(PageView), const Offset(0, -300));
+    await settle(t, 6);
+    expect(model.marked, {id});
+    expect(model.tossed, isEmpty);
   });
 
   testWidgets('사진이 많으면 보관함은 최신 사진에서 시작한다', (t) async {
@@ -434,6 +523,7 @@ void main() {
     await tap(t, find.text('완료'));
     expect(gallery.trashBin.map((p) => p.id).toSet(), {ids[0], ids[2]});
     expect(model.verdictOf(ids[3]), Verdict.keep, reason: '확인 화면에서 뺀 사진은 남긴다');
+    expect(find.byKey(ValueKey(ids[4])), findsOneWidget, reason: '보던 사진에서 이어진다');
     expect(model.marked, isEmpty);
     expect(t.takeException(), isNull);
   });

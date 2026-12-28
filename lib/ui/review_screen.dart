@@ -7,7 +7,10 @@ import 'style.dart';
 
 /// 지우기 직전 마지막 확인. 이 화면의 버튼만 실제 삭제를 부른다.
 class ReviewScreen extends StatefulWidget {
-  const ReviewScreen({super.key});
+  const ReviewScreen({super.key, this.stay = false});
+
+  /// 다 지운 뒤 첫 화면이 아니라 보던 화면으로 돌아간다.
+  final bool stay;
 
   @override
   State<ReviewScreen> createState() => _ReviewScreenState();
@@ -33,7 +36,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
         return;
       }
       await nav.pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => DoneScreen(result: result)),
+        MaterialPageRoute<void>(
+          builder: (_) => DoneScreen(stay: widget.stay, result: result),
+        ),
       );
     } catch (e) {
       debugPrint('삭제 실패: $e');
@@ -95,7 +100,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
 }
 
 class DoneScreen extends StatefulWidget {
-  const DoneScreen({super.key, required this.result});
+  const DoneScreen({super.key, this.stay = false, required this.result});
+
+  /// 첫 화면이 아니라 보던 화면으로 돌아간다.
+  final bool stay;
 
   final TrashResult result;
 
@@ -148,7 +156,9 @@ class _DoneScreenState extends State<DoneScreen> {
                   ),
                 const Spacer(),
                 FilledButton(
-                  onPressed: () => Navigator.of(context).popUntil((r) => r.isFirst),
+                  onPressed: () => widget.stay
+                      ? Navigator.of(context).pop()
+                      : Navigator.of(context).popUntil((r) => r.isFirst),
                   child: const Text('완료'),
                 ),
                 if (m.gallery.canRestore && _restored == null)
