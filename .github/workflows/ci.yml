@@ -83,6 +83,14 @@ jobs:
             plutil -extract 'scan\.title' raw "$l.lproj/Localizable.strings"
           done
 
+      - name: 개인정보 신고 파일이 들어갔는지
+        run: |
+          cd build/ios/iphoneos/Runner.app
+          [ "$(plutil -extract NSPrivacyAccessedAPITypes.0.NSPrivacyAccessedAPITypeReasons.0 raw PrivacyInfo.xcprivacy)" = CA92.1 ]
+          find . -name PrivacyInfo.xcprivacy | sort | while read -r f; do
+            echo "신고 $f: $(plutil -convert json -o - "$f" | jq -c '{track: .NSPrivacyTracking, data: [.NSPrivacyCollectedDataTypes[]?.NSPrivacyCollectedDataType], api: [.NSPrivacyAccessedAPITypes[]?.NSPrivacyAccessedAPIType]}')"
+          done
+
   ios-real-albums:
     # arm64 맥(macos-latest)은 자리가 모자라 배정이 안 될 때가 많다.
     runs-on: macos-15-intel
