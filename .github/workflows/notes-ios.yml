@@ -1,0 +1,36 @@
+name: 나의 노트 아이폰 앱
+
+on:
+  push:
+    paths: ['paper-notes/app/**', 'paper-notes/native/**', '.github/workflows/notes-ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notes-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: 빌드 (시뮬레이터)
+        run: |
+          xcodebuild -version
+          set -o pipefail
+          xcodebuild -project paper-notes/native/ios/MyNotes.xcodeproj -scheme MyNotes -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:|BUILD" | sort -u
+      - name: 빌드 (아이폰, 서명 없이)
+        run: |
+          set -o pipefail
+          xcodebuild -project paper-notes/native/ios/MyNotes.xcodeproj -scheme MyNotes -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | grep -E "error:|warning:|BUILD" | sort -u
+      - name: 켜서 PDF 넣고 쓰기, 다시 켜서 남아 있는지 보기
+        run: bash paper-notes/native/ios/check.sh iPhone
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: notes-ios-screens
+          path: shots

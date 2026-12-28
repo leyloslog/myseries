@@ -3,6 +3,7 @@
 // 필기는 물건(획·메모) 하나하나에 시각(u)이 있어, 두 기기에서 쓴 것을 합칠 수 있다.
 const Store = (() => {
   let idb = null, db = null, root = '', assets = null;
+  const native = window.nativeNote?.store; // 휴대폰 앱(native/)에서는 파일에 저장한다. 브라우저 저장소는 기기가 비울 수 있다
   const mem = { items: new Map(), ann: new Map(), blobs: new Map(), misc: new Map() };
   const items = new Map(), subs = new Set(), state = { remote: 'wait', pending: 0, error: '' };
   const emit = () => subs.forEach(f => f());
@@ -17,7 +18,7 @@ const Store = (() => {
     });
   }
   const tx = (s, mode, f) => new Promise((res, rej) => { const t = idb.transaction(s, mode), q = f(t.objectStore(s)); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error); });
-  const L = {
+  const L = native || {
     get: (s, k) => idb ? tx(s, 'readonly', o => o.get(k)) : Promise.resolve(mem[s].get(k)),
     set: (s, k, v) => idb ? tx(s, 'readwrite', o => o.put(v, k)) : Promise.resolve(void mem[s].set(k, v)),
     del: (s, k) => idb ? tx(s, 'readwrite', o => o.delete(k)) : Promise.resolve(void mem[s].delete(k)),
@@ -35,6 +36,7 @@ const Store = (() => {
   // 주의: 컬렉션 경로는 홀수 마디여야 한다 (data/users/<id>/lists/items, data/users/<id>/ann/<자료>)
   async function readLocal(path) { return path.includes('|') ? L.get('ann', path) : items.get(path); }
   function push(path, wait = 1200) {
+    if (native) return; // 맞출 계정이 없다
     L.set('misc', 'dirty|' + path, 1).catch(() => {});
     clearTimeout(queue.get(path)); queue.set(path, setTimeout(() => send(path), wait));
     state.pending = queue.size; emit();
@@ -66,7 +68,7 @@ const Store = (() => {
   const sameAnn = (a, b) => a === b || (a.o && b.o ? a.o.length === b.o.length && (() => { const m = new Map(b.o.map(o => [o.id, o.u])); return a.o.every(o => m.get(o.id) === o.u); })() : a.u === b.u);
 
   async function init() {
-    idb = await openIDB();
+    if (!native) idb = await openIDB();
     try { for (const [k, v] of await L.pre('items', '')) items.set(k, v); } catch { idb = null; }
     emit();
     const use = async n => { try { return await window.claude?.use?.(n) ?? null; } catch { return null; } };
@@ -129,6 +131,7 @@ const Store = (() => {
   const LIMIT = 32 * 1024 * 1024;
   async function putPDF(it, buf) {
     await L.set('blobs', it.id, buf); it.size = buf.byteLength; it.hasPdf = 1; putItem(it);
+    if (native) return;
     if (!assets) { it.local = 1; putItem(it); return; }
     if (buf.byteLength > LIMIT) { it.local = 2; putItem(it); return; }
     try { const r = await assets.upload(new Blob([buf], { type: 'application/pdf' }), { type: 'application/pdf' }); it.asset = r.id; delete it.local; putItem(it); }
@@ -136,7 +139,7 @@ const Store = (() => {
   }
   async function getPDF(it) {
     const b = await L.get('blobs', it.id).catch(() => null); if (b) return b;
-    if (!it.asset) return null;
+    if (!it.asset || native) return null;
     const r = await fetch('/_blob/' + it.asset); if (!r.ok) throw new Error('원본을 불러오지 못했습니다 (' + r.status + ')');
     const buf = await r.arrayBuffer(); L.set('blobs', it.id, buf).catch(() => {}); return buf;
   }

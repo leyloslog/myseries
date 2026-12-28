@@ -1,5 +1,30 @@
 'use strict';
 // 내보내기: 필기가 들어간 PDF, EndNote(RIS), BibTeX, 정리 노트, 전체 백업
+const Zip = (() => {
+  const T = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+  const crc = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = T[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+  const rec = (...a) => { const b = new Uint8Array(a.reduce((s, [w]) => s + w, 0)), d = new DataView(b.buffer); let p = 0; for (const [w, v] of a) { w === 4 ? d.setUint32(p, v, true) : d.setUint16(p, v, true); p += w; } return b; };
+  async function pack(files) {
+    const out = [], dir = []; let at = 0, dl = 0;
+    for (const [name, blob] of files) {
+      const n = new TextEncoder().encode(name), c = crc(new Uint8Array(await blob.arrayBuffer())), z = blob.size, m = [[2, 0x800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, z], [4, z], [2, n.length], [2, 0]];
+      dir.push(rec([4, 0x02014b50], [2, 20], [2, 20], ...m, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]), n); dl += 46 + n.length;
+      out.push(rec([4, 0x04034b50], [2, 20], ...m), n, blob); at += 30 + n.length + z; if (at > 4e9) throw Object.assign(new Error('PDF가 모두 4GB를 넘어 한 파일에 담을 수 없습니다.'), { code: 'zip' });
+    }
+    return new Blob([...out, ...dir, rec([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, dl], [4, at], [2, 0])], { type: 'application/zip' });
+  }
+  // 이름 → 그 파일을 꺼내는 함수. 큰 파일을 한꺼번에 읽지 않는다
+  async function open(f) {
+    const bad = () => new Error('파일이 깨졌거나 나의 노트에서 만든 백업이 아닙니다.'), view = async (a, b) => new DataView(await f.slice(a, b).arrayBuffer()), base = Math.max(0, f.size - 65557), e = await view(base, f.size); let p = e.byteLength - 22; while (p >= 0 && e.getUint32(p, true) !== 0x06054b50) p--; if (p < 0) throw bad();
+    const n = e.getUint16(p + 10, true), at = e.getUint32(p + 16, true), d = await view(at, at + e.getUint32(p + 12, true)), m = new Map(); let q = 0;
+    for (let i = 0; i < n; i++) {
+      if (d.getUint32(q, true) !== 0x02014b50 || d.getUint16(q + 10, true)) throw bad(); const z = d.getUint32(q + 20, true), k = d.getUint16(q + 28, true), h0 = d.getUint32(q + 42, true), name = new TextDecoder().decode(new Uint8Array(d.buffer, q + 46, k)), l = await view(h0, h0 + 30), s = h0 + 30 + l.getUint16(26, true) + l.getUint16(28, true);
+      m.set(name, () => f.slice(s, s + z)); q += 46 + k + d.getUint16(q + 30, true) + d.getUint16(q + 32, true);
+    }
+    return m;
+  }
+  return { pack, open, crc };
+})();
 const Exp = (() => {
   let dl = null;
   const safe = s => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 80) || '나의 노트';
@@ -78,12 +103,24 @@ const Exp = (() => {
   }
   async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast('원본 PDF가 이 기기에 없습니다'); }
 
-  // ── 백업: 서지·정리·필기 전부. PDF 원본은 크기 때문에 넣지 않는다
-  async function backup() { const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id)); return save(`나의 노트 백업 ${today()}.json`, JSON.stringify(o)).catch(() => {}); }
+  // ── 백업: 서지·정리·필기는 json 하나. PDF까지 담으면 그 json과 원본을 zip으로 묶는다(이미 압축된 파일이라 그대로 담는다)
+  async function backup(full) {
+    const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
+    const name = `나의 노트 백업 ${today()}`, text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
+    const list = o.items.filter(i => i.hasPdf), files = [['backup.json', new Blob([text])]]; let miss = 0;
+    for (const [n, i] of list.entries()) { toast(`PDF를 모으는 중 (${n + 1}/${list.length})`); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }
+    try { await save(name + '.zip', await Zip.pack(files)); if (miss) modal('PDF 일부가 빠졌습니다', h('p', {}, `원본이 이 기기에 없는 PDF ${miss}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.`)); } catch (e) { if (e?.code === 'zip') toast(e.message); }
+  }
+  async function restoreZip(f) {
+    const m = await Zip.open(f), j = m.get('backup.json'); if (!j) throw new Error('나의 노트에서 만든 백업이 아닙니다.');
+    await restore(JSON.parse(await j().text())); const list = [...m.keys()].filter(k => k.startsWith('pdf/')); let n = 0;
+    for (const k of list) { const it = Store.items.get(k.slice(4, -4)); if (!it || it.del || await Store.getPDF(it).catch(() => null)) continue; toast(`PDF를 넣는 중 (${++n}/${list.length})`); await Store.putPDF(it, await m.get(k)().arrayBuffer()); }
+    toast(`백업을 불러왔습니다${n ? `. PDF ${n}개도 넣었습니다` : ''}`);
+  }
   // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
   function backupDlg(pick, papers) {
-    const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. PDF 원본은 크기 때문에 들어가지 않습니다.'), btn('백업 저장', () => { m.done(); backup(); }, 'primary'),
-      h('h3', {}, '불러오기'), h('p', { class: 'dim' }, '저장해 둔 백업 파일(.json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.'), btn('백업 불러오기', () => { m.done(); pick(); }),
+    const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF까지 담으세요.'), h('div', { class: 'link' }, btn('PDF까지 담아 저장', () => { m.done(); backup(true); }, 'primary'), btn('PDF 없이 저장', () => { m.done(); backup(); })),
+      h('h3', {}, '불러오기'), h('p', { class: 'dim' }, '저장해 둔 백업 파일(.zip, .json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.'), btn('백업 불러오기', () => { m.done(); pick(); }),
       papers && [h('h3', {}, 'EndNote로 보내기'), h('p', { class: 'dim' }, '지금 목록에 보이는 논문의 서지를 EndNote용 파일로 저장합니다. 주제를 골라 두면 그 논문만 들어갑니다.'), btn('EndNote로 보내기', () => { m.done(); papers(); })]));
   }
   // 읽기 화면의 내보내기: 어떤 자료든 같은 자리에서 고른다
@@ -91,5 +128,5 @@ const Exp = (() => {
     const it = V.it, m = modal('내보내기', h('div', { class: 'opts' }, [['필기한 PDF 저장', Doc.on(it) ? '정리 페이지를 맨 앞에 두고, 필기와 메모를 그려 넣습니다' : 'PDF에 필기와 메모를 그려 넣습니다', pdf], Doc.on(it) && ['정리 페이지만 저장 (PDF)', '정리한 글과 메모, 캡처를 자료집 한 부로 만듭니다', docPdf], ['정리 노트 저장 (글)', '정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다', notes], it.hasPdf && ['원본 PDF 저장', '필기가 없는 처음 파일입니다', original], TYPES[it.kind].cite && ['EndNote로 내보내기', '서지와 정리 내용을 EndNote용 파일로 만듭니다', () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')))));
   }
   async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
-  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, refs, library, notes, pdf, original, annotated, backup, backupDlg, share, restore, notesText, withNotes };
+  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, refs, library, notes, pdf, original, annotated, backup, backupDlg, share, restore, restoreZip, notesText, withNotes };
 })();

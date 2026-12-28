@@ -1,0 +1,48 @@
+/* 웹 화면이 시작하기 전에 들어가는 다리. 아이폰과 안드로이드가 함께 쓴다.
+   휴대폰 쪽은 ask(m) 하나만 받으면 된다: { op, ... }를 보내면 Promise로 답한다.
+   PDF 읽기만 주소(/_file/blobs/<자료>)로 한다. 큰 파일을 글자로 바꾸지 않기 위해서다. */
+(() => {
+  const ask = m => webkit.messageHandlers.note.postMessage(m);
+  const base64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(r.error); r.readAsDataURL(blob); });
+  // 큰 파일은 3MB씩 나누어 임시 파일에 이어 쓴다. 다 쓴 뒤에 제자리로 옮긴다.
+  const STEP = 3 * 1024 * 1024; let seq = 0;
+  async function upload(data) {
+    const blob = data instanceof Blob ? data : new Blob([data]), id = `${Date.now()}-${++seq}`;
+    for (let i = 0; i === 0 || i < blob.size; i += STEP) await ask({ op: 'chunk', id, first: i === 0, data: await base64(blob.slice(i, i + STEP)) });
+    return id;
+  }
+  const fail = (code, message) => Object.assign(new Error(message || code), { code });
+
+  window.nativeNote = {
+    store: {
+      async get(s, k) {
+        if (s === 'blobs') { if (!await ask({ op: 'has', store: s, key: k })) return undefined; const r = await fetch('/_file/blobs/' + encodeURIComponent(k)); return r.arrayBuffer(); }
+        const v = await ask({ op: 'get', store: s, key: k }); return v == null ? undefined : JSON.parse(v);
+      },
+      async set(s, k, v) {
+        if (s === 'blobs') return void await ask({ op: 'keep', id: await upload(v), store: s, key: k });
+        await ask({ op: 'set', store: s, key: k, value: JSON.stringify(v) });
+      },
+      del: async (s, k) => void await ask({ op: 'del', store: s, key: k }),
+      async pre(s, prefix) {
+        const rows = await ask({ op: 'list', store: s, prefix });
+        return Object.keys(rows).sort().flatMap(k => { try { return [[k, JSON.parse(rows[k])]]; } catch { return []; } });
+      },
+    },
+  };
+
+  const caps = {
+    downloads: { async save({ filename, data }) { if (!await ask({ op: 'share', id: await upload(data), name: filename })) throw fail('declined'); return { status: 'saved' }; } },
+    mcp: { callTool: async (server, tool, input) => ({ payload: await window.pubmed[tool](input) }) },
+  };
+  window.claude = { use: async name => caps[name] || null };
+
+  const set = (o, k, value) => Object.defineProperty(o, k, { value, configurable: true });
+  window.ClipboardItem = class { constructor(data) { this.data = data; } };
+  set(navigator, 'clipboard', {
+    writeText: text => ask({ op: 'copy', text }),
+    write: async ([item]) => ask({ op: 'copyImage', data: await base64(await item.data['image/png']) }),
+  });
+  // 앱이 뒤로 갈 때 쓰던 글까지 저장한다. pagehide를 흉내 내면 시험 타이머까지 멈추므로 글만 내린다.
+  window.__leave = () => { document.activeElement?.blur?.(); Doc.flush(); Panel.flush(); };
+})();

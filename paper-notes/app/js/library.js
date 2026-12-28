@@ -89,7 +89,9 @@ const Lib = (() => {
   async function take(files) {
     const pdfs = [];
     for (const f of files) {
-      const head = new Uint8Array(await f.slice(0, 1024).arrayBuffer()); if (String.fromCharCode(...head).includes('%PDF-')) { pdfs.push(f); continue; }
+      const head = new Uint8Array(await f.slice(0, 1024).arrayBuffer());
+      if (head[0] === 80 && head[1] === 75 && head[2] < 8) { try { await Exp.restoreZip(f); } catch (e) { modal('읽지 못한 파일', h('p', {}, `${f.name}: ${e.message}`)); } render(); continue; } // PDF보다 먼저 본다. 백업 안의 PDF 머리글이 앞에 보인다
+      if (String.fromCharCode(...head).includes('%PDF-')) { pdfs.push(f); continue; }
       let t; const raw = await f.arrayBuffer(); try { t = new TextDecoder(head[0] === 255 && head[1] === 254 ? 'utf-16le' : 'utf-8', { fatal: true }).decode(raw); } catch { t = new TextDecoder('euc-kr').decode(raw); }
       try { if (/^\s*\{/.test(t) && t.includes('"yeobaek"')) await Exp.restore(JSON.parse(t)); else await refsIn(Bib.parse(t), f.name); } catch (e) { modal('읽지 못한 파일', h('p', {}, `${f.name}: ${e.message}`)); }
     }

@@ -1,0 +1,54 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXBuildFile section */
+		A07E00000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A07E00000000000000000003; };
+		A07E00000000000000000006 /* app in Resources */ = {isa = PBXBuildFile; fileRef = A07E00000000000000000005; };
+		A07E00000000000000000008 /* web in Resources */ = {isa = PBXBuildFile; fileRef = A07E00000000000000000007; };
+		A07E00000000000000000019 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07E00000000000000000001; };
+/* End PBXBuildFile section */
+/* Begin PBXFileReference section */
+		A07E00000000000000000001 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		A07E00000000000000000002 /* MyNotes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyNotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A07E00000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = "Assets.xcassets"; sourceTree = "<group>"; };
+		A07E00000000000000000005 /* app */ = {isa = PBXFileReference; lastKnownFileType = folder; name = app; path = "../../app"; sourceTree = "<group>"; };
+		A07E00000000000000000007 /* web */ = {isa = PBXFileReference; lastKnownFileType = folder; name = web; path = "../web"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+/* Begin PBXFrameworksBuildPhase section */
+		A07E00000000000000000022 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+/* Begin PBXGroup section */
+		A07E0000000000000000001A = {isa = PBXGroup; children = (A07E0000000000000000001B, A07E0000000000000000001C, A07E0000000000000000001D, ); sourceTree = "<group>"; };
+		A07E0000000000000000001B /* MyNotes */ = {isa = PBXGroup; children = (A07E00000000000000000001, A07E00000000000000000003, ); path = MyNotes; sourceTree = "<group>"; };
+		A07E0000000000000000001C /* 웹 화면 */ = {isa = PBXGroup; children = (A07E00000000000000000005, A07E00000000000000000007, ); name = "웹 화면"; sourceTree = "<group>"; };
+		A07E0000000000000000001D /* Products */ = {isa = PBXGroup; children = (A07E00000000000000000002, ); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+/* Begin PBXNativeTarget section */
+		A07E0000000000000000001E /* MyNotes */ = {isa = PBXNativeTarget; buildConfigurationList = A07E00000000000000000028; buildPhases = (A07E00000000000000000020, A07E00000000000000000022, A07E00000000000000000021, ); buildRules = (); dependencies = (); name = MyNotes; productName = MyNotes; productReference = A07E00000000000000000002; productType = "com.apple.product-type.application"; };
+/* End PBXNativeTarget section */
+/* Begin PBXProject section */
+		A07E0000000000000000001F /* Project object */ = {isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; }; buildConfigurationList = A07E00000000000000000027; compatibilityVersion = "Xcode 14.0"; developmentRegion = ko; hasScannedForEncodings = 0; knownRegions = (ko, en, Base, ); mainGroup = A07E0000000000000000001A; productRefGroup = A07E0000000000000000001D; projectDirPath = ""; projectRoot = ""; targets = (A07E0000000000000000001E, ); };
+/* End PBXProject section */
+/* Begin PBXResourcesBuildPhase section */
+		A07E00000000000000000021 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A07E00000000000000000004, A07E00000000000000000006, A07E00000000000000000008, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+/* Begin PBXSourcesBuildPhase section */
+		A07E00000000000000000020 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A07E00000000000000000019, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+/* Begin XCBuildConfiguration section */
+		A07E00000000000000000023 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.5; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; ONLY_ACTIVE_ARCH = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+		A07E00000000000000000024 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; ENABLE_USER_SCRIPT_SANDBOXING = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.5; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; VALIDATE_PRODUCT = YES; }; name = Release; };
+		A07E00000000000000000025 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "나의 노트"; INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity"; INFOPLIST_KEY_NSCameraUsageDescription = "파일을 고르는 창에서 바로 사진을 찍을 때만 씁니다."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.soyellll.mynotes; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		A07E00000000000000000026 /* Release */ = {isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = ""; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_KEY_CFBundleDisplayName = "나의 노트"; INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO; INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity"; INFOPLIST_KEY_NSCameraUsageDescription = "파일을 고르는 창에서 바로 사진을 찍을 때만 씁니다."; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; INFOPLIST_KEY_UILaunchScreen_Generation = YES; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.soyellll.mynotes; PRODUCT_NAME = "$(TARGET_NAME)"; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+/* End XCBuildConfiguration section */
+/* Begin XCConfigurationList section */
+		A07E00000000000000000027 = {isa = XCConfigurationList; buildConfigurations = (A07E00000000000000000023, A07E00000000000000000024, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A07E00000000000000000028 = {isa = XCConfigurationList; buildConfigurations = (A07E00000000000000000025, A07E00000000000000000026, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A07E0000000000000000001F;
+}
