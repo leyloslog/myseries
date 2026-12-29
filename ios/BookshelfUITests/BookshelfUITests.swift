@@ -192,12 +192,13 @@ final class BookshelfUITests: XCTestCase {
         // 펼쳐 둔 책이 문장의 책으로 골라진다
         if !web.buttons["덮기"].exists { tap(web.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch, until: web.buttons["덮기"]) }
         tap(web.buttons["구절 추가"], until: web.buttons["구절 저장"])
-        let words = web.textViews.firstMatch
+        let words = web.textViews["구절"]
         tap(words)
         words.typeText("Test line")
         tap(web.buttons["구절 저장"])
         sleep(2)
         shot("h1-quote")
+        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Test line'")).firstMatch.waitForExistence(timeout: 10), "구절이 저장되어야 한다")
         tap(any(web, "영화"))
         sleep(2)
         tap(web.buttons["추가"], until: any(web, "빠른 입력"))
