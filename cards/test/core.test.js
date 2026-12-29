@@ -113,3 +113,9 @@ test('한자만 있는 말은 예문과 읽기로 일본어와 중국어를 가�
   eq(g({ f: '学校', p: 'xuéxiào' }), 'zh-CN'); eq(g({ f: '学校', p: 'シュエシャオ', e: '我去学校。' }), 'zh-CN'); eq(g({ f: '学校' }), 'zh-CN');
   eq(C.guessLang(['学校', '食べる'], []), 'ja-JP'); eq(g({ f: '학교', p: 'hakgyo' }), 'ko-KR');
 });
+test('AI가 나눠 준 답을 한꺼번에 붙여넣어도 다 읽는다', () => {
+  const h = '단어,뜻,예문1,예문뜻1', a = '"run","달리다","I run, daily.","매일 달린다."', b = '"go","가다","I go.","간다."', f = t => C.toCards(C.readText(t)).map(c => c.f).join();
+  eq(f('```csv\n' + h + '\n' + a + '\n```\n계속\n```csv\n' + h + '\n' + b + '\n```'), 'run,go');
+  eq(f(h + '\n' + a + '\n' + h + '\n' + b), 'run,go');
+  eq(f('```csv\n' + h + '\n' + a + '\n```\n쓰는 법:\n```\nnpm i\n```'), 'run');
+});

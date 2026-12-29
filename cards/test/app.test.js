@@ -172,11 +172,24 @@ const cloudMock = store => ({
     await p.tap('back');
   });
   await step('다른 AI에 넣을 요청문', async () => {
-    await p.tap('tab', 'add'); assert(!(await p.text()).includes('요청문 만들기')); assert.equal(await page.locator('main [data-a=ai]').count(), 1); await p.tap('ai'); assert.equal(await page.locator('[data-a=aiMake]').count(), 0); await p.tap('copyPrompt'); await has(p, '맨 위 칸에 먼저'); assert.equal(await page.locator('dialog[open]').count(), 0); await page.fill('#k-want', '영업 회의에서, 예문은 짧게'); await p.tap('topic', '토익 빈출 동사'); await page.fill('#k-level', '토익 700점'); await p.shot('35-AI'); await p.tap('copyPrompt'); await page.waitForSelector('dialog[open]'); await has(p, 'Gemini 열기', 'Claude 열기'); await p.shot('36-요청문');
+    await p.tap('tab', 'add'); assert(!(await p.text()).includes('요청문 만들기')); assert.equal(await page.locator('main [data-a=ai]').count(), 1); await p.tap('ai'); assert.equal(await page.locator('[data-a=aiMake]').count(), 0); await p.tap('copyPrompt'); await has(p, '맨 위 칸에 먼저'); assert.equal(await page.locator('dialog[open]').count(), 0); await page.fill('#k-want', '영업 회의에서, 예문은 짧게'); await p.tap('topic', '토익 빈출 동사'); await page.fill('#k-level', '토익 700점'); await p.shot('35-AI'); await p.tap('copyPrompt'); await page.waitForSelector('dialog[open]'); assert.deepEqual(await page.locator('dialog a').evaluateAll(l => l.map(a => [a.innerText.trim(), a.href, a.target])), [['Claude 열기', 'https://claude.ai/new', '_blank'], ['ChatGPT 열기', 'https://chatgpt.com/', '_blank'], ['Gemini 열기', 'https://gemini.google.com/app', '_blank']]); await p.shot('36-요청문');
     const t = await page.evaluate(() => navigator.clipboard.readText()); assert(/목적: 시험/.test(t) && /수준: 토익 700점/.test(t) && /바라는 점.*: 영업 회의에서, 예문은 짧게/.test(t) && /\n토익 빈출 동사\n/.test(t) && /예문3,예문뜻3,쓰는 상황,활용형/.test(t) && !/여기에/.test(t) && t.endsWith('함께 쓰는 말,비슷한 말,도움말,그림,분류'), t); if (out) fs.writeFileSync(path.join(out, '요청문.txt'), t); await p.tap('close'); await p.tap('back'); await p.tap('ai'); assert.equal(await page.inputValue('#k-want'), '영업 회의에서, 예문은 짧게'); await p.tap('back');
   });
   const zip = o => Buffer.from(require('../vendor/fflate.js').zipSync(o));
   const SQL = await require('../vendor/sql-asm.js')();
+  await step('요청문: 네 언어 모두 지킬 것과 형식이 있고, 형식대로 온 답을 그대로 읽는다', async () => {
+    for (const [locale, l] of [['ko-KR', 'ko'], ['en-US', 'en'], ['zh-CN', 'zh'], ['ja-JP', 'ja']]) {
+      const q = await open({ locale }), { page } = q; await q.tap('tab', 'add'); await q.tap('ai'); const own = await page.evaluate(l => TEXTS[l].sampleLang, l);
+      for (const lang of ['same', 'other', 'none']) {
+        await page.selectOption('#k-lang', lang === 'same' ? own : lang === 'none' ? 'none' : 'fr-FR'); await page.fill('#k-topic', 'x'); await q.tap('copyPrompt'); await page.waitForSelector('dialog[open]');
+        const x = await page.evaluate(l => navigator.clipboard.readText().then(t => ({ t, cols: TEXTS[l].cols, heads: t.split('\n').filter(s => /^\[[^\]]+\]$/.test(s)), ex: t.split('\n').filter(s => s.startsWith('"') && s.length > 3) })), l);
+        assert(!/undefined|\$\{|NaN/.test(x.t) && x.t.endsWith(x.cols.join(',')), l + lang); assert.equal(x.heads.length, 6, l + lang + x.heads); assert.equal(x.ex.length, lang === 'same' ? 1 : 0, l + lang); if (out) fs.writeFileSync(path.join(out, `요청문-${l}-${lang}.txt`), x.t);
+        if (lang === 'same') { const c = await page.evaluate(([h, e]) => Core.toCards(Core.readText('```csv\n' + h + '\n' + e + '\n' + e.replace(/^"[^"]*"/, '"say ""hi"""') + '\n```')), [x.cols.join(','), x.ex[0]]); assert.equal(c.length, 2); assert.equal(c[1].f, 'say "hi"'); assert(c[0].b && c[0].e.split('\n').length === 3 && c[0].v && c[0].t); }
+        await q.tap('close');
+      }
+      await q.ctx.close();
+    }
+  });
   await step('안키 apkg 가져오기 (새 압축 형식)', async () => {
     const d = new SQL.Database();
     d.run('create table fields(ntid,ord,name); create table decks(id,name); create table col(models,decks); create table notes(id,mid,flds,tags); create table cards(nid,did)');

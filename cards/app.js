@@ -522,7 +522,11 @@ screens.add = () => `<div class="ui-top"><h1 class="ui-title">${T`추가`}</h1><
 const cols = () => TEXTS[T.lang].cols, topics = () => TEXTS[T.lang].topics;
 const useFor = v => v.use || C.guessUse(v.topic || '');
 const wish = (count = V.count || 20, had = [], v = V) => TEXTS[T.lang].wish({ count, had, v, use: useFor(v), goal: USES[useFor(v)], cats: [...new Set(had.map(c => c.t).filter(Boolean))], name: (LANGS[v.lang] || '') });
-const promptOut = () => wish() + TEXTS[T.lang].asCsv + cols().join(',');
+/** 예시 단어장과 같은 말을 외울 때만 그 한 줄을 본보기로 넣는다. 다른 말이면 예시의 말이 답에 섞일 수 있다. */
+const promptOut = () => {
+  const X = TEXTS[T.lang], line = String(V.lang).slice(0, 2) === X.sampleLang.slice(0, 2) && C.parseCsv(X.sample.trim(), ',')[4];
+  return wish() + X.asCsv + (line && line.length === cols().length ? X.asEx[0] + line.map(x => `"${x.replace(/"/g, '""')}"`).join(',') + '\n' : '') + X.asEx[1] + cols().join(',');
+};
 screens.paste = () => head(T`붙여넣기`) + field('text', T`여백에서 모은 단어, 표, 목록, AI 답변`, { area: 12, ph: TEXTS[T.lang].paste }) + `<div class="acts"><button class="ui-main" data-a="readPaste">${T`다음`}</button></div>${V.err ? `<p class="err" role="alert">${esc(V.err)}</p>` : ''}`;
 
 /* ---------- AI ---------- */
@@ -531,7 +535,7 @@ screens.ai = () => head(V.fill ? T`빠진 내용 채우기` : T`AI로 만들기`
   + (V.fill ? '' : `<div class="chips">${topics().map(([t]) => `<button data-a="topic" data-v="${t}">${t}</button>`).join('')}</div>`) + field('want', T`어떤 상황에서 쓸 건가요? 바라는 점도 좋아요 (선택)`, { area: 2, ph: T`회사 메일과 회의에서 쓸 말 위주로, 예문은 짧고 격식 있게` })
   + `<div class="two">${choose('lang', T`외울 말`, [...Object.entries(LANGS).filter(l => !terms(l[0])), ['none', T`언어 아님 (용어 등)`]])}${choose('use', T`목적`, useOpts(T`알아서`))}${choose('count', T`카드 수`, [...new Set([10, 20, 30, 50, +V.count])].sort((a, b) => a - b).map(n => [n, T`${n}장`]))}${field('level', T`수준 (선택)`, { ph: T`토익 800, 초급…` })}</div><p class="note" style="margin-top:12px">${T`위에 적은 대로 요청문을 만듭니다. 예문 3개, 쓰는 상황, 활용형(과거형·명사형 등), 함께 쓰는 말, 비슷한 말, 도움말은 언제나 함께 받고, 무엇을 보여 줄지는 설정에서 고릅니다.`}</p>`
   + (V.busy ? `<div class="wait" role="status"><i></i><span id="ai-n">${T`카드를 만들고 있어요`}</span></div><div class="acts"><button class="ui-soft pill" data-a="aiCancel">${T`멈추기`}</button></div>`
-    : `<div class="acts">${sample ? `<button class="ui-main" data-a="aiMake">${ic('spark')}${T`Claude로 바로 만들기`}</button><p class="note">${T`로그인한 내 Claude 계정으로 만듭니다. 따로 연결할 것은 없고, 내 Claude 사용량에서 쓰입니다.`}</p>` : ''}<button class="${sample ? 'ui-soft' : 'ui-main'}" data-a="copyPrompt">${ic('copy')}${T`요청문 만들어 복사하기`}</button><button class="ui-soft" data-a="paste">${T`받은 답 붙여넣기`}</button></div>`)
+    : `<div class="acts">${sample ? `<button class="ui-main" data-a="aiMake">${ic('spark')}${T`Claude로 바로 만들기`}</button><p class="note">${T`로그인한 내 Claude 계정으로 만듭니다. 따로 연결할 것은 없고, 내 Claude 사용량에서 쓰입니다.`}</p>` : ''}<button class="${sample ? 'ui-soft' : 'ui-main'}" data-a="copyPrompt">${ic('copy')}${T`요청문 복사하고 AI 열기`}</button><button class="ui-soft" data-a="paste">${T`받은 답 붙여넣기`}</button></div>`)
   + (V.err ? `<p class="err" role="alert">${esc(V.err)}</p>` : '') + `<p class="tail" style="margin-top:14px">${T`AI가 만든 뜻과 발음에는 틀린 것이 섞일 수 있습니다. 넣기 전에 훑어보세요.`}</p>`;
 function readAi(text, cutOff) {
   let body = text.slice(text.indexOf('[')).replace(/```\s*$/, '');
@@ -569,7 +573,7 @@ async function aiMake() {
     return toImport(t, { fill: view.fill, name: view.topic.trim().split('\n')[0].slice(0, 24), to: view.d, use: view.use || C.guessUse(view.topic), lang: view.lang === 'none' ? HOME[T.lang] : view.lang });
   }
   if (code === 'not_granted') sample = null;
-  view.err = stopped ? '' : code === 'rate_limited' ? T`지금은 사용량이 많습니다. 잠시 뒤 다시 눌러 주세요.` : code === 'not_granted' ? T`Claude 사용이 허락되지 않았습니다. 아래의 요청문 만들어 복사하기를 써 주세요.` : T`카드를 만들지 못했습니다. 다시 눌러 주세요.`;
+  view.err = stopped ? '' : code === 'rate_limited' ? T`지금은 사용량이 많습니다. 잠시 뒤 다시 눌러 주세요.` : code === 'not_granted' ? T`Claude 사용이 허락되지 않았습니다. 아래의 요청문 복사하고 AI 열기를 써 주세요.` : T`카드를 만들지 못했습니다. 다시 눌러 주세요.`;
   render();
 }
 
@@ -1124,8 +1128,9 @@ const act = {
     const text = promptOut();
     let ok = true;
     try { await navigator.clipboard.writeText(text); } catch (e) { ok = false; }
-    openSheet(`<h2>${ok ? T`요청문을 복사했습니다` : T`요청문을 길게 눌러 복사하세요`}</h2><p class="note">${T`쓰는 AI에 붙여넣고, 받은 답이나 파일을 여기로 가져오세요. 어떤 AI든 됩니다.`}</p>${ok ? `<details><summary>${T`요청문 보기`}</summary><textarea class="ui-input" rows="8" readonly>${esc(text)}</textarea></details>` : `<textarea class="ui-input" rows="8" readonly>${esc(text)}</textarea>`}
-    <div class="chips wrap">${[['ChatGPT', 'chatgpt.com'], ['Gemini', 'gemini.google.com'], ['Claude', 'claude.ai/new'], ['Perplexity', 'www.perplexity.ai'], ['Copilot', 'copilot.microsoft.com']].map(([n, u]) => `<a href="https://${u}" target="_blank" rel="noopener">${T`${n} 열기`}</a>`).join('')}</div>
+    openSheet(`<h2>${ok ? T`요청문을 복사했습니다` : T`요청문을 길게 눌러 복사하세요`}</h2><p class="note">${T`AI를 열어 입력 칸에 붙여넣고 보내세요. 받은 답은 복사해서 여기로 가져옵니다.`}</p>
+    <ul class="list ais">${[['Claude', 'claude.ai/new'], ['ChatGPT', 'chatgpt.com'], ['Gemini', 'gemini.google.com/app']].map(([n, u]) => `<li><a class="row cmd" href="https://${u}" target="_blank" rel="noopener"><span class="in"><span class="t"><b>${T`${n} 열기`}</b></span><span class="v">${ic('next')}</span></span></a></li>`).join('')}</ul>
+    ${ok ? `<details><summary>${T`요청문 보기`}</summary><textarea class="ui-input" rows="8" readonly>${esc(text)}</textarea></details>` : `<textarea class="ui-input" rows="8" readonly>${esc(text)}</textarea>`}
     <div class="ui-acts"><button class="ui-main" data-a="paste">${T`받은 답 붙여넣기`}</button><button class="ui-soft" data-a="pickFile">${T`받은 파일 가져오기`}</button><button class="ui-soft" data-a="close">${T`닫기`}</button></div>`);
   },
   paste: () => { if (sheet.open) sheet.close(); go('paste', { text: '', d: V.d, topic: V.topic, use: V.use, lang: V.n === 'ai' ? V.lang : '', fill: V.fill }); }, readPaste: () => { if (!(V.text || '').trim()) { V.err = T`먼저 내용을 붙여넣어 주세요.`; return render(); } toImport(C.readText(V.text), { to: V.d, fill: V.fill, lang: V.lang === 'none' ? HOME[T.lang] : V.lang, name: (V.topic || '').trim().split('\n')[0].slice(0, 24), use: V.use }); },

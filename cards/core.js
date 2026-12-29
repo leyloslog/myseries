@@ -89,8 +89,11 @@
   /** 글을 칸으로 나눈 표로 바꾼다. AI 답변에 섞인 설명 줄과 코드 표시는 걷어 낸다. */
   function readText(raw) {
     let text = String(raw).replace(/^\uFEFF/, '').trim();
-    const fence = text.match(/```[\w-]*\s*\n([\s\S]*?)```/);
-    if (fence) text = fence[1].trim();
+    // AI가 길어서 나눠 준 답은 코드 블록이 여럿이고 저마다 첫 줄이 다시 온다. 이어 붙이고 되풀이된 첫 줄은 뺀다.
+    const fence = [...text.matchAll(/```[\w-]*\s*\n([\s\S]*?)```/g)].map(m => m[1].trim());
+    if (fence.length) { const top = fence[0].split(/\r?\n/)[0]; text = fence.length > 1 && !/^[\[{]/.test(top) ? [fence[0], ...fence.slice(1).filter(f => f.split(/\r?\n/)[0] === top)].join('\n') : fence[0]; }
+    const first = text.split(/\r?\n/)[0];
+    if (first.split(',').length > 3 && first.length > 12) text = [first, ...text.split(/\r?\n/).slice(1).filter(l => l !== first)].join('\n');
     if (/^[\[{]/.test(text)) { try { return readJson(JSON.parse(text)); } catch (e) { /* 표로 읽어 본다 */ } }
     let sep = null, head = null;
     // 안키가 내보낸 글 파일은 첫머리에 #separator:tab 같은 줄이 있다.
