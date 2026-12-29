@@ -147,6 +147,92 @@ def kana(kata):
     for i, l in enumerate(open('kana.txt', encoding='utf-8').read().splitlines()):
         r = l.split('|'); f, other, (e, x), h = r[kata], r[1 - kata], r[6:8] if kata else r[4:6], r[9 if kata else 8]
         yield dict(f=f, b=r[2], e=e, x=x, r=e, h=f"로마자 {r[3]}. {'히라가나' if kata else '가타카나'}로는 {other}." + (' ' + h if h else ''), t='기본글자' if i < 46 else '탁음' if i < 71 else '요음')
+# ---------- 프랑스어 ----------
+def frabc():
+    """글자|소리|분류|낱말|낱말 읽기|뜻|도움말"""
+    for f, b, t, e, r, x, h in rows('fr-abc', 7): yield dict(f=f, b=b, e=e, r=r, x=x, h=h, t=t.replace(' ', ''))
+FRV = {'parler': 'parle parlez', 'comprendre': 'comprends comprenez', 'aller': 'vais allez va', 'réserver': 'réserve réservez', 'manger': 'mange mangez', 'boire': 'bois buvez', 'commander': 'commande commandez', 'acheter': 'achète achetez', 'payer': 'paie payez paye', 'essayer': 'essaie essayez'}
+FRF = {'délicieux': 'délicieuse', 'cher': 'chère', 'petit': 'petite', 'grand': 'grande', 'ouvert': 'ouverte', 'fermé': 'fermée', 'perdu': 'perdue'}
+def fr():
+    """단어|한글 발음|발음 기호|품사(남·여는 명사의 성)|뜻|분류|그림문자|예문|읽기|뜻|예문|읽기|뜻|도움말"""
+    for f, s, p, o, b, t, i, e1, r1, x1, e2, r2, x2, h in rows('fr-travel', 14):
+        v = ''
+        if f in FRV: a = FRV[f].split(); v = f'나 (je): {a[0]} | 당신 (vous): {a[1]}' + (f' | 우리 (on): {a[2]}' if len(a) > 2 and f == 'aller' else f' | 다른 꼴: {a[2]}' if len(a) > 2 else '')
+        elif f in FRF: v = f'여성형: {FRF[f]}'
+        elif o in '남여' and not f.endswith(('s', 'x', 'eau')) and ' ' not in f: v = f'복수형: {f}s' if f != 'hôpital' else '복수형: hôpitaux'
+        elif f == 'cadeau': v = '복수형: cadeaux'
+        yield dict(f=f, b=b, o={'남': '남성 명사', '여': '여성 명사'}.get(o) or POS[o], p=f'{s} /{p}/', e=e1 + '\n' + e2, x=x1 + '\n' + x2, r=r1 + '\n' + r2, v=v, h=h, i=i, t=t.replace(' ', ''))
+# ---------- 한국어 (외국인용). 뜻은 화면 언어에 맞춰 L 에서 꺼낸다 ----------
+CHO, JUNG, JONG = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'
+RC = dict(zip(CHO, 'g kk n d tt r m b pp s ss  j jj ch k t p h'.split(' ')))
+RV = dict(zip(JUNG, 'a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i'.split(' ')))
+SPLIT = {'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ'}
+STOP = {**dict.fromkeys('ㄱㅋㄲㄳㄺ', 'ㄱ'), **dict.fromkeys('ㄷㅌㅅㅆㅈㅊㅎ', 'ㄷ'), **dict.fromkeys('ㅂㅍㅄㄿ', 'ㅂ'), **dict.fromkeys('ㄹㄼㄽㄾㅀ', 'ㄹ'), **dict.fromkeys('ㅁㄻ', 'ㅁ'), **dict.fromkeys('ㄴㄵㄶ', 'ㄴ'), 'ㅇ': 'ㅇ', ' ': ' '}
+def rr(text):
+    """소리 나는 대로 적는 로마자 표기(국립국어원 로마자 표기법)"""
+    text = text.replace('서울역', '서울력').replace('못 먹', '몬 먹')
+    out = ''
+    for w in re.split('([가-힣]+)', text):
+        if not re.match('[가-힣]', w): out += w; continue
+        L = [[CHO[(ord(c) - 0xac00) // 588], JUNG[(ord(c) - 0xac00) % 588 // 28], JONG[(ord(c) - 0xac00) % 28]] for c in w]
+        for a, b in zip(L, L[1:]):
+            f, n = a[2], b[0]
+            if f == ' ': continue
+            if n == 'ㅇ' and f != 'ㅇ':
+                keep, move = (SPLIT[f][0], SPLIT[f][1]) if f in SPLIT else (' ', f)
+                if move == 'ㅎ': move = keep if keep != ' ' else 'ㅇ'; keep = ' '
+                elif move in 'ㄷㅌ' and b[1] == 'ㅣ': move = {'ㄷ': 'ㅈ', 'ㅌ': 'ㅊ'}[move]
+                a[2], b[0] = keep, move; continue
+            if f in 'ㅎㄶㅀ':
+                a[2] = {'ㅎ': ' ', 'ㄶ': 'ㄴ', 'ㅀ': 'ㄹ'}[f]
+                if n in 'ㄱㄷㅈ': b[0] = {'ㄱ': 'ㅋ', 'ㄷ': 'ㅌ', 'ㅈ': 'ㅊ'}[n]
+                elif n == 'ㅅ': pass
+                elif f == 'ㅎ': a[2] = 'ㄴ' if n == 'ㄴ' else 'ㄷ'
+                continue
+            s = STOP[f]
+            if n == 'ㅎ' and s in 'ㄱㄷㅂ': a[2] = ' '; b[0] = 'ㅊ' if f == 'ㅈ' else {'ㄱ': 'ㅋ', 'ㄷ': 'ㅌ', 'ㅂ': 'ㅍ'}[s]; continue
+            if n == 'ㄹ' and s in 'ㄱㄷㅂㅁㅇ': n = b[0] = 'ㄴ'
+            if n in 'ㄴㅁ' and s in 'ㄱㄷㅂ': s = {'ㄱ': 'ㅇ', 'ㄷ': 'ㄴ', 'ㅂ': 'ㅁ'}[s]
+            if s + n in ('ㄴㄹ', 'ㄹㄴ', 'ㄹㄹ'): s, b[0] = 'ㄹ', 'l'
+            a[2] = s
+        for c, v, f in L: out += ('l' if c == 'l' else RC[c]) + RV[v] + {'ㄱ': 'k', 'ㄷ': 't', 'ㅂ': 'p', 'ㄹ': 'l', 'ㅁ': 'm', 'ㄴ': 'n', 'ㅇ': 'ng', ' ': ''}[STOP[f]]
+    return out
+for a, b in {'감사합니다': 'gamsahamnida', '안녕하세요': 'annyeonghaseyo', '괜찮아요': 'gwaenchanayo', '없어요': 'eopseoyo', '몇 층이에요?': 'myeot cheungieyo?', '왼쪽 문이 열립니다': 'oenjjok muni yeollimnida', '한국어': 'hangugeo', '박물관': 'bangmulgwan', '입장료': 'ipjangnyo', '맛있어요': 'masisseoyo', '같이': 'gachi', '신라': 'silla', '좋고': 'joko', '잃어버렸어요': 'ireobeoryeosseoyo', '읽어요': 'ilgeoyo', '편의점': 'pyeonuijeom'}.items(): assert rr(a) == b, (a, rr(a), b)
+LG = ('en', 'zh', 'ja')
+KPOS = {'n': ('noun', '名词', '名詞'), 'v': ('verb', '动词', '動詞'), 'j': ('adjective', '形容词', '形容詞'), 'a': ('adverb', '副词', '副詞'), 'p': ('phrase', '常用语', '表現')}
+KTAG = dict(greet=('Greetings', '问候', 'あいさつ'), move=('Transport', '交通', '交通'), way=('Directions', '问路', '道案内'), stay=('Hotel', '住宿', '宿泊'), food=('Food', '餐厅', '食事'), shop=('Shopping', '购物', '買い物'), see=('Sightseeing', '观光', '観光'), help=('Emergency', '紧急情况', '緊急'))
+# 존댓말, 과거, 이름씨 앞
+KV = {l[0]: l[1:] for l in (x.split() for x in '''갈아타다 갈아타요 갈아탔어요 갈아타는/내리다 내려요 내렸어요 내리는/타다 타요 탔어요 타는/가깝다 가까워요 가까웠어요 가까운/멀다 멀어요 멀었어요 먼/맛있다 맛있어요 맛있었어요 맛있는/맵다 매워요 매웠어요 매운/먹다 먹어요 먹었어요 먹는/마시다 마셔요 마셨어요 마시는/배고프다 배고파요 배고팠어요 배고픈/비싸다 비싸요 비쌌어요 비싼/싸다 싸요 쌌어요 싼/깎다 깎아요 깎았어요 깎는/크다 커요 컸어요 큰/작다 작아요 작았어요 작은/아프다 아파요 아팠어요 아픈/잃어버리다 잃어버려요 잃어버렸어요 잃어버린'''.split('/'))}
+KV['입어 보다'] = ['입어 봐요', '입어 봤어요', '입어 본']
+KFORM = (('Polite', 'Past', 'Before a noun'), ('敬语', '过去时', '名词前'), ('丁寧形', '過去形', '連体形'))
+def kotravel():
+    """단어|영어|중국어|일본어|품사|분류|그림문자|예문|영어|중국어|일본어|예문|영어|중국어|일본어"""
+    for r in rows('ko-travel', 15):
+        f, v = r[0], KV.get(r[0]); L = {}
+        for n, l in enumerate(LG): L[l] = dict(b=r[1 + n], x=r[8 + n] + '\n' + r[12 + n], o=KPOS[r[4]][n], t=KTAG[r[5]][n], **({'v': ' | '.join(f'{a}: {b}' for a, b in zip(KFORM[n], v))} if v else {}))
+        yield dict(f=f, p=rr(f), e=r[7] + '\n' + r[11], r=rr(r[7]) + '\n' + rr(r[11]), i=r[6], L=L)
+HT = dict(c=('Basic consonants', '基本辅音', '基本子音'), a=('Strong consonants', '送气音', '激音'), t=('Tense consonants', '紧音', '濃音'), v=('Basic vowels', '基本元音', '基本母音'), w=('Combined vowels', '复合元音', '合成母音'))
+HH = dict(a=('Say it with a clear puff of air. Hold your hand in front of your mouth to feel it.', '发音时要送气，把手放在嘴前能感觉到气流。', '息を強く出して発音します。口の前に手を当てると息を感じます。'),
+          t=('Tighten your throat and let out no air.', '喉咙收紧，不送气。', 'のどを詰めて、息を出さずに発音します。'))
+def hangul():
+    """글자|소리|일본어로 적은 소리|낱말|영어|중국어|일본어|갈래"""
+    for f, b, j, e, *x, g in rows('hangul', 8):
+        yield dict(f=f, e=e, r=rr(e), L={l: dict(b=b if l == 'en' else f'{b}（{j}）' if l == 'ja' else re.sub(', (as|like|sounds like) .*', '', b).replace('silent, -ng at the end', '不发音，收音为 -ng').replace(' with a puff of air', '（送气）').replace(' (tense)', '（紧音）').replace(', with round lips', '（圆唇）').replace(', lips spread', '（展唇）'), x=x[n], t=HT[g][n], **({'h': HH[g][n]} if g in HH else {})) for n, l in enumerate(LG)})
+# ---------- 처음 안내와 글자표 ----------
+INTRO = json.load(open('intro.json', encoding='utf-8'))
+def kchart(k):
+    R = [l.split('|') for l in open('kana.txt', encoding='utf-8').read().splitlines()]; c = [[r[k], r[2].split(' ')[0]] for r in R]
+    a = c[:35] + [c[35], 0, c[36], 0, c[37]] + c[38:43] + [c[43], 0, 0, 0, c[44], c[45]]
+    return [dict(t='기본 글자', n=5, s='맨 왼쪽 줄을 위에서 아래로 ‘아카사타나 하마야라와’로 외우면, 나머지는 옆으로 ‘아이우에오’만 붙이면 됩니다.', c=a), dict(t='탁음', n=5, s='점 두 개(゛)나 동그라미(゜)를 붙이면 소리가 바뀝니다.', c=c[46:71]), dict(t='요음', n=3, s='い단 글자 뒤에 작은 ゃ, ゅ, ょ를 붙여 한 소리로 읽습니다.', c=c[71:])]
+def frchart():
+    R = rows('fr-abc', 7); return [dict(t=t, n=n, c=[[r[0], r[1] if t == '부호' else r[1].split(' (')[0]] for r in R if r[2] == t]) for t, n in (('알파벳', 5), ('부호', 4), ('모음 묶음', 3), ('콧소리', 3), ('자음 묶음', 3))]
+def hchart():
+    R = rows('hangul', 8); tr = lambda a: dict(zip(('en', 'zh', 'ja'), a)); C5 = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'; V6 = 'ㅏㅓㅗㅜㅡㅣ'
+    out = [dict(t=tr(HT[g]), n=5, c=[[r[0], re.split('[, ]', r[1])[0].replace('silent', '-')] for r in R if r[7] == g]) for g in 'vcatw']
+    return out + [dict(t=dict(en='Consonant + vowel', zh='辅音 + 元音', ja='子音 + 母音'), n=6, c=[[x, rr(x)] for a in C5 for b in V6 for x in [chr(0xac00 + CHO.index(a) * 588 + JUNG.index(b) * 28)]])]
+CHART = {'kana-hira': kchart(0), 'kana-kata': kchart(1), 'fr-abc': frchart(), 'hangul': hchart()}
+NAMES = {'hangul': dict(en=('Hangul', 'The 40 letters of the Korean alphabet. Start here'), zh=('韩文字母', '40 个韩文字母，初学者从这里开始'), ja=('ハングル', '韓国語の文字40個。初めての方はここから')),
+         'ko-travel': dict(en=('Korean for Travel', 'Transport, directions, food, shopping, emergencies'), zh=('旅游韩语', '交通、问路、餐厅、购物、紧急情况'), ja=('旅行の韓国語', '交通、道案内、食事、買い物、緊急'))}
 PACKS = [
     ('toeic', '토익 빈출 동사', 'en-US', 'exam', '지문과 문제에 자주 나오는 동사와 활용형', en('toeic')),
     ('en-travel', '여행 영어', 'en-US', 'travel', '공항, 숙소, 식당, 길 찾기, 긴급 상황', en('en-travel')),
@@ -156,9 +242,13 @@ PACKS = [
     ('ja-travel', '여행 일본어', 'ja-JP', 'travel', '공항, 교통, 식당, 쇼핑, 긴급 상황', jp('ja-travel')),
     ('ja-daily', '일상 일본어', 'ja-JP', 'talk', '기초 동사와 형용사, 자주 쓰는 말', jp('ja-daily')),
     ('zh-travel', '여행 중국어', 'zh-CN', 'travel', '공항, 교통, 식당, 쇼핑, 긴급 상황', zh('zh-travel')),
+    ('fr-abc', '프랑스어 글자와 소리', 'fr-FR', '', '알파벳, 부호, 글자 묶음을 읽는 법. 처음이면 여기부터', frabc()),
+    ('fr-travel', '여행 프랑스어', 'fr-FR', 'travel', '인사, 교통, 숙소, 식당, 쇼핑, 긴급 상황', fr()),
+    ('hangul', '한글', 'ko-KR', '', '한국어를 배우는 외국인용. 자음과 모음 40개', hangul()),
+    ('ko-travel', '여행 한국어', 'ko-KR', 'travel', '한국어를 배우는 외국인용. 뜻은 영어·중국어·일본어', kotravel()),
     ('history', '한국사 핵심 주제', 'ko-KR', 'exam', '한국사능력검정시험에 되풀이해 나오는 주제, 시대순', ko('history')),
 ]
-out = [dict(id=i, name=n, lang=l, use=u, note=m, cards=[{k: v for k, v in c.items() if v} for c in cs]) for i, n, l, u, m, cs in PACKS]
+out = [dict(id=i, name=n, lang=l, use=u, note=m, cards=[{k: v for k, v in c.items() if v} for c in cs], **({'names': NAMES[i]} if i in NAMES else {}), **({'intro': INTRO[i], 'chart': CHART[i]} if i in INTRO else {})) for i, n, l, u, m, cs in PACKS]
 with open('../packs.js', 'w', encoding='utf-8') as w:
     w.write('/* packs/build.py 가 만든 파일. 고치려면 packs/*.txt 를 고치고 다시 만든다. */\nwindow.PACKV = ' + str(VERSION) + ';\nwindow.PACKS = [\n' + ',\n'.join('{' + ', '.join(f'"{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in p.items() if k != 'cards') + ', "cards": [\n' + ',\n'.join(json.dumps(c, ensure_ascii=False) for c in p['cards']) + ']}' for p in out) + '];\n')
 print([(p['name'], len(p['cards'])) for p in out])

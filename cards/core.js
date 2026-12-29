@@ -452,7 +452,10 @@
     e = String(e || ''); const l = String(lang).slice(0, 2), alt = [];
     const f = bare(c.f).replace(/\([^)]*\)|\[[^\]]*\]|…|\.{2,}/g, ' ').replace(/[?？!！.。]+\s*$/, '').trim(), vs = forms(c).flatMap(x => x[1].replace(/\([^)]*\)/g, '').split(/[,/]/)).map(x => x.trim()).filter(Boolean);
     if (!f || /\*\*|\\\(|\$\$/.test(e)) return [[e, false]];
-    if (l === 'ja' || l === 'zh') {
+    if (l === 'ko') {
+      // 내려요에서 요를 떼면 내려 주세요, 내려도까지 찾는다
+      alt.push(rx(f), ...vs.flatMap(v => [rx(v), rx(v.replace(/요$/, ''))])); if (/.다$/.test(f) && vs.length) alt.push(rx(f.slice(0, -1)));
+    } else if (l === 'ja' || l === 'zh') {
       alt.push(...vs.map(rx), rx(f));
       if (l === 'ja') {
         const kj = f.match(/^(.*[㐀-鿿々])([ぁ-ん]+)$/);
