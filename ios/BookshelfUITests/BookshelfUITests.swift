@@ -12,6 +12,12 @@ final class BookshelfUITests: XCTestCase {
         add(picture)
     }
 
+    private func tree(_ app: XCUIApplication) -> String {
+        shot("9-missing")
+        for line in app.debugDescription.split(separator: "\n") where line.contains("label:") { print(line) }
+        return "화면 목록은 기록에"
+    }
+
     private func any(_ web: XCUIElement, _ label: String) -> XCUIElement {
         web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
@@ -61,6 +67,7 @@ final class BookshelfUITests: XCTestCase {
         app.launch()
         let kept = web.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch
         XCTAssertTrue(kept.waitForExistence(timeout: 60), "껐다 켜도 남아 있어야 한다")
+        sleep(3)
         tap(web.buttons["추가"])
         tap(web.buttons["바코드로 넣기"])
         XCTAssertTrue(web.staticTexts["바코드 찍기"].waitForExistence(timeout: 10))
@@ -146,13 +153,18 @@ final class BookshelfUITests: XCTestCase {
         app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
         let web = app.webViews.firstMatch
-        tap(web.buttons["추가"], 60)
-        tap(any(web, "빠른 입력"))
-        let line = web.textViews["추가할 작품 검색"].exists ? web.textViews["추가할 작품 검색"] : web.textFields["추가할 작품 검색"]
-        tap(line)
-        line.typeText("Test Book 4.5 good\n")
-        XCTAssertTrue(web.staticTexts["Tester · Mock · 2020"].waitForExistence(timeout: 60))
-        tap(web.buttons["넣기"])
+        XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
+        sleep(3)
+        // 앞 시험에서 넣은 책이 남아 있으면 그대로 쓴다
+        if !web.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch.exists {
+            tap(web.buttons["추가"])
+            tap(any(web, "빠른 입력"))
+            let line = web.textViews["추가할 작품 검색"].exists ? web.textViews["추가할 작품 검색"] : web.textFields["추가할 작품 검색"]
+            tap(line)
+            line.typeText("Test Book 4.5 good\n")
+            XCTAssertTrue(web.staticTexts["Tester · Mock · 2020"].waitForExistence(timeout: 60))
+            tap(web.buttons["넣기"])
+        }
         sleep(5)
         XCUIDevice.shared.press(.home)
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -162,28 +174,28 @@ final class BookshelfUITests: XCTestCase {
         shot("h1-edit")
         if home.buttons["Edit"].waitForExistence(timeout: 5) { home.buttons["Edit"].tap() }
         let add = home.buttons["Add Widget"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10), home.debugDescription)
+        XCTAssertTrue(add.waitForExistence(timeout: 10), tree(home))
         add.tap()
         let search = home.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 20), home.debugDescription)
+        XCTAssertTrue(search.waitForExistence(timeout: 20), tree(home))
         search.tap()
         search.typeText("나의 책장")
         sleep(3)
         shot("h2-gallery")
         let found = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '나의 책장' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }
-        XCTAssertNotNil(found, home.debugDescription)
+        XCTAssertNotNil(found, tree(home))
         found?.tap()
         sleep(3)
         shot("h3-kinds")
         let place = home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).allElementsBoundByIndex.last { $0.isHittable }
-        XCTAssertNotNil(place, home.debugDescription)
+        XCTAssertNotNil(place, tree(home))
         place?.tap()
         sleep(3)
         if home.buttons["Done"].exists { home.buttons["Done"].tap() } else { XCUIDevice.shared.press(.home) }
         sleep(3)
         shot("h4-home")
         let book = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch
-        XCTAssertTrue(book.waitForExistence(timeout: 20), "넣은 책이 위젯에 보여야 한다: " + home.debugDescription)
+        XCTAssertTrue(book.waitForExistence(timeout: 20), "넣은 책이 위젯에 보여야 한다" + tree(home))
         app.terminate()
         book.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
