@@ -59,6 +59,7 @@ struct ShelfEntry: TimelineEntry {
 struct ShelfProvider: AppIntentTimelineProvider {
     private func entry(_ choice: ShelfChoice) -> ShelfEntry {
         let data = ShelfStore.load() ?? ShelfData(), film = choice.kind == .film
+        NSLog("CHOICE shelf %@", choice.kind.rawValue)
         return ShelfEntry(film: film, items: film ? data.film : data.book)
     }
 

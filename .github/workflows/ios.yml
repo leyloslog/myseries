@@ -10,7 +10,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-26]
+        include:
+          - { mac: macos-26, os: '26-2' }
+          - { mac: macos-26, os: '26-5' }
+          - { mac: macos-15, os: '18' }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -19,7 +22,8 @@ jobs:
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out ca.pem -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth
           python3 ios/ci/mock.py ca.pem key.pem &
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl list runtimes
+          ID=$(OS=${{ matrix.os }} python3 -c "import json,os,subprocess;d=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices'];print([x['udid'] for k in sorted(d) if 'iOS-'+os.environ['OS'] in k for x in d[k] if x['name'].startswith('iPhone') and 'SE' not in x['name']][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
           xcrun simctl keychain "$ID" add-root-cert ca.pem
           set -o pipefail
@@ -57,7 +61,7 @@ jobs:
               if i < len(t): print('   멈춘 곳'); show(t[i].get('frames', []))
           PY
           find ~/Library/Developer/Xcode/DerivedData -path '*Widgets.appex/Metadata.appintents*' -type f | head; f=$(find ~/Library/Developer/Xcode/DerivedData -path '*Widgets.appex/Metadata.appintents/extract.actionsdata' | head -1); python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('META',json.dumps(d)[:3000])" "$f" || true
-          xcrun simctl spawn booted log show --last 12m --info --style compact --predicate '(process == "linkd" OR subsystem CONTAINS[c] "appintents" OR subsystem CONTAINS[c] "workflow" OR subsystem CONTAINS[c] "shortcuts" OR subsystem CONTAINS[c] "siri.intent" OR eventMessage CONTAINS "ShelfChoice") AND (messageType == error OR messageType == fault OR eventMessage CONTAINS "bookshelf" OR eventMessage CONTAINS "ShelfChoice")' 2>/dev/null | cut -c1-600 | awk '!a[substr($0,60,160)]++' | tail -150 | sed 's/^/LOG /' || true
+          xcrun simctl spawn booted log show --last 12m --info --style compact --predicate '(process == "linkd" OR subsystem CONTAINS[c] "appintents" OR subsystem CONTAINS[c] "workflow" OR subsystem CONTAINS[c] "shortcuts" OR subsystem CONTAINS[c] "siri.intent" OR eventMessage CONTAINS "ShelfChoice" OR eventMessage CONTAINS "CHOICE") AND (eventMessage CONTAINS "CHOICE" OR messageType == error OR messageType == fault OR eventMessage CONTAINS "bookshelf" OR eventMessage CONTAINS "ShelfChoice")' 2>/dev/null | cut -c1-600 | awk '!a[substr($0,60,160)]++' | tail -150 | sed 's/^/LOG /' || true
       - name: 앱과 위젯이 같은 폴더를 쓰는지
         if: always()
         run: find ~/Library/Developer/Xcode/DerivedData -name '*.xcent' | grep -v UITests | while read -r f; do echo "$f"; plutil -p "$f"; done
@@ -81,5 +85,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: shots-${{ matrix.mac }}
+          name: shots-${{ matrix.mac }}-${{ matrix.os }}
           path: shots-*
