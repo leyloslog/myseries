@@ -13,38 +13,82 @@ struct ShelfWidgets: WidgetBundle {
 
 // MARK: 위젯을 길게 눌러 고르는 것
 
-enum WorkKind: String, AppEnum {
-    case book, film
+// 정해진 선택 목록(AppEnum)은 iOS 26.5에서 고른 값이 전달되지 않는 일이 있어, 번호로 저장하고 다시 찾는 AppEntity를 쓴다
+
+struct WorkKind: AppEntity {
+    let id: String
+    static let book = WorkKind(id: "book"), film = WorkKind(id: "film"), all = [book, film]
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "보여 줄 기록"
-    static let caseDisplayRepresentations: [WorkKind: DisplayRepresentation] = [.book: "책", .film: "영화"]
+    static let defaultQuery = WorkQuery()
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: "\(id == "film" ? say("영화", "Films", "映画", "电影") : say("책", "Books", "本", "图书"))")
+    }
 }
 
-enum QuoteKind: String, AppEnum {
-    case all, book, film
+struct WorkQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [WorkKind] { WorkKind.all.filter { identifiers.contains($0.id) } }
+    func suggestedEntities() async throws -> [WorkKind] { WorkKind.all }
+    func defaultResult() async -> WorkKind? { .book }
+}
+
+struct QuoteKind: AppEntity {
+    let id: String
+    static let both = QuoteKind(id: "all"), all = [both, QuoteKind(id: "book"), QuoteKind(id: "film")]
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "보여 줄 문장"
-    static let caseDisplayRepresentations: [QuoteKind: DisplayRepresentation] = [.all: "책과 영화 모두", .book: "책", .film: "영화"]
+    static let defaultQuery = QuoteQuery()
+    var displayRepresentation: DisplayRepresentation {
+        let name: String
+        switch id {
+        case "book": name = say("책", "Books", "本", "图书")
+        case "film": name = say("영화", "Films", "映画", "电影")
+        default: name = say("책과 영화 모두", "Books and films", "本と映画の両方", "图书和电影")
+        }
+        return DisplayRepresentation(title: "\(name)")
+    }
 }
 
-enum StatsKind: String, AppEnum {
-    case year, month, stars
+struct QuoteQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [QuoteKind] { QuoteKind.all.filter { identifiers.contains($0.id) } }
+    func suggestedEntities() async throws -> [QuoteKind] { QuoteKind.all }
+    func defaultResult() async -> QuoteKind? { .both }
+}
+
+struct StatsKind: AppEntity {
+    let id: String
+    static let year = StatsKind(id: "year"), all = [year, StatsKind(id: "month"), StatsKind(id: "stars")]
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "보여 줄 통계"
-    static let caseDisplayRepresentations: [StatsKind: DisplayRepresentation] = [.year: "올해와 목표", .month: "이번 달", .stars: "별점"]
+    static let defaultQuery = StatsQuery()
+    var displayRepresentation: DisplayRepresentation {
+        let name: String
+        switch id {
+        case "month": name = say("이번 달", "This month", "今月", "本月")
+        case "stars": name = say("별점", "Ratings", "評価", "评分")
+        default: name = say("올해와 목표", "This year and goal", "今年と目標", "今年与目标")
+        }
+        return DisplayRepresentation(title: "\(name)")
+    }
+}
+
+struct StatsQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [StatsKind] { StatsKind.all.filter { identifiers.contains($0.id) } }
+    func suggestedEntities() async throws -> [StatsKind] { StatsKind.all }
+    func defaultResult() async -> StatsKind? { .year }
 }
 
 struct ShelfChoice: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "책장 고르기"
-    @Parameter(title: "보여 줄 기록", default: .book) var kind: WorkKind
+    @Parameter(title: "보여 줄 기록") var kind: WorkKind?
 }
 
 struct QuoteChoice: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "문장 고르기"
-    @Parameter(title: "보여 줄 문장", default: .all) var kind: QuoteKind
+    @Parameter(title: "보여 줄 문장") var kind: QuoteKind?
 }
 
 struct StatsChoice: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "통계 고르기"
-    @Parameter(title: "보여 줄 기록", default: .book) var kind: WorkKind
-    @Parameter(title: "보여 줄 통계", default: .year) var page: StatsKind
+    @Parameter(title: "보여 줄 기록") var kind: WorkKind?
+    @Parameter(title: "보여 줄 통계") var page: StatsKind?
 }
 
 // MARK: 책장
@@ -58,8 +102,8 @@ struct ShelfEntry: TimelineEntry {
 /// 앱에서 기록이 바뀔 때만 다시 그린다
 struct ShelfProvider: AppIntentTimelineProvider {
     private func entry(_ choice: ShelfChoice) -> ShelfEntry {
-        let data = ShelfStore.load() ?? ShelfData(), film = choice.kind == .film
-        NSLog("CHOICE shelf %@", choice.kind.rawValue)
+        let data = ShelfStore.load() ?? ShelfData(), film = choice.kind?.id == "film"
+        NSLog("CHOICE shelf %@", choice.kind?.id ?? "nil")
         return ShelfEntry(film: film, items: film ? data.film : data.book)
     }
 
@@ -98,7 +142,7 @@ struct QuoteProvider: AppIntentTimelineProvider {
 
     private func load(_ choice: QuoteChoice) -> ShelfData {
         var data = ShelfStore.load() ?? ShelfData()
-        if choice.kind != .all { data.q = data.q.filter { $0.k == choice.kind.rawValue } }
+        if let kind = choice.kind?.id, kind != "all" { data.q = data.q.filter { $0.k == kind } }
         return data
     }
 
@@ -143,8 +187,8 @@ struct StatsEntry: TimelineEntry {
 /// 날짜가 바뀌면 앱을 열지 않아도 다시 센다
 struct StatsProvider: AppIntentTimelineProvider {
     private func entry(_ date: Date, _ choice: StatsChoice) -> StatsEntry {
-        StatsEntry(date: date, film: choice.kind == .film, page: StatsPage(rawValue: choice.page.rawValue) ?? .year,
-                   stats: ShelfStore.load()?.s[choice.kind.rawValue])
+        StatsEntry(date: date, film: choice.kind?.id == "film", page: StatsPage(rawValue: choice.page?.id ?? "") ?? .year,
+                   stats: ShelfStore.load()?.s[choice.kind?.id ?? "book"])
     }
 
     func placeholder(in context: Context) -> StatsEntry { StatsEntry(date: Date()) }

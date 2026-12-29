@@ -22,7 +22,7 @@ jobs:
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out ca.pem -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth
           python3 ios/ci/mock.py ca.pem key.pem &
-          xcrun simctl list runtimes
+          xcrun simctl list runtimes; defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           ID=$(OS=${{ matrix.os }} python3 -c "import json,os,subprocess;d=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices'];print([x['udid'] for k in sorted(d) if 'iOS-'+os.environ['OS'] in k for x in d[k] if x['name'].startswith('iPhone') and 'SE' not in x['name']][-1])")
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"; sleep 60
           xcrun simctl keychain "$ID" add-root-cert ca.pem
@@ -34,7 +34,6 @@ jobs:
         run: |
           ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys;print([x['udid'] for v in json.load(sys.stdin)['devices'].values() for x in v][0])")
           set -o pipefail
-          xcodebuild test -only-testing:BookshelfUITests/BookshelfUITests/testAppleWidgetEdit -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400 || true
           xcodebuild test -only-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath home.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
       - name: 홈 화면이나 위젯이 꺼진 기록
         if: always()

@@ -40,12 +40,6 @@ final class BookshelfUITests: XCTestCase {
         }
     }
 
-    private func type(_ text: String, in field: XCUIElement, _ app: XCUIApplication) {
-        tap(field, until: app.keyboards.firstMatch)
-        sleep(1)
-        field.typeText(text)
-    }
-
     private func tap(_ element: XCUIElement, _ wait: TimeInterval = 30) {
         if !element.waitForExistence(timeout: wait) {
             shot("9-missing")
@@ -205,10 +199,16 @@ final class BookshelfUITests: XCTestCase {
         add.tap()
         let search = home.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 20), tree(home))
-        type("나의 책장", in: search, home)
+        func mine() -> XCUIElement? {
+            home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '나의 책장' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }
+        }
+        search.tap()
+        if home.keyboards.firstMatch.waitForExistence(timeout: 8) { search.typeText("나의 책장") } else {
+            for _ in 0..<15 where mine() == nil { home.swipeUp(velocity: .slow); sleep(1) }
+        }
         sleep(3)
         shot("h2-gallery")
-        let found = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '나의 책장' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }
+        let found = mine()
         XCTAssertNotNil(found, tree(home))
         found?.tap()
         sleep(3)
@@ -225,13 +225,17 @@ final class BookshelfUITests: XCTestCase {
         // 길게 눌러 영화로 바꿨다가 다시 책으로 돌린다
         func choose(_ from: String, _ to: String) {
             let hold = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book' OR label CONTAINS 'Add a film'")).firstMatch
-            hold.press(forDuration: 1.5)
-            let edit = home.buttons["Edit Widget"]
-            XCTAssertTrue(edit.waitForExistence(timeout: 10), tree(home))
-            edit.tap()
-            // 편집 창은 느린 기기에서 한참 불러온다. 고를 것이 나올 때까지 기다린다
             let shown = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", from, from))
-            _ = shown.firstMatch.waitForExistence(timeout: 90)
+            // 막 켠 가상 아이폰은 첫 편집 창이 끝없이 돌기도 해서, 닫았다가 다시 연다
+            for turn in 1...4 {
+                hold.press(forDuration: 1.5)
+                let edit = home.buttons["Edit Widget"]
+                XCTAssertTrue(edit.waitForExistence(timeout: 10), tree(home))
+                edit.tap()
+                if shown.firstMatch.waitForExistence(timeout: 40) { print("label: 편집 창 \(turn)번째에 열림"); break }
+                XCUIDevice.shared.press(.home)
+                sleep(3)
+            }
             sleep(2)
             shot("h5-" + to)
             let now = shown.allElementsBoundByIndex.last { $0.isHittable }
@@ -259,37 +263,5 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(app.webViews.firstMatch.staticTexts["나의 책장"].waitForExistence(timeout: 60))
         sleep(2)
         shot("h8-opened")
-    }
-
-    // 비교용: Apple 기본 위젯도 편집 창이 열리는지 본다
-    func testAppleWidgetEdit() {
-        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        XCUIDevice.shared.press(.home)
-        sleep(2)
-        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
-        if home.buttons["Edit"].waitForExistence(timeout: 5) { home.buttons["Edit"].tap() }
-        let add = home.buttons["Add Widget"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10), tree(home))
-        add.tap()
-        let search = home.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 20))
-        type("Reminders", in: search, home)
-        sleep(3)
-        home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Reminders' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }?.tap()
-        sleep(3)
-        shot("z1-apple")
-        home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).allElementsBoundByIndex.last { $0.isHittable }?.tap()
-        sleep(3)
-        if home.buttons["Done"].exists { home.buttons["Done"].tap() } else { XCUIDevice.shared.press(.home) }
-        sleep(3)
-        shot("z2-apple")
-        home.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.2)).press(forDuration: 1.5)
-        let edit = home.buttons["Edit Widget"]
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), tree(home))
-        edit.tap()
-        sleep(40)
-        shot("z3-apple")
-        XCUIDevice.shared.press(.home)
-        sleep(2)
     }
 }
