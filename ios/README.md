@@ -9,7 +9,7 @@
 3. Xcode 메뉴 **Settings › (Apple) Accounts**에서 내 Apple 계정을 추가합니다.
 4. 왼쪽 맨 위 파란 **Bookshelf** › TARGETS의 **Bookshelf** › **Signing & Capabilities** › **Team**에서 내 이름(Personal Team)을 고릅니다.
    - 빨간 글씨로 이름을 쓸 수 없다고 나오면, 바로 아래 **Bundle Identifier** 끝에 아무 글자나 더 붙입니다. 한 번 정한 뒤에는 바꾸지 마세요. 바꾸면 다른 앱이 되어 기록이 이어지지 않습니다.
-   - 바로 아래 TARGETS의 **Widgets**를 눌러 **Team**을 똑같이 고릅니다. Bundle Identifier를 바꿨다면 여기는 **바꾼 이름 뒤에 `.widget`** 을 붙입니다. 예: 앱이 `com.leylos.bookshelfa`이면 위젯은 `com.leylos.bookshelfa.widget`
+   - 바로 아래 TARGETS의 **Widgets**를 눌러 **Team**을 똑같이 고릅니다. Bundle Identifier를 바꿨다면 여기는 **바꾼 이름 뒤에 `.widget`** 을 붙입니다. 예: 앱이 `com.leylos.mybooksa`이면 위젯은 `com.leylos.mybooksa.widget`
    - 두 곳의 **App Groups**에 빨간 글씨가 남으면 **Try Again**을 누릅니다. 앱이 위젯에 책 정보를 건네는 자리입니다.
 5. 아이폰을 케이블로 연결하고, 아이폰에서 **이 컴퓨터를 신뢰**를 누릅니다.
 6. 아이폰 **설정 › 개인정보 보호 및 보안 › 개발자 모드**를 켜고 다시 시작합니다. 메뉴가 안 보이면 7번을 먼저 한 번 누른 뒤 다시 봅니다.
