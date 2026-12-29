@@ -140,6 +140,8 @@ const Bib = (() => {
   }
   const last = a => (a.includes(',') ? a.split(',')[0] : /[가-힣]/.test(a) ? a : a.split(' ').slice(-1)[0]).trim();
   const byline = b => { const a = b?.authors || []; return !a.length ? '' : a.length === 1 ? last(a[0]) : a.length === 2 ? `${last(a[0])}, ${last(a[1])}` : `${last(a[0])} 외 ${a.length - 1}명`; };
+  /** EndNote가 워드에서 알아보는 임시 인용: {Ahn, 2022} */
+  const temp = b => { const a = b?.authors?.[0], n = a && last(a); return n && b.year ? `{${n}, ${b.year}}` : ''; };
   const cite = b => [(b.authors || []).slice(0, 3).join('; ') + (b.authors?.length > 3 ? ' 외' : ''), b.year && `(${b.year})`, b.title, b.journal && [b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi && 'https://doi.org/' + b.doi].filter(Boolean).join(' ').trim();
 
   // PubMed 커넥터의 답을 우리 형식으로
@@ -191,6 +193,6 @@ const Bib = (() => {
       return { n, x: x.slice(0, 1500), doi: doiOf(x), pmid: pm ? pm[1] : '', p: L[c].p, y: Math.round(L[c].y) };
     }).filter(r => r.x.length > 15);
   }
-  return { blank, parse, toRIS, toBibTeX, byline, cite, fromPubMed, same, extractRefs, doiOf, norm, year, joinLines };
+  return { blank, parse, toRIS, toBibTeX, byline, cite, temp, fromPubMed, same, extractRefs, doiOf, norm, year, joinLines };
 })();
 if (typeof module !== 'undefined') module.exports = Bib;

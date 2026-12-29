@@ -58,7 +58,7 @@ const Toc = (() => {
   function text(p, s) { V.add(p, { t: 'o', at: 1, x: s.r[0][0], y: s.r[0][1], l: 0, v: s.x.replace(/\s+/g, ' ').trim().slice(0, 200) }); done('목차에 넣었습니다', true); }
   const go = e => { V.jump(e.p.key, e.y, e.x); if (e.i != null) setTimeout(() => { if (V.pages.includes(e.p)) V.goto({ p: e.p.key, y: Math.max(0, lineY(e.p, e.i, 1) - 90) }); }, 350); };
   function rows(leave, edit) {
-    return list().map(e => h('div', { class: 'tr', style: `--l:${e.l}` }, h('button', { type: 'button', class: 'tl', onclick: () => leave(() => go(e)) }, e.v ? h('span', {}, e.v) : mini(e), h('small', {}, V.name(e.p))), edit && e.o && ibtn('목차 항목 고치기', 'more', q => menu(q.currentTarget, [{ label: '이름과 단계', do: () => dlg('목차 고치기', { ...e, ink: !!e.ss }, (v, l) => { V.edit(e.op, e.o, { v, l }); Panel.toc(); }) }, { label: '목차에서 빼기', do: () => { V.remove(e.op, e.o); done('목차에서 뺐습니다', true); } }]), 'tiny')));
+    return (V.it?.kind === 'score' ? Song.rows(leave) : []).concat(list().map(e => h('div', { class: 'tr', style: `--l:${e.l}` }, h('button', { type: 'button', class: 'tl', onclick: () => leave(() => go(e)) }, e.v ? h('span', {}, e.v) : mini(e), h('small', {}, V.name(e.p))), edit && e.o && ibtn('목차 항목 고치기', 'more', q => menu(q.currentTarget, [{ label: '이름과 단계', do: () => dlg('목차 고치기', { ...e, ink: !!e.ss }, (v, l) => { V.edit(e.op, e.o, { v, l }); Panel.toc(); }) }, { label: '목차에서 빼기', do: () => { V.remove(e.op, e.o); done('목차에서 뺐습니다', true); } }]), 'tiny'))));
   }
   return { list, rows, track, pick, can, at, press, text };
 })();

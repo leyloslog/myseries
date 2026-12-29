@@ -34,7 +34,7 @@ const Sheet = (() => {
     if (!p.sheet) return; const o = p.objs.get('body'), v = o?.v || '', f = fs(p); let e = $('.tx', p.sheet);
     if (!e || e.val !== v && !e.contains(document.activeElement)) {
       e?.remove(); let before, bar; e = h('div', { class: 'tx' }); e.val = v;
-      const ed = e.ed = Blocks.edit({ value: v, toc: true, pic: id => pic(p, up(fs(p)))(id), at: i => { p.row = i; }, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
+      const ed = e.ed = Blocks.edit({ value: v, toc: true, due: Due.on(V.it.kind), pic: id => pic(p, up(fs(p)))(id), at: i => { p.row = i; }, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
         e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; p.moved = 1; const gone = (c?.v?.match(/!\[\[[\w-]+\]\]/g) || []).filter(x => !t.includes(x)).map(x => p.objs.get(x.slice(3, -2))).filter(o => o && o.k !== 'v'); V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }, ...Toc.track(p, c?.v, t), ...gone.map(o => ({ p, id: o.id, b: o, a: null }))], gone.length > 0); fit(p, true); if (e.contains(document.activeElement)) { stick(); room(document.activeElement); }
       } });
       e.addEventListener('focusin', ev => { if (before === undefined) before = p.objs.get('body') || null; if (ev.target.matches('textarea')) { stick(); room(ev.target); } });
@@ -104,6 +104,7 @@ const Sheet = (() => {
         out.push(...ls.filter(l => l?.s.trim()).map(l => ({ ...l, t: 'text', font, c: c.color, cut: !!row?.matches('.todo.on') }))); if (row?.matches('.quote')) out.push({ t: 'rect', x: r.x, y: r.y, w: 2, h: r.h }); m.remove();
       }
       for (const i of $$('.bk>i', root)) { const c = getComputedStyle(i), r = pos(i), f = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight) || f * 1.55; out.push({ t: 'text', s: i.textContent, x: r.x + parseFloat(c.paddingLeft), y: r.y + parseFloat(c.paddingTop) + (lh - f * 1.2) / 2, h: f * 1.2, font: `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, c: c.color }); }
+      for (const i of $$('.due', root)) { const c = getComputedStyle(i), r = pos(i); out.push({ t: 'text', s: i.textContent.replace(/ · (D-\d+|오늘|\d+일.*)$/, ''), x: r.x, y: r.y, h: r.h, font: `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, c: '#6c6c70' }); }
       for (const i of $$('.ck', root)) { const r = pos(i); out.push({ t: 'box', x: r.x, y: r.y, w: r.w, on: i.getAttribute('aria-checked') === 'true' }); }
       for (const i of $$('.bk hr', root)) { const r = pos(i); out.push({ t: 'rect', x: r.x, y: r.y, w: r.w, h: 1, c: '#c7c7cc' }); }
     } finally { stage.remove(); } return out;

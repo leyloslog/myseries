@@ -174,6 +174,16 @@ const Media = (() => {
     const read = async () => { const r = await phone().paste().catch(() => null); if (r?.image) { m.done(); insert([new File([await (await fetch(r.image)).blob()], '사진.jpg', { type: 'image/jpeg' })], at); } else if (r?.text && tube(r.text)) { m.done(); words(r.text, at); } else toast('복사해 둔 사진이나 유튜브 주소가 없습니다'); };
     const m = modal(where ? '사진·영상 넣기' : '유튜브·붙여넣기', h('div', { class: 'steps' }, where && [btn('사진·동영상 고르기', () => choose(l => { m.done(); insert(l, at); }), 'primary'), h('h3', {}, '유튜브 주소나 복사한 사진')], box), [phone()?.paste && btn('붙여넣기', read), btn('넣기', go, where ? '' : 'primary')]); if (!where) box.focus();
   }
+  /** 사진 불러오기: 고르거나, 복사해 둔 사진을 붙여넣는다. f는 사진 파일들을 받는다 */
+  function photos(f) {
+    const got = l => { l = l.filter(isPic); if (!l.length) return toast('복사해 둔 사진이 없습니다'); m.done(); f(l); }, box = h('div', { class: 'paste', id: 'ppx', contentEditable: 'true', role: 'textbox', 'aria-label': '복사한 사진 붙여넣기', data: { ph: '여기를 길게 눌러 붙여넣기' } });
+    const read = async () => {
+      if (phone()?.paste) { const r = await phone().paste().catch(() => null); return got(r?.image ? [new File([await (await fetch(r.image)).blob()], '사진.jpg', { type: 'image/jpeg' })] : []); }
+      try { const l = []; for (const c of await navigator.clipboard.read()) { const t = c.types.find(t => t.startsWith('image/')); if (t) l.push(new File([await c.getType(t)], '사진.' + t.split('/')[1], { type: t })); } got(l); } catch { box.focus(); toast('이 화면에서는 칸을 길게 누르거나 Ctrl+V로 붙여넣으세요'); }
+    };
+    const m = modal('사진 불러오기', h('div', { class: 'steps' }, btn('사진 고르기', () => choose(l => { m.done(); f(l); }, 'image/*'), 'primary'), h('h3', {}, '복사한 사진'), box, btn('붙여넣기', read)));
+    m.addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); got([...e.clipboardData.files]); }); box.addEventListener('input', () => { box.textContent = ''; });
+  }
   function init() {
     const R = $('#reader'), L = $('#library'), over = e => { if ([...e.dataTransfer?.types || []].some(t => t === 'Files' || t === 'text/uri-list')) { e.preventDefault(); document.body.classList.add('dropping'); } }, out = () => document.body.classList.remove('dropping');
     for (const w of [R, L]) { w.addEventListener('dragover', over); w.addEventListener('dragleave', e => { if (!w.contains(e.relatedTarget)) out(); }); }
@@ -186,6 +196,6 @@ const Media = (() => {
     });
   }
   async function cite(o, c, at = spot()) { const n = put(at, { k: 'r', ...o, ...(c && { im: keep(c) }) }, c ? c.height / c.width : 1); if (n) { V.goto({ p: at.p.key, y: Math.max(0, n.y - 60) }); toast('노트에 넣었습니다. 누르면 논문의 그 자리가 열리고, 길게 누르면 옮기거나 지웁니다.', ['되돌리기', () => V.undo()]); } return n; }
-  return { cite, pages, decode, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
+  return { cite, pages, decode, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, photos, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Media;

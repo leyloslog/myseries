@@ -48,6 +48,7 @@ const ICONS = {
   dna: 'M7 3c0 6 10 6 10 12v6M17 3c0 6-10 6-10 12v6M8 5.500h8M8 18.500h8M9.500 9h5M9.500 15h5', scope: 'M6 20h13M9 20a7 7 0 008-9M8 4l5 9M6.500 5L10 3l4 8-3.500 2zM6 16h6', pill: 'M5.500 13L13 5.500a3.900 3.900 0 015.500 5.500L11 18.500A3.900 3.900 0 015.500 13zM9.200 9.300l5.500 5.500', syringe: 'M15 4l5 5M17.500 6.500L15 9M10 7l7 7-6 6-7-7zM4 20l3-3M9.500 11.500l2 2', steth: 'M6 4v5a4 4 0 008 0V4M10 13v2.500a4.500 4.500 0 009 0V13M19 9a2 2 0 100 4 2 2 0 000-4z', pulse: 'M3 12h4l2.500-6 4 12 2.500-6h5', drop: 'M12 3.500c4 5 6 7.500 6 10.500a6 6 0 01-12 0c0-3 2-5.500 6-10.500z', tooth: 'M8 4c2 0 2.500 1 4 1s2-1 4-1c5 0 4 6 2.500 9-.8 2-.8 7-2.500 7-2 0-1.500-5-4-5s-2 5-4 5c-1.700 0-1.700-5-2.500-7C4 10 3 4 8 4z', leaf: 'M5 19C4 9 10 5 20 4c0 10-5 16-13 13M5 20c2-5 5-8 9-10', paw: 'M12 12c3 0 5 3 5 5s-1.500 3-3 2.500-2.500-.5-4 0S7 19 7 17s2-5 5-5zM6 9v1.500M10 5v2M14 5v2M18 9v1.500',
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 00-3.500 11c.7.5 1 1.200 1 2h5c0-.8.3-1.500 1-2A6 6 0 0012 3z', code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16', calc: 'M6 3h12v18H6zM9 6.500h6M9 11h.01M12 11h.01M15 11h.01M9 14.500h.01M12 14.500h.01M15 14.500h.01M9 18h.01M12 18h.01M15 18h.01', mic: 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6', camera: 'M4 8h4l1.500-3h5L16 8h4v11H4zM12 10a3.300 3.300 0 100 6.600 3.300 3.300 0 000-6.600z', globe: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17zM3.500 12h17M12 3.500c3 2.500 3 14.500 0 17M12 3.500c-3 2.500-3 14.500 0 17', chat: 'M4 5h16v11h-8l-5 4v-4H4zM8 9h8M8 12.500h5', people: 'M9 5a3 3 0 100 6 3 3 0 000-6zM3.500 20c0-4 2-6.500 5.500-6.500s5.500 2.500 5.500 6.500M15.500 5.500a3 3 0 010 5.500M17 14c2.500.5 3.500 3 3.500 6',
   church: 'M12 2.500V9M9.500 5h5M5 21V13l7-4 7 4v8zM10 21v-4.500a2 2 0 014 0V21', plane: 'M21 3L3 10.500l6.500 3L13 20zM21 3L9.500 13.500', pin: 'M12 21c5-5.500 7-8.500 7-11.500a7 7 0 00-14 0C5 12.500 7 15.500 12 21zM12 7a2.500 2.500 0 100 5 2.500 2.500 0 000-5z', cup: 'M5 8h12v7a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10h1.500a2.500 2.500 0 010 5H17M9 2.500V5M13 2.500V5', cook: 'M6 3v7a2.500 2.500 0 005 0V3M8.500 3v18M17 21v-8h-2.500C14.500 8 15 5 17 3z', cart: 'M3 4h2.500L8 15h10l2-8H6.500M9 18.500a1 1 0 100 2 1 1 0 000-2zM17 18.500a1 1 0 100 2 1 1 0 000-2z', coin: 'M12 3.500a8.500 8.500 0 100 17 8.500 8.500 0 000-17zM8 9l2 6 2-5 2 5 2-6M7.500 12h9', gym: 'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12', trophy: 'M8 4h8v6a4 4 0 01-8 0zM8 6H4.500c0 3 1 5 3.700 5.300M16 6h3.500c0 3-1 5-3.700 5.300M12 14v4M8.500 20h7M10 18h4', mark: 'M7 4h10v16l-5-4-5 4z', flag: 'M6 21V4M6 5h12l-2.500 4L18 13H6', key: 'M8 11a4 4 0 100 8 4 4 0 000-8zM11 12l8-8M16 7l3 3', sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400', palette: 'M12 4a8.500 8 0 100 16c1.800 0 1.800-1.500 1.200-2.500-.8-1.500.3-2.500 1.800-2.500H17c2 0 3.500-1.200 3.500-3.500C20.500 7 16.800 4 12 4zM8 11h.01M11 7.500h.01M15.500 8.500h.01', build: 'M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3', law: 'M12 4v16M8 20h8M5 7h14M5 7l-2.500 6h5zM19 7l-2.500 6h5z',
+  table: 'M4 5h16v14H4zM4 10h16M10 5v14',
   menu: 'M4 7h16M4 12h16M4 17h16', go: 'M7 17L17 7M9 7h8v8', trash: 'M4.500 7h15M9.500 7V4h5v3M6.500 7l1 13h9l1-13M10.500 10.500v6M13.500 10.500v6', page: 'M6 3h12v18H6zM12 9v6M9 12h6',
 };
 function icon(n) {
@@ -61,7 +62,7 @@ const ibtn = (label, ic, onclick, cls = '') => h('button', { type: 'button', cla
 
 let toastT;
 function toast(msg, action) {
-  const t = $('#toast');
+  const t = $('#toast'), top = action && $$('dialog[open]').at(-1) || document.body; if (t.parentNode !== top) top.append(t); // 창이 열려 있으면 그 안에 있어야 단추가 눌린다
   fill(t, h('span', {}, msg), action && btn(action[0], () => { t.hidden = true; action[1](); }, 'small'));
   t.hidden = false; clearTimeout(toastT); if (t.showPopover) { t.popover = 'manual'; if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); } // 열려 있는 창 위에도 보이게 한다
   toastT = setTimeout(() => { t.hidden = true; }, action ? 9000 : 4200);
@@ -70,7 +71,7 @@ function toast(msg, action) {
 // 창(대화상자). 닫히면 onclose를 부른다.
 function modal(title, body, actions = [], onclose) {
   const d = h('dialog', { class: 'modal', 'aria-label': title });
-  const close = () => { if (d.open) d.close(); d.remove(); onclose?.(); };
+  const close = () => { const t = $('#toast', d); if (t) { document.body.append(t); if (!t.hidden && t.showPopover) t.showPopover(); } if (d.open) d.close(); d.remove(); onclose?.(); };
   const shut = async () => { if (!d.guard || await d.guard()) close(); };
   add(d, [h('header', {}, h('h2', {}, title), ibtn('닫기', 'x', shut)), h('div', { class: 'mbody' }, body),
     actions.length ? h('footer', {}, actions) : null]);
@@ -122,6 +123,8 @@ function submenu(at, items) {
   subEl.style.left = (p.right + 6 + w <= innerWidth - 8 ? p.right + 6 : Math.max(8, p.left - w - 6)) + 'px'; subEl.style.top = clamp(r.top - 8, 8, Math.max(8, innerHeight - subEl.offsetHeight - 8)) + 'px';
 }
 const toggle = (label, on, f, sub, off) => h('button', { type: 'button', class: 'swrow', role: 'switch', 'aria-checked': on, disabled: off, onclick: f }, h('span', {}, label, sub && h('small', {}, sub)), h('i', { class: 'switch' }));
+/** 홈의 작은 단추: 아이콘, 이름, 개수 */
+const hchip = (ic, name, n, f, on) => h('button', { type: 'button', class: 'chip wbar', 'aria-pressed': on, onclick: f }, icon(ic), h('span', {}, name), n ? h('small', {}, n) : null);
 const segs = (a, cur, f, label) => h('div', { class: 'seg', role: 'group', 'aria-label': label }, a.map(([v, n]) => h('button', { type: 'button', 'aria-pressed': v === cur, onclick: () => f(v) }, n)));
 
 // 브라우저가 화면 전체를 확대하거나 밀어 올려 도구바가 사라지는 일을 막는다

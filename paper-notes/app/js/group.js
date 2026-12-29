@@ -14,7 +14,7 @@ const Grp = (() => {
   const go = n => { App.open(n); toast(`${tag(n)} 기록을 만들었습니다${of(n.id)?.m === 'try' ? '. 계획은 이어서 가져오고 결과는 비워 두었습니다.' : '.'}`); };
   // 정리 페이지 맨 위: 묶인 기록을 오가고 다음 것을 만든다
   function strip(it) {
-    const g = of(it.id), c = catOf(it.kind); if (!g && !(c && /실험|연구/.test(c.name + (c.f || []).map(x => x[1]).join()) || c?.ic === 'flask')) return null;
+    const g = of(it.id); if (!g && (!labOf(it.kind) || isPt(it))) return null;
     return h('div', { class: 'gstrip', role: 'group', 'aria-label': '묶음' }, g && mem(g).map((i, k) => h('button', { type: 'button', class: 'chip', 'aria-pressed': i.id === it.id, onclick: () => i.id !== it.id && App.open(i) }, nth(g, k))), (g ? [g.m] : ['try', 'step']).map(m => h('button', { type: 'button', class: 'chip plus', onclick: () => go(next(it, m)) }, icon('plus'), m === 'try' ? '다시 시도' : '다음 단계')));
   }
   const sub = (i, pick) => { const g = of(i.id); return [(!g || g.m === 'try') && { label: '다시 시도 만들기', do: () => go(next(i, 'try')) }, (!g || g.m === 'step') && { label: '다음 단계 만들기', do: () => go(next(i, 'step')) }, { label: '다른 기록과 묶기', do: pick }, g && { label: '묶음에서 빼기', do: () => { leave([i.id]); Lib.render(); } }]; };

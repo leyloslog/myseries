@@ -16,10 +16,11 @@ const Stat = (() => {
   function bar(sp, l) {
     const c = catOf(sp); if (!c) return null; const miss = Cats.lack(c);
     return [miss && h('div', { class: 'offer' }, h('p', {}, h('b', {}, '고르는 칸을 더할까요?'), h('small', {}, miss[1].join(', '))), btn('보기', () => Cats.edit(c, () => Lib.render(), miss[0])), ibtn('다시 보지 않기', 'x', () => { Store.putItem({ ...c, nop: 1 }); Lib.render(); }, 'tiny')),
-      l.length > 1 && h('button', { type: 'button', class: 'wbar', onclick: () => open(sp) }, icon('bars'), h('span', {}, '통계', h('small', {}, `기록 ${l.length}개`)), icon('chev'))];
+      ];
   }
+  const chip = (sp, l) => !!catOf(sp) && l.length > 1 && hchip('bars', '통계', 0, () => open(sp));
   function open(sp) {
-    const P = TYPES[sp].p || [], N = P.filter(p => p[3] === 'n'), dims = [...P.filter(p => p[3] !== 'n').map(p => [p[0], p[1]]), ['month', '달'], ['st', '상태'], ['topic', '주제']], all = Store.live().filter(i => i.kind === sp), key = 'stat.' + sp, S = { per: 'all', k: '', by: '', ...pref.get(key, {}) }, box = h('div', { class: 'stat' });
+    const P = TYPES[sp].p || [], N = P.filter(p => p[3] === 'n'), dims = [...P.filter(p => p[3] !== 'n').map(p => [p[0], p[1]]), ['month', '달'], ['st', '상태'], ['topic', '주제']], all = Store.live().filter(i => i.kind === sp && !isPt(i)), key = 'stat.' + sp, S = { per: 'all', k: '', by: '', ...pref.get(key, {}) }, box = h('div', { class: 'stat' });
     const ok = k => dims.some(d => d[0] === k); if (!ok(S.k)) S.k = dims.find(d => count(all, d[0]).a.length)?.[0] || dims[0][0]; if (!ok(S.by) || S.by === S.k) S.by = '';
     const pickd = (v, f, id, extra = []) => h('select', { id, onchange: e => f(e.target.value) }, [...extra, ...dims].map(([k, n]) => h('option', { value: k, selected: k === v }, n)));
     const to = o => { Object.assign(S, o); if (S.by === S.k) S.by = ''; pref.set(key, S); draw(); };
@@ -36,5 +37,5 @@ const Stat = (() => {
     }
     draw(); const m = modal(`${TYPES[sp].name} 통계`, box); m.classList.add('tall');
   }
-  return { bar, open, vals, within, month, count, PER };
+  return { bar, chip, open, vals, within, month, count, PER };
 })();

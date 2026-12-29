@@ -14,7 +14,7 @@ const Panel = (() => {
 
   function open(item) { flush(); it = item; chat = []; draft = null; if (!hasTab(tab)) tab = 'info'; tabs(); show(); }
   // PDF가 없는 노트와, 목차를 직접 만든 자료에는 목차 탭이 있다
-  const hasTab = t => TYPES[it.kind].tabs.includes(t) || t === 'toc' && (!it.hasPdf || V.it === it && V.pages.some(p => [...p.objs.values()].some(o => o.t === 'o')));
+  const hasTab = t => TYPES[it.kind].tabs.includes(t) || t === 'toc' && (it.kind === 'score' || !it.hasPdf || V.it === it && V.pages.some(p => [...p.objs.values()].some(o => o.t === 'o')));
   const tabList = () => { const a = [...TYPES[it.kind].tabs]; if (!a.includes('toc') && hasTab('toc')) a.splice(1, 0, 'toc'); return a; };
   function tabs() { fill($('#ptabs'), tabList().filter(t => t !== 'ai' || AI.on()).map(t => h('button', { type: 'button', role: 'tab', 'aria-selected': t === tab, onclick: () => { flush(); tab = t; tabs(); show(); } }, TABS[t]))); $('#ptabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   function go(t) { if (!hasTab(t)) return; tab = t; tabs(); show(); if ($('#reader').classList.contains('nopanel')) toggle(true); }
@@ -29,10 +29,10 @@ const Panel = (() => {
     fill(body(),
       h('section', { class: 'row2' }, h('label', {}, '상태', h('select', { onchange: e => { it.st = e.target.value; Store.putItem(it); Doc.sync(); } }, T.st.map(s => h('option', { selected: s === it.st }, s)))),
         h('label', {}, '카테고리', h('select', { onchange: e => { flush(); setKind(it, e.target.value); open(it); App.bar(); Doc.open(it); V.fit(); } }, kinds().map(k => h('option', { value: k, selected: k === it.kind }, TYPES[k].name))))),
-      propsOf(it).length > 0 && h('section', { class: 'dprops' }, Doc.props(it, () => { info(); Doc.sync(); })),
+      (propsOf(it).length > 0 || labOf(it.kind)) && h('section', { class: 'dprops' }, Doc.props(it, () => { info(); Doc.sync(); })),
       h('section', {}, h('h3', {}, '주제'), h('div', { class: 'chips' }, (it.topics || []).map(t => h('span', { class: 'chip' }, t, h('button', { type: 'button', 'aria-label': t + ' 빼기', onclick: () => { setTopics(it, it.topics.filter(x => x !== t)); info(); } }, '×'))), ti)),
       it.kind === 'score' && scoreTools(), it.kind === 'exam' && Exam.panel(it, later),
-      fieldsOf(it).map(([k, n, ph, start]) => h('section', {}, h('h3', {}, n), Blocks.edit({ value: it.f?.[k], ph, start, id: 'f-' + k, on: v => { (it.f ||= {})[k] = v; later(); } }))),
+      fieldsOf(it).map(([k, n, ph, start]) => h('section', {}, h('h3', {}, n), Blocks.edit({ value: it.f?.[k], ph, start, due: Due.on(it.kind), id: 'f-' + k, on: v => { (it.f ||= {})[k] = v; later(); } }))),
       T.tabs.includes('quote') && h('section', { class: 'link' }, btn(`옮길 문장 ${V.all('q').length}개`, () => go('quote')), T.tabs.includes('ref') && btn('참고문헌', () => go('ref'))),
       h('section', { class: 'bib' }, h('h3', {}, it.kind === 'paper' ? '서지 정보' : '자료 정보'), T.bib.map(k => {
         const v = k === 'authors' ? (it.bib?.authors || []).join('\n') : it.bib?.[k] || '', set = x => { it.bib ||= Bib.blank(); it.bib[k] = k === 'authors' ? x.split('\n').map(s => s.trim()).filter(Boolean) : x.trim(); if (k === 'pages' && it.kind === 'paper' && !it.first) it.first = firstPage(x); later(); if (k === 'title') App.title(); };
@@ -56,7 +56,7 @@ const Panel = (() => {
   function quote() {
     const q = V.all('q'); const cite = o => `"${o.o.x}" (${[Bib.byline(it.bib), it.bib?.year].filter(Boolean).join(', ')}${it.bib?.year ? ', ' : ''}${V.label(o.p.key)}쪽)`;
     fill(body(), !q.length && h('p', { class: 'empty' }, '글자 도구로 문장을 끌어 고른 뒤 ‘옮길 문장’을 누르면 쪽수와 함께 여기에 모입니다.'),
-      q.map(o => h('article', { class: 'q' }, h('div', { class: 'qh' }, where(o.p, o.y, o.o.r[0][0]), ibtn('인용으로 복사', 'file', () => copyText(cite(o)), 'tiny'), ibtn('빼기', 'x', () => { V.remove(o.p, o.o); quote(); }, 'tiny')), h('blockquote', {}, o.o.x), area(o.o.v, '이 문장을 어디에 쓸지', debounceEdit(o)))),
+      q.map(o => h('article', { class: 'q' }, h('div', { class: 'qh' }, where(o.p, o.y, o.o.r[0][0]), ibtn('빼기', 'x', () => { V.remove(o.p, o.o); quote(); }, 'tiny')), h('blockquote', {}, o.o.x), Papers.acts(o.o.x, it.bib, cite(o)), area(o.o.v, '이 문장을 어디에 쓸지', debounceEdit(o)))),
       q.length > 1 && h('section', { class: 'link' }, btn('모두 복사', () => copyText(q.map(cite).join('\n\n')))));
   }
   function debounceEdit(o) { let t; return v => { clearTimeout(t); t = setTimeout(() => { const c = o.p.objs.get(o.o.id); if (c) V.edit(o.p, c, { v }, false); }, 500); }; }
@@ -73,7 +73,7 @@ const Panel = (() => {
 
   // 목차
   async function toc() {
-    const my = it, pdf = V.pdf, mine = Toc.rows(leaveFor, true), how = h('p', { class: 'empty' }, '목차가 없습니다. 올가미로 글씨를 고르거나 글을 쓰면서 ‘목차’를 누르세요.'); fill(body(), mine, pdf && toc.of !== pdf && h('p', { class: 'dim' }, '목차 읽는 중'), !pdf && !mine.length && how);
+    const my = it, pdf = V.pdf, mine = Toc.rows(leaveFor, true), how = h('p', { class: 'empty' }, it.kind === 'score' ? '악보를 길게 눌러 ‘키와 송폼’에 곡 이름을 적으면 목차가 됩니다.' : '목차가 없습니다. 올가미로 글씨를 고르거나 글을 쓰면서 ‘목차’를 누르세요.'); fill(body(), mine, pdf && toc.of !== pdf && h('p', { class: 'dim' }, '목차 읽는 중'), !pdf && !mine.length && how);
     if (!pdf) return; if (toc.of !== pdf) { const o = await pdf.getOutline().catch(() => null); if (my !== it || V.pdf !== pdf) return; toc.of = pdf; toc.v = o || []; if (tab !== 'toc') return; } const o = toc.v;
     const list = (a, d) => a.map(e => [h('button', { type: 'button', class: 'tl', style: `padding-left:${12 + d * 16}px`, onclick: () => leaveFor(async () => { try { const t = typeof e.dest === 'string' ? await V.pdf.getDestination(e.dest) : e.dest, i = typeof t[0] === 'object' ? await V.pdf.getPageIndex(t[0]) : t[0]; const p = V.page('p' + (i + 1)); V.goto({ p: p.key, y: t[1]?.name === 'XYZ' && t[3] ? clamp(p.h - t[3], 0, p.h) : 0 }, true); } catch { toast('이 목차 항목은 위치를 알 수 없습니다'); } }) }, e.title), e.items?.length && d < 3 ? list(e.items, d + 1) : null]);
     const now = Toc.rows(leaveFor, true); fill(body(), now, now.length > 0 && o.length > 0 && h('h3', { class: 'tph' }, 'PDF의 목차'), list(o, 0), !now.length && !o.length && how);

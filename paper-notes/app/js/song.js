@@ -9,7 +9,7 @@ const Song = (() => {
   const fold = f => f.reduce((l, x) => { const u = l.at(-1); if (u && u.n === x.n && !u.t && !x.t) l[l.length - 1] = { ...u, r: (u.r || 1) + (x.r || 1) }; else l.push(x); return l; }, []), nm = x => x.n + (x.r > 1 ? ` x${x.r}` : '');
   /** 자료의 악보들. 예전에 자료 하나에 적어 둔 키와 송폼은 첫 악보의 것으로 읽는다 */
   const list = it => it.songs ? it.songs.map(s => ({ ...s, f: fold(s.f || []) })) : (it.form?.length || it.bib?.key ? [{ id: 'first', key: it.bib?.key || '', f: (it.form || []).map(x => ({ ...x, n: en(x.n) })) }] : []);
-  const save = (it, l) => { it.songs = l; delete it.form; (it.bib ||= Bib.blank()).key = [...new Set(l.map(s => s.key).filter(Boolean))].join(', '); Store.putItem(it); if (V.it === it) { if (V.pages.some(p => !p.all && p.hd !== head(p))) V.layout(); V.pages.forEach(p => p.over && draw(p)); bar(); } };
+  const save = (it, l) => { it.songs = l; delete it.form; (it.bib ||= Bib.blank()).key = [...new Set(l.map(s => s.key).filter(Boolean))].join(', '); Store.putItem(it); if (V.it === it) { if (V.pages.some(p => !p.all && p.hd !== head(p))) V.layout(); V.pages.forEach(p => p.over && draw(p)); bar(); Panel.show2('toc'); } };
   /** Verse를 두 번째 넣으면 Verse 1, Verse 2가 된다. Chorus를 바로 이어 넣으면 Chorus x2가 된다 */
   function added(l, n) {
     l = l.map(x => ({ ...x })); const u = l.at(-1); if (n !== 'Verse' && u?.n === n && !u.t) { u.r = (u.r || 1) + 1; return l; } if (n !== 'Verse') { const old = l.find(x => x.n === n && x.p); return [...l, { id: uid(), n, ...(old && { p: old.p, y: old.y }) }]; }
@@ -31,15 +31,21 @@ const Song = (() => {
   }
   const name = (it, s) => s.t || (list(it).length > 1 ? V.it === it && home(s).p ? V.name(home(s).p) + ' 악보' : `${titleOf(it)} ${list(it).indexOf(s) + 1}` : titleOf(it));
 
+  /** 목차: 키와 송폼을 적을 때 쓴 곡 이름 */
+  const rows = leave => sorted(V.it).map(({ s, p, o }) => h('div', { class: 'tr', style: '--l:0' }, h('button', { type: 'button', class: 'tl', onclick: () => leave(() => V.goto({ p: p.key, y: o ? Math.max(0, o.y - 40) : 0 }, true)) }, h('span', {}, name(V.it, s), s.key && h('i', { class: 'kp' }, s.key)), h('small', {}, V.name(p)))));
+
   // ───────── 악보 위의 표시. 화면과 PDF가 같은 그림을 쓴다
   const arts = new Map();
   function art(s, W) {
     if (!s.key && !s.f?.length) return null; const id = JSON.stringify([s.key, s.f?.map(x => [x.n, x.r, x.t]), Math.round(W)]); if (arts.has(id)) return arts.get(id);
-    const K = 3, c = document.createElement('canvas'), g = c.getContext('2d'), F = (z, b) => `${b} ${z}px "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`, w = (t, f) => { g.font = f; return g.measureText(t).width; }, A = F(15, 700), B = F(11, 500), KF = F(17, 800), L = 26, out = []; let x = 9, y = 0, R = 0;
-    if (s.key) { const n = w(s.key, KF) + 22; out.push(['key', s.key, 0, 0, n]); x = R = n + 9; }
-    (s.f || []).forEach((q, i) => { const c = q.r > 1 ? w(` x${q.r}`, A) : 0, n = w(q.n, A) + c, m = q.t ? w(q.t, B) + 5 : 0, a = i ? 20 : 0; if (x + a + n + m > W - 9 && x > 9) { x = 9; y += L - 3; } else if (a) { out.push(['arr', '→', x + 2, y]); x += a; } out.push(['n', nm(q), x, y]); if (q.t) out.push(['t', q.t, x + n + 5, y]); x += n + m; R = Math.max(R, x + 10); x += 2; });
+    const K = 3, c = document.createElement('canvas'), g = c.getContext('2d'), F = (z, b) => `${b} ${z}px "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif`, w = (t, f) => { g.font = f; return g.measureText(t).width; }, KF = F(17, 800); let A, B, L, D, out, x, y, R, x0, n1;
+    // 한 줄에 다 들어가도록 글씨를 조금씩 줄여 보고, 그래도 길면 줄 수가 가장 적은 가장 큰 글씨로 줄을 바꾼다. 둘째 줄은 키 칸 옆에서 시작한다
+    const lay = z => { A = F(15 * z, 700); B = F(11 * z, 500); L = 26; D = 20 * z; out = []; x0 = x = 9; y = R = 0; n1 = 1;
+    if (s.key) { const n = w(s.key, KF) + 22; out.push(['key', s.key, 0, 0, n]); x0 = x = R = n + 9; }
+    (s.f || []).forEach((q, i) => { const c = q.r > 1 ? w(` x${q.r}`, A) : 0, n = w(q.n, A) + c, m = q.t ? w(q.t, B) + 5 : 0, a = i ? D : 0; if (x + a + n + m > W - 9 && x > x0) { x = x0; y += 22 * z; n1++; } else if (a) { out.push(['arr', '→', x + 2, y]); x += a; } out.push(['n', nm(q), x, y]); if (q.t) out.push(['t', q.t, x + n + 5, y]); x += n + m; R = Math.max(R, x + 10); x += 2; }); return n1; };
+    const Z = [1, .95, .9, .85, .8, .75], N = Z.map(lay), best = Math.min(...N); lay(Z[N.indexOf(best)]);
     const H = y + L; W = Math.min(W, R); c.width = Math.ceil(W * K); c.height = Math.ceil(H * K); g.scale(K, K); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(.8, .8, W - 1.6, H - 1.6, 9); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.6; g.stroke(); g.save(); g.clip(); g.textBaseline = 'middle';
-    for (const [k, t, X, Y, n] of out) { if (k === 'key') { g.fillStyle = '#000'; g.beginPath(); g.rect(X, Y, n, H); g.fill(); g.fillStyle = '#fff'; g.font = KF; g.fillText(t, X + 11, H / 2 + 1); } else { g.fillStyle = k === 'n' ? '#000' : k === 't' ? '#48484a' : '#6c6c70'; g.font = k === 't' ? B : k === 'n' ? A : F(13, 500); g.fillText(t, X, Y + L / 2 + .8); } } g.restore();
+    for (const [k, t, X, Y, n] of out) { if (k === 'key') { g.fillStyle = '#000'; g.beginPath(); g.rect(X, Y, n, H); g.fill(); g.fillStyle = '#fff'; g.font = KF; g.fillText(t, X + 11, H / 2 + 1); } else { g.fillStyle = k === 'n' ? '#000' : k === 't' ? '#48484a' : '#6c6c70'; g.font = k === 't' ? B : k === 'n' ? A : F(13 * D / 20, 500); g.fillText(t, X, Y + L / 2 + .8); } } g.restore();
     const r = { url: c.toDataURL('image/png'), w: W, h: H }; if (document.fonts?.status === 'loaded') arts.set(id, r); return r;
   }
   /** 이 쪽에서 시작하는 악보들의 표시: [{ s, x, y, w, h, url }] */
@@ -62,10 +68,10 @@ const Song = (() => {
   // ───────── 적는 칸. s는 악보 하나, set은 바뀐 것을 받는다. 콘티에서도 같은 칸을 쓴다
   const here = x => { const w = V.where(); return { ...x, p: w.p, y: Math.max(0, Math.round(w.y)) }; }, spot = x => x.p && V.it && V.page(x.p) ? V.name(V.page(x.p)) : '';
   function editor(s, set, { place, name: ph, more } = {}) {
-    s = { ...s, f: fold(s.f || []) }; const box = h('div', { class: 'song' }), put = ch => { s = { ...s, ...ch }; set(s); }, go = ch => { put(ch); draw(); };
+    s = { ...s, f: fold(s.f || []) }; let typing = false; const box = h('div', { class: 'song' }), put = ch => { s = { ...s, ...ch }; set(s); }, go = ch => { put(ch); draw(); };
     const draw = () => {
-      const l = s.f, own = h('input', { placeholder: '직접 적기 (예: Ending)', 'aria-label': '직접 적기', enterKeyHint: 'done', class: 'sown', onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) mine(); } }), mine = () => { if (own.value.trim()) go({ f: added(l, own.value.trim()) }); else own.focus(); }, edit = (x, ch) => put({ f: s.f.map(q => q.id === x.id ? { ...q, ...ch } : q) }), times = (x, r) => go({ f: r < 1 ? l.filter(q => q.id !== x.id) : l.map(q => q.id === x.id ? { ...q, r: r > 1 ? r : undefined } : q) }), swap = (i, j) => go({ f: fold(l.map((q, k) => k === i ? l[j] : k === j ? l[i] : q)) });
-      fill(box, h('div', { class: 'sh' }, h('input', { class: 'skey', list: 'skeys', value: s.key || '', placeholder: '키', 'aria-label': '키', autocapitalize: 'characters', spellcheck: false, onchange: e => put({ key: e.target.value.trim() }) }), h('input', { class: 'stt', value: s.t || '', placeholder: ph || '곡 이름', 'aria-label': '곡 이름', onchange: e => put({ t: e.target.value.trim() }) })), h('datalist', { id: 'skeys' }, KEYS.map(k => h('option', { value: k }))),
+      const l = s.f, keys = typing ? h('input', { class: 'skey', value: s.key || '', placeholder: '키', 'aria-label': '키', autocapitalize: 'characters', spellcheck: false, onchange: e => { typing = false; go({ key: e.target.value.trim() }); } }) : h('select', { class: 'skey' + (s.key ? '' : ' none'), 'aria-label': '키', onchange: e => { if (e.target.value === '+') { typing = true; draw(); $('.skey', box).focus(); } else { e.target.classList.toggle('none', !e.target.value); put({ key: e.target.value }); } } }, h('option', { value: '' }, '키'), s.key && !KEYS.includes(s.key) && h('option', { value: s.key, selected: true }, s.key), [['장조', ''], ['단조', 'm']].map(([n, m]) => h('optgroup', { label: n }, KEYS.filter(k => k.endsWith('m') === !!m).map(k => h('option', { value: k, selected: k === s.key }, k)))), h('option', { value: '+' }, '직접 적기')), own = h('input', { placeholder: '직접 적기 (예: Ending)', 'aria-label': '직접 적기', enterKeyHint: 'done', class: 'sown', onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) mine(); } }), mine = () => { if (own.value.trim()) go({ f: added(l, own.value.trim()) }); else own.focus(); }, edit = (x, ch) => put({ f: s.f.map(q => q.id === x.id ? { ...q, ...ch } : q) }), times = (x, r) => go({ f: r < 1 ? l.filter(q => q.id !== x.id) : l.map(q => q.id === x.id ? { ...q, r: r > 1 ? r : undefined } : q) }), swap = (i, j) => go({ f: fold(l.map((q, k) => k === i ? l[j] : k === j ? l[i] : q)) });
+      fill(box, h('div', { class: 'sh' }, keys, h('input', { class: 'stt', value: s.t || '', placeholder: ph || '곡 이름', 'aria-label': '곡 이름', onchange: e => put({ t: e.target.value.trim() }) })),
         h('div', { class: 'chips' }, PARTS.map(n => h('button', { type: 'button', class: 'chip', onclick: () => { go({ f: added(l, n) }); const e = box.closest('.fbody,.mbody'), o = $('.form', box)?.lastChild; if (e && o) o.scrollIntoView({ block: 'nearest' }); } }, n))),
         l.length > 0 && h('ol', { class: 'form' }, l.map((x, i) => h('li', {}, h('b', {}, i + 1), h('div', {}, h('input', { value: x.n, 'aria-label': `${i + 1}번째 이름`, onchange: e => { e.target.value.trim() ? edit(x, { n: e.target.value.trim() }) : e.target.value = x.n; } }), h('input', { class: 'sn', value: x.t || '', placeholder: '메모', 'aria-label': `${x.n} 메모`, onchange: e => edit(x, { t: e.target.value.trim() }) })),
           h('div', { class: 'sx' }, h('button', { type: 'button', 'aria-label': `${x.n} 한 번 덜`, onclick: () => times(x, (x.r || 1) - 1) }, icon(x.r > 1 ? 'minus' : 'x')), h('b', {}, 'x' + (x.r || 1)), h('button', { type: 'button', 'aria-label': `${x.n} 한 번 더`, onclick: () => times(x, (x.r || 1) + 1) }, icon('plus'))),
@@ -109,6 +115,6 @@ const Song = (() => {
     const put = f => change(it, { ...s, f: f(s.f) }); fill(e, s.key && h('b', {}, s.key), (s.f || []).map((x, i) => [i > 0 && h('i', { 'aria-hidden': 'true' }, '→'), h('button', { type: 'button', 'aria-current': x.id === at ? 'true' : null, onclick: ev => spot(x) ? go(x) : spots(ev.currentTarget, x, put) }, nm(x), x.t && h('small', {}, x.t))]));
     const c = $('[aria-current]', e); if (c) e.scrollLeft = c.offsetLeft - e.clientWidth / 2 + c.offsetWidth / 2;
   }
-  return { panel, bar, text, flow, added, list, save, pages, name, tags, head, draw, paint, editor, edit, start, close };
+  return { panel, rows, bar, text, flow, added, list, save, pages, name, tags, head, draw, paint, editor, edit, start, close };
 })();
 if (typeof module !== 'undefined') module.exports = Song;

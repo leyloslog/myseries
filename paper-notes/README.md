@@ -16,6 +16,9 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 | `app/js/toc.js` | 손글씨, 글 상자, 글 노트의 줄로 만드는 목차 |
 | `app/js/cover.js` | 노트 표지(사진, 글씨, 손글씨) |
 | `app/js/metro.js` | 악보 위에 떠 있는 메트로놈 |
+| `app/js/due.js` | 글 한 줄에 다는 마감일·기간(`@2026-12-30`, `@시작~끝`)과 모아 보기 |
+| `app/js/proto.js` | 실험노트와 함께 쓰는 프로토콜: 고르기, 옆에 띄우기, 버전 |
+| `app/js/papers.js` | 논문 비교표, 주제별 옮길 문장, EndNote용 인용 복사 |
 | `app/js/words.js` | 모르는 단어 담기, 같은 단어 묶어 세기, 아무 AI에나 붙여넣을 요청문과 답 읽기, 나의 단어장(별개 아티팩트)에 붙여넣을 CSV |
 | `app/js/store.js` | 이 기기(IndexedDB)와 계정 저장소를 맞추기, 두 기기 필기 합치기 |
 | `app/js/media.js` | 사진·동영상·유튜브: 넣기, 끌어다 놓기, 붙여넣기, 그리기, 재생, 사진 묶음 PDF |
@@ -41,6 +44,7 @@ node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
 node test/toc.js      # 목차 만들기, 연결 표시와 글 상자 함께 움직이기
 node test/link.js     # 연결선, 도구 다시 누르기, 펜슬 두 번 톡, 표지
 node test/words.js    # 단어: 담기, 채우기, 보내기
+node test/plan.js     # 기한, 프로토콜, 비교표, 옮길 문장 모음, 사진 붙여넣기, 곡 목차
 node test/design.js   # 디자인: 디자인-지침.md의 크기·자리·색을 다섯 화면에서 잰다
 node test/media.js    # 사진, 동영상, 유튜브, 송폼
 node test/join.js     # 이어지는 쪽, 글씨 크기·색, 논문 창 두 개, 송폼 창, 이어진 음표

@@ -259,6 +259,6 @@ ${JSON.stringify(list.map(w => ({ '담은 말': w.f, '읽은 문장': w.s || '' 
     first(); const m = modal('단어장으로 보내기', box);
   }
   // 서재 위쪽의 한 줄. 단어가 있을 때만 보인다
-  function bar() { const a = cards(), n = a.filter(w => !w.sent).length; return a.length ? h('button', { type: 'button', class: 'wbar', onclick: open }, icon('words'), h('span', {}, '모은 단어', h('small', {}, n ? `보낼 단어 ${n}개` : `${a.length}개 모두 보냄`)), icon('chev')) : null; }
+  function bar() { const a = cards(), n = a.filter(w => !w.sent).length, b = a.length ? hchip('words', '모은 단어', n, open) : null; if (b && n) b.title = `보낼 단어 ${n}개`; return b; }
   return { add, again, cards, can, dict, have, drop, show, any, refit, mark, at, view, open, bar, of, all };
 })();
