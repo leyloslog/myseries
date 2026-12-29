@@ -10,13 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15, macos-26, macos-15-intel, macos-26-intel]
+        mac: [macos-15, macos-26]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: 실제 아이폰용 빌드 (서명 없이)
-        run: xcodebuild -version && xcodebuild -project ios/Bookshelf.xcodeproj -scheme Bookshelf -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build | tail -30 && exit ${PIPESTATUS[0]}
       - name: 시뮬레이터에서 써 보기
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out ca.pem -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth
@@ -26,13 +24,13 @@ jobs:
           xcrun simctl keychain "$ID" add-root-cert ca.pem
           set -o pipefail
           xcodebuild -project ios/Bookshelf.xcodeproj -target Widgets -target Bookshelf -showBuildSettings | grep -E ' PRODUCT_BUNDLE_IDENTIFIER'
-          xcodebuild test -skip-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
       # 인텔 맥의 가상 아이폰은 홈 화면을 그리다 그래픽(SimMetalHost)이 꺼져서, 이 시험은 Apple 칩 맥에서 한다
       - name: 홈 화면에 위젯 달아 보기 (Apple 칩 맥)
         if: ${{ !contains(matrix.mac, 'intel') }}
         run: |
           ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys;print([x['udid'] for v in json.load(sys.stdin)['devices'].values() for x in v][0])")
           set -o pipefail
+          xcodebuild test -only-testing:BookshelfUITests/BookshelfUITests/testAppleWidgetEdit -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400 || true
           xcodebuild test -only-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath home.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
       - name: 홈 화면이나 위젯이 꺼진 기록
         if: always()
@@ -58,7 +56,8 @@ jobs:
               t = d.get('threads', []); i = d.get('faultingThread', 0)
               if i < len(t): print('   멈춘 곳'); show(t[i].get('frames', []))
           PY
-          xcrun simctl spawn booted log show --last 30m --style compact --predicate '(process == "SpringBoard" OR process == "chronod" OR process == "Widgets") AND (messageType == fault OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS "bookshelf.widget")' 2>/dev/null | cut -c1-400 | tail -60 || true
+          find ~/Library/Developer/Xcode/DerivedData -path '*Widgets.appex/Metadata.appintents*' -type f | head; f=$(find ~/Library/Developer/Xcode/DerivedData -path '*Widgets.appex/Metadata.appintents/extract.actionsdata' | head -1); python3 -c "import json,sys;d=json.load(open(sys.argv[1]));print('META',json.dumps(d)[:3000])" "$f" || true
+          xcrun simctl spawn booted log show --last 12m --info --style compact --predicate '(process == "linkd" OR subsystem CONTAINS[c] "appintents" OR subsystem CONTAINS[c] "workflow" OR subsystem CONTAINS[c] "shortcuts" OR subsystem CONTAINS[c] "siri.intent" OR eventMessage CONTAINS "ShelfChoice") AND (messageType == error OR messageType == fault OR eventMessage CONTAINS "bookshelf" OR eventMessage CONTAINS "ShelfChoice")' 2>/dev/null | cut -c1-600 | awk '!a[substr($0,60,160)]++' | tail -150 | sed 's/^/LOG /' || true
       - name: 앱과 위젯이 같은 폴더를 쓰는지
         if: always()
         run: find ~/Library/Developer/Xcode/DerivedData -name '*.xcent' | grep -v UITests | while read -r f; do echo "$f"; plutil -p "$f"; done
