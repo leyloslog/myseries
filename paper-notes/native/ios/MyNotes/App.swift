@@ -3,7 +3,7 @@ import UIKit
 import WebKit
 
 /// 나의 노트. 화면과 기능은 app 폴더의 웹 파일 그대로이고, 여기서는 그 파일을 띄우고
-/// 저장, 파일 내보내기, 복사, 바깥 링크만 아이폰 기능으로 잇는다. 인터넷은 PubMed를 찾을 때만 쓴다.
+/// 저장, 파일 내보내기, 복사, 바깥 링크만 아이폰 기능으로 잇는다. 인터넷은 PubMed를 찾을 때와 유튜브를 볼 때만 쓴다.
 @main
 struct MyNotesApp: App {
     var body: some Scene {
@@ -19,6 +19,7 @@ struct NoteScreen: UIViewControllerRepresentable {
 final class NoteController: UIViewController {
     private var web: WKWebView!
     private let store = NoteStore()
+    private var player: VideoPanel?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -100,6 +101,20 @@ extension NoteController: WKScriptMessageHandlerWithReply {
         case "copyImage":
             guard let data = Data(base64Encoded: s("data")), let image = UIImage(data: data) else { return reply(nil, "bad image") }
             UIPasteboard.general.image = image; reply(true, nil)
+        case "paste":
+            let board = UIPasteboard.general
+            if let data = board.image?.jpegData(compressionQuality: 0.92) { reply(["image": "data:image/jpeg;base64," + data.base64EncodedString()], nil) } else { reply(["text": board.string ?? board.url?.absoluteString ?? ""], nil) }
+        case "video":
+            player?.close(); player = nil
+            if VideoPanel.valid(id) {
+                func n(_ k: String) -> CGFloat { CGFloat((m[k] as? NSNumber)?.doubleValue ?? 0) }
+                let panel = VideoPanel(id: id, start: Int(n("at")), over: CGRect(x: n("x"), y: n("y"), width: n("w"), height: 0), in: view)
+                view.addSubview(panel); player = panel
+            }
+            reply(true, nil)
+        case "peek":
+            guard VideoPanel.valid(id) else { return reply(nil, "bad id") }
+            Task { @MainActor in reply(await VideoPanel.peek(id), nil) }
         default: reply(nil, "unknown op")
         }
     }
@@ -128,6 +143,93 @@ extension NoteController: WKNavigationDelegate, WKUIDelegate {
         w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { print("CHECK", $0); fflush(stdout) }
     }
     #endif
+}
+
+/// 유튜브를 앱 안에서 보는 작은 창. 카드가 있던 자리에 뜨고, 위쪽을 잡아 옮긴다. 노트를 넘겨도 계속 재생된다.
+/// 유튜브는 어느 앱이 여는지(Referer)를 요구해서, 앱 이름을 주소로 삼은 별도의 웹 화면에서 연다.
+final class VideoPanel: UIView, WKNavigationDelegate, WKUIDelegate {
+    private static let home = URL(string: "https://com.soyellll.mynotes")!
+    private static let bar: CGFloat = 40
+    private let web: WKWebView
+
+    static func valid(_ id: String) -> Bool { id.range(of: "^[A-Za-z0-9_-]{11}$", options: .regularExpression) != nil }
+
+    init(id: String, start: Int, over: CGRect, in host: UIView) {
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        web = WKWebView(frame: .zero, configuration: config)
+        let safe = host.bounds.inset(by: host.safeAreaInsets).insetBy(dx: 8, dy: 8)
+        let w = min(max(over.width, 300), safe.width, 640), h = w * 9 / 16 + Self.bar
+        super.init(frame: CGRect(x: min(max(over.minX, safe.minX), safe.maxX - w), y: min(max(over.minY - Self.bar, safe.minY), max(safe.minY, safe.maxY - h)), width: w, height: h))
+        backgroundColor = .black
+        layer.cornerRadius = 14
+        clipsToBounds = true
+        autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin, .flexibleTopMargin, .flexibleBottomMargin]
+
+        web.frame = CGRect(x: 0, y: Self.bar, width: w, height: h - Self.bar)
+        web.isOpaque = false
+        web.backgroundColor = .black
+        web.scrollView.isScrollEnabled = false
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        addSubview(web)
+
+        let grip = UIView(frame: CGRect(x: w / 2 - 20, y: Self.bar / 2 - 2.5, width: 40, height: 5))
+        grip.backgroundColor = UIColor(white: 1, alpha: 0.45)
+        grip.layer.cornerRadius = 2.5
+        addSubview(grip)
+        let shut = UIButton(type: .system, primaryAction: UIAction(image: UIImage(systemName: "xmark")) { [weak self] _ in self?.close() })
+        shut.frame = CGRect(x: w - 48, y: 0, width: 48, height: Self.bar)
+        shut.tintColor = .white
+        shut.accessibilityLabel = "영상 닫기"
+        addSubview(shut)
+        addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag)))
+
+        let page = "<!doctype html><meta name=viewport content='width=device-width'><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;background:#000;overflow:hidden}</style><iframe src='https://www.youtube.com/embed/\(id)?playsinline=1&autoplay=1&rel=0&start=\(max(0, start))' allow='autoplay; encrypted-media; picture-in-picture; fullscreen' allowfullscreen referrerpolicy='strict-origin-when-cross-origin'></iframe>"
+        web.loadHTMLString(page, baseURL: Self.home)
+    }
+
+    required init?(coder: NSCoder) { fatalError("쓰지 않음") }
+
+    func close() {
+        web.stopLoading()
+        web.loadHTMLString("", baseURL: nil)
+        removeFromSuperview()
+    }
+
+    @objc private func drag(_ g: UIPanGestureRecognizer) {
+        guard let host = superview else { return }
+        let d = g.translation(in: host), safe = host.bounds.inset(by: host.safeAreaInsets)
+        g.setTranslation(.zero, in: host)
+        frame.origin.x = min(max(frame.minX + d.x, safe.minX + 60 - bounds.width), safe.maxX - 60)
+        frame.origin.y = min(max(frame.minY + d.y, safe.minY), safe.maxY - Self.bar)
+    }
+
+    /// 재생 창 안에서 누른 바깥 링크는 사파리나 유튜브 앱으로 보낸다.
+    func webView(_ w: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard action.navigationType == .linkActivated, let url = action.request.url, url.scheme == "https" else { return decisionHandler(.allow) }
+        UIApplication.shared.open(url)
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url, url.scheme == "https" { UIApplication.shared.open(url) }
+        return nil
+    }
+
+    /// 제목과 미리보기 그림. 못 받으면 빈 값으로 둔다.
+    static func peek(_ id: String) async -> [String: String] {
+        var out: [String: String] = [:]
+        if let url = URL(string: "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D\(id)"), let (data, _) = try? await URLSession.shared.data(from: url),
+           let info = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let title = info["title"] as? String { out["title"] = title }
+        for size in ["maxresdefault", "mqdefault"] {
+            guard let url = URL(string: "https://i.ytimg.com/vi/\(id)/\(size).jpg"), let (data, answer) = try? await URLSession.shared.data(from: url), (answer as? HTTPURLResponse)?.statusCode == 200 else { continue }
+            out["image"] = "data:image/jpeg;base64," + data.base64EncodedString()
+            break
+        }
+        return out
+    }
 }
 
 /// 자료, 필기, PDF. 한 항목이 파일 하나이고, 아이폰 백업(iCloud, 맥)에 들어간다.

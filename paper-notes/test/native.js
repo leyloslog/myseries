@@ -16,6 +16,7 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
       case 'chunk': (m.first ? fs.writeFileSync : fs.appendFileSync)(part, Buffer.from(m.data, 'base64')); return true;
       case 'keep': fs.mkdirSync(path.dirname(f), { recursive: true }); fs.renameSync(part, f); return true;
       case 'share': this.shared.push({ name: m.name, data: fs.readFileSync(part) }); fs.rmSync(part); return true;
+      case 'video': this.video = m; return true; case 'peek': return { title: '피아노 연주', image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }; case 'paste': return this.board || { text: '' };
       case 'copy': this.clip = m.text; return true; case 'copyImage': this.image = Buffer.from(m.data, 'base64'); return true;
     } throw new Error('unknown op ' + m.op);
   }
@@ -45,11 +46,16 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
     await p.evaluate(() => { V.memoAt(V.pages[0], 0, 100, { v: '아이폰 메모' }, false); }); await until(p, () => Store.live().length === 1);
     const id = await p.evaluate(() => V.it.id); assert(fs.readFileSync(phone.file('blobs', id)).equals(big)); assert.equal(await p.evaluate(() => V.it.local), undefined);
   });
+  await step('유튜브는 앱 안의 재생 창으로 열고 제목과 그림을 채운다. 붙여넣기 단추가 복사한 것을 읽는다', async () => {
+    phone.board = { text: 'https://youtu.be/dQw4w9WgXcQ?t=30' }; await p.evaluate(() => Media.dlg()); assert.match(await p.textContent('dialog[open]'), /앱 안에서 바로 재생/); await p.click('dialog >> text="붙여넣기"'); await until(p, () => document.querySelector('.pic b')?.textContent === '피아노 연주' && document.querySelector('.pic img')); await p.evaluate(() => { Media.off(); V.hidePop(); }); await p.click('button.play'); await until(p, () => true); assert.deepEqual([phone.video.id, phone.video.at, phone.video.w > 100], ['dQw4w9WgXcQ', 30, true]); await shot(p, 'tube');
+    phone.board = { image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }; await p.evaluate(() => Media.dlg()); await p.click('dialog >> text="붙여넣기"'); await until(p, () => V.all('i').length === 2);
+    await p.evaluate(async () => { await Store.putMedia(V.it, 'vid1', new Blob([new Uint8Array(4e6)], { type: 'video/mp4' })); }); assert.equal(await p.evaluate(async () => (await Store.getMedia(V.it, 'vid1')).size), 4e6); await p.evaluate(() => { for (const x of V.all('i')) V.remove(x.p, x.o); return Store.dropMedia(V.it, 'vid1'); }); assert(!fs.existsSync(phone.file('blobs', 'vid1')));
+  });
   await step('앱을 껐다 켜도 자료·필기·보던 쪽이 그대로다', async () => {
     await p.evaluate(() => { __leave(); document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForTimeout(300); await p.close(); p = await launch(); await until(p, () => V.pages[0]?.ink && V.all('n').some(x => x.o.v === '아이폰 메모')); assert.equal(fs.readdirSync(path.join(phone.root, 'misc')).filter(k => k.startsWith('dirty')).length, 0);
   });
   await step('백업: PDF까지 담은 파일을 새 휴대폰에서 불러온다', async () => {
-    await p.click('#bback'); await p.evaluate(() => Exp.backupDlg(() => {}, null)); await shot(p, 'backup'); await p.click('.modal >> text=PDF까지 담아 저장'); for (let k = 0; !phone.shared.length && k < 60; k++) await p.waitForTimeout(80); const z = phone.shared.pop(); assert.match(z.name, /^나의 노트 백업 [\d-]+\.zip$/); const zf = path.join(phone.root, 'b.zip'); fs.writeFileSync(zf, z.data); require('child_process').execFileSync('unzip', ['-tq', zf]);
+    await p.click('#bback'); await p.evaluate(() => Exp.backupDlg(() => {}, null)); await shot(p, 'backup'); await p.click('.modal >> text=PDF·동영상까지 담아 저장'); for (let k = 0; !phone.shared.length && k < 60; k++) await p.waitForTimeout(80); const z = phone.shared.pop(); assert.match(z.name, /^나의 노트 백업 [\d-]+\.zip$/); const zf = path.join(phone.root, 'b.zip'); fs.writeFileSync(zf, z.data); require('child_process').execFileSync('unzip', ['-tq', zf]);
     await p.context().close(); phone = new Phone(); p = await launch(); await p.setInputFiles('#file', { name: z.name, mimeType: 'application/zip', buffer: z.data }); await until(p, () => Store.live().length === 1 && /PDF 1개/.test($('#toast').textContent)); await p.click('#items .cover'); await until(p, () => V.pages[0]?.ink && V.all('n').some(x => x.o.v === '아이폰 메모')); assert(fs.readFileSync(phone.file('blobs', await p.evaluate(() => V.it.id))).equals(pdf)); assert.equal(await p.locator('.it').count(), 1);
     await p.setInputFiles('#file', { name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('PK\x03\x04 broken') }); assert.match(await p.textContent('.modal'), /깨졌거나/); await p.evaluate(() => document.querySelector('dialog').close());
   });

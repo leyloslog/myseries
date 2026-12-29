@@ -28,7 +28,7 @@ const Lib = (() => {
   }
   // '추가'와 '설정'의 목록은 어느 카테고리에서 눌러도 같다. 논문을 꺼 두면 논문 전용 두 줄만 빠진다
   const paper = () => shown().includes('paper');
-  const addMenu = e => menu(e.currentTarget, [{ label: 'PDF 불러오기', do: pick }, { label: '빈 노트 만들기', do: blankDlg }, paper() && '-', paper() && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, paper() && { label: 'EndNote 파일 불러오기', do: pick }]);
+  const addMenu = e => menu(e.currentTarget, [{ label: 'PDF 불러오기', do: () => pick('application/pdf,.pdf') }, { label: '사진 불러오기', do: () => Media.choose(take, 'image/*') }, { label: '빈 노트 만들기', do: blankDlg }, paper() && '-', paper() && PM.on() && { label: 'PubMed에서 논문 찾기', do: () => pubmed() }, paper() && { label: 'EndNote 파일 불러오기', do: pick }]);
   const setMenu = e => menu(e.currentTarget, [{ label: '카테고리 편집', do: Cats.settings }, { label: '모은 단어', do: Words.open }, '-', { label: '백업', do: () => Exp.backupDlg(pick, paper() && papersOut) }, { label: '사용법', do: App.help }]);
   // 논문이나 전체를 보고 있으면 지금 보이는 논문만, 다른 카테고리에서는 모든 논문
   const papersOut = () => Exp.library((['all', 'paper'].includes(S.sp) ? list() : Store.live()).filter(i => i.kind === 'paper'));
@@ -82,13 +82,13 @@ const Lib = (() => {
   function welcome() {
     const W = { all: ['읽을 자료를 넣어 보세요', '논문은 서지와 참고문헌까지, 전공서적은 목차와 단원 정리, 악보는 메트로놈과 연습 기록이 함께 열립니다.'], paper: ['첫 논문을 넣어 보세요', 'PDF를 고르면 저자·연도·제목을 PubMed에서 채웁니다. EndNote에서 내보낸 파일도 넣을 수 있습니다.'], study: ['공부할 자료를 넣어 보세요', '전공서적과 수업 자료를 넣거나, 빈 노트를 만들어 바로 쓸 수 있습니다.'], exam: ['첫 기출문제를 넣어 보세요', '시험일과 제한 시간을 적어 두면 디데이와 남은 시간이 보이고, OMR에 답을 표시한 뒤 채점할 수 있습니다.'], score: ['첫 악보를 넣어 보세요', '한 쪽씩 넘기며 보고, 메트로놈과 연습 기록을 함께 씁니다.'] }[S.sp] || [`첫 ${SPACES[S.sp].name} 자료를 넣어 보세요`, 'PDF를 넣거나 빈 노트를 만들어 바로 쓸 수 있습니다.'];
     const s = icon(''); s.setAttribute('viewBox', '0 0 190 150'); s.removeAttribute('class'); s.firstChild.setAttribute('d', ART[S.sp] || ART.all);
-    return h('div', { class: 'welcome' }, s, h('h2', {}, W[0]), h('p', {}, W[1]), h('div', { class: 'link' }, btn('PDF 불러오기', pick, 'primary'), btn('빈 노트 만들기', blankDlg), !Store.live().length && btn('예시로 연습하기', () => Sample.open())));
+    return h('div', { class: 'welcome' }, s, h('h2', {}, W[0]), h('p', {}, W[1]), h('div', { class: 'link' }, btn('PDF 불러오기', () => pick('application/pdf,.pdf'), 'primary'), btn('빈 노트 만들기', blankDlg), !Store.live().length && btn('예시로 연습하기', () => Sample.open())));
   }
 
   // ── 불러오기: PDF, EndNote/PubMed 파일, 백업을 내용으로 구분한다
-  const pick = () => { const f = $('#file'); f.value = ''; f.click(); };
+  const pick = only => { const f = $('#file'); f.value = ''; f.accept = typeof only === 'string' ? only : ''; f.click(); };
   async function take(files) {
-    const pdfs = [];
+    const pdfs = [], pics = files.filter(Media.isPic); if (files.some(Media.isMov)) toast('동영상은 노트를 연 다음 넣을 수 있습니다'); files = files.filter(f => !Media.isPic(f) && !Media.isMov(f)); if (pics.length) { const f = await Media.pdf(pics); if (f) pdfs.push(f); }
     for (const f of files) {
       const head = new Uint8Array(await f.slice(0, 1024).arrayBuffer());
       if (head[0] === 80 && head[1] === 75 && head[2] < 8) { try { await Exp.restoreZip(f); } catch (e) { modal('읽지 못한 파일', h('p', {}, `${f.name}: ${e.message}`)); } render(); continue; } // PDF보다 먼저 본다. 백업 안의 PDF 머리글이 앞에 보인다
@@ -100,7 +100,7 @@ const Lib = (() => {
   }
   // 먼저 쓰임새를 고르고, 공부 자료만 한 번 더 나눈다
   function kindDlg(files) {
-    const guess = n => S.sp === 'exam' ? 'exam' : catOf(S.sp) ? S.sp : /기출|모의고사|모의평가|시험지|문제지|past.?paper/i.test(n) ? 'exam' : /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', vis = shown(), ks = files.map(f => { const k = guess(f.name); return vis.includes(spaceOf(k)) ? k : SPACES[vis[0]].kinds[0]; }), box = h('div', { class: 'klist' });
+    const pic = n => files.find(f => f.name === n)?.photo, guess = n => S.sp === 'exam' ? 'exam' : catOf(S.sp) ? S.sp : /기출|모의고사|모의평가|시험지|문제지|past.?paper/i.test(n) ? 'exam' : /악보|score|sheet|piano|sonata|etude/i.test(n) ? 'score' : /교재|textbook|edition|\bed\b|개론|전공/i.test(n) ? 'book' : /노트|강의|lecture|note|수업/i.test(n) || pic(n) ? 'note' : S.sp === 'study' ? 'book' : S.sp === 'score' ? 'score' : 'paper', vis = shown(), ks = files.map(f => { const k = guess(f.name); return vis.includes(spaceOf(k)) ? k : SPACES[vis[0]].kinds[0]; }), box = h('div', { class: 'klist' });
     const say = k => TYPES[k].f.map(x => x[1]).join(', ') + (({ paper: ', 옮길 문장, 참고문헌, 서지', score: ', 메트로놈, 연습 기록', exam: ', OMR, 타이머, 디데이, 채점', etc: ', 옮길 문장', book: ', 목차, 옮길 문장', note: ', 목차' })[k] || '');
     const draw = () => fill(box, files.map((f, n) => { const pickK = k => { ks[n] = k; draw(); }, sp = spaceOf(ks[n]); return h('fieldset', {}, h('legend', {}, f.name.replace(/\.pdf$/i, '')), vis.length > 1 && Cats.choose(vis.map(k => [k, SPACES[k].name]), sp, k => pickK(SPACES[k].kinds[0]), '카테고리'), sp === 'study' && segs(SPACES.study.kinds.map(k => [k, TYPES[k].name]), ks[n], pickK, '종류'), h('p', { class: 'dim' }, say(ks[n]))); }), ks.includes('exam') && h('fieldset', { class: 'exbox' }, h('legend', {}, files.length > 1 ? '시험 정보 (기출문제에 함께 적용)' : '시험 정보'), xf)); const ex = { c: 5 }, xf = Exam.form(ex, () => {}); draw();
     const tp = h('input', { id: 'imptopic', list: 'topics', placeholder: '주제 (없어도 됩니다)', value: S.topic });
@@ -143,7 +143,7 @@ const Lib = (() => {
     $('#file').addEventListener('change', e => take([...e.target.files])); $('#q').addEventListener('input', e => { S.q = e.target.value; render(); });
     $('#sby').onchange = e => set({ [S.sp === 'exam' ? 'byx' : 'by']: e.target.value }); $('#ssort').onchange = e => set({ sort: e.target.value }); $('#stf').onchange = e => set({ st: e.target.value });
     const P = () => [...picked].map(i => Store.items.get(i)).filter(Boolean); $('#ptopic').onclick = () => picked.size && topicDlg(P()); $('#pexp').onclick = () => Exp.library(P().filter(i => TYPES[i.kind].cite)); $('#pmove').onclick = () => picked.size && Cats.move(P(), stopPick); $('#pdel').onclick = () => picked.size && del(P()); $('#pend').onclick = stopPick;
-    holdPick(); const L = $('#library'); L.addEventListener('dragover', e => e.preventDefault()); L.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+    holdPick();
     let t; Store.onchange(() => { clearTimeout(t); t = setTimeout(() => { status(); if (!$('#library').contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') render(); }, 80); });
   }
   const only = f => { S.topic = S.st = ''; set({ f }); $('.shelf').scrollTop = 0; };

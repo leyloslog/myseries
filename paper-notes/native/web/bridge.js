@@ -14,6 +14,10 @@
   const fail = (code, message) => Object.assign(new Error(message || code), { code });
 
   window.nativeNote = {
+    // 유튜브: 앱 안의 작은 재생 창, 제목과 미리보기 그림. 붙여넣기: 복사해 둔 사진이나 글
+    video: v => ask({ op: 'video', ...(v || { id: '' }) }),
+    peek: id => ask({ op: 'peek', id }),
+    paste: () => ask({ op: 'paste' }),
     store: {
       async get(s, k) {
         if (s === 'blobs') { if (!await ask({ op: 'has', store: s, key: k })) return undefined; const r = await fetch('/_file/blobs/' + encodeURIComponent(k)); return r.arrayBuffer(); }

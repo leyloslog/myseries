@@ -102,6 +102,7 @@ const Store = (() => {
     const it = items.get(id); if (!it) return;
     if (it.asset && assets) await assets.delete(it.asset).catch(() => {});
     for (const [k] of await L.pre('ann', id + '|')) { await L.del('ann', k); await L.del('misc', 'dirty|' + k); clearTimeout(queue.get(k)); queue.delete(k); }
+    for (const m of it.media || []) await dropFile(m);
     await L.del('blobs', id); await L.del('misc', 'thumb|' + id);
     putItem({ id, del: 1, u: it.u });
     if (db) db.collection(`${root}/ann/${id}`).get().then(async s => { for (const d of s.docs) await db.doc(`${root}/ann/${id}/${d.id}`).delete(); }).catch(() => {});
@@ -146,7 +147,19 @@ const Store = (() => {
     const r = await fetch('/_blob/' + it.asset); if (!r.ok) throw new Error('원본을 불러오지 못했습니다 (' + r.status + ')');
     const buf = await r.arrayBuffer(); L.set('blobs', it.id, buf).catch(() => {}); return buf;
   }
+  // ── 동영상 원본. 자료의 media에 { f 이름, m 형식, as 계정에 올린 이름 }을 적어 둔다
+  async function putMedia(it, f, blob, type = blob.type || 'video/mp4') {
+    const buf = await blob.arrayBuffer(); await L.set('blobs', f, buf); const m = { f, m: type }, keep = () => { it.media = [...(it.media || []).filter(x => x.f !== f), m]; putItem(it); }; keep(); if (native) return '';
+    if (buf.byteLength > LIMIT) return 'big'; if (!assets) return 'fail';
+    try { m.as = (await assets.upload(new Blob([buf], { type }), { type })).id; keep(); return ''; } catch (e) { console.warn('동영상을 올리지 못함', e?.code || e?.message); return 'fail'; }
+  }
+  async function getMedia(it, f) {
+    const m = (it.media || []).find(x => x.f === f), b = await L.get('blobs', f).catch(() => null), type = m?.m === 'video/quicktime' ? 'video/mp4' : m?.m || 'video/mp4'; if (b) return new Blob([b], { type }); // 크롬은 mov라는 이름만 보고 거절한다
+    if (!m?.as || native) return null; const r = await fetch('/_blob/' + m.as); if (!r.ok) throw new Error('동영상을 불러오지 못했습니다 (' + r.status + ')'); const buf = await r.arrayBuffer(); L.set('blobs', f, buf).catch(() => {}); return new Blob([buf], { type });
+  }
+  const dropFile = async m => { await L.del('blobs', m.f).catch(() => {}); if (m.as && assets) await assets.delete(m.as).catch(() => {}); };
+  async function dropMedia(it, f) { const m = (it.media || []).find(x => x.f === f); if (!m) return; it.media = it.media.filter(x => x !== m); putItem(it); await dropFile(m); }
   const live = () => [...items.values()].filter(i => !i.del && !['settings', 'word', 'cat'].includes(i.kind));
   const settings = () => items.get('settings') || { id: 'settings', kind: 'settings', topics: [], research: '' };
-  return { init, items, live, settings, putItem, removeItem, openAnn, readAnn, writeAnn, putPDF, getPDF, state, onchange: f => subs.add(f), misc: L, mergeAnn };
+  return { init, items, live, settings, putItem, removeItem, openAnn, readAnn, writeAnn, putPDF, getPDF, putMedia, getMedia, dropMedia, state, onchange: f => subs.add(f), misc: L, mergeAnn };
 })();

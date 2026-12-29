@@ -28,13 +28,14 @@ const Sheet = (() => {
   }
 
   // ───────── 글 노트의 본문
-  const frame = (p, w, f) => { const k = up(f); return { k, css: `width:${w * k}px;padding:${PAD[0] * k}px ${PAD[1] * k}px;font-size:${f * k}px;` }; };
+  const pic = (p, k) => id => (p.objs.get(id)?.h || 0) * k;
+  const frame = (p, w, f) => { const k = up(f); return { k, css: `--k:${k};width:${w * k}px;padding:${PAD[0] * k}px ${PAD[1] * k}px;font-size:${f * k}px;` }; };
   function body(p) {
     if (!p.sheet) return; const o = p.objs.get('body'), v = o?.v || '', f = fs(p); let e = $('.tx', p.sheet);
     if (!e || e.val !== v && !e.contains(document.activeElement)) {
       e?.remove(); let before, bar; e = h('div', { class: 'tx' }); e.val = v;
-      const ed = e.ed = Blocks.edit({ value: v, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
-        e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }], false); fit(p, true); if (e.contains(document.activeElement)) { stick(); room(document.activeElement); }
+      const ed = e.ed = Blocks.edit({ value: v, pic: id => pic(p, up(fs(p)))(id), at: i => { p.row = i; }, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
+        e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; p.moved = 1; const gone = (c?.v?.match(/!\[\[[\w-]+\]\]/g) || []).filter(x => !t.includes(x)).map(x => p.objs.get(x.slice(3, -2))).filter(o => o && o.k !== 'v'); V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }, ...gone.map(o => ({ p, id: o.id, b: o, a: null }))], gone.length > 0); fit(p, true); if (e.contains(document.activeElement)) { stick(); room(document.activeElement); }
       } });
       e.addEventListener('focusin', ev => { if (before === undefined) before = p.objs.get('body') || null; if (ev.target.matches('textarea')) { stick(); room(ev.target); } });
       e.addEventListener('focusout', () => setTimeout(() => { if (e.contains(document.activeElement) || before === undefined) return; const b = before; before = undefined; step(p, 'body', b, p.objs.get('body') || null); unroom(); }, 0));
@@ -117,7 +118,7 @@ const Sheet = (() => {
   // 쪽 좌표로 맞춰진 캔버스에 본문과 글 상자를 그린다
   function paint(g, p, what = 'bt') {
     const b = is(p) && p.objs.get('body'), run = (k, x, y, f) => { g.save(); g.translate(x, y); g.scale(1 / k, 1 / k); ink(g, geo(f)); g.restore(); };
-    if (b?.v && what.includes('b')) { const { k, css } = frame(p, p.w, fs(p)); run(k, 0, 0, () => h('div', { class: 'tx', style: css }, Blocks.edit({ value: b.v, on() {} }))); }
+    if (b?.v && what.includes('b')) { const { k, css } = frame(p, p.w, fs(p)); run(k, 0, 0, () => h('div', { class: 'tx', style: css }, Blocks.edit({ value: b.v, pic: pic(p, k), on() {} }))); }
     if (what.includes('t')) for (const o of p.objs.values()) if (o.t === 't' && o.v) { const k = up(o.s); run(k, o.x, o.y, () => h('div', { class: 'tbox', style: `width:${o.w * k}px;font-size:${o.s * k}px;color:${o.c}` }, h('textarea', { rows: 1, value: o.v }))); }
   }
   // PDF에 넣을 그림. 쪽의 왼쪽 여백까지 함께 담는다
@@ -126,6 +127,6 @@ const Sheet = (() => {
   }
   const has = (p, t) => t === 'b' ? is(p) && !!p.objs.get('body')?.v : [...p.objs.values()].some(o => o.t === 't' && o.v);
   // 정리.md에 넣을 글
-  const text = p => [is(p) && p.objs.get('body')?.v, ...[...p.objs.values()].filter(o => o.t === 't' && o.v).sort((a, b) => a.y - b.y).map(o => o.v)].filter(Boolean).join('\n\n');
-  return { SIZE, is, basic, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, get on() { return !!sel; }, forget: id => boxes.delete(id) };
+  const text = p => [is(p) && p.objs.get('body')?.v?.replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'y' ? `[${o.v || '유튜브 영상'}](${Media.link(o)})` : o?.k ? `[동영상] ${o.v || ''}` : '[사진]'; }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v).sort((a, b) => a.y - b.y).map(o => o.v)].filter(Boolean).join('\n\n');
+  return { SIZE, is, basic, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, forget: id => boxes.delete(id) };
 })();

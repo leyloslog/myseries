@@ -38,6 +38,7 @@
       <button type="button" class="tb" id="bnote" aria-label="노트" aria-haspopup="true"></button><button type="button" class="tb" id="bomr" aria-label="OMR" hidden></button><button type="button" class="tb" id="bpanel" aria-label="정리 칸"></button><button type="button" class="tb" id="bmoreR" aria-label="더 보기" aria-haspopup="true"></button>
     </div>
     <div class="bar two"><div id="tools" role="toolbar" aria-label="도구"></div></div>
+    <div id="flow" role="group" aria-label="곡의 흐름" hidden></div>
   </header>
   <div class="work">
     <div id="vwrap">
@@ -57,7 +58,7 @@
 </main>
 <div id="toast" role="status" hidden></div>
 <datalist id="topics"></datalist>
-<input type="file" id="file" multiple hidden><input type="file" id="file1" accept="application/pdf,.pdf" hidden>
+<input type="file" id="file" multiple hidden><input type="file" id="media" multiple hidden><input type="file" id="file1" accept="application/pdf,.pdf" hidden>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
 <script src="js/util.js"></script>
@@ -71,6 +72,8 @@
 <script src="js/sheet.js"></script>
 <script src="js/glyphs.js"></script>
 <script src="js/music.js"></script>
+<script src="js/media.js"></script>
+<script src="js/song.js"></script>
 <script src="js/viewer.js"></script>
 <script src="js/exam.js"></script>
 <script src="js/panel.js"></script>

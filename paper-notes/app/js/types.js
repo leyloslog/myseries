@@ -12,7 +12,7 @@ const BASE_T = {
   etc: { name: '기타 자료', st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', '메모', '']] },
   exam: { name: '기출문제', st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'word', 'memo'], bib: ['title'],
     f: [['wrong', '오답 정리', '틀린 까닭과 다시 볼 개념']] },
-  score: { name: '악보', st: ['연습 전', '연습 중', '완성'], ml: 0, mr: 0, paper: 'staff', turn: 1, hide: ['text', 'fold'], tabs: ['info', 'memo'], bib: ['title', 'authors', 'key'],
+  score: { name: '악보', st: ['연습 전', '연습 중', '완성'], ml: 0, mr: 0, paper: 'staff', turn: 1, hide: ['text', 'fold'], tabs: ['info', 'memo'], bib: ['title', 'authors'],
     f: [['spots', '연습할 곳', '마디 번호와 주의할 점']] },
 };
 const BASE_S = {

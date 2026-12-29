@@ -2,22 +2,23 @@
 // 글쓰기 칸(Blocks)과 첫 쪽의 정리 페이지(Doc).
 // 글은 한 줄이 한 덩이인 마크다운 글자로 저장한다. '- [ ] 할 일', '- 글머리', '1. 번호', '# 제목', '> 인용', '---'
 const Blocks = (() => {
-  const MARK = { todo: '- [ ] ', li: '- ', num: '1. ', h: '# ', quote: '> ' }, LIST = ['todo', 'li', 'num'];
+  const PIC = /^!\[\[([\w-]+)\]\]$/, MARK = { todo: '- [ ] ', li: '- ', num: '1. ', h: '# ', quote: '> ' }, LIST = ['todo', 'li', 'num'];
   function line(s) {
-    const m = /^( *)(- \[[ xX]?\] ?|\[[ xX]?\] |[-*•] |\d{1,3}\. |#{1,3} |> )?(.*)$/.exec(s), k = m[2] || '', n = Math.min(m[1].length >> 1, 3); if (/^-{3,}$/.test(s.trim())) return { t: 'hr', n: 0, v: '' };
+    const m = /^( *)(- \[[ xX]?\] ?|\[[ xX]?\] |[-*•] |\d{1,3}\. |#{1,3} |> )?(.*)$/.exec(s), k = m[2] || '', n = Math.min(m[1].length >> 1, 3); if (/^-{3,}$/.test(s.trim())) return { t: 'hr', n: 0, v: '' }; const pic = PIC.exec(s); if (pic) return { t: 'pic', n: 0, v: '', o: pic[1] };
     return { t: !k ? 'p' : k.includes('[') ? 'todo' : /^\d/.test(k) ? 'num' : k[0] === '#' ? 'h' : k[0] === '>' ? 'quote' : 'li', n: k && LIST.some(t => MARK[t][0] === k[0] || /^[\d[*•]/.test(k)) ? n : 0, v: k ? m[3] : s, on: /[xX]/.test(k) };
   }
   const parse = s => String(s || '').split('\n').map(line);
   function text(l) {
-    if (!l.some(b => b.v.trim() || b.t === 'hr')) return ''; const c = []; const out = l.map(b => { if (b.t !== 'num') c.length = Math.min(c.length, b.t === 'p' || b.t === 'h' ? 0 : b.n + 1); if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } return b.t === 'hr' ? '---' : '  '.repeat(b.n) + (b.t === 'p' ? '' : b.t === 'todo' ? `- [${b.on ? 'x' : ' '}] ` : b.t === 'num' ? c[b.n] + '. ' : MARK[b.t]) + b.v; });
+    if (!l.some(b => b.v.trim() || b.t === 'hr' || b.t === 'pic')) return ''; const c = []; const out = l.map(b => { if (b.t !== 'num') c.length = Math.min(c.length, b.t === 'p' || b.t === 'h' ? 0 : b.n + 1); if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } return b.t === 'hr' ? '---' : b.t === 'pic' ? `![[${b.o}]]` : '  '.repeat(b.n) + (b.t === 'p' ? '' : b.t === 'todo' ? `- [${b.on ? 'x' : ' '}] ` : b.t === 'num' ? c[b.n] + '. ' : MARK[b.t]) + b.v; });
     while (out.length && !out.at(-1).trim()) out.pop(); return out.join('\n');
   }
   /** 표시를 뺀 글. 목록의 한 줄 소개에 쓴다 */
   const plain = s => parse(s).map(b => b.v).filter(Boolean).join(' ');
   if (typeof module !== 'undefined') return { parse, text, plain };
 
-  function edit({ value, on, ph = '', id, start, dock }) {
-    let l = parse(value); if (!value && start) l = [{ t: start, n: 0, v: '' }];
+  const solid = b => b?.t === 'hr' || b?.t === 'pic'; // 글을 쓸 수 없는 줄
+  function edit({ value, on, ph = '', id, start, dock, pic, at }) {
+    let l = parse(value); if (!value && start) l = [{ t: start, n: 0, v: '' }]; if (l.at(-1).t === 'pic') l.push({ t: 'p', n: 0, v: '' });
     const box = h('div', { class: 'bks' }), list = h('div', { class: 'bkl' }), bar = h('div', { class: 'btb', role: 'toolbar', 'aria-label': '글 모양' }, [['todo', '체크', 'check'], ['li', '글머리', 'li'], ['num', '번호', 'num'], ['h', '제목', 'text'], ['quote', '인용', 'quote'], ['hr', '선', 'minus']].map(([t, n, ic]) => h('button', { type: 'button', data: { t }, tabIndex: -1, onclick: () => turn(cur, t) }, icon(ic), n)));
     // 아이폰은 단추를 누르는 순간 글 칸에서 커서를 빼고, 그러면 이 줄이 먼저 사라져 누른 것이 취소된다. 그래서 커서를 붙잡아 두고 손을 뗄 때 바로 바꾼다
     let hit = null; const under = e => { const t = e.changedTouches[0]; return document.elementFromPoint(t.clientX, t.clientY)?.closest('.btb button'); };
@@ -30,7 +31,7 @@ const Blocks = (() => {
     const mark = () => $$('button', bar).forEach(b => b.setAttribute('aria-pressed', l[cur]?.t === b.dataset.t));
     // 같은 단추를 다시 누르면 보통 글로 돌아간다
     function turn(i, t) { const b = l[i] || l.at(-1), at = ta(i)?.selectionStart; if (t === 'hr') { l.splice(i + 1, 0, { t: 'hr', n: 0, v: '' }, { t: 'p', n: 0, v: '' }); if (!b.v && b.t === 'p') { l.splice(i, 1); i--; } draw(i + 2, 0); return emit(); } b.t = b.t === t ? 'p' : t; if (!LIST.includes(b.t)) b.n = 0;
-      const c = nums(), e = ta(i); l.forEach((q, j) => { if (q.t !== 'hr') dress(list.children[j], q, c[j]); }); if (!e) return draw(i, at); // 쓰던 칸은 그대로 두고 앞의 표시만 바꿔야 키보드와 한글 조합이 끊기지 않는다
+      const c = nums(), e = ta(i); l.forEach((q, j) => { if (!solid(q)) dress(list.children[j], q, c[j]); }); if (!e) return draw(i, at); // 쓰던 칸은 그대로 두고 앞의 표시만 바꿔야 키보드와 한글 조합이 끊기지 않는다
       if (e.value !== b.v) e.value = b.v; if (document.activeElement !== e) focus(i, at ?? 'end'); e.refit?.(); grow(e); mark(); emit(); }
     const hint = b => l.length === 1 ? ph || (b.t === 'todo' ? '할 일' : '글을 쓰세요') : b.t === 'todo' ? '할 일' : b.t === 'h' ? '제목' : '';
     function dress(r, b, no) {
@@ -38,10 +39,11 @@ const Blocks = (() => {
       const m = b.t === 'todo' ? h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': !!b.on, 'aria-label': b.v || '할 일', onclick: ev => { b.on = !b.on; ev.currentTarget.setAttribute('aria-checked', b.on); r.classList.toggle('on', b.on); emit(); } }) : b.t === 'li' ? h('i', {}, '•') : b.t === 'num' ? h('i', {}, no + '.') : null; if (m) e.before(m); return r;
     }
     function row(b, i, no) {
+      if (b.t === 'pic') return h('div', { class: 'bk pic', data: { o: b.o }, style: `height:${pic?.(b.o) || 0}px` }); // 사진이 놓일 자리. 그림은 Media가 이 자리에 맞춰 그린다
       if (b.t === 'hr') return h('div', { class: 'bk hr' }, h('hr'), h('button', { type: 'button', 'aria-label': '선 지우기', onclick: () => { l.splice(i, 1); if (!l.length) l = parse(''); draw(); emit(); } }, '×'));
       const e = h('textarea', { rows: 1, value: b.v, placeholder: '', id: i ? null : id, spellcheck: false, autocapitalize: 'off' });
       const put = () => { b.v = e.value; grow(e); emit(); };
-      e.addEventListener('focus', () => { cur = i; mark(); grow(e); }); e.addEventListener('blur', () => grow(e));
+      e.addEventListener('focus', () => { cur = i; at?.(i); mark(); grow(e); }); e.addEventListener('blur', () => grow(e));
       e.addEventListener('input', () => {
         if (e.value.includes('\n')) { // 줄을 바꾸면 새 덩이가 된다. 여러 줄을 붙여넣어도 같다
           const before = e.value.slice(0, e.selectionStart).split('\n'), parts = e.value.split('\n'), empty = parts.length === 2 && !parts.join('').trim() && b.t !== 'p';
@@ -55,15 +57,15 @@ const Blocks = (() => {
       });
       e.addEventListener('keydown', k => {
         if (k.isComposing) return; const a = e.selectionStart, z = e.selectionEnd;
-        if (k.key === 'Backspace' && !a && !z) { if (b.t !== 'p') { k.preventDefault(); b.n ? b.n-- : b.t = 'p'; draw(i, 0); emit(); } else if (i) { k.preventDefault(); const u = l[i - 1]; if (u.t === 'hr') { l.splice(i - 1, 1); draw(i - 1, 0); } else { const n = u.v.length; u.v += b.v; l.splice(i, 1); draw(i - 1, n); } emit(); } }
+        if (k.key === 'Backspace' && !a && !z) { if (b.t !== 'p') { k.preventDefault(); b.n ? b.n-- : b.t = 'p'; draw(i, 0); emit(); } else if (i) { k.preventDefault(); const u = l[i - 1]; if (solid(u)) { l.splice(i - 1, 1); draw(i - 1, 0); } else { const n = u.v.length; u.v += b.v; l.splice(i, 1); draw(i - 1, n); } emit(); } }
         else if (k.key === 'Tab' && LIST.includes(b.t)) { k.preventDefault(); b.n = clamp(b.n + (k.shiftKey ? -1 : 1), 0, 3); draw(i, a); emit(); }
-        else if (k.key === 'ArrowUp' && !a && i) { k.preventDefault(); focus(l[i - 1].t === 'hr' ? i - 2 : i - 1, 'end'); } else if (k.key === 'ArrowDown' && a === e.value.length && l[i + 1]) { k.preventDefault(); focus(l[i + 1].t === 'hr' ? i + 2 : i + 1, 0); }
+        else if (k.key === 'ArrowUp' && !a && i) { k.preventDefault(); focus(solid(l[i - 1]) ? i - 2 : i - 1, 'end'); } else if (k.key === 'ArrowDown' && a === e.value.length && l[i + 1]) { k.preventDefault(); focus(solid(l[i + 1]) ? i + 2 : i + 1, 0); }
       });
       return dress(h('div', {}, e), b, no);
     }
     add(box, [!dock && bar, list]); draw(); let w = 0; new ResizeObserver(() => { if (w !== list.clientWidth) { w = list.clientWidth; $$('textarea', list).forEach(grow); } }).observe(list);
     // 빈 자리를 누르면 마지막 줄에서 이어 쓴다
-    box.addEventListener('click', e => { if (e.target === box || e.target === list) { if (l.at(-1).t === 'hr') { l.push({ t: 'p', n: 0, v: '' }); draw(); } focus(l.length - 1, 'end'); } });
+    box.addEventListener('click', e => { if (e.target === box || e.target === list) { if (solid(l.at(-1))) { l.push({ t: 'p', n: 0, v: '' }); draw(); } focus(l.length - 1, 'end'); } });
     return box;
   }
   return { parse, text, plain, edit, grow: r => $$('.bkl textarea', r).forEach(grow) };

@@ -45,7 +45,7 @@ const Exp = (() => {
   async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '나의 노트 문헌 ' + today()); }
 
   function notesText(i, quotes, memos, rf, wrote = []) {
-    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
+    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', i.kind === 'score' && b.key ? `- 키: ${b.key}` : '', i.kind === 'score' && i.form?.length ? `- 곡의 흐름: ${Song.text(i)}` : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
     for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
     if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
@@ -80,14 +80,15 @@ const Exp = (() => {
     const mul = doc.context.register(doc.context.obj({ Type: 'ExtGState', BM: 'Multiply' })), tm = new Map(), box = new Map();
     for (const p of pages) {
       const os = [...p.objs.values()], pg = p._pg; let a = V.ml, b = V.mr;
-      for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : o.t === 'n' || o.t === 't' ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
+      for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : 'nti'.includes(o.t) ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
       const t = p.n ? (await pj.getPage(p.n)).getViewport({ scale: 1 }).transform : [1, 0, 0, -1, 0, p.h], m = inv(t), pt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; tm.set(p.key, { pg, pt });
       const c1 = pt(-a, 0), c2 = pt(p.w + b, p.h), X = Math.min(c1[0], c2[0]), Y = Math.min(c1[1], c2[1]), W = Math.abs(c1[0] - c2[0]), H = Math.abs(c1[1] - c2[1]); pg.setMediaBox(X, Y, W, H); pg.setCropBox(X, Y, W, H);
       const L = [op('q'), op('cm', ...m)], fillC = c => op('rg', ...rgb(c)), rect = (x, y, w, h) => { L.push(op('re', x, y, w, h), op('f')); };
       const ruled = (x, w) => { if (w <= 0) return; L.push(op('rg', 1, 1, 1)); rect(x, 0, w, p.h); const k = it.paper || 'line'; if (k === 'none') return; L.push(op('RG', .84, .84, .86), op('w', .5)); const gp = it.gap || 1, sq = 16.5 * gp, ln = (x1, y1, x2, y2) => L.push(op('m', x1, y1), op('l', x2, y2), op('S')); if (k === 'line') for (let y = 33 * gp; y < p.h; y += 22 * gp) ln(x, y, x + w, y); else if (k === 'staff') for (let y = 30; y + 28 < p.h; y += 74) for (let i = 0; i < 5; i++) ln(x, y + i * 7, x + w, y + i * 7); else if (k === 'grid') { for (let y = 0; y < p.h; y += sq) ln(x, y, x + w, y); for (let q = x; q <= x + w; q += sq) ln(q, 0, q, p.h); } else { L.push(op('rg', .7, .7, .73)); for (let y = sq / 2; y < p.h; y += sq) for (let q = x + sq / 2; q < x + w; q += sq) rect(q, y, .9, .9); } };
       ruled(-a, a); ruled(p.w, b); if (!p.n && !p.txt) ruled(0, p.w); if (p.txt) { L.push(op('rg', 1, 1, 1)); rect(0, 0, p.w, p.h); }
-      const img = async (cd, x, y) => { const e = await doc.embedPng(cd.url), name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
+      const img = async (cd, x, y) => { const e = await (cd.url.startsWith('data:image/jpeg') ? doc.embedJpg(cd.url) : doc.embedPng(cd.url)), name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
       if (Sheet.has(p, 'b')) await img(await Sheet.image(p, 0, 0, 'b'), 0, 0);
+      for (const o of os) if (o.t === 'i') { const u = await Media.card(o); if (!u) continue; await img({ url: u, w: o.w, h: o.h }, o.x, o.y); if (o.k === 'y') { const A = pt(o.x, o.y), B = pt(o.x + o.w, o.y + o.h); pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[0], B[0]), Math.max(A[1], B[1])], Border: [0, 0, 0], A: { Type: 'Action', S: 'URI', URI: P.PDFString.of(Media.link(o)) } }))); } }
       if (os.some(o => o.k === 'h')) { const gs = pg.node.newExtGState('YB', mul); L.push(op('q'), op('gs', gs)); for (const o of os) { if (o.t === 'm' && o.k === 'h') { L.push(fillC(o.c)); o.r.forEach(r => rect(...r)); } else if (o.t === 's' && o.k === 'h') stroke(o); } L.push(op('Q')); }
       function stroke(o) {
         const q = Ink.pts(o).p; L.push(op('RG', ...rgb(o.c)), op('J', 1), op('j', 1)); if (q.length === 1) { L.push(op('w', Ink.width(o.k, o.w, q[0][2])), op('m', q[0][0], q[0][1]), op('l', q[0][0] + .01, q[0][1]), op('S')); return; }
@@ -118,17 +119,19 @@ const Exp = (() => {
     const name = `나의 노트 백업 ${today()}`, text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
     const list = o.items.filter(i => i.hasPdf), files = [['backup.json', new Blob([text])]]; let miss = 0;
     for (const [n, i] of list.entries()) { toast(`PDF를 모으는 중 (${n + 1}/${list.length})`); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }
-    try { await save(name + '.zip', await Zip.pack(files)); if (miss) modal('PDF 일부가 빠졌습니다', h('p', {}, `원본이 이 기기에 없는 PDF ${miss}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.`)); } catch (e) { if (e?.code === 'zip') toast(e.message); }
+    for (const i of o.items) for (const m of i.media || []) { const b = await Store.getMedia(i, m.f).catch(() => null); if (b) files.push([`media/${m.f}`, b]); else miss++; }
+    try { await save(name + '.zip', await Zip.pack(files)); if (miss) modal('파일 일부가 빠졌습니다', h('p', {}, `원본이 이 기기에 없는 PDF와 동영상 ${miss}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.`)); } catch (e) { if (e?.code === 'zip') toast(e.message); }
   }
   async function restoreZip(f) {
     const m = await Zip.open(f), j = m.get('backup.json'); if (!j) throw new Error('나의 노트에서 만든 백업이 아닙니다.');
     await restore(JSON.parse(await j().text())); const list = [...m.keys()].filter(k => k.startsWith('pdf/')); let n = 0;
     for (const k of list) { const it = Store.items.get(k.slice(4, -4)); if (!it || it.del || await Store.getPDF(it).catch(() => null)) continue; toast(`PDF를 넣는 중 (${++n}/${list.length})`); await Store.putPDF(it, await m.get(k)().arrayBuffer()); }
+    for (const it of Store.live()) for (const q of it.media || []) { const f = m.get('media/' + q.f); if (f && !await Store.misc.get('blobs', q.f).catch(() => null)) await Store.putMedia(it, q.f, await f(), q.m); }
     toast(`백업을 불러왔습니다${n ? `. PDF ${n}개도 넣었습니다` : ''}`);
   }
   // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
   function backupDlg(pick, papers) {
-    const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF까지 담으세요.'), h('div', { class: 'link' }, btn('PDF까지 담아 저장', () => { m.done(); backup(true); }, 'primary'), btn('PDF 없이 저장', () => { m.done(); backup(); })),
+    const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF와 동영상까지 담으세요.'), h('div', { class: 'link' }, btn('PDF·동영상까지 담아 저장', () => { m.done(); backup(true); }, 'primary'), btn('PDF 없이 저장', () => { m.done(); backup(); })),
       h('h3', {}, '불러오기'), h('p', { class: 'dim' }, '저장해 둔 백업 파일(.zip, .json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.'), btn('백업 불러오기', () => { m.done(); pick(); }),
       papers && [h('h3', {}, 'EndNote로 보내기'), h('p', { class: 'dim' }, '지금 목록에 보이는 논문의 서지를 EndNote용 파일로 저장합니다. 주제를 골라 두면 그 논문만 들어갑니다.'), btn('EndNote로 보내기', () => { m.done(); papers(); })]));
   }
