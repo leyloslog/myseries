@@ -8,7 +8,7 @@ const PAPERS = { line: '줄노트', dot: '도트노트', grid: '모눈노트', n
 
 const V = {
   it: null, pdf: null, pages: [], z: 1, ml: 0, mr: 0, h: 0, ann: null, back: [], undoS: [], redoS: [], pending: null,
-  tool: pref.get('tool', 'hand'), finger: pref.get('finger', null), penSeen: pref.get('penSeen', false),
+  tool: pref.get('tool', 'hand'), finger: pref.get('finger', null), noink: pref.get('noink', false), penSeen: pref.get('penSeen', false),
   pen: { pen: { k: 'p', c: PENS[0], w: 1.1 }, marker: { c: HILITES[0], w: 12, line: false }, eraser: { r: 8, part: false }, lasso: { k: 'free' }, text: { c: PENS[0], s: 16 }, ...pref.get('pens', {}) },
   gest: { undo: 1, redo: 1, dbl: 1, hold: 1, scrib: 1, loop: 1, ...pref.get('gest', {}) },
 };

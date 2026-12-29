@@ -25,18 +25,18 @@ const Cite = (() => {
   }
 
   // ───────── 논문 고르기
-  function choose() {
-    const q = h('input', { type: 'search', id: 'cq', placeholder: '제목, 저자로 찾기' }), box = h('div', { class: 'clist' }), l = Store.live().filter(i => ['paper', 'book'].includes(i.kind)).sort((a, b) => (b.op || b.at) - (a.op || a.at));
-    const draw = () => { const w = q.value.trim().toLowerCase().split(/\s+/), a = l.filter(i => w.every(x => [titleOf(i), ...(i.bib?.authors || []), i.bib?.year].join(' ').toLowerCase().includes(x))); fill(box, !a.length && h('p', { class: 'empty' }, l.length ? '맞는 논문이 없습니다' : '서재에 논문이 없습니다. 홈의 추가에서 PDF를 먼저 넣어 주세요.'), a.slice(0, 60).map(i => h('button', { type: 'button', class: 'orow', disabled: !i.hasPdf, onclick: () => { m.done(); open(i.id); } }, h('span', {}, h('b', {}, titleOf(i)), h('small', {}, [Bib.byline(i.bib), i.bib?.year, i.bib?.journal, !i.hasPdf && 'PDF 없음'].filter(Boolean).join(' · '))), icon('chev')))); };
-    q.oninput = draw; const m = modal('어느 논문에서 가져올까요?', [q, box]); m.classList.add('tall'); draw();
+  function choose(beside) {
+    const q = h('input', { type: 'search', id: 'cq', placeholder: '제목, 저자로 찾기' }), box = h('div', { class: 'clist' }), l = Store.live().filter(i => ['paper', 'book'].includes(i.kind) && !(beside && i.id === V.it?.id)).sort((a, b) => (b.op || b.at) - (a.op || a.at));
+    const draw = () => { const w = q.value.trim().toLowerCase().split(/\s+/), a = l.filter(i => w.every(x => [titleOf(i), ...(i.bib?.authors || []), i.bib?.year].join(' ').toLowerCase().includes(x))); fill(box, !a.length && h('p', { class: 'empty' }, l.length ? '맞는 논문이 없습니다' : '서재에 논문이 없습니다. 홈의 추가에서 PDF를 먼저 넣어 주세요.'), a.slice(0, 60).map(i => h('button', { type: 'button', class: 'orow', disabled: !i.hasPdf, onclick: () => { m.done(); beside ? half(i.id) : open(i.id); } }, h('span', {}, h('b', {}, titleOf(i)), h('small', {}, [Bib.byline(i.bib), i.bib?.year, i.bib?.journal, !i.hasPdf && 'PDF 없음'].filter(Boolean).join(' · '))), icon('chev')))); };
+    q.oninput = draw; const m = modal(beside ? '어느 논문과 같이 볼까요?' : '어느 논문에서 가져올까요?', [q, box]); m.classList.add('tall'); draw();
   }
 
   // ───────── 창. 두 편까지 함께 띄운다
   const tb = (ic, n, f, id) => h('button', { type: 'button', class: 'tool', data: { k: id || n }, onclick: f }, icon(ic), h('span', {}, n));
   function win(n) {
-  let f = null, el = null, it = null, pdf = null, pages = [], z = 1, mode = '', got = null, hit = null, tok = null, pinch = null; const me = { at: 0, close: () => f?.close(), get item() { return it; }, get on() { return !!el; }, get small() { return !!f?.small; } }, $c = s => $(s, el), body = () => $c('.cv');
+  let f = null, el = null, it = null, pdf = null, pages = [], z = 1, mode = '', got = null, hit = null, tok = null, pinch = null; const me = { at: 0, close: () => f?.close(), get item() { return it; }, get on() { return !!el; }, get small() { return !!f?.small; }, half: () => f?.toHalf(), unwide: () => { if (f) { f.half = false; f.unwide(); f.place(); } }, get split() { return !!f && !f.small && (f.half || f.big && !NAR()); } }, $c = s => $(s, el), body = () => $c('.cv');
   function shell() {
-    if (el) return; f = Floats.open({ id: n ? 'cite2' : 'cite', key: n ? 'cite2' : 'cite', cls: 'cite', label: '논문 창', wide: true, size: () => NAR() ? [Math.min(innerWidth - 24, 330), Math.round(innerHeight * .46)] : [420, Math.min(520, innerHeight - 160)], body: [h('div', { class: 'cv' }, h('div', { class: 'cpp' })), h('footer', {})], onclose: () => { tok = null; drop(); el = f = it = null; mode = ''; } }); el = f.el;
+    if (el) return; f = Floats.open({ id: n ? 'cite2' : 'cite', key: n ? 'cite2' : 'cite', cls: 'cite', label: '논문 창', wide: true, size: () => NAR() ? [Math.min(innerWidth - 24, 330), Math.round(innerHeight * .46)] : [420, Math.min(520, innerHeight - 160)], body: [h('div', { class: 'cv' }, h('div', { class: 'cpp' })), h('footer', {})], onplace: () => sync(me), onsmall: () => sync(me), onclose: () => { tok = null; drop(); el = f = it = null; mode = ''; sync(me); } }); el = f.el;
     const b = body(); b.addEventListener('scroll', () => { view(); foot(true); }, { passive: true }); b.addEventListener('pointerdown', down); b.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, up);
     b.addEventListener('touchstart', e => { if (e.touches.length === 2) { G = null; const [p, q] = e.touches; pinch = { d: Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY), z }; } if (mode || pinch) e.preventDefault(); }, { passive: false }); b.addEventListener('touchmove', e => { if (mode || pinch) e.preventDefault(); if (pinch && e.touches.length > 1) { const [p, q] = e.touches; pinch.n = clamp(pinch.z * Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY) / pinch.d, 1, 5); $c('.cpp').style.transform = `scale(${pinch.n / pinch.z})`; } }, { passive: false }); b.addEventListener('touchend', e => { if (pinch && !e.touches.length) { const n = pinch.n; pinch = null; $c('.cpp').style.transform = ''; if (n) zoom(n); } });
     let w = 0, t; new ResizeObserver(() => { if (!b.clientWidth) return; if (Math.abs(b.clientWidth - w) < 2) return view(); w = b.clientWidth; clearTimeout(t); t = setTimeout(() => el && layout(true), 120); }).observe(b);
@@ -62,7 +62,7 @@ const Cite = (() => {
   }
   /** 연결해 둔 자리로 간다. 좁은 창에서는 그 부분의 너비에 맞춰 키운다 */
   function go(to) {
-    const p = pages.find(x => x.key === to.p); if (!p) return; const r = to.r; hit = r ? { p: p.key, r } : null; const W = body().clientWidth - 12, base = W / Math.max(...pages.map(q => q.w)); z = r ? clamp((W - 16) / (r[2] * base), 1, NAR() && !f.big ? 2.4 : 1.8) : 1; layout(); const s = S(), b = body(); b.scrollTop = p.top + (r ? Math.max(0, r[1] - 26) : 0) * s; b.scrollLeft = r ? (r[0] - 6) * s : 0; view(); foot();
+    const p = pages.find(x => x.key === to.p); if (!p) return; const r = to.r; hit = r ? { p: p.key, r } : null; const W = body().clientWidth - 12, base = W / Math.max(...pages.map(q => q.w)); z = r ? clamp((W - 16) / (r[2] * base), 1, NAR() && !f.big ? 2.4 : 1.8) : 1; layout(); const s = S(), b = body(); b.scrollTop = p.top + (r ? Math.max(0, r[1] - 26) : to.y || 0) * s; b.scrollLeft = r ? (r[0] - 6) * s : 0; view(); foot();
   }
   function marks() {
     $$('.cmk', el).forEach(e => e.remove()); const put = (k, rs, c) => { const p = pages.find(q => q.key === k), s = S(); rs.forEach(r => p?.el.append(h('i', { class: 'cmk ' + c, style: `left:${r[0] * s}px;top:${r[1] * s}px;width:${r[2] * s}px;height:${r[3] * s}px` }))); };
@@ -91,11 +91,20 @@ const Cite = (() => {
   function foot(num) {
     const f = $c('footer'); if (!f) return; if (num) { const n = $('.cn', f); if (n && pages.length) n.textContent = `${spot().p.n}/${pages.length}`; return; }
     if (got) return fill(f, btn('취소', () => set(mode)), btn('노트에 넣기', take, 'primary')); if (mode) return fill(f, h('span', { class: 'dim' }, mode === 'text' ? '가져올 문장을 끌어서 고르세요' : '가져올 부분을 네모로 끄세요'), btn('취소', () => set('')));
-    fill(f, tb('quote', '발췌', () => set('text')), tb('crop', '캡처', () => set('cap')), tb('link', '쪽 연결', whole), h('i', { class: 'tgap' }), tb('minus', '작게', () => zoom(z / 1.35), 'out'), tb('plus', '크게', () => zoom(z * 1.35), 'in'), h('small', { class: 'cn' }, pages.length ? `${spot().p.n}/${pages.length}` : ''));
+    fill(f, tb('quote', '발췌', () => set('text')), tb('crop', '캡처', () => set('cap')), tb('link', '쪽 연결', whole), me.split && V.it?.hasPdf && tb('swap', '바꾸기', swap), h('i', { class: 'tgap' }), tb('minus', '작게', () => zoom(z / 1.35), 'out'), tb('plus', '크게', () => zoom(z * 1.35), 'in'), h('small', { class: 'cn' }, pages.length ? `${spot().p.n}/${pages.length}` : ''));
   }
-  me.show = show; return me;
+  /** 큰 화면(쓸 수 있는 쪽)과 옆 창의 논문을 서로 바꾼다 */
+  async function swap() { const a = V.it, b = it, w = V.where(), s = spot(); if (!a || !b || a === b) return; await App.open(b, { p: s.p.key, y: s.y }); if (V.it === b && el) await show(a, w && { p: w.p, y: w.y }); }
+  me.show = show; me.foot = () => el && foot(); return me;
   }
   const wins = [win(0), win(1)].slice(0, MAX), up = () => wins.filter(w => w.on).sort((a, b) => b.at - a.at);
+  // 반쪽으로 펴면 노트도 나머지 반쪽에 맞춘다. 반쪽 창은 하나만 둔다
+  let was = false; function sync(w) { if (w.split) wins.forEach(q => q !== w && q.split && q.unwide()); const on = wins.some(q => q.split); if (on === was) return; was = on; $('#reader').classList.toggle('split', on); if (on) Panel.toggle(false, true); wins.forEach(q => q.foot()); }
+  /** 지금 연 자료의 옆에 논문을 반쪽으로 편다 */
+  function half(id, to) { wins.slice(1).forEach(w => w.close()); const r = open(id, to); if (r) { const i = Store.items.get(id); i.op = Date.now(); Store.putItem(i); wins[0].half(); } return r; }
+  /** 두 편을 같이 연다 */
+  async function pair(a, b) { await App.open(a); if (V.it?.id === a.id) return half(b.id); }
+  const end = () => wins.forEach(w => w.split && w.close());
   // 접어 둔 동그라미에는 첫 저자와 연도를 적는다
   const tag = i => { const a = (i.bib?.authors?.[0] || '').split(',')[0].trim() || titleOf(i); return [h('b', {}, a.length > 7 ? a.slice(0, 6) + '…' : a), i.bib?.year && h('small', {}, i.bib.year)]; };
   /** 논문을 연다. 이미 떠 있으면 그 창에서 자리만 옮기고, 두 편이 다 떠 있으면 오래전에 본 창을 바꾼다 */
@@ -105,5 +114,5 @@ const Cite = (() => {
   }
   /** 이 노트에 가져온 것들. 정리 페이지에 모아 보여 준다 */
   const all = () => V.all('i').filter(x => x.o.k === 'r');
-  return { CAP, choose, open, close: () => wins.forEach(w => w.close()), tall, card, fill: fillCard, all, label, get on() { return up().length; }, get item() { return up()[0]?.item || null; } };
+  return { CAP, choose, open, half, pair, end, get split() { return was; }, close: () => wins.forEach(w => w.close()), tall, card, fill: fillCard, all, label, get on() { return up().length; }, get item() { return up()[0]?.item || null; } };
 })();
