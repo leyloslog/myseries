@@ -117,7 +117,7 @@ extension NoteController: WKScriptMessageHandlerWithReply {
         let box = s("store"), key = s("key"), id = s("id")
         switch op {
         case "list": let prefix = s("prefix"); store.run(reply) { try $0.list(box, prefix) }
-        case "get": store.run(reply) { try $0.get(box, key) ?? NSNull() }
+        case "get": store.run(reply) { try $0.get(box, key) as Any? ?? NSNull() }
         case "has": store.run(reply) { FileManager.default.fileExists(atPath: $0.file(box, key).path) }
         case "set": let value = s("value"); store.run(reply) { try $0.set(box, key, value); return true }
         case "del": store.run(reply) { try $0.del(box, key); return true }

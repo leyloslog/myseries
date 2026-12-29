@@ -84,6 +84,13 @@ struct Hint: View {
     }
 }
 
+/// 놓인 위젯의 크기를 알려 준다
+struct Fit<Content: View>: View {
+    @Environment(\.widgetFamily) private var family
+    @ViewBuilder let content: (WidgetFamily) -> Content
+    var body: some View { content(family) }
+}
+
 extension View {
     func paper() -> some View { containerBackground(for: .widget) { Color(uiColor: .systemBackground) } }
 }
@@ -92,7 +99,7 @@ extension View {
 
 struct CalendarWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "calendar", provider: Provider()) { CalendarFace(now: $0).paper() }
+        StaticConfiguration(kind: "calendar", provider: Provider()) { m in Fit { CalendarFace(family: $0, now: m) }.paper() }
             .configurationDisplayName("캘린더")
             .description("이번 달과 다가오는 기한을 봅니다.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
@@ -100,7 +107,7 @@ struct CalendarWidget: Widget {
 }
 
 struct CalendarFace: View {
-    @Environment(\.widgetFamily) private var family
+    let family: WidgetFamily
     let now: Moment
     var body: some View {
         switch family {
@@ -232,7 +239,7 @@ struct Next: View {
 
 struct RecentWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "recent", provider: Provider()) { RecentFace(board: $0.board).paper() }
+        StaticConfiguration(kind: "recent", provider: Provider()) { m in Fit { RecentFace(family: $0, board: m.board) }.paper() }
             .configurationDisplayName("최근 노트")
             .description("최근에 연 노트를 바로 엽니다.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
@@ -240,7 +247,7 @@ struct RecentWidget: Widget {
 }
 
 struct RecentFace: View {
-    @Environment(\.widgetFamily) private var family
+    let family: WidgetFamily
     let board: Board
     var body: some View {
         let l = board.recent
@@ -317,7 +324,7 @@ struct Words: View {
 
 struct MakeWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "make", provider: Provider()) { MakeFace(board: $0.board).paper() }
+        StaticConfiguration(kind: "make", provider: Provider()) { m in Fit { MakeFace(family: $0, board: m.board) }.paper() }
             .configurationDisplayName("바로 쓰기")
             .description("새 노트, 회의록, 업무일지를 바로 만들어 엽니다.")
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
@@ -325,7 +332,7 @@ struct MakeWidget: Widget {
 }
 
 struct MakeFace: View {
-    @Environment(\.widgetFamily) private var family
+    let family: WidgetFamily
     let board: Board
     var body: some View {
         if let first = board.make.first {
