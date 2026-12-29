@@ -119,9 +119,9 @@ const Lib = (() => {
   async function attach(it) { const f = $('#file1'); f.value = ''; f.onchange = async () => { if (!f.files[0]) return; const b = await f.files[0].arrayBuffer(); try { await (await V.loadPDF(b)).destroy(); } catch { return toast('열 수 없는 PDF입니다'); } await Store.misc.del('misc', 'sizes|' + it.id); await Store.misc.del('misc', 'thumb|' + it.id); thumbs.delete(it.id); await Store.putPDF(it, b); App.open(it); }; f.click(); }
 
   // 열어 둔 노트에 PDF의 쪽을 이어 넣는다. 있던 쪽의 번호와 필기는 그대로 두고, 자리는 지금 쪽 다음이다
-  const pickPages = () => Media.choose(l => addPages(l), 'application/pdf,.pdf');
-  async function addPages(files) {
-    const it = V.it, at = V.cur?.key; if (!it) return; const D = PDFLib.PDFDocument;
+  const pickPages = after => Media.choose(l => addPages(l, after), 'application/pdf,.pdf');
+  async function addPages(files, after) {
+    const it = V.it, at = (after || V.cur)?.key; if (!it) return; const D = PDFLib.PDFDocument;
     try {
       toast('PDF를 넣는 중'); const old = it.hasPdf ? await Store.getPDF(it).catch(() => null) : null; if (it.hasPdf && !old) return toast('원본 PDF가 이 기기에 없어 쪽을 더할 수 없습니다'); const doc = old ? await D.load(old.slice(0), { updateMetadata: false }) : await D.create(), n0 = doc.getPageCount();
       for (const f of files) { const s = await D.load(await f.arrayBuffer()); for (const p of await doc.copyPages(s, s.getPageIndices())) doc.addPage(p); } const n = doc.getPageCount(), add = Array.from({ length: n - n0 }, (_, i) => 'p' + (n0 + i + 1)), buf = (await doc.save()).slice().buffer; if (V.it !== it) return; V.flush(); const keys = V.pages.map(p => p.key); keys.splice(keys.indexOf(at) + 1 || keys.length, 0, ...add); it.order = keys;

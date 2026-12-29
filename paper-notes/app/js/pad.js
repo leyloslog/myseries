@@ -52,7 +52,7 @@ const Pad = (() => {
     cv.addEventListener('pointermove', e => {
       if (!P.has(e.pointerId)) return; P.set(e.pointerId, e); if (pinch) { if (P.size < 2) return; const [a, b] = [...P.values()], c = cv.getBoundingClientRect(), x = (a.clientX + b.clientX) / 2, y = (a.clientY + b.clientY) / 2, n = clamp(pinch.s * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d, fit * .8, fit * 8); ox = x - c.left - (pinch.x - c.left - pinch.ox) * n / pinch.s; oy = y - c.top - (pinch.y - c.top - pinch.oy) * n / pinch.s; s = n; clampView(); return draw(); }
       if (!G || e.pointerId !== G.id) return; const a = loc(e), p = T().p; if (Math.hypot(e.clientX - G.x, e.clientY - G.y) > 5) G.moved = true;
-      if (tool === 'music') { if (!G.moved) return; sel = null; G.to = G.mo ? Music.shift(p, G.mo.o, a.x - G.a.x, a.y - G.a.y, G.mo.i) : Music.fresh(p, a.x, a.y); } else if (tool === 'pen') for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const b = loc(q); G.st.add(b.x, b.y, q.pointerType === 'pen' ? q.pressure || .3 : .42); } else wipe(a); draw();
+      if (tool === 'music') { if (!G.moved) return; sel = null; G.to = G.mo ? Music.shift(p, G.mo.o, a.x - G.a.x, a.y - G.a.y, G.mo.i) : Music.fresh(p, a.x, a.y, [G.a.x, G.a.y]); } else if (tool === 'pen') for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const b = loc(q); G.st.add(b.x, b.y, q.pointerType === 'pen' ? q.pressure || .3 : .42); } else wipe(a); draw();
     });
     const up = e => {
       if (!P.delete(e.pointerId)) return; if (pinch) { if (!P.size) pinch = null; return; } const g = G, p = T().p; if (!g || g.id !== e.pointerId) return; if (e.type === 'pointercancel') { undoWipe(); G = null; return draw(); } G = null;

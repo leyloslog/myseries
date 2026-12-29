@@ -2,10 +2,11 @@
 // 악보에 놓는 음표와 기호. 물건 하나는 {t:'g', k:종류, x, y, z:오선 한 칸의 크기, c} 이고, 오선 위에 있으면 l(가운뎃줄에서 몇 음 위인지)이 있다.
 // 음표는 v(음마다 높이 차이), f(꼬리 방향), d(점)를 더 갖는다. 화면과 PDF가 같은 윤곽(parts)을 쓴다.
 const Music = (() => {
-  const U = 250, NOTE = { w: ['w', 0, 1], h: ['h', 0, 1], q: ['q', 0, 1], n8: ['q', 1, 1], n16: ['q', 2, 1], n32: ['q', 3, 1], n8b: ['q', 1, 2], n16b: ['q', 2, 2], n8t: ['q', 1, 3], n16q: ['q', 2, 4] }; // 머리, 꼬리 수, 음의 수
+  const U = 250, NOTE = { w: ['w', 0, 1], h: ['h', 0, 1], q: ['q', 0, 1], n8: ['q', 1, 1], n16: ['q', 2, 1], n32: ['q', 3, 1], n8b: ['q', 1, 2], n16b: ['q', 2, 2], n8t: ['q', 1, 3], n16q: ['q', 2, 4], n8q: ['q', 1, 4], n881: ['q', [2, 2, 1], 3], n188: ['q', [1, 2, 2], 3], n818: ['q', [2, 1, 2], 3], n8d: ['q', [1, 2], 2, [1, 0]], n6d: ['q', [2, 1], 2, [0, 1]] }; // 머리, 꼬리 수(이어진 음마다 다르면 목록), 음의 수, 점이 붙는 음
+  const gapOf = N => N[2] > 2 ? 2.2 : 2.7, tailsAt = (N, i) => Array.isArray(N[1]) ? N[1][i] : N[1]
   const SHARP = [4, 1, 5, 2, -1, 3, 0], FLAT = [0, 3, -1, 2, -2, 1, -3], SW = .13;
   const CATS = [
-    ['note', '음표', [['w', '온음표'], ['h', '2분음표'], ['q', '4분음표'], ['n8', '8분음표'], ['n16', '16분음표'], ['n32', '32분음표'], ['n8b', '8분음표 두 개'], ['n16b', '16분음표 두 개'], ['n8t', '셋잇단음표'], ['n16q', '16분음표 네 개']]],
+    ['note', '음표', [['w', '온음표'], ['h', '2분음표'], ['q', '4분음표'], ['n8', '8분음표'], ['n16', '16분음표'], ['n32', '32분음표'], ['n8b', '8분음표 두 개'], ['n16b', '16분음표 두 개'], ['n8t', '셋잇단음표'], ['n16q', '16분음표 네 개'], ['n8q', '8분음표 네 개'], ['n881', '16분 두 개와 8분'], ['n188', '8분과 16분 두 개'], ['n818', '16분·8분·16분'], ['n8d', '점8분과 16분'], ['n6d', '16분과 점8분'], ['tie', '이음줄·붙임줄']]],
     ['rest', '쉼표', [['rw', '온쉼표'], ['rh', '2분쉼표'], ['rq', '4분쉼표'], ['r8', '8분쉼표'], ['r16', '16분쉼표'], ['r32', '32분쉼표']]],
     ['clef', '음자리표', [['G', '높은음자리표'], ['F', '낮은음자리표'], ['C', '가온음자리표'], ['G8', '한 옥타브 낮은 높은음자리표']]],
     ['time', '박자', ['4/4', '3/4', '2/4', '6/8', '3/8', '9/8', '12/8', '5/4', '2/2'].map(t => ['T' + t, t.replace('/', '분의 ').replace(/^(\d+)분의 (\d+)$/, '$2분의 $1박자')]).concat([['tc', '보통 박자표'], ['tC', '알라 브레베']])],
@@ -14,31 +15,36 @@ const Music = (() => {
     ['bar', '마디줄', [['b1', '마디줄'], ['b2', '겹세로줄'], ['bf', '끝세로줄'], ['bl', '도돌이표 시작'], ['br', '도돌이표 끝']]],
     ['dyn', '셈여림', [['pp', '피아니시모'], ['p', '피아노'], ['mp', '메조피아노'], ['mf', '메조포르테'], ['f', '포르테'], ['ff', '포르티시모'], ['sfz', '스포르찬도']]],
     ['sign', '연주 기호', [['st', '스타카토'], ['te', '테누토'], ['ac', '악센트'], ['ma', '마르카토'], ['fe', '늘임표'], ['tr', '트릴'], ['bc', '숨표'], ['pd', '페달'], ['pu', '페달 떼기'], ['se', '세뇨'], ['co', '코다']]],
-  ], CAT = {}, NAME = {}; CATS.forEach(([c, , l]) => l.forEach(([k, n]) => { CAT[k] = c; NAME[k] = n; }));
+  ], CAT = {}, NAME = {}; CATS.forEach(([c, , l]) => l.forEach(([k, n]) => { CAT[k] = c; NAME[k] = n; })); CAT.tie = 'tie';
   const HOME = { G: -2, G8: -2, F: 2, C: 0, rw: 2 }, pen = () => (V.pen.music ||= { cat: 'note', k: 'q', z: 7 });
   const at = x => { x = +x.toFixed(1); return x === 1 ? 1.1 : x; }; // x가 1인 물건은 저장 형식에서 '지운 것'을 뜻한다
 
   // ───────── 윤곽. [기호, x, y] 또는 { q: 네 점 }. 단위는 오선 한 칸, 원점은 물건의 자리
   function parts(o) {
     const k = o.k, out = [], put = (g, x = 0, y = 0) => out.push([g, x, y]), w = g => GLYPHS[g][3] / U, N = NOTE[k];
+    if (k === 'tie') { // 가운데가 도톰한 활. w 너비, e 끝의 높이 차이, f가 'u'면 위로 굽는다
+      const W = o.w || 3, e = o.e || 0, d = (o.f === 'u' ? -1 : 1) * clamp(W * .2, .55, 1.7), P = (t, b) => [W * t, e * t + 4 * t * (1 - t) * b], S = 16, a = []; for (let i = 0; i <= S; i++) a.push(P(i / S, d)); for (let i = S; i >= 0; i--) a.push(P(i / S, d - Math.sign(d) * .24)); out.push({ q: a }); return out;
+    }
     if (!N) {
       if (k[0] === 'T') { const [a, b] = k.slice(1).split('/'), W = s => [...s].reduce((n, c) => n + w('d' + c), 0), m = Math.max(W(a), W(b)); [[a, -1], [b, 1]].forEach(([s, y]) => { let x = (m - W(s)) / 2; for (const c of s) { put('d' + c, x, y); x += w('d' + c); } }); }
       else if (k[0] === 'K') { const n = +k.slice(1), g = n > 0 ? 'sh' : 'fl'; (n > 0 ? SHARP : FLAT).slice(0, Math.abs(n)).forEach((s, i) => put(g, i * (n > 0 ? 1 : .92), -(s + (o.v || 0)) / 2)); }
       else put(k); return out;
     }
-    const [head, tails, n] = N, v = n > 1 ? o.v || Array(n).fill(0) : [0], gap = n > 2 ? 2.2 : 2.7, H = w(head), lv = o.l == null ? null : v.map(s => o.l + s), up = o.f ? o.f === 'u' : lv ? Math.max(...lv) + Math.min(...lv) < 0 : true;
+    const [head, tails, n] = N, v = n > 1 ? o.v || Array(n).fill(0) : [0], gap = gapOf(N), H = w(head), dots = N[3], lv = o.l == null ? null : v.map(s => o.l + s), up = o.f ? o.f === 'u' : lv ? Math.max(...lv) + Math.min(...lv) < 0 : true;
     const hx = i => i * gap, hy = i => -v[i] / 2, sx = i => hx(i) + (up ? H - SW : 0), quad = (x1, a, x2, b, t) => out.push({ q: [[x1, a], [x2, b], [x2, b + t], [x1, a + t]] });
     v.forEach((s, i) => {
-      put(head, hx(i), hy(i)); if (o.d) put('dot', hx(i) + H + .35, hy(i) - (lv && lv[i] % 2 === 0 ? .5 : 0));
+      put(head, hx(i), hy(i)); if (dots ? dots[i] : o.d) put('dot', hx(i) + H + .35, hy(i) - (lv && lv[i] % 2 === 0 ? .5 : 0));
       if (lv) for (let l = 6; l <= Math.abs(lv[i]); l += 2) { const y = hy(i) + (lv[i] - Math.sign(lv[i]) * l) / 2; quad(hx(i) - .4, y - .08, hx(i) + H + .4, y - .08, .16); } // 오선을 벗어난 음의 덧줄
     });
     if (k === 'w') return out;
     if (n === 1) { const len = Math.max(tails > 2 ? 4.2 : 3.5, lv ? Math.abs(lv[0]) / 2 * (up === lv[0] < 0) : 0), e = up ? -len : len; quad(sx(0), Math.min(e, up ? -.17 : .17), sx(0) + SW, Math.min(e, up ? -.17 : .17), len - .17); if (tails) put(`f${tails}${up ? 'u' : 'd'}`, sx(0), e); return out; }
     const D = up ? -1 : 1, a = hy(0), b = hy(n - 1), span = sx(n - 1) - sx(0), m = clamp((b - a) / span, -1 / span, 1 / span), T = i => m * (sx(i) - sx(0)); let base = up ? Infinity : -Infinity;
-    v.forEach((s, i) => { const y = hy(i) + D * (tails > 1 ? 3.6 : 3.2) - T(i); base = up ? Math.min(base, y) : Math.max(base, y); });
+    v.forEach((s, i) => { const y = hy(i) + D * (tailsAt(N, i) > 1 ? 3.6 : 3.2) - T(i); base = up ? Math.min(base, y) : Math.max(base, y); });
     v.forEach((s, i) => { const y0 = hy(i) + D * .17, y1 = base + T(i); quad(sx(i), Math.min(y0, y1), sx(i) + SW, Math.min(y0, y1), Math.abs(y1 - y0)); });
-    for (let j = 0; j < tails; j++) { const y = base - D * j * .75 - (up ? 0 : .5); quad(sx(0), y, sx(n - 1) + SW, y + m * (span + SW), .5); }
-    if (n === 3) put('t3', sx(1) - w('t3') / 2, base + T(1) + (up ? -.5 : 1.9)); return out;
+    for (let j = 0; j < 3; j++) { // 꼬리가 이웃한 음끼리 잇고, 혼자면 짧은 토막을 이웃 쪽으로 낸다
+      const y = base - D * j * .75 - (up ? 0 : .5), bar = (a, b) => quad(a, y + m * (a - sx(0)), b, y + m * (b - sx(0)), .5); for (let i = 0; i < n; i++) { if (tailsAt(N, i) <= j) continue; let e = i; while (e + 1 < n && tailsAt(N, e + 1) > j) e++; if (e > i) bar(sx(i), sx(e) + SW); else if (i) bar(sx(i) - .95, sx(i) + SW); else bar(sx(i), sx(i) + SW + .95); i = e; }
+    }
+    if (k === 'n8t') put('t3', sx(1) - w('t3') / 2, base + T(1) + (up ? -.5 : 1.9)); return out;
   }
   const paths = new Map(), path = g => paths.get(g) || paths.set(g, new Path2D(GLYPHS[g][0])).get(g);
   function draw(g, o) {
@@ -60,10 +66,11 @@ const Music = (() => {
   }
   // 누른 자리의 음 번호(음표가 아니면 0). 음표는 머리만 본다. 그래야 기둥 옆이나 같은 자리의 다른 높이에 화음을 쌓을 수 있다
   function hit(o, x, y, r = 0, whole) {
-    const N = NOTE[o.k]; if (N && !whole) { const gap = N[2] > 2 ? 2.2 : 2.7, v = o.v || [0]; for (let i = 0; i < N[2]; i++) if (Math.abs(x - o.x - (i * gap + .6) * o.z) < o.z + r && Math.abs(y - o.y + (N[2] > 1 ? v[i] || 0 : 0) * o.z / 2) < o.z * .42 + r) return i; return -1; }
+    const N = NOTE[o.k]; if (N && !whole) { const gap = gapOf(N), v = o.v || [0]; for (let i = 0; i < N[2]; i++) if (Math.abs(x - o.x - (i * gap + .6) * o.z) < o.z + r && Math.abs(y - o.y + (N[2] > 1 ? v[i] || 0 : 0) * o.z / 2) < o.z * .42 + r) return i; return -1; }
     const b = box(o), e = CAT[o.k] === 'bar' ? .5 * o.z : .1 * o.z; return x > b[0] - e - r && x < b[2] + e + r && y > b[1] - r && y < b[3] + r ? 0 : -1;
   }
-  function find(p, x, y) { for (const o of [...p.objs.values()].reverse()) if (o.t === 'g') { const i = hit(o, x, y); if (i >= 0) return { o, i }; } return null; }
+  // 붙임줄을 고른 동안에는 음표 위에서 시작할 수 있게 음표를 잡지 않는다
+  function find(p, x, y) { for (const o of [...p.objs.values()].reverse()) if (o.t === 'g' && (pen().k !== 'tie' || o.k === 'tie')) { const i = hit(o, x, y); if (i >= 0) return { o, i }; } return null; }
 
   // ───────── 오선. 오선지는 자리가 정해져 있고, PDF는 그려진 쪽에서 같은 간격의 가로줄 다섯 개를 찾는다
   function staves(p) {
@@ -93,7 +100,7 @@ const Music = (() => {
   function photo(o) {
     if (!o.im) return Promise.resolve([]); const c = PH.get(o.im); if (c) return c.then(l => scale(o, l)); const f = (async () => { const m = await Media.load(Media.src(o.im)); if (!m) { PH.delete(o.im); return []; } const l = scan(m, 1, true); f.list = l; return l; })(); PH.set(o.im, f); return f.then(l => scale(o, l));
   }
-  const onPhoto = (p, x, y) => [...p.objs.values()].reverse().find(o => o.t === 'i' && !o.k && x > o.x - 4 && x < o.x + o.w + 4 && y > o.y - 4 && y < o.y + o.h + 4);
+  const onPhoto = (p, x, y) => [...V.full(p).objs.values()].reverse().find(o => o.t === 'i' && !o.k && x > o.x - 4 && x < o.x + o.w + 4 && y > o.y - 4 && y < o.y + o.h + 4);
   /** 화면에 떠 있지 않은 쪽도 오선을 찾아 둔다 */
   const ready = (p, c) => { if (p.n && !p.staves && c) p.staves = scan(c, p.w); return staves(p); };
   const yAt = (s, x) => s.y + (s.k || 0) * (x - (s.x0 || 0));
@@ -107,8 +114,16 @@ const Music = (() => {
     else if (['clef', 'time', 'key', 'rest', 'bar'].includes(c)) { a.y = +(mid(s, x) - (c === 'bar' ? -4 : HOME[o.k] || 0) * s.s / 2).toFixed(2); if (c === 'key') a.v = clefShift(p, s, x); } return a;
   }
   // 새로 놓기. 손끝이 음표 머리(기호는 가운데)에 오게 한다. 같은 자리의 다른 높이는 화음으로 줄을 맞춘다
-  function fresh(p, x, y) {
-    const { k, z, c } = pen(), N = NOTE[k], s = near(p, y, x), q = s?.s || z, o = { t: 'g', k, z: q, c: c || '#000000', x: 0, y: 0 }; if (N?.[2] > 1) o.v = Array(N[2]).fill(0);
+  // 붙임줄이 닿을 음표 머리들: 이어진 음표는 하나씩 센다
+  const heads = p => [...V.full(p).objs.values()].filter(o => o.t === 'g' && NOTE[o.k]).flatMap(o => { const N = NOTE[o.k]; return (o.v || [0]).map((s, i) => ({ x: o.x + (i * gapOf(N) + .6) * o.z, y: o.y - (N[2] > 1 ? s : 0) * o.z / 2, z: o.z, up: isUp(o) })); });
+  // 누르면 그 음과 다음 음을 잇고, 끌면 누른 곳에서 뗀 곳까지 잇는다. 음표가 없는 곳(찍은 악보)에서는 그은 대로 놓인다
+  function tie(p, x, y, from) {
+    const { z: Z, c } = pen(), s = near(p, y, x), z = s?.s || Z, hs = heads(p), at1 = (x, y) => hs.filter(q => Math.hypot(q.x - x, (q.y - y) * .8) < z * 2).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0], drag = from && Math.hypot(x - from[0], y - from[1]) > z; let a = at1(...(drag ? from : [x, y])), b = drag ? at1(x, y) : a && hs.filter(q => q.x > a.x + z && Math.abs(q.y - a.y) < z * 3).sort((m, n) => m.x - n.x)[0]; if (b === a) b = null; if (a && b && b.x < a.x) [a, b] = [b, a];
+    const up = (a || b)?.up ?? true, d = up ? 1 : -1, A = a ? [a.x + z * .15, a.y + d * z * .85] : drag ? from : [x - z * 1.5, y], B = b ? [b.x - z * .15, b.y + d * z * .85] : drag ? [x, y] : [A[0] + z * 3, A[1]], [l, r] = A[0] <= B[0] ? [A, B] : [B, A];
+    return { t: 'g', k: 'tie', z: +z.toFixed(2), c: c || '#000000', x: at(l[0]), y: +l[1].toFixed(2), w: +Math.max(.9, (r[0] - l[0]) / z).toFixed(2), e: +((r[1] - l[1]) / z).toFixed(2), f: up ? 'd' : 'u' };
+  }
+  function fresh(p, x, y, from) {
+    if (pen().k === 'tie') return tie(p, x, y, from); const { k, z, c } = pen(), N = NOTE[k], s = near(p, y, x), q = s?.s || z, o = { t: 'g', k, z: q, c: c || '#000000', x: 0, y: 0 }; if (N?.[2] > 1) o.v = Array(N[2]).fill(0);
     const b = box(o), a = seat(p, o, x - (N ? .6 * q : (b[0] + b[2]) / 2), N || s && !['dyn', 'sign'].includes(CAT[k]) ? y : y - (b[1] + b[3]) / 2);
     if (N?.[2] === 1) for (const e of p.objs.values()) if (e.t === 'g' && NOTE[e.k]?.[2] === 1 && Math.abs(e.x - a.x) < q * .7 && Math.abs(e.y - a.y) < q * 5) { a.x = e.x; if (e.k !== 'w') a.f = isUp(e) ? 'u' : 'd'; break; } return a;
   }
@@ -116,13 +131,14 @@ const Music = (() => {
   // 끌어서 옮기기. 이어진 음표의 둘째부터는 그 음의 높이만 바뀐다
   function shift(p, o, dx, dy, i = 0) {
     if (i) { const v = [...o.v]; v[i] = clamp(v[i] - Math.round(dy / o.z * 2), -9, 9); return { ...o, v }; }
-    const c = CAT[o.k]; if (o.l == null && c === 'note' && !near(p, o.y + dy, o.x + dx)) return { ...o, x: at(o.x + dx), y: +(o.y + dy).toFixed(2) }; return seat(p, o, o.x + dx, clamp(o.y + dy, 0, p.h));
+    const c = CAT[o.k]; if (c === 'tie') return { ...o, x: at(o.x + dx), y: +V.reach(p, o.y + dy, 0, p.h).toFixed(2) }; if (o.l == null && c === 'note' && !near(p, o.y + dy, o.x + dx)) return { ...o, x: at(o.x + dx), y: +(o.y + dy).toFixed(2) }; return seat(p, o, o.x + dx, V.reach(p, o.y + dy, 0, p.h));
   }
   const nudge = (p, o, i, n) => i ? shift(p, o, 0, -n * o.z / 2, i) : { ...o, y: +(o.y - n * o.z / 2).toFixed(2), ...(o.l == null ? {} : { l: o.l + n }) };
   const isUp = o => { const v = o.v || [0]; return o.f ? o.f === 'u' : o.l == null ? true : 2 * o.l + Math.max(...v) + Math.min(...v) < 0; };
   // 놓은 음표를 눌렀을 때 고칠 수 있는 것: [이름, 바뀐 물건]
   function edits(p, o, i) {
-    const N = NOTE[o.k], c = CAT[o.k]; return [['위로', nudge(p, o, i, 1)], ['아래로', nudge(p, o, i, -1)], N && o.k !== 'w' && ['꼬리 뒤집기', { ...o, f: isUp(o) ? 'd' : 'u' }], N && [o.d ? '점 빼기' : '점 붙이기', { ...o, d: o.d ? 0 : 1 }]].filter(e => e && (N || c !== 'bar'));
+    if (o.k === 'tie') return [['위로', nudge(p, o, 0, 1)], ['아래로', nudge(p, o, 0, -1)], ['뒤집기', { ...o, f: o.f === 'u' ? 'd' : 'u' }], ['길게', { ...o, w: +(o.w * 1.15).toFixed(2) }], ['짧게', { ...o, w: +Math.max(.8, o.w / 1.15).toFixed(2) }]];
+    const N = NOTE[o.k], c = CAT[o.k]; return [['위로', nudge(p, o, i, 1)], ['아래로', nudge(p, o, i, -1)], N && o.k !== 'w' && ['꼬리 뒤집기', { ...o, f: isUp(o) ? 'd' : 'u' }], N && !N[3] && [o.d ? '점 빼기' : '점 붙이기', { ...o, d: o.d ? 0 : 1 }]].filter(e => e && (N || c !== 'bar'));
   }
 
   // ───────── 도구 줄

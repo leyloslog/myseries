@@ -16,6 +16,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 | `app/js/words.js` | 모르는 단어 담기, 아무 AI에나 붙여넣을 요청문과 답 읽기, 나의 단어장(별개 아티팩트)에 붙여넣을 CSV |
 | `app/js/store.js` | 이 기기(IndexedDB)와 계정 저장소를 맞추기, 두 기기 필기 합치기 |
 | `app/js/media.js` | 사진·동영상·유튜브: 넣기, 끌어다 놓기, 붙여넣기, 그리기, 재생, 사진 묶음 PDF |
+| `app/js/float.js` | 떠 있는 작은 창: 옮기기, 크기, 동그라미로 접기. 논문 창과 키·송폼 창이 쓴다 |
 | `app/js/song.js` | 악보의 키, 송폼, 흐름 줄 |
 | `app/js/services.js` | PubMed 커넥터, Claude 번역·요약 |
 | `app/js/panel.js` `library.js` `export.js` `sample.js` `main.js` | 정리 칸, 서재, 내보내기, 연습 문서, 화면 틀 |
@@ -37,6 +38,7 @@ node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
 node test/words.js    # 단어: 담기, 채우기, 보내기
 node test/design.js   # 디자인: 디자인-지침.md의 크기·자리·색을 다섯 화면에서 잰다
 node test/media.js    # 사진, 동영상, 유튜브, 송폼
+node test/join.js     # 이어지는 쪽, 글씨 크기·색, 논문 창 두 개, 송폼 창, 이어진 음표
 node test/native.js   # 휴대폰 앱: 저장, 백업 옮기기, PubMed, 복사 (아이폰 쪽은 폴더로 흉내)
 node test/ios.js      # 아이폰: 칸을 눌러도 글씨·자리가 그대로인지, 끊긴 저장소를 다시 잇는지
 node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (playwright 필요)

@@ -3,7 +3,7 @@
 // 둘 다 필기와 같은 쪽 좌표에 놓이므로, 화면 크기가 달라도 글과 손글씨의 자리가 어긋나지 않는다.
 const Sheet = (() => {
   const SIZE = [[12, '작게'], [16, '보통'], [22, '크게']], PAD = [30, 34]; // 본문의 위아래, 좌우 여백
-  const is = p => !!p?.txt, basic = p => Math.round(p.w * 842 / 595), fs = p => (p.w < 500 ? 16 : 17) * (V.it.ts || 1);
+  const is = p => !!p?.txt, basic = p => Math.round(p.w * 842 / 595), fs = p => (p.w < 500 ? 13 : 11.5) * (V.it.ts || 1);
   const up = f => f < 16 ? 16 / f : 1; // 아이폰은 16px보다 작은 칸을 누르면 화면을 확대한다. 안에서는 16px 이상으로 두고 그만큼 줄여 그린다
   const boxes = new Map(); let sel = null, last = null; // 지금 쓰고 있는 글 상자
 
@@ -29,7 +29,7 @@ const Sheet = (() => {
 
   // ───────── 글 노트의 본문
   const pic = (p, k) => id => (p.objs.get(id)?.h || 0) * k;
-  const frame = (p, w, f) => { const k = up(f); return { k, css: `--k:${k};width:${w * k}px;padding:${PAD[0] * k}px ${PAD[1] * k}px;font-size:${f * k}px;` }; };
+  const frame = (p, w, f) => { const k = up(f); return { k, css: `--k:${k};${p.w < 500 ? '--h1:1.66em;--h2:1.34em;--h3:1.14em;' : ''}width:${w * k}px;padding:${PAD[0] * k}px ${PAD[1] * k}px;font-size:${f * k}px;` }; };
   function body(p) {
     if (!p.sheet) return; const o = p.objs.get('body'), v = o?.v || '', f = fs(p); let e = $('.tx', p.sheet);
     if (!e || e.val !== v && !e.contains(document.activeElement)) {
@@ -68,7 +68,7 @@ const Sheet = (() => {
       ta.addEventListener('input', () => { const c = cur(); if (!c) return; size(e); V.apply([{ p, id: o.id, b: c, a: { ...c, v: ta.value, h: e.H } }], false); room(ta); });
       ta.addEventListener('focus', () => { const c = cur(); if (!c) return; before = c.v ? c : null; sel = last = { p, id: o.id }; e.classList.add('on'); Object.assign(pen(), { c: c.c, s: c.s }); V.ontool?.(); room(ta); });
       ta.addEventListener('blur', () => { const c = cur(); e.classList.remove('on'); if (sel?.id === o.id) sel = null; if (c) { if (c.v.trim()) step(p, o.id, before, c); else { V.apply([{ p, id: o.id, b: c, a: null }], false); if (before) step(p, o.id, before, null); } } if (V.it) V.ontool?.(); unroom(); });
-      V.drag(grip, p, o.id, (c, dx, dy) => ({ x: at(clamp(c.x + dx, -V.ml, p.w + V.mr - 30)), y: clamp(c.y + dy, 0, p.h - 12) })); V.drag(side, p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 50, 900) }));
+      V.drag(grip, p, o.id, (c, dx, dy) => ({ x: at(clamp(c.x + dx, -V.ml, p.w + V.mr - 30)), y: V.reach(p, c.y + dy, 0, p.h - 12) })); V.drag(side, p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 50, 900) }));
       p.over.append(e); boxes.set(o.id, e);
     }
     const k = up(o.s); if (e.ta.value !== o.v && document.activeElement !== e.ta) e.ta.value = o.v; e.k = k;
@@ -125,9 +125,15 @@ const Sheet = (() => {
   async function image(p, a, b, what) {
     await document.fonts?.ready; const w = a + p.w + b, k = Math.min(3, Math.sqrt(12e6 / (w * p.h))), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(p.h * k); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, a * k, 0); paint(g, p, what); const url = c.toDataURL('image/png'); c.width = 0; return { url, w, h: p.h };
   }
+  /** 내보낼 때 한 쪽씩 나눌 자리: [[위, 아래]]. 글줄이나 사진 가운데에서 자르지 않는다 */
+  function cuts(p) {
+    const H = basic(p), R = 60; if (!is(p) || p.h <= H + 8) return [[0, p.h]]; const b = p.objs.get('body'), l = []; if (b?.v) { const { k, css } = frame(p, p.w, fs(p)); for (const o of geo(() => h('div', { class: 'tx', style: css }, Blocks.edit({ value: b.v, pic: pic(p, k), on() {} })))) if (o.y != null) l.push([o.y / k, (o.y + (o.h || o.w || 0)) / k]); }
+    for (const o of V.full(p).objs.values()) if ('sgit'.includes(o.t)) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : [0, o.y, 0, o.y + (o.h || 20)]; l.push([q[1], q[3]]); } else if (o.t === 'n') l.push([o.y, o.y + 40]);
+    const end = Math.min(p.h, Math.max(0, ...l.map(q => q[1]))), out = []; let y = 0; for (;;) { const max = y + H - (out.length ? R : R / 2); if (end <= max || out.length > 60) { out.push([y, Math.max(end + 4, y + 1)]); break; } let c = max; for (let i = 0; i < 40; i++) { const u = l.filter(q => q[0] < c - .5 && q[1] > c + .5 && q[1] - q[0] < H * .7); if (!u.length) break; c = Math.min(...u.map(q => q[0])) - .5; } if (c < y + H * .25) c = max; out.push([y, c]); y = c; } return out;
+  }
   const has = (p, t) => t === 'b' ? is(p) && !!p.objs.get('body')?.v : [...p.objs.values()].some(o => o.t === 't' && o.v);
   const cited = o => o.q ? `> ${o.q}\n> (${o.v})` : `[논문${o.im ? ' 캡처' : ''}] ${o.v}`;
   // 정리.md에 넣을 글
-  const text = p => [is(p) && p.objs.get('body')?.v?.replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'r' ? cited(o) : o?.k === 'y' ? `[${o.v || '유튜브 영상'}](${Media.link(o)})` : o?.k ? `[동영상] ${o.v || ''}` : '[사진]'; }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v || o.k === 'r' && !is(p)).sort((a, b) => a.y - b.y).map(o => o.k === 'r' ? cited(o) : o.v)].filter(Boolean).join('\n\n');
-  return { SIZE, is, basic, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, input: () => boxes.get(sel?.id)?.ta, forget: id => boxes.delete(id) };
+  const text = p => [is(p) && Blocks.clean(p.objs.get('body')?.v).replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'r' ? cited(o) : o?.k === 'y' ? `[${o.v || '유튜브 영상'}](${Media.link(o)})` : o?.k ? `[동영상] ${o.v || ''}` : '[사진]'; }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v || o.k === 'r' && !is(p)).sort((a, b) => a.y - b.y).map(o => o.k === 'r' ? cited(o) : o.v)].filter(Boolean).join('\n\n');
+  return { SIZE, is, basic, cuts, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, input: () => boxes.get(sel?.id)?.ta, forget: id => boxes.delete(id) };
 })();

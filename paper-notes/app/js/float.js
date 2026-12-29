@@ -1,0 +1,46 @@
+'use strict';
+// 떠 있는 작은 창: 머리를 잡아 옮기고, 모서리를 끌어 크기를 바꾸고, 동그라미로 접어 둔다.
+// 논문 창과 키·송폼 창이 함께 쓴다. 자리와 크기는 창마다 기억한다.
+const Floats = (() => {
+  const all = [], NAR = () => innerWidth <= 640, M = 12;
+  const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1])) / (a[2] * a[3]);
+  /** 다른 창을 가리지 않는 구석 */
+  function corner(w, H, me) {
+    const W = innerWidth, T = ($('#vwrap')?.getBoundingClientRect().top || 60) + M, rs = all.filter(f => f !== me && !f.small && f.el.isConnected).map(f => { const r = f.el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    const l = [[W - w - M, innerHeight - H - M - 8], [M, innerHeight - H - M - 8], [W - w - M, T], [M, T]].map(([x, y]) => [Math.max(4, x), Math.max(4, y), w, H]), sum = a => rs.reduce((s, r) => s + over(a, r), 0); return l.reduce((a, b) => sum(b) < sum(a) - .02 ? b : a);
+  }
+  // 누른 뒤 6픽셀 넘게 움직이면 끄는 것으로 본다
+  function grab(e, on, { skip, move, tap, end }) {
+    e.addEventListener('touchstart', q => { if (!q.target.closest('button') || on === 'ball') q.preventDefault(); }, { passive: false });
+    e.addEventListener('pointerdown', d => {
+      if (d.button > 0 || on !== 'ball' && d.target.closest('button') || skip?.()) return; d.preventDefault(); d.stopPropagation(); const x = d.clientX, y = d.clientY; let go = false; e.setPointerCapture(d.pointerId); const st = move();
+      const mv = q => { const X = q.clientX - x, Y = q.clientY - y; if (go ||= Math.hypot(X, Y) > (on === 'ball' ? 6 : 0)) st(X, Y); }, up = q => { e.removeEventListener('pointermove', mv); e.removeEventListener('pointerup', up); e.removeEventListener('pointercancel', up); if (go) end(); else if (q.type === 'pointerup') tap?.(); };
+      e.addEventListener('pointermove', mv); e.addEventListener('pointerup', up); e.addEventListener('pointercancel', up);
+    });
+  }
+  /** size: () => [너비, 높이], ball: 접었을 때 동그라미에 적을 것. wide면 크게 보기가 있다 */
+  function open({ id, key, cls = '', label, size, min = [250, 220], body, wide, onclose, onplace, onsmall }) {
+    let geo = pref.get(key, null), bg = pref.get(key + '.b', null); const f = { small: false, big: false };
+    const bBig = wide && ibtn('크게', 'big', () => { f.big = !f.big; place(); }, 'tiny cbig'), title = h('b', {}), ball = h('button', { type: 'button', class: 'fball', hidden: true, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.min(false); } } });
+    const el = f.el = h('section', { id, class: 'fwin ' + cls, 'aria-label': label }, h('header', {}, title, ibtn('동그라미로 접기', 'dot', () => f.min(true), 'tiny cmin'), bBig, ibtn(label + ' 닫기', 'x', () => f.close(), 'tiny')), body, h('i', { class: 'crs', 'aria-label': '크기 바꾸기' })); f.ball = ball;
+    const front = () => { [...all.filter(q => q !== f).sort((a, b) => a.el.style.zIndex - b.el.style.zIndex), f].forEach((q, i) => { q.el.style.zIndex = 9 + i; q.ball.style.zIndex = 14; }); }, R = () => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, keep = () => pref.set(key, geo);
+    el.addEventListener('pointerdown', front, true);
+    grab($('header', el), 'head', { skip: () => f.big, move: () => { const r = R(); return (x, y) => { geo = [r[0] + x, r[1] + y, r[2], r[3]]; place(); }; }, end: keep }); grab($('.crs', el), 'size', { skip: () => f.big, move: () => { const r = R(); return (x, y) => { geo = [r[0], r[1], r[2] + x, r[3] + y]; place(); }; }, end: keep });
+    grab(ball, 'ball', { move: () => { const r = ball.getBoundingClientRect(); return (x, y) => { bg = [r.left + x, r.top + y]; place(); }; }, end: () => pref.set(key + '.b', bg), tap: () => f.min(false) });
+    function place() {
+      if (!el.isConnected) return; const W = innerWidth, H = innerHeight, T = $('#vwrap').getBoundingClientRect().top || 100;
+      if (f.small) { const s = ball.offsetWidth || 58, n = all.filter(q => q !== f && q.small && !q.bg).length, [x, y] = bg || [W - s - M, NAR() ? T + 64 + n * (s + 10) : H - s - 90 - n * (s + 10)]; f.bg = bg; return Object.assign(ball.style, { left: clamp(x, 4, W - s - 4) + 'px', top: clamp(y, 4, H - s - 4) + 'px' }); }
+      let g; if (f.big) g = NAR() ? [0, T, W, H - T] : [Math.round(W / 2), T, Math.floor(W / 2), H - T]; else { const [w, q] = geo ? geo.slice(2) : size(), cw = clamp(w, Math.min(min[0], W - 8), W - 8), ch = clamp(q, min[1], H - 8), [x, y] = geo || corner(cw, ch, f); if (!geo) geo = [x, y, cw, ch]; g = [clamp(x, 4 - cw + 90, W - 90), clamp(y, 0, H - 60), cw, ch]; }
+      el.classList.toggle('wide', f.big); Object.assign(el.style, { left: g[0] + 'px', top: g[1] + 'px', width: g[2] + 'px', height: g[3] + 'px' }); if (bBig) { bBig.title = f.big ? '작게' : '크게'; bBig.setAttribute('aria-label', bBig.title); } onplace?.();
+    }
+    f.place = place; f.front = front; f.title = (t, b = t) => { title.textContent = t; fill(ball, b); ball.setAttribute('aria-label', `${label} 열기: ${t}`); };
+    f.min = on => { if (on === f.small) return front(); document.activeElement?.blur?.(); f.small = on; el.hidden = on; ball.hidden = !on; front(); if (!on) { alone(f); if (geo) { const o = all.some(q => q !== f && !q.small && over(geo, (r => [r.left, r.top, r.width, r.height])(q.el.getBoundingClientRect())) > .6); if (o) geo = null; } } place(); onsmall?.(on); };
+    f.unwide = () => { if (f.big) { f.big = false; place(); } };
+    f.close = () => { const i = all.indexOf(f); if (i < 0) return; all.splice(i, 1); el.remove(); ball.remove(); onclose?.(); };
+    $('#reader').append(el, ball); alone(f); if (geo && all.some(q => !q.small && over(geo, (r => [r.left, r.top, r.width, r.height])(q.el.getBoundingClientRect())) > .6)) geo = null; all.push(f); front(); place(); return f;
+  }
+  // 휴대폰에서는 한 번에 하나만 펴 둔다. 나머지는 동그라미로 접힌다
+  const alone = me => { if (NAR()) all.filter(q => q !== me && !q.small).forEach(q => q.min(true)); };
+  addEventListener('resize', () => all.forEach(f => f.place()));
+  return { open, NAR, closeAll: () => [...all].forEach(f => f.close()) };
+})();

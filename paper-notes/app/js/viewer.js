@@ -110,15 +110,40 @@ const VM = new Map(); // 메모 요소
     else { p.objs.delete(id); p.dead.set(id, { id, x: 1, s, u: Math.max(Date.now(), (c?.u || 0) + 1) }); }
     p.dirty.add(s);
   }
+  // ───────── 이어지는 쪽. 쪽 아래로 넘친 사진·글·필기는 잘리지 않고 다음 쪽 위에 이어서 보인다. 물건은 그 맨 위가 있는 쪽의 것이다
+  const n1 = x => { x = +x.toFixed(2); return x === 1 ? 1.1 : x; }; // x가 1인 물건은 저장 형식에서 '지운 것'을 뜻한다
+  const inline = (p, o) => o.t === 'i' && p.txt && !!p.objs.get('body')?.v?.includes(`![[${o.id}]]`), ext = (p, o) => o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : (o.t === 'i' || o.t === 't') && !inline(p, o) ? [o.x, o.y, o.x + o.w, o.y + (o.h || 24)] : null;
+  const side = (p, d) => { const q = V.pages[p.i + d]; return q && V.pages[p.i] === p && !p.all && !q.all ? q : null; };
+  V.next = p => side(p, 1); V.prev = p => side(p, -1);
+  /** 끌어서 옮길 수 있는 위아래 끝. 이웃한 쪽이 있으면 그 쪽까지 간다 */
+  V.reach = (p, y, lo, hi) => clamp(y, V.prev(p) ? lo - V.prev(p).h : lo, V.next(p) ? p.h + V.next(p).h - 12 : hi);
+  const moved = new WeakMap(); function shifted(o, dx, dy) { const c = moved.get(o); if (c?.dx === dx && c.dy === dy) return c.v; const v = o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : { ...o, x: n1(o.x + dx), y: +(o.y + dy).toFixed(2) }; moved.set(o, { dx, dy, v }); return v; }
+  /** 이웃한 쪽에서 이 쪽으로 넘어온 것들. 이 쪽의 좌표로 바꿔 준다 */
+  V.spill = q => {
+    const out = []; let P = q, off = 0; for (let k = 0; k < 3 && (P = V.prev(P)); k++) { off += P.h; for (const o of P.objs.values()) { const b = ext(P, o); if (b && b[3] > off + .5) out.push(shifted(o, (q.w - P.w) / 2, -off)); } }
+    if (P = V.next(q)) for (const o of P.objs.values()) { const b = ext(P, o); if (b && b[1] < -4) out.push(shifted(o, (q.w - P.w) / 2, q.h)); } return out;
+  };
+  V.full = p => { const l = V.spill(p); return l.length ? { ...p, objs: new Map([...l.map(o => [o.id + '~', o]), ...p.objs]) } : p; };
+  // 누른 자리에 걸친 쪽들: 이 쪽과 위아래 이웃. [쪽, 그 쪽의 x, y]
+  const around = (p, x, y) => { const u = V.prev(p), d = V.next(p); return [[p, x, y], u && [u, x + (u.w - p.w) / 2, y + u.h], d && [d, x + (d.w - p.w) / 2, y - p.h]].filter(Boolean); };
+  const seek = (g, f) => { for (const [p, x, y] of around(g.p, g.x, g.y)) { const r = f(p, x, y); if (r) { Object.assign(g, { p, x, y }); return r; } } return null; };
+  // 옮긴 것의 맨 위가 다른 쪽에 있으면 그 쪽의 것으로 바꾼다
+  const settle = ops => ops.flatMap(op => {
+    let { p, id, a } = op, q = p; if (!a || !V.pages.includes(p)) return [op]; for (let k = 0; k < 4; k++) { const b = ext(q, a); if (!b) break; const n = V.next(q), u = V.prev(q); if (n && b[1] >= q.h - 2) { a = shifted(a, (n.w - q.w) / 2, -q.h); q = n; } else if (u && b[1] < -4) { a = shifted(a, (u.w - q.w) / 2, u.h); q = u; } else break; }
+    return q === p ? [op] : [...(op.b ? [{ p, id, b: op.b, a: null }] : []), { p: q, id, b: null, a: { ...a, s: q.big } }];
+  });
+  // 마지막 쪽에서 아래로 넘치면 이어 쓸 쪽을 만든다
+  function grow1(ops) { const p = V.pages.at(-1); if (!p?.h || V.lent || !ops.some(({ p: q, a }) => q === p && a && 'it'.includes(a.t) && (b => b && b[3] > p.h + 4)(ext(p, p.objs.get(a.id) || a)))) return; queueMicrotask(() => { if (V.pages.at(-1) === p) insert1(p, { w: p.w, h: p.txt ? Sheet.basic(p) : p.h }); }); }
   // ops: [{p, id, b:전, a:후}]
   V.apply = (ops, keep = true) => {
-    if (!ops.length) return;
+    if (!ops.length) return; ops = settle(ops);
     for (const o of ops) put(o.p, o.id, o.a);
     if (keep) { V.undoS.push(ops); if (V.undoS.length > 200) V.undoS.shift(); V.redoS = []; }
     if (ops.some(o => (o.a || o.b)?.t === 'f')) layout();
-    [...new Set(ops.map(o => o.p))].forEach(redraw); save(); V.onchange?.('obj');
+    [...new Set(ops.map(o => o.p))].forEach(redraw); grow1(ops); save(); V.onchange?.('obj');
   };
-  V.add = (p, o, keep) => { const n = V.make(p, o); V.apply([{ p, id: n.id, b: null, a: n }], keep); return p.objs.get(n.id); };
+  V.holds = id => V.pages.find(p => p.objs.has(id));
+  V.add = (p, o, keep) => { const n = V.make(p, o); V.apply([{ p, id: n.id, b: null, a: n }], keep); return (V.holds(n.id) || p).objs.get(n.id); };
   V.edit = (p, o, ch, keep) => V.apply([{ p, id: o.id, b: o, a: { ...o, ...ch } }], keep);
   V.remove = (p, o) => V.apply([{ p, id: o.id, b: o, a: null }]);
   V.undo = (from = V.undoS, to = V.redoS, rev = true) => {
@@ -165,7 +190,7 @@ const VM = new Map(); // 메모 요소
       for (const c of f) { if (c.y0 > y) { p.segs.push({ y0: y, y1: c.y0, v }); v += (c.y0 - y) * z; } p.creases.push({ ...c, v }); v += CREASE; y = c.y1; }
       if (y < p.h) { p.segs.push({ y0: y, y1: p.h, v }); v += (p.h - y) * z; }
       if (p.all && prevAll) { prevAll.run++; v = 0; p.top = top; p.vh = 0; }
-      else { p.top = top; p.vh = v; top += v + GAP; if (p.all) { prevAll = p; p.run = 1; } }
+      else { p.hd = p.all ? 0 : Song.head(p); top += p.hd * z; p.top = top; p.vh = v; const q = V.pages[p.i + 1]; p.jn = !!q && !V.it.turn && !p.all && !(p.n && q.n); top += v + (p.jn ? 0 : GAP); if (p.all) { prevAll = p; p.run = 1; } }
       if (!p.all) prevAll = null;
       p.left = (wide() - p.w) / 2 * z;
     }
@@ -176,16 +201,16 @@ const VM = new Map(); // 메모 요소
     view(); V.onview?.();
   }
   V.layout = layout;
-  const mapY = (p, y) => { for (const s of p.segs) if (y >= s.y0 - .01 && y <= s.y1) return s.v + (y - s.y0) * V.z; const c = p.creases.find(k => y >= k.y0 && y <= k.y1); return c ? c.v + CREASE / 2 : p.vh; };
+  const mapY = (p, y) => { if (y < 0) return y * V.z; if (y > p.h) return p.vh + (y - p.h) * V.z; for (const s of p.segs) if (y >= s.y0 - .01 && y <= s.y1) return s.v + (y - s.y0) * V.z; const c = p.creases.find(k => y >= k.y0 && y <= k.y1); return c ? c.v + CREASE / 2 : p.vh; };
   V.mapY = mapY;
   const isHidden = (p, y) => p.creases.some(c => y > c.y0 && y < c.y1);
   const invY = (p, v) => { for (const s of p.segs) if (v < s.v + (s.y1 - s.y0) * V.z + CREASE / 2) return clamp(s.y0 + (v - s.v) / V.z, s.y0, s.y1); return p.h; };
   // 화면 좌표 → 쪽 좌표
   function locate(cx, cy, fixed) {
     const r = $('#content').getBoundingClientRect(), Y = cy - r.top;
-    let p = fixed; if (!p) for (const q of V.pages) if (q.vh && Y >= q.top - GAP / 2) p = q; 
-    if (!p) p = V.pages[0]; if (!p) return null;
-    return { p, x: (cx - r.left - p.left) / V.z - V.ml, y: invY(p, Y - p.top) };
+    let q = V.pages[0]; for (const o of V.pages) if (o.vh && Y >= o.top - (o.hd || 0) * V.z - (V.pages[o.i - 1]?.jn ? 0 : GAP / 2)) q = o; const p = fixed || q; if (!p) return null; let y = invY(q, Y - q.top);
+    if (p !== q) { if (Math.abs(q.i - p.i) > 2 || !(q.i > p.i ? V.next(p) : V.prev(p))) y = invY(p, Y - p.top); else for (let i = p.i; i !== q.i; i += Math.sign(q.i - p.i)) y += i < q.i ? V.pages[i].h : -V.pages[i - 1].h; } // 쪽을 넘어가며 그으면 다음 쪽으로 이어진다
+    return { p, x: (cx - r.left - p.left) / V.z - V.ml, y };
   }
   V.locate = locate;
   const screen = (p, x, y) => { const r = $('#content').getBoundingClientRect(); return [r.left + p.left + (V.ml + x) * V.z, r.top + p.top + mapY(p, y)]; };
@@ -201,7 +226,7 @@ const VM = new Map(); // 메모 요소
   const where = () => { if (V.docH && V.pages[0] && sc().scrollTop < V.docH - 40) return { p: V.pages[0].key, y: -(Math.round(sc().scrollTop) + 1) }; const t = sc().scrollTop + Math.min(120, sc().clientHeight / 4); let p = V.pages[0]; for (const q of V.pages) if (q.vh && q.top <= t) p = q; return p ? { p: p.key, y: invY(p, Math.max(0, sc().scrollTop + 8 - p.top)) } : null; };
   V.where = where;
   function mount(p) {
-    p.el = h('div', { class: 'pg' + (p.n ? '' : ' blank') }, p.mgL = h('div', { class: 'mg' }), p.sheet = h('div', { class: 'sheet' }), p.mgR = h('div', { class: 'mg' }), p.pics = h('div', { class: 'pics' }), p.ink = h('canvas', { class: 'ink' }), p.over = h('div', { class: 'over' }));
+    p.el = h('div', { class: 'pg' + (p.n ? '' : ' blank') }, p.mgL = h('div', { class: 'mg' }), p.sheet = h('div', { class: 'sheet' }), p.mgR = h('div', { class: 'mg' }), p.pics = h('div', { class: 'pics' }), p.hdr = h('div', { class: 'phd' }), p.ink = h('canvas', { class: 'ink' }), p.over = h('div', { class: 'over' }));
     $('#content').append(p.el); place(p);
   }
   function unmount(p) { if (!p.el) return; p.task?.cancel?.(); p.job = null; $$('canvas', p.el).forEach(c => { c.width = c.height = 0; }); p.objs.forEach((o, id) => { VM.delete(id); Sheet.forget(id); Media.forget(id); }); p.el.remove(); p.el = p.ink = p.over = p.sheet = p.pics = null; p.sig = ''; }
@@ -213,7 +238,7 @@ const VM = new Map(); // 메모 요소
   }
   V.paperCSS = paperCSS;
   function place(p) {
-    const z = V.z, s = p.el.style; s.top = p.top + 'px'; s.left = p.left + 'px'; s.width = (V.ml + p.w + V.mr) * z + 'px'; s.height = p.vh + 'px'; s.display = p.vh ? '' : 'none';
+    const z = V.z, s = p.el.style; s.top = p.top + 'px'; s.left = p.left + 'px'; s.width = (V.ml + p.w + V.mr) * z + 'px'; s.height = p.vh + 'px'; s.display = p.vh ? '' : 'none'; s.zIndex = 1000 - p.i; p.el.classList.toggle('jn', !!p.jn); p.hdr.hidden = !p.hd; p.hdr.style.cssText = `top:${-(p.hd || 0) * z}px;height:${(p.hd || 0) * z + 1}px`;
     const bg = paperCSS(V.it.paper || 'line', z, V.it.gap), S = (e, l, w) => { e.style.left = l * z + 'px'; e.style.width = w * z + 'px'; };
     p.mgL.hidden = !V.ml; p.mgR.hidden = !V.mr; S(p.mgL, 0, V.ml); S(p.sheet, V.ml, p.w); S(p.mgR, V.ml + p.w, V.mr); p.mgL.style.background = p.mgR.style.background = bg; if (!p.n) p.sheet.style.background = p.txt ? 'none' : bg;
     const sig = [z, V.ml, V.mr, p.vh, JSON.stringify(p.creases.map(c => [c.y0, c.y1]))].join();
@@ -256,12 +281,16 @@ const VM = new Map(); // 메모 요소
   }
   V.marks = marks;
   function eachSeg(p, g, k, f) { for (const s of p.segs) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(0, s.v * k, p.ink.width, (s.y1 - s.y0) * V.z * k); g.clip(); const q = V.z * k; g.setTransform(q, 0, 0, q, V.ml * q, (s.v - s.y0 * V.z) * k); f(g); g.restore(); } }
-  function redraw(p) {
+  const over1 = p => [...p.objs.values()].some(o => { const b = ext(p, o); return b && (b[3] > p.h + .5 || b[1] < -4); });
+  function redraw(p) { // 넘친 것이 있으면 이웃한 쪽도 다시 그린다
+    paint1(p); const s = over1(p); if (s || p.sp) { p.sp = s; let q = p; for (let k = 0; k < 3 && (q = V.next(q)); k++) paint1(q); if (q = V.prev(p)) paint1(q); }
+  }
+  function paint1(p) {
     if (!p.el) return;
     const w = (V.ml + p.w + V.mr) * V.z, k = p.k = Math.min(DPR(), Math.sqrt(1.1e7 / Math.max(1, w * p.vh)));
     const cw = Math.round(w * k), ch = Math.round(p.vh * k); if (p.ink.width !== cw || p.ink.height !== ch) { p.ink.width = cw; p.ink.height = ch; }
     const g = p.ink.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
-    eachSeg(p, g, k, x => { marks(x, p); Words.mark(x, p); }); overlay(p);
+    const all = V.full(p); eachSeg(p, g, k, x => { marks(x, all); Words.mark(x, p); }); overlay(p);
   }
   V.redraw = redraw;
 
@@ -340,7 +369,7 @@ const VM = new Map(); // 메모 요소
   async function capture(p, [x0, y0, x1, y1]) {
     const w = x1 - x0, H = y1 - y0, k = Math.min(3, 1400 / Math.max(w, H)), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(w * k); c.height = Math.round(H * k); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     if (p.n && V.pdf) await (await V.pdf.getPage(p.n)).render({ canvasContext: g, viewport: (await V.pdf.getPage(p.n)).getViewport({ scale: k, offsetX: -x0 * k, offsetY: -y0 * k }) }).promise;
-    g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); g.globalCompositeOperation = 'multiply'; marks(g, p, true); return c;
+    g.setTransform(k, 0, 0, k, -x0 * k, -y0 * k); g.globalCompositeOperation = 'multiply'; marks(g, V.full(p), true); return c;
   }
   const clipOf = (c, b) => ({ u: shrink(c), r: c.height / c.width, w: b[2] - b[0] }), putImage = m => { const id = uid(); V.ann.put('im~' + id, { u: Date.now(), v: m.u }); return [id, +m.r.toFixed(4)]; };
   function addImage(p, id, m) { const c = p.objs.get(id); if (c && V.ann) V.edit(p, c, { im: [...c.im || [], putImage(m)], w: Math.max(c.w, Math.min(190, m.w + 12)) }); }
@@ -372,7 +401,7 @@ const VM = new Map(); // 메모 요소
     if (push) { V.back.push({ i: V.it.id, ...where() }); if (V.back.length > 30) V.back.shift(); $('#goback').hidden = false; }
     if (to.y < 0) { sc().scrollTop = -to.y - 1; return view(); }
     const inFold = p.creases.find(c => to.y > c.y0 && to.y < c.y1); if (inFold && push) unfold(p, inFold.ids, 1);
-    sc().scrollTo({ top: Math.max(0, p.top + mapY(p, to.y || 0) - (to.y > 4 || p.i ? 8 : 58)), behavior: 'auto' }); if (to.x != null) { const x = (V.ml + to.x) * V.z + p.left, l = sc().scrollLeft; if (x < l + 20 || x > l + sc().clientWidth - 60) sc().scrollLeft = x - sc().clientWidth / 3; } view();
+    sc().scrollTo({ top: Math.max(0, p.top + mapY(p, to.y || 0) - (to.y > 4 || p.i ? 8 : 58) - (to.y > 4 ? 0 : (p.hd || 0) * V.z)), behavior: 'auto' }); if (to.x != null) { const x = (V.ml + to.x) * V.z + p.left, l = sc().scrollLeft; if (x < l + 20 || x > l + sc().clientWidth - 60) sc().scrollLeft = x - sc().clientWidth / 3; } view();
   };
   // 옮겨 간 줄을 잠깐 옅게 칠한다
   V.goBack = () => { const b = V.back.pop(); $('#goback').hidden = !V.back.length; if (!b) return; if (b.i !== V.it.id) V.openItem(b.i, b); else V.goto(b); };
@@ -473,7 +502,7 @@ const VM = new Map(); // 메모 요소
   const acts = e => V.tool !== 'hand' && (e.pointerType === 'pen' || (e.pointerType === 'mouse' && e.button === 0) || (e.pointerType === 'touch' && fingerActs()));
 
   function down(e) {
-    if (e.target.closest('.memo,.pin,.crease,.refold,button,#doc,.tbox,#tbar,.pbox,.play,.pvid') || !V.pending && e.target.closest('.tx')) return;
+    if (e.target.closest('.memo,.pin,.crease,.refold,button,#doc,.tbox,#tbar,.pbox,.play,.pvid') || !V.pending && e.target.closest('.tx') && !e.target.closest('.bk.pic')) return; // 글 사이에 놓인 사진과 카드는 글이 아니라 물건으로 다룬다
     if (e.pointerType === 'pen' && !V.penSeen) { V.penSeen = true; pref.set('penSeen', true); V.ontool?.(); if (V.finger == null) toast('펜슬이 확인되어, 이제 손가락은 화면을 넘기는 데 씁니다'); }
     if (e.pointerType === 'touch') { if (G?.pen) return; touches.set(e.pointerId, e); if (touches.size > 1) { cancel(); return; } }
     if (G) return;
@@ -489,11 +518,11 @@ const VM = new Map(); // 메모 요소
     else if (t === 'marker' || t === 'text') { G.runs = at.p.text; const g = G; if (t === 'marker') G.free = !V.pen.marker.line; if (at.p.n) V.fine(at.p); if (at.p.n && !G.runs) V.text(at.p.n).then(() => { if (G === g) g.runs = at.p.text; }); if (t === 'marker') { G.st = new Ink.Stroke('h', V.pen.marker.c, V.pen.marker.w); G.st.add(at.x, at.y, .5); if (G.free) drawSt(); } }
     else if (t === 'fold') { for (const q of V.pages) if (q.el && q.n) V.text(q.n); }
     else if (t === 'eraser') erase(at);
-    else if (t === 'music') { G.mo = Music.find(at.p, at.x, at.y); if (!G.mo) ghost(G, at); }
+    else if (t === 'music') { G.mo = seek(G, Music.find); if (!G.mo) ghost(G, at); }
     else if (t === 'lasso') { const s = V.sel; if (s?.ids.length && s.p === at.p && at.x > s.box[0] - 6 && at.x < s.box[2] + 6 && at.y > s.box[1] - 6 && at.y < s.box[3] + 6) G.move = true; else { V.sel = null; clearLive(); G.poly = [[at.x, at.y]]; } }
   }
   // 음표: 누르는 동안 놓일 자리를 보여 주고, 떼면 놓는다. 이미 놓은 것은 끌면 옮겨진다
-  function ghost(g, a) { g.to = g.mo ? Music.shift(g.p, g.mo.o, a.x - g.x, a.y - g.y, g.mo.i) : Music.fresh(g.p, a.x, a.y); liveIn(g.p, a.y, c => { c.globalAlpha = g.mo ? 1 : .5; Music.draw(c, g.to); }); }
+  function ghost(g, a) { g.to = g.mo ? Music.shift(g.p, g.mo.o, a.x - g.x, a.y - g.y, g.mo.i) : Music.fresh(g.p, a.x, a.y, [g.x, g.y]); liveIn(g.p, a.y, c => { c.globalAlpha = g.mo ? 1 : .5; Music.draw(c, g.to); }); }
   function musicPop(p, o, i, cx, cy) {
     pop(cx, cy, h('div', { class: 'acts' }, Music.edits(p, o, i).map(([n, a]) => h('button', { type: 'button', onclick: () => { V.apply([{ p, id: o.id, b: o, a }]); musicPop(p, p.objs.get(o.id), i, cx, cy); } }, n)), act('지우기', () => V.remove(p, o))));
   }
@@ -520,7 +549,7 @@ const VM = new Map(); // 메모 요소
     } else if (t === 'text') {
       const a = locate(e.clientX, e.clientY, G.p); if (G.runs && !G.a) G.a = nearest(G.runs, G.x, G.y);
       if (G.a) { G.s = select(G.runs, G.a, nearest(G.runs, a.x, a.y)); showSel(G.p, G.s, '#d9d9de'); }
-    } else if (t === 'eraser') { for (const q of ev) erase(locate(q.clientX, q.clientY, G.p)); }
+    } else if (t === 'eraser') { for (const q of ev) erase(locate(q.clientX, q.clientY)); }
     else if (t === 'music') { if (!G.moved) return; if (G.mo && V.hide !== G.mo.o.id) { V.hide = G.mo.o.id; redraw(G.p); } ghost(G, locate(e.clientX, e.clientY, G.p)); }
     else if (t === 'lasso') {
       const a = locate(e.clientX, e.clientY, G.p);
@@ -532,7 +561,7 @@ const VM = new Map(); // 메모 요소
   }
   // 손가락으로 길게 누르면 그 자리에서 할 일을 고른다
   function longPress(g) {
-    if (G !== g || g.moved) return; G = null; const im = g.x > -V.ml && Media.at(g.p, g.x, g.y); if (im) return Media.pick(g.p, im.id); const score = V.it.kind === 'score', at = [clamp(g.x - 6, -V.ml, g.p.w + V.mr - 60), clamp(g.y - 8, 0, g.p.h - 30)];
+    if (G !== g || g.moved) return; G = null; const im = g.x > -V.ml && seek(g, Media.at); if (im) return Media.pick(g.p, im.id); const score = V.it.kind === 'score', at = [clamp(g.x - 6, -V.ml, g.p.w + V.mr - 60), clamp(g.y - 8, 0, g.p.h - 30)];
     pop(g.cx, g.cy, h('div', { class: 'acts' }, score && [act('악보 그리기', () => Pad.open([{ p: g.p, o: null }])), act('여러 개 고르기', () => Pad.choose({ p: g.p, o: null })), act('키와 송폼', () => Song.start(g.p))], act('메모', () => V.memoAt(g.p, ...at)), act('체크리스트', () => V.memoAt(g.p, ...at, { v: '☐ ' })), act('사진·영상', () => Media.dlg({ p: g.p, x: g.x, y: g.y })), V.clip && act('캡처 붙여넣기', () => { const o = V.memoAt(g.p, ...at, {}, false); addImage(g.p, o.id, V.clip); })));
   }
   // 획을 겹쳐 문지른 모양인지 본다. 여러 번 꺾이고, 지나간 길이가 크기보다 훨씬 길고, 그 아래에 이미 쓴 획이 있을 때만 지운다
@@ -562,16 +591,17 @@ const VM = new Map(); // 메모 요소
   }
   function showSel(p, s, c) { liveIn(p, s.r[0]?.[1] ?? 0, g => { g.fillStyle = c; for (const q of s.r) g.fillRect(...q); }, true); }
   function erase(a) {
-    const r = V.pen.eraser.r / V.z * 1.2, p = a.p; let hit = false;
-    for (const o of [...p.objs.values()]) {
+    const r = V.pen.eraser.r / V.z * 1.2, hits = new Set(), at0 = a;
+    for (const [p, x, y] of around(a.p, a.x, a.y)) for (const o of [...p.objs.values()]) { const a = { x, y };
       if (o.t === 's' ? !Ink.hit(o, a.x, a.y, r) : o.t === 'm' || o.t === 'q' ? !o.r.some(q => a.x > q[0] && a.x < q[0] + q[2] && a.y > q[1] && a.y < q[1] + q[3]) : o.t === 'g' ? Music.hit(o, a.x, a.y, r, true) < 0 : true) continue;
-      hit = true; if (!G.erased.has(o.id)) G.erased.set(o.id, { p, b: G.fresh?.has(o.id) ? null : o });
+      hits.add(p); if (!G.erased.has(o.id)) G.erased.set(o.id, { p, b: G.fresh?.has(o.id) ? null : o });
       p.objs.delete(o.id);
-      if (o.t === 's' && V.pen.eraser.part) for (const n of Ink.split(o, a.x, a.y, r)) { const m = V.make(p, n); p.objs.set(m.id, m); (G.fresh ||= new Map()).set(m.id, m); }
+      if (o.t === 's' && V.pen.eraser.part) for (const n of Ink.split(o, a.x, a.y, r)) { const m = V.make(p, n); p.objs.set(m.id, m); (G.fresh ||= new Map()).set(m.id, { p, o: m }); }
     }
-    if (hit && !raf) raf = requestAnimationFrame(() => { raf = 0; redraw(p); });
-    const [sx, sy] = screen(p, a.x, a.y), q = sc().getBoundingClientRect(), g = lctx(), k = DPR(); clearLive(); g.scale(k, k); g.strokeStyle = '#666'; g.beginPath(); g.arc(sx - q.left, sy - q.top, r * V.z, 0, 7); g.stroke();
+    if (hits.size) { hits.forEach(p => erase.p.add(p)); raf ||= requestAnimationFrame(() => { raf = 0; const l = [...erase.p]; erase.p.clear(); l.forEach(redraw); }); }
+    const [sx, sy] = screen(at0.p, at0.x, at0.y), q = sc().getBoundingClientRect(), g = lctx(), k = DPR(); clearLive(); g.scale(k, k); g.strokeStyle = '#666'; g.beginPath(); g.arc(sx - q.left, sy - q.top, r * V.z, 0, 7); g.stroke();
   }
+  erase.p = new Set();
   function up(e) {
     touches.delete(e.pointerId);
     if (!G || e.pointerId !== G.id) return;
@@ -581,12 +611,12 @@ const VM = new Map(); // 메모 요소
     if (t === 'linkend') { if (!g.moved) endLink(p, g.x, g.y); }
     else if (g.loop) { V.tool = 'lasso'; V.ontool?.(); pickSel(p, g.loop); }
     else if (t === 'pen' || t === 'marker') {
-      g.st.end(); clearLive(); if (t === 'marker' && !g.moved) return tap(g, e); const gone = t === 'pen' && V.gest.scrib && !g.line ? scribbled(p, g.st) : [];
+      g.st.end(); clearLive(); if (t === 'marker' && !g.moved) return tap(g, e); const cf = t === 'pen' && !g.moved && performance.now() - g.t < 400 && seek({ ...g }, Media.at); if (cf?.k === 'r' && (g.type !== 'pen' || !cf.im && !cf.q)) return Cite.open(cf.src.i, cf.src); const gone = t === 'pen' && V.gest.scrib && !g.line ? scribbled(p, g.st) : [];
       if (gone.length) { V.apply(gone.map(o => ({ p, id: o.id, b: o, a: null }))); return toast('문질러 지웠습니다', ['되돌리기', () => V.undo()]); }
       const n = V.make(p, g.st.toObj()); fastAdd(p, n); }
     else if (t === 'text') { if (g.s?.r.length) textPop(p, g.s, e.clientX, e.clientY); else { clearLive(); if (!g.moved) { tap(g, e); } else if (p.n && !(p.text || []).some(r => r.s.trim())) toast('이 쪽에는 고를 수 있는 글자가 없습니다(스캔한 쪽). 형광펜으로 칠할 수 있습니다.'); } }
     else if (t === 'eraser') {
-      clearLive(); const ops = []; for (const [id, q] of g.erased) if (q.b) ops.push({ p: q.p, id, b: q.b, a: null }); if (g.fresh) for (const [id, o] of g.fresh) if (p.objs.has(id)) ops.push({ p, id, b: null, a: o }); if (ops.length) V.apply(ops);
+      clearLive(); const ops = []; for (const [id, q] of g.erased) if (q.b) ops.push({ p: q.p, id, b: q.b, a: null }); if (g.fresh) for (const [id, q] of g.fresh) if (q.p.objs.has(id)) ops.push({ p: q.p, id, b: null, a: q.o }); if (ops.length) V.apply(ops);
     } else if (t === 'music') { clearLive(); shown(g); if (g.mo && !g.moved) musicPop(p, g.mo.o, g.mo.i, e.clientX, e.clientY); else if (g.to) V.apply([g.mo ? { p, id: g.mo.o.id, b: g.mo.o, a: g.to } : (o => ({ p, id: o.id, b: null, a: o }))(V.make(p, g.to))]); }
     else if (t === 'lasso') { if (g.move) moveSel(g.dx || 0, g.dy || 0); else pickSel(p, g.poly); }
     else if (t === 'fold') { clearLive(); if (g.b && g.moved) V.fold(p, g.y, g.b.p, g.b.y); }
@@ -595,11 +625,12 @@ const VM = new Map(); // 메모 요소
   }
   // 방금 쓴 획만 덧그려, 필기가 많은 쪽에서도 느려지지 않게 한다
   function fastAdd(p, n) {
+    const q = Ink.pts(n).box; if (q[3] > p.h || q[1] < -4) return V.apply([{ p, id: n.id, b: null, a: n }]);
     p.dead.delete(n.id); p.objs.set(n.id, n); p.dirty.add(n.s); V.undoS.push([{ p, id: n.id, b: null, a: n }]); if (V.undoS.length > 200) V.undoS.shift(); V.redoS = [];
     if (n.k === 'h') redraw(p); else if (p.ink) eachSeg(p, p.ink.getContext('2d'), p.k, g => Ink.draw(g, n));
     save(); V.onchange?.('ink');
   }
-  function restoreErase(g) { if (!g.erased.size) return; g.fresh?.forEach((o, id) => g.p.objs.delete(id)); g.erased.forEach((q, id) => { if (q.b) q.p.objs.set(id, q.b); }); redraw(g.p); }
+  function restoreErase(g) { if (!g.erased.size) return; g.fresh?.forEach((q, id) => q.p.objs.delete(id)); g.erased.forEach((q, id) => { if (q.b) q.p.objs.set(id, q.b); }); [...new Set([...g.erased.values()].map(q => q.p))].forEach(redraw); }
   const shown = g => { if (V.hide) { V.hide = null; redraw(g.p); } };
   function cancel() { if (G) { clearTimeout(G.hold); restoreErase(G); shown(G); G = null; clearLive(); } }
   // 글자 도구로 톡 누르면 그 낱말을 고른다
@@ -621,8 +652,8 @@ const VM = new Map(); // 메모 요소
   // 담아 둔 자리(r)에 걸친 낱말들. 한 낱말이면 가운데, 여럿이면 양 끝에서 찾는다
   V.wordSpan = (R, r) => { const y = r[1] + r[3] / 2, one = wordAt(R, r[0] + r[2] / 2, y); if (one && one.r.length === 1 && one.r[0][2] > r[2] * .75) return one; const a = wordAt(R, r[0] + r[3] * .4, y), z = wordAt(R, r[0] + r[2] - r[3] * .4, y); if (!a || !z || a.r.length > 1 || z.r.length > 1) return null; const n = nearest(R, a.r[0][0] + .1, y, true), m = nearest(R, z.r[0][0] + z.r[0][2] - .1, y, true); return n && m ? select(R, n, m) : null; };
   function tap(g, e) {
-    const { p, x, y } = g, texting = V.tool === 'text'; if (g.was) return; if (V.tool === 'music') { const m = Music.find(p, x, y); return m ? musicPop(p, m.o, m.i, e.clientX, e.clientY) : Music.place(p, x, y); } // 쓰던 글 상자를 닫으려고 누른 것이다
-    const im = !texting && !g.act && x > -V.ml && Media.at(p, x, y); if (im) return im.k === 'r' ? Cite.open(im.src.i, im.src) : Media.pick(p, im.id);
+    const texting = V.tool === 'text'; if (g.was) return; const im = V.tool !== 'music' && g.x > -V.ml && (g.act ? (o => o?.k === 'r' && o)(seek({ ...g }, Media.at)) : texting ? (o => o?.k === 'r' && o)(seek({ ...g }, Media.at)) : seek(g, Media.at)); if (im) return im.k === 'r' ? Cite.open(im.src.i, im.src) : Media.pick(g.p, im.id);
+    const { p, x, y } = g; if (V.tool === 'music') { const m = seek(g, Music.find); return m ? musicPop(g.p, m.o, m.i, e.clientX, e.clientY) : Music.place(p, x, y); } // 쓰던 글 상자를 닫으려고 누른 것이다
     const w = Words.at(p, x, y), saved = m => { const s = { r: w.r, x: w.x }; showSel(p, s, '#d9d9de'); textPop(p, s, e.clientX, e.clientY, m, w); }; // 담은 단어도 처음과 같은 창을 연다
     const pick = texting && p.n && hasWords(); // 형광펜을 칠한 문장 안의 낱말도 고를 수 있게, 글자 도구에서는 낱말이 먼저다
     for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) { const m = () => markPop(p, o, e.clientX, e.clientY); return w ? saved(m) : pick && !Words.can(o.x) ? wordTap(g, e, m) : m(); }
@@ -632,7 +663,7 @@ const VM = new Map(); // 메모 요소
     if (texting) { V.typed = true; return Sheet.write(p, x, y); } // 펜슬을 쓰는 동안에도 글자 도구는 손가락으로 누를 수 있다
     if (V.it.turn) { const r = sc().getBoundingClientRect(), f = (e.clientX - r.left) / r.width; if (f > .7) V.turn(1); else if (f < .3) V.turn(-1); }
   }
-  V.turn = d => { const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - 4); };
+  V.turn = d => { const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - (p.hd || 0) * V.z - 4); };
 
   // 고른 글자에 할 일
   function pop(cx, cy, ...kids) { const e = $('#pop'); fill(e, kids); e.hidden = false; $('#toast').hidden = true; const r = $('#vwrap').getBoundingClientRect(); e.style.left = clamp(cx - r.left - e.offsetWidth / 2, 8, r.width - e.offsetWidth - 8) + 'px'; const y = cy - r.top; e.style.top = clamp(y + 22 + e.offsetHeight > r.height ? y - e.offsetHeight - 30 : y + 22, 8, r.height - e.offsetHeight - 8) + 'px'; }
@@ -660,14 +691,14 @@ const VM = new Map(); // 메모 요소
   // 올가미
   function boxOf(os) { let b = [1e9, 1e9, -1e9, -1e9]; for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : 'nti'.includes(o.t) ? [o.x, o.y, o.x + o.w, o.y + (o.h || 30)] : [o.x, o.y, o.x + 14, o.y + 14]; b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; } return b; }
   function pickSel(p, poly) {
-    clearLive(); if (!poly || poly.length < 4) return; const os = [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'g' ? (b => Ink.inside((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly))(Music.box(o)) : o.t === 'i' ? !p.txt && Ink.inside(o.x + o.w / 2, o.y + o.h / 2, poly) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 't' ? Ink.inside(o.x + Math.min(o.w / 2, 40), o.y + (o.h || 24) / 2, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly));
+    clearLive(); if (!poly || poly.length < 4) return; const inn = (p, poly) => [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'g' ? (b => Ink.inside((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly))(Music.box(o)) : o.t === 'i' ? !p.txt && Ink.inside(o.x + o.w / 2, o.y + o.h / 2, poly) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 't' ? Ink.inside(o.x + Math.min(o.w / 2, 40), o.y + (o.h || 24) / 2, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly)); let os = inn(p, poly); if (!os.length) for (const [q, x, y] of around(p, 0, 0).slice(1)) { const l = poly.map(a => [a[0] + x, a[1] + y]), r = inn(q, l); if (r.length) { p = q; poly = l; os = r; break; } } // 앞 쪽에서 넘어온 것
     const X = poly.map(q => q[0]), Y = poly.map(q => q[1]), b = [Math.max(-V.ml, Math.min(...X)), Math.max(0, Math.min(...Y)), Math.min(p.w + V.mr, Math.max(...X)), Math.min(p.h, Math.max(...Y))].map(v => +v.toFixed(1)), cap = p.n && V.pdf && b[2] - b[0] > 10 && b[3] - b[1] > 10 && b[2] > 0 && b[0] < p.w ? b : null; // 두른 네모를 캡처한다
     if (!os.length && !cap) return; V.sel = { p, ids: os.map(o => o.id), box: os.length ? boxOf(os) : cap, cap }; drawSel(0, 0); selPop();
   }
   const selObjs = () => V.sel.ids.map(i => V.sel.p.objs.get(i)).filter(Boolean);
   function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) { g.globalAlpha = .6; selObjs().forEach(o => o.t === 's' ? Ink.draw(g, o) : o.t === 'g' && Music.draw(g, o)); } g.globalAlpha = 1; g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
   const hideOnly = () => { $('#pop').hidden = true; };
-  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: clamp(o.y + dy, 0, p.h - 5) } }))); V.sel.box = boxOf(selObjs()); } drawSel(0, 0); selPop(); }
+  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: V.reach(p, o.y + dy, 0, p.h - 5) } }))); const q = V.holds(V.sel.ids[0]); if (q) V.sel.p = q; V.sel.box = boxOf(selObjs()); } if (!selObjs().length) { V.sel = null; return clearLive(); } drawSel(0, 0); selPop(); }
   function selPop() {
     const s = V.sel, p = s.p, [x, y] = screen(p, (s.box[0] + s.box[2]) / 2, clamp(s.box[3], 0, p.h)), end = f => () => { hideOnly(); f(); V.sel = null; clearLive(); };
     const cut = s.cap && [h('button', { type: 'button', onclick: end(() => captureMemo(p, s.cap)) }, '메모에 붙이기'), h('button', { type: 'button', onclick: end(() => captureCopy(p, s.cap)) }, '캡처 복사')]; if (!s.ids.length) return pop(x, y, h('div', { class: 'acts' }, cut));
@@ -708,6 +739,12 @@ const VM = new Map(); // 메모 요소
   V.zoom = f => { const q = sc().getBoundingClientRect(); zoomAt(V.z * f, q.left + q.width / 2, q.top + q.height / 3); };
 
   V.setMargin = (side, on, w) => { const at = where(), d = w || V.it[side + 'w'] || Math.round(wide() * .5); V[side] = V.it[side] = on ? d : 0; if (w) V.it[side + 'w'] = w; Store.putItem(V.it); refit(); layout(); goHome(); V.goto(at, false, true); V.ontool?.(); };
+  // p 다음에 빈 쪽을 끼운다. 보던 자리는 그대로 둔다
+  function insert1(p, o) {
+    const id = uid(), b = { id, after: p.key, ...o }, i = (V.it.blanks ||= []).findIndex(x => x.after === p.key); i < 0 ? V.it.blanks.push(b) : V.it.blanks.splice(i, 0, b); if (V.it.order) V.it.order = V.pages.flatMap(q => q.key === p.key ? [q.key, 'b' + id] : [q.key]);
+    Store.putItem(V.it); buildPages(V.sizes || []); layout(); V.onpage?.(); return V.page('b' + id);
+  }
+  V.insert = insert1;
   V.addBlank = (after, k) => {
     const ref = V.page(after) || V.pages[V.pages.length - 1] || { w: 595, h: 842, key: '' }, id = uid(); (V.it.blanks ||= []).push({ id, after: ref.key, w: ref.w, h: k === 'text' || ref.txt ? Sheet.basic(ref) : ref.h, ...(k === 'text' && { k }) }); // 같은 쪽 뒤에 여럿이면 최근 것이 바로 뒤에 오도록
     const b = V.it.blanks.pop(); const i = V.it.blanks.findIndex(x => x.after === ref.key); i < 0 ? V.it.blanks.push(b) : V.it.blanks.splice(i, 0, b);
@@ -723,13 +760,14 @@ const VM = new Map(); // 메모 요소
   V.reorder = keys => { const at = where(); if (keys.join() === V.natural.join()) delete V.it.order; else V.it.order = keys; Store.putItem(V.it); buildPages(V.sizes || []); layout(); if (at) V.goto(at, false, true); V.onpage?.(); Doc.changed(); };
   // 필기를 뺀 바탕: PDF, 오선, 쓴 글, 사진. (x, y)가 왼쪽 위에 오게 k배로 그린다
   V.ground = async (g, p, k, x = 0, y = 0) => {
+    p = V.full(p);
     if (p.n && V.pdf) { const pg = await V.pdf.getPage(p.n); await pg.render({ canvasContext: g, viewport: pg.getViewport({ scale: k, offsetX: -x * k, offsetY: -y * k }) }).promise; }
     g.setTransform(k, 0, 0, k, -x * k, -y * k); if (!p.n && !p.txt && V.it.paper === 'staff') { g.fillStyle = '#8e8e93'; for (let q = 30; q + 28 < p.h; q += 74) for (let i = 0; i < 5; i++) g.fillRect(0, q + i * 7, p.w, .7); } Sheet.paint(g, p); await Media.paint(g, p);
   };
   // 쪽 순서 창의 작은 그림: 본문과 필기
   V.mini = async (p, w) => {
-    const c = document.createElement('canvas'), k = w / p.w; c.width = w; c.height = Math.round(p.h * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-    await V.ground(g, p, k); for (const o of p.objs.values()) if (o.t === 's') { g.globalCompositeOperation = o.k === 'h' ? 'multiply' : 'source-over'; Ink.draw(g, o); } else if (o.t === 'g') { g.globalCompositeOperation = 'source-over'; Music.draw(g, o); } else if (o.t === 'n') { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#e5e5ea'; g.fillRect(o.x, o.y, o.w, 30); } g.globalCompositeOperation = 'source-over'; await Song.paint(g, p); return c;
+    const c = document.createElement('canvas'), k = w / p.w, hd = Song.head(p); p = V.full(p); c.width = w; c.height = Math.round((p.h + hd) * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    await V.ground(g, V.page(p.key) || p, k, 0, -hd); for (const o of p.objs.values()) if (o.t === 's') { g.globalCompositeOperation = o.k === 'h' ? 'multiply' : 'source-over'; Ink.draw(g, o); } else if (o.t === 'g') { g.globalCompositeOperation = 'source-over'; Music.draw(g, o); } else if (o.t === 'n') { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#e5e5ea'; g.fillRect(o.x, o.y, o.w, 30); } g.globalCompositeOperation = 'source-over'; await Song.paint(g, p); return c;
   };
   V.pageImage = async n => { const pg = await V.pdf.getPage(n), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1500 / Math.max(v.width, v.height) }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); c.width = 0; return b; };
   V.all = (...t) => V.pages.flatMap(p => [...p.objs.values()].filter(o => t.includes(o.t)).map(o => ({ p, o, y: o.r ? o.r[0][1] : o.a ? o.a[1] : o.y ?? o.y0 }))).sort((a, b) => a.p.i - b.p.i || a.y - b.y);

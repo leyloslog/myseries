@@ -1,15 +1,15 @@
 'use strict';
 // 글쓰기 칸(Blocks)과 첫 쪽의 정리 페이지(Doc).
-// 글은 한 줄이 한 덩이인 마크다운 글자로 저장한다. '- [ ] 할 일', '- 글머리', '1. 번호', '# 제목', '> 인용', '---'
+// 글은 한 줄이 한 덩이인 마크다운 글자로 저장한다. '- [ ] 할 일', '- 글머리', '1. 번호', '# 제목1', '## 제목2', '### 제목3', '> 인용', '---'. 글씨 색은 줄마다 '{#c8281e}글'
 const Blocks = (() => {
-  const PIC = /^!\[\[([\w-]+)\]\]$/, MARK = { todo: '- [ ] ', li: '- ', num: '1. ', h: '# ', quote: '> ' }, LIST = ['todo', 'li', 'num'];
+  const PIC = /^!\[\[([\w-]+)\]\]$/, MARK = { todo: '- [ ] ', li: '- ', num: '1. ', h: '# ', h2: '## ', h3: '### ', quote: '> ' }, LIST = ['todo', 'li', 'num'], isH = t => t[0] === 'h' && t !== 'hr', COL = /^\{(#[0-9a-f]{6})\}/i;
   function line(s) {
     const m = /^( *)(- \[[ xX]?\] ?|\[[ xX]?\] |[-*•] |\d{1,3}\. |#{1,3} |> )?(.*)$/.exec(s), k = m[2] || '', n = Math.min(m[1].length >> 1, 3); if (/^-{3,}$/.test(s.trim())) return { t: 'hr', n: 0, v: '' }; const pic = PIC.exec(s); if (pic) return { t: 'pic', n: 0, v: '', o: pic[1] };
-    return { t: !k ? 'p' : k.includes('[') ? 'todo' : /^\d/.test(k) ? 'num' : k[0] === '#' ? 'h' : k[0] === '>' ? 'quote' : 'li', n: k && LIST.some(t => MARK[t][0] === k[0] || /^[\d[*•]/.test(k)) ? n : 0, v: k ? m[3] : s, on: /[xX]/.test(k) };
+    const v = k ? m[3] : s, c = COL.exec(v); return { ...(c && { c: c[1] }), t: !k ? 'p' : k.includes('[') ? 'todo' : /^\d/.test(k) ? 'num' : k[0] === '#' ? ['h', 'h2', 'h3'][k.trim().length - 1] : k[0] === '>' ? 'quote' : 'li', n: k && LIST.some(t => MARK[t][0] === k[0] || /^[\d[*•]/.test(k)) ? n : 0, v: c ? v.slice(c[0].length) : v, on: /[xX]/.test(k) };
   }
   const parse = s => String(s || '').split('\n').map(line);
   function text(l) {
-    if (!l.some(b => b.v.trim() || b.t === 'hr' || b.t === 'pic')) return ''; const c = []; const out = l.map(b => { if (b.t !== 'num') c.length = Math.min(c.length, b.t === 'p' || b.t === 'h' ? 0 : b.n + 1); if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } return b.t === 'hr' ? '---' : b.t === 'pic' ? `![[${b.o}]]` : '  '.repeat(b.n) + (b.t === 'p' ? '' : b.t === 'todo' ? `- [${b.on ? 'x' : ' '}] ` : b.t === 'num' ? c[b.n] + '. ' : MARK[b.t]) + b.v; });
+    if (!l.some(b => b.v.trim() || b.t === 'hr' || b.t === 'pic')) return ''; const c = []; const out = l.map(b => { if (b.t !== 'num') c.length = Math.min(c.length, b.t === 'p' || isH(b.t) ? 0 : b.n + 1); if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } return b.t === 'hr' ? '---' : b.t === 'pic' ? `![[${b.o}]]` : '  '.repeat(b.n) + (b.t === 'p' ? '' : b.t === 'todo' ? `- [${b.on ? 'x' : ' '}] ` : b.t === 'num' ? c[b.n] + '. ' : MARK[b.t]) + (b.c && b.v ? `{${b.c}}` : '') + b.v; });
     while (out.length && !out.at(-1).trim()) out.pop(); return out.join('\n');
   }
   /** 표시를 뺀 글. 목록의 한 줄 소개에 쓴다 */
@@ -18,30 +18,37 @@ const Blocks = (() => {
   const HAN = '가나다라마바사아자차카타파하', han = k => HAN[(k - 1) % 14] + (k > 14 ? Math.ceil(k / 14) : ''), round = k => k <= 20 ? String.fromCharCode(0x245f + k) : `(${k})`;
   const NUMS = [[k => k + '.', k => k + ')', k => `(${k})`, round], [k => k + '.', k => han(k) + '.', k => k + ')', k => han(k) + ')']], DOTS = ['•', '-', '‧', '-'];
   const sign = (t, n, k, form) => t === 'num' ? NUMS[form ?? (Store.settings().num || 0)][n](k) : DOTS[n];
-  if (typeof module !== 'undefined') return { parse, text, plain, sign };
+  /** 색 표시만 뺀 마크다운. 다른 앱으로 내보낼 때 쓴다 */
+  const clean = s => String(s || '').replace(/^( *(?:- \[[ xX]\] |[-*•] |\d{1,3}\. |#{1,3} |> )?)\{#[0-9a-f]{6}\}/gim, '$1');
+  if (typeof module !== 'undefined') return { parse, text, plain, sign, clean };
 
   const solid = b => b?.t === 'hr' || b?.t === 'pic'; // 글을 쓸 수 없는 줄
   function edit({ value, on, ph = '', id, start, dock, pic, at }) {
     let l = parse(value); if (!value && start) l = [{ t: start, n: 0, v: '' }]; if (l.at(-1).t === 'pic') l.push({ t: 'p', n: 0, v: '' });
-    const box = h('div', { class: 'bks' }), list = h('div', { class: 'bkl' }), bar = h('div', { class: 'btb', role: 'toolbar', 'aria-label': '글 모양' }, h('button', { type: 'button', data: { t: 'tab' }, tabIndex: -1, onclick: () => turn(cur, 'tab') }, icon('tab'), 'Tab'), h('i', { class: 'bsep' }), [['todo', '체크', 'check'], ['li', '글머리', 'li'], ['num', '번호', 'num'], ['h', '제목', 'text'], ['quote', '인용', 'quote'], ['hr', '선', 'minus']].map(([t, n, ic]) => h('button', { type: 'button', data: { t }, tabIndex: -1, onclick: () => turn(cur, t) }, icon(ic), n)), h('i', { class: 'bsep' }), h('button', { type: 'button', data: { t: 'sym' }, tabIndex: -1, onclick: e => Sym.open(e.currentTarget, ta(cur)) }, icon('sym'), '기호'));
+    const box = h('div', { class: 'bks' }), list = h('div', { class: 'bkl' }), bar = h('div', { class: 'btb', role: 'toolbar', 'aria-label': '글 모양' }, h('button', { type: 'button', data: { t: 'tab' }, tabIndex: -1, onclick: () => turn(cur, 'tab') }, icon('tab'), 'Tab'), h('i', { class: 'bsep' }), [['todo', '체크', 'check'], ['li', '글머리', 'li'], ['num', '번호', 'num'], ['size', '글씨', 'text'], ['quote', '인용', 'quote'], ['hr', '선', 'minus']].map(([t, n, ic]) => h('button', { type: 'button', data: { t }, tabIndex: -1, onclick: e => t === 'size' ? look(e.currentTarget) : turn(cur, t) }, icon(ic), n)), h('i', { class: 'bsep' }), h('button', { type: 'button', data: { t: 'sym' }, tabIndex: -1, onclick: e => Sym.open(e.currentTarget, ta(cur)) }, icon('sym'), '기호'));
     // 아이폰은 단추를 누르는 순간 글 칸에서 커서를 빼고, 그러면 이 줄이 먼저 사라져 누른 것이 취소된다. 그래서 커서를 붙잡아 두고 손을 뗄 때 바로 바꾼다
     let hit = null; const under = e => { const t = e.changedTouches[0]; return document.elementFromPoint(t.clientX, t.clientY)?.closest('.btb button'); };
-    bar.addEventListener('mousedown', e => e.preventDefault()); bar.addEventListener('touchstart', e => { e.preventDefault(); hit = e.target.closest('button'); }, { passive: false }); bar.addEventListener('touchend', e => { e.preventDefault(); if (hit && under(e) === hit) hit.dataset.t === 'sym' ? hit.click() : turn(cur, hit.dataset.t); hit = null; }, { passive: false }); bar.addEventListener('touchcancel', () => { hit = null; });
+    bar.addEventListener('mousedown', e => e.preventDefault()); bar.addEventListener('touchstart', e => { e.preventDefault(); hit = e.target.closest('button'); }, { passive: false }); bar.addEventListener('touchend', e => { e.preventDefault(); if (hit && under(e) === hit) ['sym', 'size'].includes(hit.dataset.t) ? hit.click() : turn(cur, hit.dataset.t); hit = null; }, { passive: false }); bar.addEventListener('touchcancel', () => { hit = null; });
     let off, docked = false; box.addEventListener('focusin', () => { clearTimeout(off); box.classList.add('on'); if (!docked) { docked = true; dock?.(bar); } }); box.addEventListener('focusout', () => { clearTimeout(off); off = setTimeout(() => { if (!box.contains(document.activeElement)) { box.classList.remove('on'); docked = false; dock?.(null); } }, 300); });
     let cur = 0; const emit = () => on(text(l)), ta = i => list.children[i]?.querySelector('textarea');
     const focus = (i, at) => { const e = ta(i); if (!e) return; e.focus(); const p = at === 'end' ? e.value.length : at || 0; e.setSelectionRange(p, p); };
-    const nums = () => { const c = []; return l.map(b => { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || b.t === 'h' ? 0 : Math.min(c.length, b.n + 1); return c[b.n]; }); };
+    const nums = () => { const c = []; return l.map(b => { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || isH(b.t) ? 0 : Math.min(c.length, b.n + 1); return c[b.n]; }); };
     function draw(i, at) { const c = nums(); fill(list, l.map((b, j) => row(b, j, c[j]))); if (i != null) focus(i, at); $$('textarea', list).forEach(grow); mark(); }
-    const mark = () => $$('button', bar).forEach(b => b.setAttribute('aria-pressed', l[cur]?.t === b.dataset.t));
+    const mark = () => $$('button', bar).forEach(b => b.setAttribute('aria-pressed', b.dataset.t === 'size' ? !!l[cur] && (isH(l[cur].t) || !!l[cur].c) : l[cur]?.t === b.dataset.t));
+    // 글씨: 제목1~3과 본문, 그리고 색. 쓰던 줄에 바로 적용되고 창은 이어서 고를 수 있게 남는다
+    function look(at) {
+      const e = ta(cur); if (!e) return; const box = h('div', { class: 'lk' }), draw = () => fill(box, h('div', { class: 'lks', role: 'group', 'aria-label': '글씨 크기' }, [['h', '제목1'], ['h2', '제목2'], ['h3', '제목3'], ['p', '본문']].map(([t, n]) => h('button', { type: 'button', class: 'lk-' + t, 'aria-pressed': t === 'p' ? !isH(l[cur].t) : l[cur].t === t, onclick: () => { if (t === 'p' ? isH(l[cur].t) : l[cur].t !== t) turn(cur, t === 'p' ? l[cur].t : t); draw(); } }, n))),
+        h('div', { class: 'sw', role: 'group', 'aria-label': '글씨 색' }, ['#000000', ...V.colors('pen').filter(c => !/^#(000000|111111|1b1b1f)$/i.test(c))].map((c, i) => h('button', { type: 'button', 'aria-label': i ? '글씨 색 ' + c : '글씨 색 기본', 'aria-pressed': i ? l[cur].c === c : !l[cur].c, style: '--c:' + c, onclick: () => { if (i) l[cur].c = c; else delete l[cur].c; list.children[cur].style.color = i ? c : ''; list.children[cur].classList.toggle('co', !!i); mark(); emit(); draw(); } })))); draw(); Sym.pop(at, box, e);
+    }
     // Tab: 한 단계 아래로. 더 내릴 데가 없으면 맨 앞으로 돌아온다. 보통 글은 바로 위 목록의 하위 글머리가 된다
     function indent(i) { const b = l[i], u = l[i - 1]; if (!b || solid(b)) return; if (LIST.includes(b.t)) b.n = b.n >= 3 ? 0 : b.n + 1; else { b.t = 'li'; b.n = u && LIST.includes(u.t) ? Math.min(3, u.n + 1) : 0; } }
     // 같은 단추를 다시 누르면 보통 글로 돌아간다
     function turn(i, t) { const b = l[i] || l.at(-1), at = ta(i)?.selectionStart; if (t === 'hr') { l.splice(i + 1, 0, { t: 'hr', n: 0, v: '' }, { t: 'p', n: 0, v: '' }); if (!b.v && b.t === 'p') { l.splice(i, 1); i--; } draw(i + 2, 0); return emit(); } if (t === 'tab') indent(i); else { b.t = b.t === t ? 'p' : t; if (!LIST.includes(b.t)) b.n = 0; }
       const c = nums(), e = ta(i); l.forEach((q, j) => { if (!solid(q)) dress(list.children[j], q, c[j]); }); if (!e) return draw(i, at); // 쓰던 칸은 그대로 두고 앞의 표시만 바꿔야 키보드와 한글 조합이 끊기지 않는다
       if (e.value !== b.v) e.value = b.v; if (document.activeElement !== e) focus(i, at ?? 'end'); e.refit?.(); grow(e); mark(); emit(); }
-    const hint = b => l.length === 1 ? ph || (b.t === 'todo' ? '할 일' : '글을 쓰세요') : b.t === 'todo' ? '할 일' : b.t === 'h' ? '제목' : '';
+    const hint = b => l.length === 1 ? ph || (b.t === 'todo' ? '할 일' : '글을 쓰세요') : b.t === 'todo' ? '할 일' : isH(b.t) ? { h: '제목1', h2: '제목2', h3: '제목3' }[b.t] : '';
     function dress(r, b, no) {
-      r.className = `bk ${b.t}${b.on ? ' on' : ''}`; r.style.setProperty('--n', b.n); const e = r.querySelector('textarea'); while (r.firstChild !== e) r.firstChild.remove(); e.placeholder = hint(b);
+      r.className = `bk ${b.t}${isH(b.t) ? ' hd' : ''}${b.on ? ' on' : ''}${b.c ? ' co' : ''}`; r.style.color = b.c || ''; r.style.setProperty('--n', b.n); const e = r.querySelector('textarea'); while (r.firstChild !== e) r.firstChild.remove(); e.placeholder = hint(b);
       const m = b.t === 'todo' ? h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': !!b.on, 'aria-label': b.v || '할 일', onclick: ev => { b.on = !b.on; ev.currentTarget.setAttribute('aria-checked', b.on); r.classList.toggle('on', b.on); emit(); } }) : b.t === 'li' ? h('i', {}, sign('li', b.n)) : b.t === 'num' ? h('i', {}, sign('num', b.n, no)) : null; if (m) e.before(m); return r;
     }
     function row(b, i, no) {
@@ -54,11 +61,11 @@ const Blocks = (() => {
         if (e.value.includes('\n')) { // 줄을 바꾸면 새 덩이가 된다. 여러 줄을 붙여넣어도 같다
           const before = e.value.slice(0, e.selectionStart).split('\n'), parts = e.value.split('\n'), empty = parts.length === 2 && !parts.join('').trim() && b.t !== 'p';
           if (empty) { b.v = ''; if (b.n) b.n--; else b.t = 'p'; draw(i, 0); return emit(); } // 빈 목록 줄에서 줄을 바꾸면 목록이 끝난다
-          const more = parts.slice(1).map(s => { const q = line(s); return q.t === 'p' && LIST.includes(b.t) ? { t: b.t, n: b.n, v: s } : q; }); b.v = parts[0]; l.splice(i + 1, 0, ...more);
+          const more = parts.slice(1).map(s => { const q = line(s); return q.t === 'p' && LIST.includes(b.t) ? { t: b.t, n: b.n, v: s, c: b.c } : q.t === 'p' && b.t === 'p' && b.c ? { ...q, c: b.c } : q; }); b.v = parts[0]; l.splice(i + 1, 0, ...more);
           const k = i + before.length - 1; draw(k, Math.max(0, before.at(-1).length - ((parts[k - i]?.length || 0) - l[k].v.length))); return emit();
         }
-        if (b.t === 'p') { const q = line(e.value); if (q.t !== 'p') { Object.assign(b, q); if (q.t === 'hr') { l.splice(i + 1, 0, { t: 'p', n: 0, v: '' }); draw(i + 1, 0); } else draw(i, 0); return emit(); } }
-        if (e.value === '/') menu(e, [['todo', '체크리스트'], ['li', '글머리 목록'], ['num', '번호 목록'], ['h', '제목'], ['quote', '인용'], ['hr', '구분선']].map(([t, n]) => ({ label: n, do: () => { b.v = ''; turn(i, t); } }))); else if (popAt === e) closeMenu();
+        if (b.t === 'p') { const q = line(e.value); if (q.t !== 'p') { Object.assign(b, q, { c: b.c || q.c }); if (q.t === 'hr') { l.splice(i + 1, 0, { t: 'p', n: 0, v: '' }); draw(i + 1, 0); } else draw(i, 0); return emit(); } }
+        if (e.value === '/') menu(e, [['todo', '체크리스트'], ['li', '글머리 목록'], ['num', '번호 목록'], ['h', '제목1'], ['h2', '제목2'], ['h3', '제목3'], ['quote', '인용'], ['hr', '구분선']].map(([t, n]) => ({ label: n, do: () => { b.v = ''; turn(i, t); } }))); else if (popAt === e) closeMenu();
         put();
       });
       e.addEventListener('keydown', k => {
@@ -75,7 +82,7 @@ const Blocks = (() => {
     box.addEventListener('click', e => { if (e.target === box || e.target === list) { if (solid(l.at(-1))) { l.push({ t: 'p', n: 0, v: '' }); draw(); } focus(l.length - 1, 'end'); } });
     return box;
   }
-  return { parse, text, plain, sign, edit, grow: r => $$('.bkl textarea', r).forEach(grow) };
+  return { parse, text, plain, sign, clean, isH, edit, grow: r => $$('.bkl textarea', r).forEach(grow) };
 })();
 
 const Doc = (() => {
@@ -137,10 +144,10 @@ const Doc = (() => {
     for (const [n, v] of [...propsOf(i).map(([k, n]) => [n, ptext(i, k)]), ['날짜', i.bib?.date], ['상태', i.st], ['주제', i.topics?.join(', ')]]) if (v) { room(17); g.font = F(9.5); g.fillStyle = '#6c6c70'; g.fillText(n, M, y + 2); put(v, { s: 9.5, x: 70 }); }
     y += 6; g.fillStyle = '#e5e5ea'; g.fillRect(M, y, W - M * 2, .8); y += 8; const head = n => { room(50); y += 10; put(n, { s: 13.5, b: 700 }); y += 2; };
     for (const [k, n] of fieldsOf(i)) { const l = Blocks.parse(i.f?.[k]); if (!l.some(b => b.v.trim())) continue; head(n); const c = [];
-      for (const b of l) { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || b.t === 'h' ? 0 : Math.min(c.length, b.n + 1); const x = b.n * 16; room(18);
-        if (b.t === 'hr') { g.fillStyle = '#c7c7cc'; g.fillRect(M, y + 7, W - M * 2, .7); y += 15; continue; } if (b.t === 'h') { y += 4; put(b.v, { s: 11.5, b: 700 }); continue; }
+      for (const b of l) { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || Blocks.isH(b.t) ? 0 : Math.min(c.length, b.n + 1); const x = b.n * 16; room(18);
+        if (b.t === 'hr') { g.fillStyle = '#c7c7cc'; g.fillRect(M, y + 7, W - M * 2, .7); y += 15; continue; } if (Blocks.isH(b.t)) { y += 4; put(b.v, { s: { h: 14, h2: 12.5, h3: 11.2 }[b.t], b: 700, c: b.c }); continue; }
         if (b.t === 'todo') { g.lineWidth = 1; g.strokeStyle = '#1b1b1f'; g.beginPath(); g.roundRect(M + x + .5, y + 3.5, 9, 9, 2); if (b.on) { g.fillStyle = '#1b1b1f'; g.fill(); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(M + x + 2.6, y + 8); g.lineTo(M + x + 4.4, y + 10); g.lineTo(M + x + 7.6, y + 5.8); } g.stroke(); } else if (b.t !== 'p' && b.t !== 'quote') { g.font = F(10.5); g.fillStyle = '#1b1b1f'; g.fillText(Blocks.sign(b.t, b.n, c[b.n]), M + x, y + 2.1); } else if (b.t === 'quote') { g.fillStyle = '#1b1b1f'; g.fillRect(M, y + 1, 1.6, 15); }
-        put(b.v, { x: b.t === 'p' ? 0 : x + 16, c: b.on || b.t === 'quote' ? '#6c6c70' : undefined, strike: b.on }); } }
+        put(b.v, { x: b.t === 'p' ? 0 : x + 16, c: b.c || (b.on || b.t === 'quote' ? '#6c6c70' : undefined), strike: b.on }); } }
     const q = V.all('q'), n = V.all('n').filter(x => x.o.v || x.o.q || x.o.im?.length), pg = x => V.name(x.p); if (q.length) { head('옮길 문장'); for (const x of q) { put(x.o.x, { x: 10 }); if (x.o.v) put(x.o.v, { x: 10, s: 9.5, c: '#6c6c70' }); put(pg(x), { x: 10, s: 8.5, c: '#6c6c70' }); y += 5; } }
     if (n.length) { head('메모와 캡처'); for (const x of n) { for (const m of await V.images(x.o)) { let w = Math.min(W - M * 2, m.width / 2.2), t = w * m.height / m.width; if (t > 420) { w *= 420 / t; t = 420; } room(t + 24); g.drawImage(m, M, y, w, t); g.strokeStyle = '#e5e5ea'; g.lineWidth = .6; g.strokeRect(M, y, w, t); y += t + 5; } if (x.o.q) put(x.o.q, { s: 9, c: '#6c6c70' }); if (x.o.v) put(x.o.v); put(pg(x), { s: 8.5, c: '#6c6c70' }); y += 7; } }
     const R = Cite.all(); if (R.length) { head('참고 논문'); for (const x of R) { const m = x.o.im && await Media.load(Media.src(x.o.im)); if (m) { let w = Math.min(W - M * 2, m.width / 2.2), t = w * m.height / m.width; if (t > 420) { w *= 420 / t; t = 420; } room(t + 24); g.drawImage(m, M, y, w, t); y += t + 5; } if (x.o.q) put(x.o.q, { x: 10 }); put(x.o.v, { s: 8.5, c: '#6c6c70' }); y += 7; } }

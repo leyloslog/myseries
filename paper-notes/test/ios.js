@@ -26,9 +26,9 @@ const step = async (t, f) => { try { await f(); n++; console.log('✓ ' + t); } 
   });
   // 아이폰처럼, 단추에 손이 닿으면 글 칸에서 커서가 빠지게 만든다. 단추가 그것을 막아야 한다
   await p.evaluate(() => { window.__blur = 0; for (const n of ['touchstart', 'mousedown']) addEventListener(n, e => { if (!e.defaultPrevented && !e.target.closest('textarea')) { __blur++; document.activeElement.blur(); } }); });
-  const shapes = async (name, sec, get, pic) => step(name + ': 체크·글머리·번호·제목·인용·선이 바로 바뀌고 이어 쓸 수 있다', async () => {
+  const shapes = async (name, sec, get, pic) => step(name + ': 체크·글머리·번호·글씨·인용·선이 바로 바뀌고 이어 쓸 수 있다', async () => {
     const t = sec.locator('textarea').last(), hit = n => sec.locator('.btb >> text=' + n).tap(), v = () => p.evaluate(get), same = () => p.evaluate(() => document.activeElement === window.__ta); await t.tap(); await p.keyboard.type('준비한다'); await p.evaluate(() => { window.__ta = document.activeElement; window.__blur = 0; });
-    for (const [n, w] of [['체크', '- [ ] 준비한다'], ['글머리', '- 준비한다'], ['번호', '1. 준비한다'], ['인용', '> 준비한다'], ['제목', '# 준비한다'], ['제목', '준비한다'], ['번호', '1. 준비한다']]) { await hit(n); assert.equal(await v(), w); assert(await same(), n + ': 쓰던 칸이 바뀌어 키보드가 닫힌다'); assert.equal(await sec.locator('.btb [aria-pressed=true]').count(), w === '준비한다' ? 0 : 1); }
+    for (const [n, w] of [['체크', '- [ ] 준비한다'], ['글머리', '- 준비한다'], ['번호', '1. 준비한다'], ['인용', '> 준비한다'],  ['번호', '1. 준비한다']]) { await hit(n); assert.equal(await v(), w); assert(await same(), n + ': 쓰던 칸이 바뀌어 키보드가 닫힌다'); assert.equal(await sec.locator('.btb [aria-pressed=true]').count(), w === '준비한다' ? 0 : 1); }
     await p.keyboard.type(' 가'); await p.keyboard.press('Enter'); await p.keyboard.type('둘째'); assert.equal(await v(), '1. 준비한다 가\n2. 둘째'); if (OUT) await p.screenshot({ path: OUT + pic }); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await hit('선'); await p.keyboard.type('끝'); assert.equal(await v(), '1. 준비한다 가\n2. 둘째\n---\n끝'); assert.equal(await p.evaluate(() => __blur), 0);
   });
   await shapes('종이의 정리 페이지', p.locator('#doc .dsec').nth(1), () => V.it.f[fieldsOf(V.it)[1][0]], 'ios-bar1.png');

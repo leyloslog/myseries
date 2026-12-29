@@ -34,7 +34,7 @@ const Exp = (() => {
   }
   // 정리 칸에 적은 내용을 EndNote의 노트 칸으로 함께 보낸다
   async function withNotes(i) {
-    const L = fieldsOf(i).filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${i.f[k].replace(/\n+/g, ' / ')}`); L.unshift(...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `[${n}] ${ptext(i, k)}`)); if (i.st) L.unshift(`[상태] ${i.st}`);
+    const L = fieldsOf(i).filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${Blocks.clean(i.f[k]).replace(/\n+/g, ' / ')}`); L.unshift(...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `[${n}] ${ptext(i, k)}`)); if (i.st) L.unshift(`[상태] ${i.st}`);
     for (const [k, d] of [...await Store.readAnn(i.id)].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) if (k.startsWith('a~')) for (const o of d.o) if (o.t === 'q' && !o.x1 && o.r) L.push(`[옮길 문장, ${i.first ? +i.first + +k.split('~')[1].slice(1) - 1 : k.split('~')[1].slice(1)}쪽] ${o.x}${o.v ? ' → ' + o.v : ''}`);
     return { ...i.bib, title: titleOf(i), keywords: [...new Set([...(i.bib?.keywords || []), ...(i.topics || [])])], notes: L.join('\n') };
   }
@@ -47,7 +47,7 @@ const Exp = (() => {
   function notesText(i, quotes, memos, rf, wrote = []) {
     const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', i.kind === 'score' && Song.text(i) ? `- 키와 송폼:\n  - ${Song.text(i)}` : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
-    for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
+    for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', Blocks.clean(i.f?.[k]) || '(비어 있음)', '');
     if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
     const ws = Words.of(i.id); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
@@ -78,15 +78,16 @@ const Exp = (() => {
     pages.forEach((p, i) => { if (!p.n) p._pg = doc.insertPage(i, [p.w, p.h]); });
     const N = P.PDFNumber.of, op = (n, ...a) => P.PDFOperator.of(n, a.map(v => typeof v === 'number' ? N(+v.toFixed(3)) : v)), O = P.PDFOperatorNames;
     const mul = doc.context.register(doc.context.obj({ Type: 'ExtGState', BM: 'Multiply' })), tm = new Map(), box = new Map();
-    for (const p of pages) {
-      const os = [...p.objs.values()], pg = p._pg; let a = V.ml, b = V.mr;
+    const kept = new Map(), each = pages.flatMap(p => { const l = Sheet.cuts(p); return l.map(([y0, y1], i) => ({ p, y0, y1, i, n: l.length })); });
+    for (const { p: p0, y0, y1, i: part1, n: parts } of each) { // 길어진 글 노트는 보통 쪽 크기로 나누고, 다음 쪽으로 넘어간 것은 양쪽에 이어 그린다
+      const p = V.full(p0), os = [...p.objs.values()], pg = part1 ? doc.insertPage(doc.getPages().indexOf(p0._pg) + part1, [p.w, p.h]) : p._pg, cut = parts > 1, hd = cut ? 0 : Song.head(p0); let a = V.ml, b = V.mr;
       for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : 'nti'.includes(o.t) ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
-      const t = p.n ? (await pj.getPage(p.n)).getViewport({ scale: 1 }).transform : [1, 0, 0, -1, 0, p.h], m = inv(t), pt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; tm.set(p.key, { pg, pt });
-      const c1 = pt(-a, 0), c2 = pt(p.w + b, p.h), X = Math.min(c1[0], c2[0]), Y = Math.min(c1[1], c2[1]), W = Math.abs(c1[0] - c2[0]), H = Math.abs(c1[1] - c2[1]); pg.setMediaBox(X, Y, W, H); pg.setCropBox(X, Y, W, H);
-      const L = [op('q'), op('cm', ...m)], fillC = c => op('rg', ...rgb(c)), rect = (x, y, w, h) => { L.push(op('re', x, y, w, h), op('f')); };
+      const t = p.n ? (await pj.getPage(p.n)).getViewport({ scale: 1 }).transform : [1, 0, 0, -1, 0, p.h], m = inv(t), pt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; if (!part1) tm.set(p.key, { pg, pt }); const T = cut ? y0 - (part1 ? 30 : 0) : -hd, B = cut ? T + Sheet.basic(p) : p.h;
+      const c1 = pt(-a, T), c2 = pt(p.w + b, B), X = Math.min(c1[0], c2[0]), Y = Math.min(c1[1], c2[1]), W = Math.abs(c1[0] - c2[0]), H = Math.abs(c1[1] - c2[1]); pg.setMediaBox(X, Y, W, H); pg.setCropBox(X, Y, W, H);
+      const L = [op('q'), op('cm', ...m), ...(cut ? [op('re', -a, y0, a + p.w + b, y1 - y0), op('W'), op('n')] : [])], fillC = c => op('rg', ...rgb(c)), rect = (x, y, w, h) => { L.push(op('re', x, y, w, h), op('f')); };
       const ruled = (x, w) => { if (w <= 0) return; L.push(op('rg', 1, 1, 1)); rect(x, 0, w, p.h); const k = it.paper || 'line'; if (k === 'none') return; L.push(op('RG', .84, .84, .86), op('w', .5)); const gp = it.gap || 1, sq = 16.5 * gp, ln = (x1, y1, x2, y2) => L.push(op('m', x1, y1), op('l', x2, y2), op('S')); if (k === 'line') for (let y = 33 * gp; y < p.h; y += 22 * gp) ln(x, y, x + w, y); else if (k === 'staff') for (let y = 30; y + 28 < p.h; y += 74) for (let i = 0; i < 5; i++) ln(x, y + i * 7, x + w, y + i * 7); else if (k === 'grid') { for (let y = 0; y < p.h; y += sq) ln(x, y, x + w, y); for (let q = x; q <= x + w; q += sq) ln(q, 0, q, p.h); } else { L.push(op('rg', .7, .7, .73)); for (let y = sq / 2; y < p.h; y += sq) for (let q = x + sq / 2; q < x + w; q += sq) rect(q, y, .9, .9); } };
       ruled(-a, a); ruled(p.w, b); if (!p.n && !p.txt) ruled(0, p.w); if (p.txt) { L.push(op('rg', 1, 1, 1)); rect(0, 0, p.w, p.h); }
-      const img = async (cd, x, y) => { const e = await (cd.url.startsWith('data:image/jpeg') ? doc.embedJpg(cd.url) : doc.embedPng(cd.url)), name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
+      const img = async (cd, x, y) => { let e = kept.get(cd.url); if (!e) kept.set(cd.url, e = await (cd.url.startsWith('data:image/jpeg') ? doc.embedJpg(cd.url) : doc.embedPng(cd.url))); const name = pg.node.newXObject('YBI', e.ref); L.push(op('q'), op('cm', cd.w, 0, 0, -cd.h, x, y + cd.h), op('Do', name), op('Q')); };
       if (Sheet.has(p, 'b')) await img(await Sheet.image(p, 0, 0, 'b'), 0, 0);
       for (const o of os) if (o.t === 'i') { const u = await Media.card(o); if (!u) continue; await img({ url: u, w: o.w, h: o.h }, o.x, o.y); if (o.k === 'y') { const A = pt(o.x, o.y), B = pt(o.x + o.w, o.y + o.h); pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[0], B[0]), Math.max(A[1], B[1])], Border: [0, 0, 0], A: { Type: 'Action', S: 'URI', URI: P.PDFString.of(Media.link(o)) } }))); } }
       if (os.some(o => o.k === 'h')) { const gs = pg.node.newExtGState('YB', mul); L.push(op('q'), op('gs', gs)); for (const o of os) { if (o.t === 'm' && o.k === 'h') { L.push(fillC(o.c)); o.r.forEach(r => rect(...r)); } else if (o.t === 's' && o.k === 'h') stroke(o); } L.push(op('Q')); }
@@ -98,7 +99,7 @@ const Exp = (() => {
       for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'g') { L.push(fillC(o.c)); Music.trace(o, (c, ...n) => L.push(op(c, ...n))); } else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
       if (Sheet.has(p, 't')) await img(await Sheet.image(p, a, b, 't'), -a, 0);
       for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c, false, await V.images(o)), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#000000', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
-      for (const t of Song.tags(p)) await img(t, t.x, t.y);
+      for (const t of cut && part1 ? [] : Song.tags(p0)) await img(t, t.x, t.y);
       L.push(op('Q')); pg.pushOperators(...L);
     }
     for (const [o, [pg, u, v]] of box) { const d = o.to.i === it.id && tm.get(o.to.p); if (!d) continue; pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(u[0], v[0]), Math.min(u[1], v[1]), Math.max(u[0], v[0]), Math.max(u[1], v[1])], Border: [0, 0, 0], Dest: [d.pg.ref, 'XYZ', null, d.pt(0, Math.max(0, o.to.y - 40))[1], null] }))); }

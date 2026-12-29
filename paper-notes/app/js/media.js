@@ -77,15 +77,20 @@ const Media = (() => {
   function draw(p) {
     if (!p.pics) return; const seen = new Set(), late = [];
     for (const o of p.objs.values()) if (o.t === 'i') {
-      seen.add(o.id); if (V.it.kind === 'score' && !o.k) Music.photo(o); let e = els.get(o.id), y = o.y; const r = row(p, o.id);
+      seen.add(o.id); if (V.it.kind === 'score' && !o.k) Music.photo(o); let e, y = o.y; const r = row(p, o.id);
       if (r) { const t = txt(p), k = +t.style.getPropertyValue('--k') || 1; r.style.height = o.h * k + 'px'; const a = r.getBoundingClientRect(), b = p.sheet.getBoundingClientRect(); y = (a.top - b.top) / V.z; if (p.moved && Math.abs(y - o.y) > 1.5) late.push([o, n1(y)]); }
-      if (!e || e.parentNode !== p.pics) { e = h('div', { class: 'pic' }); p.pics.append(e); els.set(o.id, e); }
-      const u = src(o.im), key = [o.im, !!u, o.v, o.k, o.k === 'r' && o.q && Math.round(o.w)].join(); if (e.key !== key) { e.key = key; e.classList.toggle('mov', !!o.k && o.k !== 'r'); e.classList.toggle('cref', o.k === 'r'); if (o.k === 'r') Cite.fill(e, o, u); else fill(e, u ? h('img', { src: u, alt: o.v || '사진' }) : !o.k && h('span', {}, '사진을 받는 중'), o.k && h('b', {}, o.v || (o.k === 'y' ? '유튜브 영상' : '동영상'))); }
-      if (o.k === 'r') e.style.cssText = ''; const st = `${o.k === 'r' ? `--cap:${Cite.CAP * V.z}px;` : ''}left:${(V.ml + o.x) * V.z}px;top:${V.mapY(p, y)}px;width:${o.w * V.z}px;height:${o.h * V.z}px`; e.style.cssText = st; e.hidden = p.creases.some(c => y > c.y0 && y < c.y1); knob(p, o, st, e.hidden);
+      if (r) r.classList.toggle('to', o.k === 'r');
+      e = look(p, o, o.id, y); knob(p, o, e.st, e.hidden);
     }
+    for (const o of V.spill(p)) if (o.t === 'i') { const k = o.id + '~' + p.key; seen.add(k); look(p, o, k, o.y); } // 앞 쪽에서 넘어온 부분
     for (const e of [...p.pics.children]) if (![...seen].some(i => els.get(i) === e)) e.remove();
     $$('[data-pic]', p.over).forEach(e => { if (!seen.has(e.dataset.pic)) { e.remove(); if (on?.id === e.dataset.pic) stop(); } });
     if (p.moved && p.txt) { p.moved = 0; if (late.length) queueMicrotask(() => { const ops = late.map(([o, y]) => [p.objs.get(o.id), y]).filter(x => x[0]).map(([c, y]) => ({ p, id: c.id, b: c, a: { ...c, y } })); if (V.pages.includes(p)) V.apply(ops, false); }); setTimeout(() => V.pages.includes(p) && p.sheet && Sheet.fit(p, true), 0); }
+  }
+  function look(p, o, id, y) {
+      let e = els.get(id); if (!e || e.parentNode !== p.pics) { e = h('div', { class: 'pic' }); p.pics.append(e); els.set(id, e); }
+      const u = src(o.im), key = [o.im, !!u, o.v, o.k, o.k === 'r' && o.q && Math.round(o.w)].join(); if (e.key !== key) { e.key = key; e.classList.toggle('mov', !!o.k && o.k !== 'r'); e.classList.toggle('cref', o.k === 'r'); if (o.k === 'r') Cite.fill(e, o, u); else fill(e, u ? h('img', { src: u, alt: o.v || '사진' }) : !o.k && h('span', {}, '사진을 받는 중'), o.k && h('b', {}, o.v || (o.k === 'y' ? '유튜브 영상' : '동영상'))); }
+      if (o.k === 'r') e.style.cssText = ''; const st = `${o.k === 'r' ? `--cap:${Cite.CAP * V.z}px;` : ''}left:${(V.ml + o.x) * V.z}px;top:${V.mapY(p, y)}px;width:${o.w * V.z}px;height:${o.h * V.z}px`; e.style.cssText = st; e.st = st; e.hidden = p.creases.some(c => y > c.y0 && y < c.y1); return e;
   }
   // 재생 단추, 재생 중인 동영상, 고른 것의 테두리
   function knob(p, o, st, hide) {
@@ -99,7 +104,7 @@ const Media = (() => {
     if (!f) {
       f = h('div', { class: 'pbox', data: { pic: o.id } }, h('i', { class: 'psz', 'aria-label': '크기 바꾸기' })); const inl = !!row(p, o.id);
       f.addEventListener('pointerdown', () => V.hidePop(), true); f.addEventListener('pointerup', () => setTimeout(acts, 0));
-      if (inl) f.addEventListener('pointerdown', e => e.stopPropagation()); else V.drag(f, p, o.id, (c, dx, dy) => ({ x: n1(clamp(c.x + dx, 20 - c.w - V.ml, p.w + V.mr - 20)), y: n1(clamp(c.y + dy, 20 - c.h, p.h - 20)) }), (b, a) => ride(p, b, a));
+      if (inl) f.addEventListener('pointerdown', e => e.stopPropagation()); else V.drag(f, p, o.id, (c, dx, dy) => ({ x: n1(clamp(c.x + dx, 20 - c.w - V.ml, p.w + V.mr - 20)), y: n1(V.reach(p, c.y + dy, 20 - c.h, p.h - 20)) }), (b, a) => ride(p, b, a));
       V.drag(f.firstChild, p, o.id, (c, dx, dy) => { const r = c.h / c.w, w = n1(clamp(c.w + (Math.abs(dx) > Math.abs(dy / r) ? dx : dy / r), 40, inl ? p.w - 68 : p.w + V.mr + V.ml)); p.moved = 1; return { w, h: n1(o.k === 'r' && o.q ? Cite.tall(o, w) : w * r) }; }, (b, a) => ride(p, b, a)); p.over.append(f);
     }
     f.style.cssText = st; f.hidden = hide;
@@ -107,9 +112,9 @@ const Media = (() => {
 
   // 사진 위에 쓴 필기와 음표는 사진을 옮기거나 키울 때 함께 움직인다
   function ride(p, b, a) {
-    const k = a.w / b.w, X = x => a.x + (x - b.x) * k, Y = y => a.y + (y - b.y) * k; if (p.txt || b.x === a.x && b.y === a.y && k === 1) return []; return [...p.objs.values()].flatMap(o => {
+    const k = a.w / b.w, X = x => a.x + (x - b.x) * k, Y = y => a.y + (y - b.y) * k; if (p.txt || b.x === a.x && b.y === a.y && k === 1) return []; const q = V.next(p), low = q && b.y + b.h > p.h ? ride(q, { ...b, y: b.y - p.h, x: b.x + (q.w - p.w) / 2 }, { ...a, y: a.y - p.h, x: a.x + (q.w - p.w) / 2 }) : []; return [...low, ...[...p.objs.values()].flatMap(o => {
       if (o.t !== 's' && o.t !== 'g') return []; const q = o.t === 's' ? Ink.pts(o).box : Music.box(o), x = (q[0] + q[2]) / 2, y = (q[1] + q[3]) / 2; if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) return [];
-      return [{ p, id: o.id, b: o, a: o.t === 'g' ? { ...o, x: n1(X(o.x)), y: +Y(o.y).toFixed(2), z: +(o.z * k).toFixed(3) } : { ...o, w: +(o.w * k).toFixed(2), d: Ink.encode(Ink.pts(o).p.map(v => [X(v[0]), Y(v[1]), v[2]])) } }]; });
+      return [{ p, id: o.id, b: o, a: o.t === 'g' ? { ...o, x: n1(X(o.x)), y: +Y(o.y).toFixed(2), z: +(o.z * k).toFixed(3) } : { ...o, w: +(o.w * k).toFixed(2), d: Ink.encode(Ink.pts(o).p.map(v => [X(v[0]), Y(v[1]), v[2]])) } }]; })];
   }
 
   // ───────── 고르기
@@ -125,6 +130,7 @@ const Media = (() => {
     if (o.k === 'v' && !V.all('i').some(x => x.o.f === o.f)) Store.dropMedia(it, o.f);
   }
   function acts() {
+    if (sel && !sel.p.objs.has(sel.id)) { const q = V.holds(sel.id); if (!q) return; sel = { p: q, id: sel.id }; draw(q); } // 끌어서 다른 쪽으로 옮긴 뒤
     const p = sel?.p, o = p?.objs.get(sel.id), f = o && $(`.pbox[data-pic="${o.id}"]`, p.over); if (!f) return; const r = f.getBoundingClientRect(), a = (n, g) => h('button', { type: 'button', onclick: () => { V.hidePop(); g(); } }, n), inl = !!row(p, o.id), W = inl ? p.w - 68 : p.w - 24;
     V.pop((r.left + r.right) / 2, r.bottom, h('div', { class: 'acts' }, V.it.kind === 'score' && !o.k && [a('악보 그리기', () => Pad.open([{ p, o: o.id }])), a('여러 개 고르기', () => Pad.choose({ p, o: o.id })), a('키와 송폼', () => Song.start(p, [[p.key, o.id]]))], o.k === 'r' && a('논문 보기', () => Cite.open(o.src.i, o.src)), o.k && o.k !== 'r' && a('이름', () => name(p, o)), o.k === 'y' && phone()?.video && h('a', { href: link(o), target: '_blank', rel: 'noopener' }, '유튜브에서 열기'), inl && [a('위로', () => shift(-1)), a('아래로', () => shift(1))], Math.abs(o.w - W) > 2 && a('쪽 너비로', () => { p.moved = 1; const b = p.objs.get(o.id), H = n1(o.k === 'r' && o.q ? Cite.tall(o, W) : W * o.h / o.w), a = { ...b, x: inl ? 34 : 12, w: W, h: H, ...(!inl && { y: n1(clamp(o.y, 0, Math.max(0, p.h - H))) }) }; V.apply([{ p, id: o.id, b, a }, ...ride(p, b, a)]); acts(); }), a('지우기', drop)));
   }
@@ -146,6 +152,12 @@ const Media = (() => {
     const x = o.w / 2, y = o.h / 2, r = Math.min(24, o.h / 5); g.fillStyle = '#000000a0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - r * .3, y - r * .45); g.lineTo(x + r * .5, y); g.lineTo(x - r * .3, y + r * .45); g.fill(); g.font = '600 11px "Pretendard Variable",sans-serif'; g.fillStyle = '#fff'; g.shadowBlur = 4; g.shadowColor = '#000'; g.fillText(o.v || (o.k === 'y' ? '유튜브 영상' : '동영상'), 10, o.h - 10, o.w - 20); return c.toDataURL('image/jpeg', .85);
   }
   async function paint(g, p) { for (const o of p.objs.values()) if (o.t === 'i') { const m = await load(await card(o)); if (m) g.drawImage(m, o.x, o.y, o.w, o.h); } }
+  /** 사진마다 새 쪽을 만들어 after 다음에 넣는다. 쪽은 사진 크기에 맞춘다 */
+  async function pages(files, after) {
+    const it = V.it, l = files.filter(isPic), ref = after || V.pages.at(-1), w = ref?.w || 595; let at = after || V.pages.at(-1), first = null; if (!l.length) return toast('사진이 없습니다');
+    for (const [i, f] of l.entries()) { if (l.length > 1) toast(`사진을 넣는 중 (${i + 1}/${l.length})`); try { const c = await decode(f, 2000), H = Math.round(w * c.height / c.width); if (V.it !== it) return; at = V.insert(at || { key: '' }, { w, h: H }); first ||= at; V.add(at, { t: 'i', im: keep(c), x: 0, y: 0, w, h: H }, false); } catch (e) { console.warn(e); toast(`${f.name || '사진'}: 열 수 없습니다`); } }
+    if (first) { V.goto({ p: first.key, y: 0 }); toast(`사진 ${l.length}장을 쪽으로 넣었습니다`); }
+  }
   /** 사진 여러 장을 한 자료(PDF)로 묶는다. 한 장이 한 쪽이다 */
   async function pdf(files) {
     const d = await PDFLib.PDFDocument.create(), bad = []; let n = 0;
@@ -174,6 +186,6 @@ const Media = (() => {
     });
   }
   async function cite(o, c, at = spot()) { const n = put(at, { k: 'r', ...o, ...(c && { im: keep(c) }) }, c ? c.height / c.width : 1); if (n) { V.goto({ p: at.p.key, y: Math.max(0, n.y - 60) }); toast('노트에 넣었습니다. 누르면 논문의 그 자리가 열리고, 길게 누르면 옮기거나 지웁니다.', ['되돌리기', () => V.undo()]); } return n; }
-  return { cite, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
+  return { cite, pages, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Media;
