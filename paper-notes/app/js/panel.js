@@ -1,7 +1,7 @@
 'use strict';
 // 오른쪽 정리 칸. 자료 종류에 따라 보이는 탭과 칸이 달라진다.
 const Panel = (() => {
-  let tab = 'info', it = null, met = null; const body = () => $('#pbody');
+  let tab = 'info', it = null; const body = () => $('#pbody');
   let chat = [], draft = null, saveT;
   const later = () => { clearTimeout(saveT); saveT = setTimeout(flush, 450); };
   const flush = () => { clearTimeout(saveT); if (saveT && it) { Store.putItem(it); Doc.sync(); } saveT = 0; };
@@ -12,7 +12,7 @@ const Panel = (() => {
   // 휴대폰에서는 정리 칸이 종이를 덮으므로, 자리로 옮겨 갈 때 닫는다
   const leaveFor = f => { if (over()) toggle(false); f(); };
 
-  function open(item) { flush(); it = item; chat = []; draft = null; stopMet(); if (!hasTab(tab)) tab = 'info'; tabs(); show(); }
+  function open(item) { flush(); it = item; chat = []; draft = null; if (!hasTab(tab)) tab = 'info'; tabs(); show(); }
   // PDF가 없는 노트와, 목차를 직접 만든 자료에는 목차 탭이 있다
   const hasTab = t => TYPES[it.kind].tabs.includes(t) || t === 'toc' && (!it.hasPdf || V.it === it && V.pages.some(p => [...p.objs.values()].some(o => o.t === 'o')));
   const tabList = () => { const a = [...TYPES[it.kind].tabs]; if (!a.includes('toc') && hasTab('toc')) a.splice(1, 0, 'toc'); return a; };
@@ -44,19 +44,11 @@ const Panel = (() => {
     fill($('#topics'), allTopics().map(t => h('option', { value: t })));
   }
 
-  // 악보: 메트로놈과 연습 기록
-  function stopMet() { if (met) { clearInterval(met.t); met.ac.close(); met = null; } }
+  // 악보: 키·송폼과 연습 기록. 메트로놈은 종이 위의 작은 창(metro.js)
   function scoreTools() {
-    const m = it.met ||= { bpm: 80, beat: 4 }, num = h('b', {}, m.bpm), dot = h('i', { class: 'beat' });
-    const set = v => { m.bpm = clamp(v, 30, 260); num.textContent = m.bpm; later(); }, toggleM = e => {
-      const b = e.currentTarget; if (met) { stopMet(); b.lastChild.textContent = '시작'; return; }
-      const ac = new (window.AudioContext || window.webkitAudioContext)(); let next = ac.currentTime + .08, n = 0; b.lastChild.textContent = '멈춤';
-      met = { ac, t: setInterval(() => { while (next < ac.currentTime + .12) { const o = ac.createOscillator(), g = ac.createGain(), one = n % m.beat === 0; o.frequency.value = one ? 1500 : 1000; g.gain.setValueAtTime(one ? .5 : .28, next); g.gain.exponentialRampToValueAtTime(.001, next + .05); o.connect(g).connect(ac.destination); o.start(next); o.stop(next + .06); setTimeout(() => { dot.className = 'beat on' + (one ? ' one' : ''); setTimeout(() => { dot.className = 'beat'; }, 90); }, (next - ac.currentTime) * 1000); next += 60 / m.bpm; n++; } }, 25) };
-    };
     const min = h('input', { id: 'pmin', type: 'number', min: 1, max: 600, placeholder: '분', inputMode: 'numeric' }), txt = h('input', { id: 'ptxt', placeholder: '무엇을 연습했는지' });
     const log = it.log || [], sum = log.filter(l => l.d >= new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)).reduce((s, l) => s + l.m, 0);
-    return [Song.panel(it, info), h('section', { class: 'met' }, h('h3', {}, '메트로놈'), h('div', { class: 'metr' }, ibtn('느리게', 'minus', () => set(m.bpm - 2)), h('span', {}, num, ' BPM'), ibtn('빠르게', 'plus', () => set(m.bpm + 2)), h('select', { 'aria-label': '박자', onchange: e => { m.beat = +e.target.value; later(); } }, [2, 3, 4, 6].map(b => h('option', { value: b, selected: b === m.beat }, b + '박'))), dot, btn(met ? '멈춤' : '시작', toggleM, 'primary')),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!it.turn, onchange: e => { it.turn = e.target.checked ? 1 : 0; Store.putItem(it); V.fit(); } }), '한 쪽씩 넘기기 (화면 좌우를 톡, 페달·방향키)')),
+    return [Song.panel(it, info), h('section', {}, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: !!it.turn, onchange: e => { it.turn = e.target.checked ? 1 : 0; Store.putItem(it); V.fit(); } }), '한 쪽씩 넘기기 (화면 좌우를 톡, 페달·방향키)')),
       h('section', {}, h('h3', {}, '연습 기록', sum ? h('small', {}, ` 최근 7일 ${sum}분`) : null), h('div', { class: 'plog' }, min, txt, btn('적기', () => { if (!+min.value) return min.focus(); (it.log ||= []).unshift({ d: today(), m: +min.value, t: txt.value.trim() }); Store.putItem(it); info(); })), log.slice(0, 20).map((l, i) => h('div', { class: 'logl' }, h('span', {}, l.d.slice(5).replace('-', '/')), h('b', {}, l.m + '분'), h('span', {}, l.t), ibtn('기록 지우기', 'x', () => { it.log.splice(i, 1); Store.putItem(it); info(); }, 'tiny'))))];
   }
 
@@ -142,7 +134,7 @@ const Panel = (() => {
   function pageLinks(t) { return t.split(/(\(PDF \d+쪽\))/).map(s => { const m = s.match(/^\(PDF (\d+)쪽\)$/); return m && V.page('p' + m[1]) ? h('button', { type: 'button', class: 'at', onclick: () => V.goto({ p: 'p' + m[1], y: 0 }, true) }, m[1] + '쪽') : s; }); }
 
   return {
-    open, go, toggle, show, show2: t => { if (it && tab === t) show(); }, close: () => { flush(); stopMet(); it = null; },
+    open, go, toggle, show, show2: t => { if (it && tab === t) show(); }, close: () => { flush(); it = null; },
     toc() { if (!it) return; if (!hasTab(tab)) tab = 'info'; tabs(); if (tab === 'toc') toc(); },
     changed(k) { if (!it || body().contains(document.activeElement)) return; if (k === 'obj' && ['memo', 'quote', 'toc'].includes(tab) || k === 'doc' && ['ref', 'ai'].includes(tab)) show(); },
     page() { if (it && tab === 'ai' && !$('#pbody [data-on]') && !body().contains(document.activeElement)) ai(); },

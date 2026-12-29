@@ -45,7 +45,7 @@ const Exam = (() => {
   const exOf = i => i.ex ||= { c: 5 }, count = i => Math.min(300, int(i.ex?.n));
 
   // ── 답안지와 시간
-  let big = false, mode = 'me', tick = null, last = null, pos = pref.get('pip', null); const box = () => $('#omr'), pip = () => $('#pip');
+  let big = false, mode = 'me', tick = null, last = null, place = () => {}; const box = () => $('#omr'), pip = () => $('#pip');
   const on = () => V.it?.kind === 'exam', run = () => V.it.run ||= { a: {}, q: {}, el: 0 }, save = () => Store.putItem(V.it);
   const left = () => { const m = int(V.it.ex?.min) * 6e4; return m ? m - spent(V.it.run) : null; };
   function paint() {
@@ -110,7 +110,6 @@ const Exam = (() => {
   }
   // 작은 창 안의 작은 답안지: 답한 문항은 채워진 점
   function mini() { const m = $('.mini', pip()); if (!m || big) return; const r = run(), n = count(V.it), g = r.end && score(); fill(m, n ? [n > 60 ? h('i', { class: 'pbar' }, h('i', { style: `width:${done() / n * 100}%` })) : h('i', { class: 'dots' }, Array.from({ length: n }, (_, i) => h('i', { class: (answered(r, i + 1) ? 'f' : '') + (r.q[i + 1] ? ' chk' : '') }))), h('small', {}, g?.of ? `${ptText(g)} · ${g.ok}/${g.of}` : `${done()}/${n}`)] : h('small', {}, '눌러서 답안지 만들기')); }
-  function place() { const p = pip(), w = $('#vwrap'); if (p.hidden || !w.clientWidth) return; const x = pos ? pos[0] : 1, y = pos ? pos[1] : 0; p.style.left = 10 + clamp(x, 0, 1) * Math.max(0, w.clientWidth - p.offsetWidth - 20) + 'px'; p.style.top = 60 + clamp(y, 0, 1) * Math.max(0, w.clientHeight - p.offsetHeight - 130) + 'px'; }
   function open() { if (!on()) return; closeMenu(); Panel.toggle(false, true); V.hidePop(); big = true; draw(); const n = count(V.it), r = run(); if (n && !r.end) { let i = 1; while (i < n && answered(r, i)) i++; if (i > 3) $(`.or[data-i="${i}"]`, box())?.scrollIntoView({ block: 'center' }); } }
   function small() { if (!big) return; if (box().contains(document.activeElement)) document.activeElement.blur(); big = false; if (mode === 'set') mode = 'me'; draw(); }
   // 자료를 열 때. 지난번에 앱이 꺼져 시간이 멈추지 않았으면, 마지막으로 켜져 있던 때까지만 센다
@@ -125,13 +124,10 @@ const Exam = (() => {
       h('section', {}, h('h3', {}, '푼 기록'), tr.length ? tr.map((t, i) => h('div', { class: 'tryl' }, h('span', {}, t.d.slice(5).replace('-', '/')), h('b', {}, t.of ? ptText(t) : '채점 전'), h('span', {}, clock(t.ms) + (t.of ? ` · ${t.ok}/${t.of}` : '')), ibtn('기록 지우기', 'x', () => { if (i === 0 && it.run?.end) return toast('지금 답안지의 기록입니다. 다시 풀기를 누르면 지울 수 있습니다.'); tr.splice(i, 1); Store.putItem(it); Panel.show(); }, 'tiny'), t.wrong?.length ? h('p', { class: 'dim' }, '틀린 문항 ' + t.wrong.join(', ')) : null)) : h('p', { class: 'dim' }, 'OMR에서 ‘끝내기’를 누르면 걸린 시간과 점수가 남습니다.'))];
   }
   function init() {
-    const p = pip(); let d = null;
-    p.addEventListener('pointerdown', e => { p.dragged = false; if (e.target.closest('.xp')) return; const r = p.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, id: e.pointerId }; });
-    addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; if (!p.dragged && Math.hypot(dx, dy) < 7) return; p.dragged = true; const w = $('#vwrap').getBoundingClientRect(); pos = [clamp((d.l + dx - w.left - 10) / Math.max(1, w.width - p.offsetWidth - 20), 0, 1), clamp((d.t + dy - w.top - 60) / Math.max(1, w.height - p.offsetHeight - 130), 0, 1)]; place(); });
-    const end = e => { if (d && e.pointerId === d.id) { d = null; if (p.dragged) pref.set('pip', pos); } }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    place = Floats.card(pip(), 'pip', '.xp');
     // 시험지를 누르면 작은 창으로. 닫으려고 누른 자리에 필기가 남지 않게 한다
     $('#sc').addEventListener('pointerdown', e => { if (big) { small(); e.stopImmediatePropagation(); } }, true);
-    new ResizeObserver(place).observe($('#vwrap')); addEventListener('pagehide', () => { if (on()) pause(true); }); addEventListener('pageshow', e => { if (e.persisted) draw(); });
+    addEventListener('pagehide', () => { if (on()) pause(true); }); addEventListener('pageshow', e => { if (e.persisted) draw(); });
     $('#bomr').onclick = () => big ? small() : open();
   }
   const text = i => { const x = i.ex || {}, L = [['시험', [x.name, x.round, x.subj].filter(Boolean).join(' ')], ['시험일', x.date && `${x.date} (${dday(x.date)})`], ['제한 시간', x.min && x.min + '분'], ['문항', x.n && x.n + '문항'], ['배점 합계', total(x, int(x.n)).used && total(x, int(x.n)).sum + '점'], ['합격 점수', x.pass && x.pass + '점']].filter(l => l[1]).map(([a, b]) => `- ${a}: ${b}`); if (i.tries?.length) L.push('', '## 푼 기록', '', ...i.tries.map(t => `- ${t.d} · ${clock(t.ms)}${t.of ? ` · ${ptText(t)} (${t.ok}/${t.of})${t.wrong?.length ? ' · 틀린 문항 ' + t.wrong.join(', ') : ''}` : ''}`)); return L.length ? [...L, ''] : []; };

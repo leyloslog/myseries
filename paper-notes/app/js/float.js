@@ -42,5 +42,13 @@ const Floats = (() => {
   // 휴대폰에서는 한 번에 하나만 펴 둔다. 나머지는 동그라미로 접힌다
   const alone = me => { if (NAR()) all.filter(q => q !== me && !q.small).forEach(q => q.min(true)); };
   addEventListener('resize', () => all.forEach(f => f.place()));
-  return { open, NAR, closeAll: () => [...all].forEach(f => f.close()) };
+  /** 종이 위의 작은 카드(기출 타이머, 메트로놈). 잡아서 옮기고 자리를 기억한다. skip에 맞는 단추를 누르면 끌지 않는다 */
+  function card(e, key, skip) {
+    let pos = pref.get(key, null), d = null; const w = $('#vwrap');
+    const place = () => { if (e.hidden || !w.clientWidth) return; const x = pos ? pos[0] : 1, y = pos ? pos[1] : 0; e.style.left = 10 + clamp(x, 0, 1) * Math.max(0, w.clientWidth - e.offsetWidth - 20) + 'px'; e.style.top = 60 + clamp(y, 0, 1) * Math.max(0, w.clientHeight - e.offsetHeight - 130) + 'px'; };
+    e.addEventListener('pointerdown', q => { e.dragged = false; if (q.target.closest(skip)) return; const r = e.getBoundingClientRect(); d = { x: q.clientX, y: q.clientY, l: r.left, t: r.top, id: q.pointerId }; });
+    addEventListener('pointermove', q => { if (!d || q.pointerId !== d.id) return; const dx = q.clientX - d.x, dy = q.clientY - d.y; if (!e.dragged && Math.hypot(dx, dy) < 7) return; e.dragged = true; const r = w.getBoundingClientRect(); pos = [clamp((d.l + dx - r.left - 10) / Math.max(1, r.width - e.offsetWidth - 20), 0, 1), clamp((d.t + dy - r.top - 60) / Math.max(1, r.height - e.offsetHeight - 130), 0, 1)]; place(); });
+    const end = q => { if (d && q.pointerId === d.id) { d = null; if (e.dragged) pref.set(key, pos); } }; addEventListener('pointerup', end); addEventListener('pointercancel', end); new ResizeObserver(place).observe(w); return place;
+  }
+  return { open, card, NAR, closeAll: () => [...all].forEach(f => f.close()) };
 })();
