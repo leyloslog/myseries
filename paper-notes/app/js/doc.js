@@ -76,15 +76,24 @@ const Doc = (() => {
   const on = i => i.doc ?? (!!catOf(i.kind) || i.kind === 'note');
 
   // ── 과·교수처럼 고르는 정보. 전에 쓴 값도 고를 수 있게 모은다
-  const used = (kind, k) => [...new Set(Store.live().filter(i => i.kind === kind).map(i => i.p?.[k]).filter(Boolean))];
-  function pick(at, i, [k, n, opts = []], after) {
+  const used = (kind, k) => [...new Set(Store.live().filter(i => i.kind === kind).flatMap(i => pvals(i, k)))];
+  function pick(at, i, [k, n, opts = [], how], after) {
+    if (how) return pickMore(at, i, [k, n, opts, how], after);
     const box = h('div', { class: 'mset pbox' }), set = v => { (i.p ||= {})[k] = v; Store.putItem(i); closeMenu(); after(); }, all = [...new Set([...opts, ...used(i.kind, k)])], cur = i.p?.[k], inp = h('input', { placeholder: `${n} 직접 적기`, 'aria-label': `${n} 직접 적기`, enterKeyHint: 'done', onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) go(); } }), go = () => inp.value.trim() && set(inp.value.trim());
     add(box, [all.length > 0 && h('div', { class: 'chips' }, all.map(v => h('button', { type: 'button', class: 'chip', 'aria-pressed': v === cur, onclick: () => set(v === cur ? '' : v) }, v))), h('div', { class: 'inline' }, inp, btn('넣기', go))]); popover(at, box);
   }
-  const props = (i, after) => propsOf(i).map(p => h('div', { class: 'prow' }, h('span', {}, p[1]), h('button', { type: 'button', class: 'pval' + (i.p?.[p[0]] ? '' : ' none'), 'aria-label': p[1], onclick: e => pick(e.currentTarget, i, p, after) }, i.p?.[p[0]] || '비어 있음')));
+  // 여러 개 고르기는 창을 닫지 않고 이어서 고르고, 숫자는 숫자 자판으로 적는다
+  function pickMore(at, i, [k, n, opts, how], after) {
+    const num = how === 'n', extra = [], save = v => { (i.p ||= {})[k] = v; Store.putItem(i); if (at.isConnected) { at.textContent = ptext(i, k) || '비어 있음'; at.classList.toggle('none', !ptext(i, k)); } }, chips = h('div', { class: 'chips' });
+    const draw = () => { const cur = pvals(i, k); fill(chips, [...new Set([...opts, ...used(i.kind, k), ...extra])].map(v => h('button', { type: 'button', class: 'chip', 'aria-pressed': cur.includes(v), onclick: () => { extra.push(v); save(cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]); draw(); } }, v))); };
+    const inp = h('input', { value: num ? ptext(i, k) : '', inputMode: num ? 'decimal' : 'text', placeholder: num ? '숫자' : `${n} 직접 적기`, 'aria-label': `${n} 직접 적기`, enterKeyHint: 'done', onkeydown: e => { if (e.key === 'Enter' && !e.isComposing) go(); } });
+    const go = () => { const v = inp.value.trim(); if (num) { const x = parseFloat(v.replace(/,/g, '')); if (v && !Number.isFinite(x)) return toast('숫자로 적어 주세요'); save(v ? String(x) : ''); closeMenu(); return after(); } if (v) { if (!pvals(i, k).includes(v)) save([...pvals(i, k), v]); inp.value = ''; draw(); } };
+    if (!num) draw(); popover(at, h('div', { class: 'mset pbox' }, !num && chips, h('div', { class: 'inline' }, inp, btn('넣기', go)), !num && btn('끝내기', () => { closeMenu(); after(); }, 'primary')));
+  }
+  const props = (i, after) => propsOf(i).map(p => h('div', { class: 'prow' }, h('span', {}, p[1]), h('button', { type: 'button', class: 'pval' + (ptext(i, p[0]) ? '' : ' none'), 'aria-label': p[1], onclick: e => pick(e.currentTarget, i, p, after) }, ptext(i, p[0]) || '비어 있음')));
 
   // 빈 칸에는 같은 카테고리의 지난 기록에서 체크리스트를 가져올 수 있다. 과·교수가 같은 기록이 먼저다
-  function last(k) { const same = o => propsOf(it).filter(([p]) => it.p?.[p] && it.p[p] === o.p?.[p]).length; return Store.live().filter(o => o !== it && o.id !== it.id && o.kind === it.kind && /^ *- \[/m.test(o.f?.[k] || '')).sort((a, b) => same(b) - same(a) || (b.op || b.at) - (a.op || a.at))[0]; }
+  function last(k) { const same = o => propsOf(it).filter(([p]) => ptext(it, p) && ptext(it, p) === ptext(o, p)).length; return Store.live().filter(o => o !== it && o.id !== it.id && o.kind === it.kind && /^ *- \[/m.test(o.f?.[k] || '')).sort((a, b) => same(b) - same(a) || (b.op || b.at) - (a.op || a.at))[0]; }
   function field([k, n, ph, start]) {
     const sec = h('section', { class: 'dsec' }), draw = () => { const old = !it.f?.[k] && start === 'todo' && last(k); fill(sec, h('h2', {}, n), Blocks.edit({ value: it.f?.[k], ph, start, on: v => { (it.f ||= {})[k] = v; later(); if (v) $('.dlast', sec)?.remove(); } }), old && h('button', { type: 'button', class: 'dlast', onclick: () => { (it.f ||= {})[k] = old.f[k].replace(/^( *- \[)[xX]\]/gm, '$1 ]'); later(); draw(); } }, `지난 기록에서 가져오기 · ${titleOf(old)}`)); }; draw(); return sec;
   }
@@ -111,7 +120,7 @@ const Doc = (() => {
     const wrap = (t, w) => t.split('\n').flatMap(s => { const r = []; let l = ''; for (const ch of s) { if (g.measureText(l + ch).width > w && l) { const k = l.lastIndexOf(' '); if (k > l.length * .5 && ch !== ' ') { r.push(l.slice(0, k)); l = l.slice(k + 1) + ch; } else { r.push(l); l = ch === ' ' ? '' : ch; } } else l += ch; } r.push(l); return r; });
     const put = (t, { s = 10.5, b = 400, x = 0, c = '#1b1b1f', strike } = {}) => { g.font = F(s, b); for (const l of wrap(t, W - M * 2 - x)) { room(s * 1.6); g.font = F(s, b); g.fillStyle = c; g.fillText(l, M + x, y + s * .2); if (strike && l) { g.fillRect(M + x, y + s * .78, g.measureText(l).width, .6); } y += s * 1.6; } };
     put(TYPES[i.kind].name, { s: 9, c: '#6c6c70' }); put(titleOf(i), { s: 22, b: 700 }); y += 8;
-    for (const [n, v] of [...propsOf(i).map(([k, n]) => [n, i.p?.[k]]), ['날짜', i.bib?.date], ['상태', i.st], ['주제', i.topics?.join(', ')]]) if (v) { room(17); g.font = F(9.5); g.fillStyle = '#6c6c70'; g.fillText(n, M, y + 2); put(v, { s: 9.5, x: 70 }); }
+    for (const [n, v] of [...propsOf(i).map(([k, n]) => [n, ptext(i, k)]), ['날짜', i.bib?.date], ['상태', i.st], ['주제', i.topics?.join(', ')]]) if (v) { room(17); g.font = F(9.5); g.fillStyle = '#6c6c70'; g.fillText(n, M, y + 2); put(v, { s: 9.5, x: 70 }); }
     y += 6; g.fillStyle = '#e5e5ea'; g.fillRect(M, y, W - M * 2, .8); y += 8; const head = n => { room(50); y += 10; put(n, { s: 13.5, b: 700 }); y += 2; };
     for (const [k, n] of fieldsOf(i)) { const l = Blocks.parse(i.f?.[k]); if (!l.some(b => b.v.trim())) continue; head(n); const c = [];
       for (const b of l) { if (b.t === 'num') { c[b.n] = (c[b.n] || 0) + 1; c.length = b.n + 1; } else c.length = b.t === 'p' || b.t === 'h' ? 0 : Math.min(c.length, b.n + 1); const x = b.n * 16; room(18);

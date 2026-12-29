@@ -40,7 +40,9 @@ function setKind(it, k) { it.kind = k; if (!TYPES[k].st.includes(it.st)) it.st =
 const fieldName = k => Object.values(BASE_T).flatMap(t => t.f).find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || '메모';
 const fieldsOf = i => { const f = TYPES[i.kind].f; return [...f, ...Object.keys(i.f || {}).filter(k => i.f[k] && !f.some(x => x[0] === k)).map(k => [k, fieldName(k), ''])]; };
 // 과·교수처럼 값을 골라 넣는 정보. 자료의 p에 들어간다
+// 모양은 세 가지다: 하나 고르기(''), 여러 개 고르기('m'), 숫자('n')
 const propsOf = i => TYPES[i.kind].p || [];
+const pvals = (i, k) => [i.p?.[k] ?? ''].flat().filter(v => v !== ''), ptext = (i, k) => pvals(i, k).join(', ');
 const TABS = { info: '정리', quote: '옮길 문장', word: '단어', ref: '참고문헌', memo: '메모', ai: '번역·요약', toc: '목차' };
 const BIBN = { title: '제목', authors: '저자', year: '연도', journal: '학술지', volume: '권', issue: '호', pages: '쪽', doi: 'DOI', pmid: 'PMID', edition: '판', publisher: '출판사', key: '조성', subject: '과목', date: '날짜' };
 const titleOf = i => i.bib?.title || i.title || '제목 없음';

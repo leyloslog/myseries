@@ -228,7 +228,7 @@ const VM = new Map(); // 메모 요소
         for (const s of p.segs) { const sy = s.y0 * z * k, sh = (s.y1 - s.y0) * z * k; g.drawImage(c, 0, sy, c.width, sh, 0, s.v * k, c.width, sh); }
         c.width = c.height = 0;
       }
-      out.className = 'base'; const old = $('.base', p.sheet); p.sheet.prepend(out); if (old) { old.remove(); old.width = old.height = 0; }
+      out.className = 'base'; const old = $('.base', p.sheet); p.sheet.prepend(out); p.staves = null; if (old) { old.remove(); old.width = old.height = 0; }
       if (!p.finep && Words.any(p)) V.fine(p);
     }).catch(e => console.warn(e));
   }
@@ -243,7 +243,7 @@ const VM = new Map(); // 메모 요소
       else if (o.t === 'q') { g.strokeStyle = '#000'; g.lineWidth = 1.1; const a = o.r[0], b = o.r[o.r.length - 1]; g.beginPath(); g.moveTo(a[0] + 4, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] + 7); g.moveTo(b[0] + b[2] - 4, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] - 7); g.stroke(); }
       else if (o.t === 'n' && o.a && !cap) { g.strokeStyle = '#b0b0b5'; g.lineWidth = .7; g.lineCap = 'round'; const ex = o.x > o.a[0] ? o.x : o.x + o.w; g.beginPath(); g.moveTo(o.a[0], o.a[1]); g.lineTo(ex, o.y + 9); g.stroke(); g.fillStyle = '#000'; g.beginPath(); g.arc(o.a[0], o.a[1], 1.5, 0, 7); g.fill(); }
     }
-    for (const o of p.objs.values()) if (o.t === 's' && o.k !== 'h') Ink.draw(g, o);
+    for (const o of p.objs.values()) if (o.t === 's' && o.k !== 'h') Ink.draw(g, o); else if (o.t === 'g' && o.id !== V.hide) Music.draw(g, o);
   }
   V.marks = marks;
   function eachSeg(p, g, k, f) { for (const s of p.segs) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(0, s.v * k, p.ink.width, (s.y1 - s.y0) * V.z * k); g.clip(); const q = V.z * k; g.setTransform(q, 0, 0, q, V.ml * q, (s.v - s.y0 * V.z) * k); f(g); g.restore(); } }
@@ -475,7 +475,13 @@ const VM = new Map(); // 메모 요소
     else if (t === 'marker' || t === 'text') { G.runs = at.p.text; const g = G; if (t === 'marker') G.free = !V.pen.marker.line; if (at.p.n) V.fine(at.p); if (at.p.n && !G.runs) V.text(at.p.n).then(() => { if (G === g) g.runs = at.p.text; }); if (t === 'marker') { G.st = new Ink.Stroke('h', V.pen.marker.c, V.pen.marker.w); G.st.add(at.x, at.y, .5); if (G.free) drawSt(); } }
     else if (t === 'fold') { for (const q of V.pages) if (q.el && q.n) V.text(q.n); }
     else if (t === 'eraser') erase(at);
+    else if (t === 'music') { G.mo = Music.find(at.p, at.x, at.y); if (!G.mo) ghost(G, at); }
     else if (t === 'lasso') { const s = V.sel; if (s?.ids.length && s.p === at.p && at.x > s.box[0] - 6 && at.x < s.box[2] + 6 && at.y > s.box[1] - 6 && at.y < s.box[3] + 6) G.move = true; else { V.sel = null; clearLive(); G.poly = [[at.x, at.y]]; } }
+  }
+  // 음표: 누르는 동안 놓일 자리를 보여 주고, 떼면 놓는다. 이미 놓은 것은 끌면 옮겨진다
+  function ghost(g, a) { g.to = g.mo ? Music.shift(g.p, g.mo.o, a.x - g.x, a.y - g.y, g.mo.i) : Music.fresh(g.p, a.x, a.y); liveIn(g.p, a.y, c => { c.globalAlpha = g.mo ? 1 : .5; Music.draw(c, g.to); }); }
+  function musicPop(p, o, i, cx, cy) {
+    pop(cx, cy, h('div', { class: 'acts' }, Music.edits(p, o, i).map(([n, a]) => h('button', { type: 'button', onclick: () => { V.apply([{ p, id: o.id, b: o, a }]); musicPop(p, p.objs.get(o.id), i, cx, cy); } }, n)), act('지우기', () => V.remove(p, o))));
   }
   const press = e => e.pointerType === 'pen' ? (e.pressure || .3) : .42;
   const drawSt = extra => liveIn(G.p, G.y, g => { G.st.draw(g, extra); }, G.st.k === 'h');
@@ -501,6 +507,7 @@ const VM = new Map(); // 메모 요소
       const a = locate(e.clientX, e.clientY, G.p); if (G.runs && !G.a) G.a = nearest(G.runs, G.x, G.y);
       if (G.a) { G.s = select(G.runs, G.a, nearest(G.runs, a.x, a.y)); showSel(G.p, G.s, '#d9d9de'); }
     } else if (t === 'eraser') { for (const q of ev) erase(locate(q.clientX, q.clientY, G.p)); }
+    else if (t === 'music') { if (!G.moved) return; if (G.mo && V.hide !== G.mo.o.id) { V.hide = G.mo.o.id; redraw(G.p); } ghost(G, locate(e.clientX, e.clientY, G.p)); }
     else if (t === 'lasso') {
       const a = locate(e.clientX, e.clientY, G.p);
       if (G.move) { G.dx = a.x - G.x; G.dy = a.y - G.y; drawSel(G.dx, G.dy); }
@@ -543,7 +550,7 @@ const VM = new Map(); // 메모 요소
   function erase(a) {
     const r = V.pen.eraser.r / V.z * 1.2, p = a.p; let hit = false;
     for (const o of [...p.objs.values()]) {
-      if (o.t === 's' ? !Ink.hit(o, a.x, a.y, r) : o.t === 'm' || o.t === 'q' ? !o.r.some(q => a.x > q[0] && a.x < q[0] + q[2] && a.y > q[1] && a.y < q[1] + q[3]) : true) continue;
+      if (o.t === 's' ? !Ink.hit(o, a.x, a.y, r) : o.t === 'm' || o.t === 'q' ? !o.r.some(q => a.x > q[0] && a.x < q[0] + q[2] && a.y > q[1] && a.y < q[1] + q[3]) : o.t === 'g' ? Music.hit(o, a.x, a.y, r, true) < 0 : true) continue;
       hit = true; if (!G.erased.has(o.id)) G.erased.set(o.id, { p, b: G.fresh?.has(o.id) ? null : o });
       p.objs.delete(o.id);
       if (o.t === 's' && V.pen.eraser.part) for (const n of Ink.split(o, a.x, a.y, r)) { const m = V.make(p, n); p.objs.set(m.id, m); (G.fresh ||= new Map()).set(m.id, m); }
@@ -554,7 +561,7 @@ const VM = new Map(); // 메모 요소
   function up(e) {
     touches.delete(e.pointerId);
     if (!G || e.pointerId !== G.id) return;
-    const g = G; G = null; clearTimeout(g.hold); if (e.type === 'pointercancel' && g.type === 'touch') { restoreErase(g); clearLive(); return; }
+    const g = G; G = null; clearTimeout(g.hold); if (e.type === 'pointercancel' && g.type === 'touch') { restoreErase(g); shown(g); clearLive(); return; }
     if (!g.act) { if (!g.moved && performance.now() - g.t < 500) { if (g.type === 'touch' && V.gest.dbl && !V.it.turn && up.t && performance.now() - up.t < 320 && Math.hypot(g.cx - up.x, g.cy - up.y) < 34) { up.t = 0; hidePop(); V.fitState().off ? V.fit() : zoomAt(V.z * 1.8, g.cx, g.cy); return; } Object.assign(up, { t: performance.now(), x: g.cx, y: g.cy }); tap(g, e); } return; }
     const p = g.p, t = g.tool;
     if (t === 'linkend') { if (!g.moved) endLink(p, g.x, g.y); }
@@ -566,7 +573,8 @@ const VM = new Map(); // 메모 요소
     else if (t === 'text') { if (g.s?.r.length) textPop(p, g.s, e.clientX, e.clientY); else { clearLive(); if (!g.moved) { tap(g, e); } else if (p.n && !(p.text || []).some(r => r.s.trim())) toast('이 쪽에는 고를 수 있는 글자가 없습니다(스캔한 쪽). 형광펜으로 칠할 수 있습니다.'); } }
     else if (t === 'eraser') {
       clearLive(); const ops = []; for (const [id, q] of g.erased) if (q.b) ops.push({ p: q.p, id, b: q.b, a: null }); if (g.fresh) for (const [id, o] of g.fresh) if (p.objs.has(id)) ops.push({ p, id, b: null, a: o }); if (ops.length) V.apply(ops);
-    } else if (t === 'lasso') { if (g.move) moveSel(g.dx || 0, g.dy || 0); else pickSel(p, g.poly); }
+    } else if (t === 'music') { clearLive(); shown(g); if (g.mo && !g.moved) musicPop(p, g.mo.o, g.mo.i, e.clientX, e.clientY); else if (g.to) V.apply([g.mo ? { p, id: g.mo.o.id, b: g.mo.o, a: g.to } : (o => ({ p, id: o.id, b: null, a: o }))(V.make(p, g.to))]); }
+    else if (t === 'lasso') { if (g.move) moveSel(g.dx || 0, g.dy || 0); else pickSel(p, g.poly); }
     else if (t === 'fold') { clearLive(); if (g.b && g.moved) V.fold(p, g.y, g.b.p, g.b.y); }
     else if (t === 'note' && !g.moved) { V.memoAt(p, clamp(g.x - 6, -V.ml, p.w + V.mr - 60), clamp(g.y - 8, 0, p.h - 30)); }
     else if (t === 'link' && !g.moved) { startLink(p, g.x, g.y); }
@@ -578,7 +586,8 @@ const VM = new Map(); // 메모 요소
     save(); V.onchange?.('ink');
   }
   function restoreErase(g) { if (!g.erased.size) return; g.fresh?.forEach((o, id) => g.p.objs.delete(id)); g.erased.forEach((q, id) => { if (q.b) q.p.objs.set(id, q.b); }); redraw(g.p); }
-  function cancel() { if (G) { clearTimeout(G.hold); restoreErase(G); G = null; clearLive(); } }
+  const shown = g => { if (V.hide) { V.hide = null; redraw(g.p); } };
+  function cancel() { if (G) { clearTimeout(G.hold); restoreErase(G); shown(G); G = null; clearLive(); } }
   // 글자 도구로 톡 누르면 그 낱말을 고른다
   async function wordTap(g, e, mark) {
     const p = g.p; if (!p.n) return mark?.(); const it = V.it, R = await V.text(p.n).catch(() => []); await Promise.race([V.fine(p), sleep(1500)]); const s = wordAt(R, g.x, g.y); if (V.it !== it || G) return; if (!s) return mark?.();
@@ -598,7 +607,7 @@ const VM = new Map(); // 메모 요소
   // 담아 둔 자리(r)에 걸친 낱말들. 한 낱말이면 가운데, 여럿이면 양 끝에서 찾는다
   V.wordSpan = (R, r) => { const y = r[1] + r[3] / 2, one = wordAt(R, r[0] + r[2] / 2, y); if (one && one.r.length === 1 && one.r[0][2] > r[2] * .75) return one; const a = wordAt(R, r[0] + r[3] * .4, y), z = wordAt(R, r[0] + r[2] - r[3] * .4, y); if (!a || !z || a.r.length > 1 || z.r.length > 1) return null; const n = nearest(R, a.r[0][0] + .1, y, true), m = nearest(R, z.r[0][0] + z.r[0][2] - .1, y, true); return n && m ? select(R, n, m) : null; };
   function tap(g, e) {
-    const { p, x, y } = g, texting = V.tool === 'text'; if (g.was) return; // 쓰던 글 상자를 닫으려고 누른 것이다
+    const { p, x, y } = g, texting = V.tool === 'text'; if (g.was) return; if (V.tool === 'music') { const m = Music.find(p, x, y); return m ? musicPop(p, m.o, m.i, e.clientX, e.clientY) : Music.place(p, x, y); } // 쓰던 글 상자를 닫으려고 누른 것이다
     const w = Words.at(p, x, y), saved = m => { const s = { r: w.r, x: w.x }; showSel(p, s, '#d9d9de'); textPop(p, s, e.clientX, e.clientY, m, w); }; // 담은 단어도 처음과 같은 창을 연다
     const pick = texting && p.n && hasWords(); // 형광펜을 칠한 문장 안의 낱말도 고를 수 있게, 글자 도구에서는 낱말이 먼저다
     for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) { const m = () => markPop(p, o, e.clientX, e.clientY); return w ? saved(m) : pick && !Words.can(o.x) ? wordTap(g, e, m) : m(); }
@@ -634,21 +643,21 @@ const VM = new Map(); // 메모 요소
   }
 
   // 올가미
-  function boxOf(os) { let b = [1e9, 1e9, -1e9, -1e9]; for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'n' || o.t === 't' ? [o.x, o.y, o.x + o.w, o.y + (o.h || 30)] : [o.x, o.y, o.x + 14, o.y + 14]; b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; } return b; }
+  function boxOf(os) { let b = [1e9, 1e9, -1e9, -1e9]; for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : o.t === 'n' || o.t === 't' ? [o.x, o.y, o.x + o.w, o.y + (o.h || 30)] : [o.x, o.y, o.x + 14, o.y + 14]; b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; } return b; }
   function pickSel(p, poly) {
-    clearLive(); if (!poly || poly.length < 4) return; const os = [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 't' ? Ink.inside(o.x + Math.min(o.w / 2, 40), o.y + (o.h || 24) / 2, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly));
+    clearLive(); if (!poly || poly.length < 4) return; const os = [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'g' ? (b => Ink.inside((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly))(Music.box(o)) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 't' ? Ink.inside(o.x + Math.min(o.w / 2, 40), o.y + (o.h || 24) / 2, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly));
     const X = poly.map(q => q[0]), Y = poly.map(q => q[1]), b = [Math.max(-V.ml, Math.min(...X)), Math.max(0, Math.min(...Y)), Math.min(p.w + V.mr, Math.max(...X)), Math.min(p.h, Math.max(...Y))].map(v => +v.toFixed(1)), cap = p.n && V.pdf && b[2] - b[0] > 10 && b[3] - b[1] > 10 && b[2] > 0 && b[0] < p.w ? b : null; // 두른 네모를 캡처한다
     if (!os.length && !cap) return; V.sel = { p, ids: os.map(o => o.id), box: os.length ? boxOf(os) : cap, cap }; drawSel(0, 0); selPop();
   }
   const selObjs = () => V.sel.ids.map(i => V.sel.p.objs.get(i)).filter(Boolean);
-  function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) selObjs().filter(o => o.t === 's').forEach(o => { g.globalAlpha = .6; Ink.draw(g, o); }); g.globalAlpha = 1; g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
+  function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) { g.globalAlpha = .6; selObjs().forEach(o => o.t === 's' ? Ink.draw(g, o) : o.t === 'g' && Music.draw(g, o)); } g.globalAlpha = 1; g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
   const hideOnly = () => { $('#pop').hidden = true; };
-  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : { ...o, x: o.x + dx, y: clamp(o.y + dy, 0, p.h - 5) } }))); V.sel.box = boxOf(selObjs()); } drawSel(0, 0); selPop(); }
+  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: clamp(o.y + dy, 0, p.h - 5) } }))); V.sel.box = boxOf(selObjs()); } drawSel(0, 0); selPop(); }
   function selPop() {
     const s = V.sel, p = s.p, [x, y] = screen(p, (s.box[0] + s.box[2]) / 2, clamp(s.box[3], 0, p.h)), end = f => () => { hideOnly(); f(); V.sel = null; clearLive(); };
     const cut = s.cap && [h('button', { type: 'button', onclick: end(() => captureMemo(p, s.cap)) }, '메모에 붙이기'), h('button', { type: 'button', onclick: end(() => captureCopy(p, s.cap)) }, '캡처 복사')]; if (!s.ids.length) return pop(x, y, h('div', { class: 'acts' }, cut));
-    pop(x, y, h('div', { class: 'sw' }, V.colors('pen').map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: end(() => V.apply(selObjs().filter(o => o.t === 's' || o.t === 't').map(o => ({ p, id: o.id, b: o, a: { ...o, c } })))) }))),
-      h('div', { class: 'acts' }, h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => { const n = V.make(p, { ...o, id: uid(), s: p.big, ...(o.t === 's' ? { d: Ink.move(o, 14, 14) } : { x: o.x + 14, y: o.y + 14 }) }); return { p, id: n.id, b: null, a: n }; }))) }, '복제'), cut, h('button', { type: 'button', onclick: end(() => startLink(p, s.box[2], s.box[1])) }, '연결'), h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: null })))) }, '지우기')));
+    pop(x, y, h('div', { class: 'sw' }, V.colors('pen').map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: end(() => V.apply(selObjs().filter(o => 'stg'.includes(o.t)).map(o => ({ p, id: o.id, b: o, a: { ...o, c } })))) }))),
+      h('div', { class: 'acts' }, h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => { const n = V.make(p, { ...o, id: uid(), s: p.big, ...(o.t === 's' ? { d: Ink.move(o, 14, 14) } : o.t === 'g' ? { x: o.x + 14 } : { x: o.x + 14, y: o.y + 14 }) }); return { p, id: n.id, b: null, a: n }; }))) }, '복제'), cut, h('button', { type: 'button', onclick: end(() => startLink(p, s.box[2], s.box[1])) }, '연결'), h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: null })))) }, '지우기')));
   }
 
   // ───────── 두 손가락: 확대·이동, 접기 도구에서는 꼬집어 접기, 톡 치면 되돌리기
@@ -701,7 +710,7 @@ const VM = new Map(); // 메모 요소
   V.mini = async (p, w) => {
     const c = document.createElement('canvas'), k = w / p.w; c.width = w; c.height = Math.round(p.h * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     if (p.n && V.pdf) { const pg = await V.pdf.getPage(p.n); await pg.render({ canvasContext: g, viewport: pg.getViewport({ scale: k }) }).promise; }
-    g.setTransform(k, 0, 0, k, 0, 0); Sheet.paint(g, p); for (const o of p.objs.values()) if (o.t === 's') { g.globalCompositeOperation = o.k === 'h' ? 'multiply' : 'source-over'; Ink.draw(g, o); } else if (o.t === 'n') { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#e5e5ea'; g.fillRect(o.x, o.y, o.w, 30); } return c;
+    g.setTransform(k, 0, 0, k, 0, 0); Sheet.paint(g, p); for (const o of p.objs.values()) if (o.t === 's') { g.globalCompositeOperation = o.k === 'h' ? 'multiply' : 'source-over'; Ink.draw(g, o); } else if (o.t === 'g') { g.globalCompositeOperation = 'source-over'; Music.draw(g, o); } else if (o.t === 'n') { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#e5e5ea'; g.fillRect(o.x, o.y, o.w, 30); } return c;
   };
   V.pageImage = async n => { const pg = await V.pdf.getPage(n), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1500 / Math.max(v.width, v.height) }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); c.width = 0; return b; };
   V.all = (...t) => V.pages.flatMap(p => [...p.objs.values()].filter(o => t.includes(o.t)).map(o => ({ p, o, y: o.r ? o.r[0][1] : o.a ? o.a[1] : o.y ?? o.y0 }))).sort((a, b) => a.p.i - b.p.i || a.y - b.y);

@@ -1,22 +1,22 @@
 'use strict';
 // 서재: 종류·주제·상태로 묶어 보기, 불러오기, PubMed 찾기
 const Lib = (() => {
-  const S = { by: 'none', byx: 'exam', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '' }, picked = new Set(); let picking = false, thumbs = new Map();
+  const S = { by: 'none', byx: 'exam', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '', f: null }, picked = new Set(); let picking = false, thumbs = new Map();
   S.sp ||= 'all';
   const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, byx: S.byx, sort: S.sort }), inSp = i => S.sp === 'all' ? shown().includes(spaceOf(i.kind)) : spaceOf(i.kind) === S.sp;
-  const propBy = () => S.sp === 'all' ? [] : SPACES[S.sp].kinds.flatMap(k => TYPES[k].p || []).map(([k, n]) => ['p:' + k, n + '별', n]), by = () => S.sp === 'exam' ? S.byx : S.by.startsWith('p:') && !propBy().some(x => x[0] === S.by) ? 'none' : S.by; // 기출은 처음부터 시험별로 묶는다
-  const hay = i => [titleOf(i), i.ex?.name, i.ex?.round, i.ex?.subj, ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), ...Object.values(i.p || {}), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
-  const list = () => Store.live().filter(i => inSp(i) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
+  const propBy = () => S.sp === 'all' ? [] : SPACES[S.sp].kinds.flatMap(k => TYPES[k].p || []).filter(p => p[3] !== 'n').map(([k, n]) => ['p:' + k, n + '별', n]), by = () => S.sp === 'exam' ? S.byx : S.by.startsWith('p:') && !propBy().some(x => x[0] === S.by) || S.by === 'month' && !catOf(S.sp) ? 'none' : S.by; // 기출은 처음부터 시험별로 묶는다
+  const hay = i => [titleOf(i), i.ex?.name, i.ex?.round, i.ex?.subj, ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...Object.values(i.f || {}), ...Object.values(i.p || {}).flat(), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
+  const list = () => Store.live().filter(i => inSp(i) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.f || Stat.vals(i, S.f.k).includes(S.f.v) && Stat.within(i, S.f.per)) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
     .sort((a, b) => S.sort === 'title' ? titleOf(a).localeCompare(titleOf(b), 'ko') : S.sort === 'year' ? (b.bib?.year || '').localeCompare(a.bib?.year || '') : S.sort === 'author' ? byOf(a).localeCompare(byOf(b), 'ko') : S.sort === 'add' ? b.at - a.at : (b.op || b.at) - (a.op || a.at));
   function groups(l) {
     const B = by(); if (B === 'none') return [['', l]]; const m = new Map(), put = (k, i) => { m.has(k) || m.set(k, []); m.get(k).push(i); };
-    for (const i of l) if (B.startsWith('p:')) put(i.p?.[B.slice(2)] || propBy().find(x => x[0] === B)[2] + ' 없음', i); else if (B === 'exam') put(i.ex?.name || '시험 이름 없음', i); else if (B === 'topic') { const t = S.topic ? [S.topic] : i.topics?.length ? i.topics : ['주제 없음']; t.forEach(k => put(k, i)); } else if (B === 'st') put(i.st || '상태 없음', i); else put(i.bib?.year || '연도 없음', i);
+    for (const i of l) if (B.startsWith('p:')) { const v = pvals(i, B.slice(2)); (v.length ? v : [propBy().find(x => x[0] === B)[2] + ' 없음']).forEach(k => put(k, i)); } else if (B === 'month') put(Stat.month(i), i); else if (B === 'exam') put(i.ex?.name || '시험 이름 없음', i); else if (B === 'topic') { const t = S.topic ? [S.topic] : i.topics?.length ? i.topics : ['주제 없음']; t.forEach(k => put(k, i)); } else if (B === 'st') put(i.st || '상태 없음', i); else put(i.bib?.year || '연도 없음', i);
     if (B === 'exam') { const D = a => { const n = Exam.dleft(a[1].find(i => i.ex?.date)?.ex.date); return n == null ? 1e6 : n < 0 ? 1e5 - n : n; }; return [...m].sort((a, b) => D(a) - D(b) || a[0].localeCompare(b[0], 'ko')); } // 가까운 시험부터
-    const ord = B === 'st' ? [...new Set(kinds().flatMap(k => TYPES[k].st))] : null; return [...m].sort((a, b) => /없음$/.test(a[0]) - /없음$/.test(b[0]) || (ord ? ord.indexOf(a[0]) - ord.indexOf(b[0]) : B === 'year' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0], 'ko')));
+    const ord = B === 'st' ? [...new Set(kinds().flatMap(k => TYPES[k].st))] : null; return [...m].sort((a, b) => /없음$/.test(a[0]) - /없음$/.test(b[0]) || (B === 'month' ? b[0].localeCompare(a[0]) : ord ? ord.indexOf(a[0]) - ord.indexOf(b[0]) : B === 'year' ? b[0].localeCompare(a[0]) : a[0].localeCompare(b[0], 'ko')));
   }
   const set = o => { Object.assign(S, o); keep(); render(); };
 
-  let seen; function select(k) { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '' }); $('.shelf').scrollTop = 0; }
+  let seen; function select(k) { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '', f: null }); $('.shelf').scrollTop = 0; }
   // 아래 메뉴는 쓰임새 하나만 고른다. 쓰임새를 바꾸면 주제와 상태는 처음으로 돌아간다.
   function side() {
     const vis = shown(), tabs = vis.length > 1 ? ['all', ...vis] : vis; if (!tabs.includes(S.sp)) { S.sp = tabs[0]; S.topic = S.st = ''; } // 하나만 켜면 '전체'는 필요 없다
@@ -36,17 +36,18 @@ const Lib = (() => {
     if ($('#library').hidden) return; side(); status();
     const l = list(), mine = Store.live().filter(inSp), sts = [...new Set(kindsOf(S.sp).flatMap(k => TYPES[k].st))].filter(s => S.st === s || mine.some(i => i.st === s));
     fill($('#stf'), ['', ...sts].map(s => h('option', { value: s, selected: S.st === s }, s || '모든 상태')));
-    $('#ltitle').textContent = S.sp === 'all' ? '나의 노트' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], ['year', '연도별'], ...propBy()].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
+    $('#ltitle').textContent = S.sp === 'all' ? '나의 노트' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], S.sp !== 'all' && catOf(S.sp) && ['month', '달별'], ['year', '연도별'], ...propBy()].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
     const box = $('#items'), words = !picking && (S.sp === 'all' || shown().length === 1); $('.tools').hidden = !mine.length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
     if (!mine.length) return fill(box, Store.state.remote === 'wait' ? h('p', { class: 'dim' }, '서재를 불러오는 중') : welcome());
-    if (!l.length) return fill(box, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));
-    fill(box, words && !S.q && Words.bar(), groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), a.map(row)))); lazy();
+    const top = !picking && !S.q && [Stat.bar(S.sp, mine), S.f && h('button', { type: 'button', class: 'chip fchip', 'aria-label': '골라 보기 끝내기', onclick: () => set({ f: null }) }, `${S.f.n}: ${S.f.v}${Stat.PER[S.f.per] ? ' · ' + Stat.PER[S.f.per] : ''}`, icon('x'))];
+    if (!l.length) return fill(box, top, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));
+    fill(box, words && !S.q && Words.bar(), top, groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), a.map(row)))); lazy();
   }
   const dates = a => { const d = a.find(i => i.ex?.date)?.ex.date; return d ? h('span', { class: 'gd' }, h('b', { class: 'dd' }, Exam.dday(d)), Exam.day(d)) : null; };
   const todo = i => { const l = Object.values(i.f || {}).flatMap(v => Blocks.parse(v).filter(b => b.t === 'todo' && b.v.trim())); return l.length ? `할 일 ${l.filter(b => b.on).length}/${l.length}` : ''; };
   function row(i) {
     const T = TYPES[i.kind], b = i.bib || {}, open = () => picking ? (picked.has(i.id) ? picked.delete(i.id) : picked.add(i.id), render()) : App.open(i);
-    const line = [['all', 'study'].includes(S.sp) && T.name, ...exLine(i), ...propsOf(i).map(([k]) => i.p?.[k]), byOf(i), b.year, catOf(i.kind) && b.date, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', todo(i), i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
+    const line = [['all', 'study'].includes(S.sp) && T.name, ...exLine(i), ...propsOf(i).map(([k, n, , w]) => { const t = ptext(i, k), m = /\((.+)\)$/.exec(n); return t && w === 'n' ? t + (m ? m[1] : '') : t; }), byOf(i), b.year, catOf(i.kind) && b.date, i.kind === 'paper' ? b.journal : b.publisher || b.subject || b.key, i.kind === 'score' && i.log?.[0] && `최근 연습 ${i.log[0].d.slice(5).replace('-', '/')} ${i.log[0].m}분`, !i.hasPdf && !i.blanks?.length && 'PDF 없음', todo(i), i.local && '이 기기에만'].filter(Boolean).join(' · ') || T.name;
     const intro = i.f?.summary || catOf(i.kind) && fieldsOf(i).map(([k]) => i.f?.[k]).find(Boolean);
     return h('article', { class: 'it' + (picking && picked.has(i.id) ? ' on' : ''), data: { it: i.id } }, h('button', { type: 'button', class: 'cover', data: { id: i.id }, 'aria-label': titleOf(i) + ' 열기', onclick: open }, h('span', {}, T.name)),
       h('button', { type: 'button', class: 'main', onclick: open }, h('strong', {}, titleOf(i)), h('span', {}, line), intro ? h('em', {}, Blocks.plain(intro).slice(0, 160)) : i.topics?.length ? h('em', {}, i.topics.join(', ')) : null),
@@ -145,5 +146,6 @@ const Lib = (() => {
     holdPick(); const L = $('#library'); L.addEventListener('dragover', e => e.preventDefault()); L.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
     let t; Store.onchange(() => { clearTimeout(t); t = setTimeout(() => { status(); if (!$('#library').contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') render(); }, 80); });
   }
-  return { topics: topicDlg, init, render, select, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
+  const only = f => { S.topic = S.st = ''; set({ f }); $('.shelf').scrollTop = 0; };
+  return { only, topics: topicDlg, init, render, select, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
 })();

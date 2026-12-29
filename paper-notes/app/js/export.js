@@ -34,7 +34,7 @@ const Exp = (() => {
   }
   // 정리 칸에 적은 내용을 EndNote의 노트 칸으로 함께 보낸다
   async function withNotes(i) {
-    const L = fieldsOf(i).filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${i.f[k].replace(/\n+/g, ' / ')}`); L.unshift(...propsOf(i).filter(([k]) => i.p?.[k]).map(([k, n]) => `[${n}] ${i.p[k]}`)); if (i.st) L.unshift(`[상태] ${i.st}`);
+    const L = fieldsOf(i).filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${i.f[k].replace(/\n+/g, ' / ')}`); L.unshift(...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `[${n}] ${ptext(i, k)}`)); if (i.st) L.unshift(`[상태] ${i.st}`);
     for (const [k, d] of [...await Store.readAnn(i.id)].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) if (k.startsWith('a~')) for (const o of d.o) if (o.t === 'q' && !o.x1 && o.r) L.push(`[옮길 문장, ${i.first ? +i.first + +k.split('~')[1].slice(1) - 1 : k.split('~')[1].slice(1)}쪽] ${o.x}${o.v ? ' → ' + o.v : ''}`);
     return { ...i.bib, title: titleOf(i), keywords: [...new Set([...(i.bib?.keywords || []), ...(i.topics || [])])], notes: L.join('\n') };
   }
@@ -45,7 +45,7 @@ const Exp = (() => {
   async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '나의 노트 문헌 ' + today()); }
 
   function notesText(i, quotes, memos, rf, wrote = []) {
-    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => i.p?.[k]).map(([k, n]) => `- ${n}: ${i.p[k]}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
+    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
     for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
     if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
@@ -80,7 +80,7 @@ const Exp = (() => {
     const mul = doc.context.register(doc.context.obj({ Type: 'ExtGState', BM: 'Multiply' })), tm = new Map(), box = new Map();
     for (const p of pages) {
       const os = [...p.objs.values()], pg = p._pg; let a = V.ml, b = V.mr;
-      for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'n' || o.t === 't' ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
+      for (const o of os) { const q = o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : o.t === 'n' || o.t === 't' ? [o.x, 0, o.x + o.w] : null; if (q) { if (q[0] < 0) a = Math.max(a, -q[0] + 8); if (q[2] > p.w) b = Math.max(b, q[2] - p.w + 8); } }
       const t = p.n ? (await pj.getPage(p.n)).getViewport({ scale: 1 }).transform : [1, 0, 0, -1, 0, p.h], m = inv(t), pt = (x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; tm.set(p.key, { pg, pt });
       const c1 = pt(-a, 0), c2 = pt(p.w + b, p.h), X = Math.min(c1[0], c2[0]), Y = Math.min(c1[1], c2[1]), W = Math.abs(c1[0] - c2[0]), H = Math.abs(c1[1] - c2[1]); pg.setMediaBox(X, Y, W, H); pg.setCropBox(X, Y, W, H);
       const L = [op('q'), op('cm', ...m)], fillC = c => op('rg', ...rgb(c)), rect = (x, y, w, h) => { L.push(op('re', x, y, w, h), op('f')); };
@@ -94,7 +94,7 @@ const Exp = (() => {
         const W = i => +(Math.round(Ink.width(o.k, o.w, (q[i - 1][2] + q[i][2]) / 2) * 8) / 8 || .12).toFixed(3); let cw = W(1), mx = q[0][0], my = q[0][1]; L.push(op('w', cw), op('m', mx, my));
         for (let i = 1; i < q.length; i++) { const w = W(i), A = q[i - 1], B = q[i], end = i === q.length - 1, nx = end ? B[0] : (A[0] + B[0]) / 2, ny = end ? B[1] : (A[1] + B[1]) / 2; if (w !== cw) { L.push(op('S'), op('w', w), op('m', mx, my)); cw = w; } L.push(op('c', mx + (A[0] - mx) * 2 / 3, my + (A[1] - my) * 2 / 3, nx + (A[0] - nx) * 2 / 3, ny + (A[1] - ny) * 2 / 3, nx, ny)); mx = nx; my = ny; } L.push(op('S'));
       }
-      for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
+      for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'g') { L.push(fillC(o.c)); Music.trace(o, (c, ...n) => L.push(op(c, ...n))); } else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
       if (Sheet.has(p, 't')) await img(await Sheet.image(p, a, b, 't'), -a, 0);
       for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c, false, await V.images(o)), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#000000', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
       L.push(op('Q')); pg.pushOperators(...L);

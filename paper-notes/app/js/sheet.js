@@ -19,12 +19,12 @@ const Sheet = (() => {
 
   // 쓰는 동안의 단추. 아이폰은 자판이 올라오면 화면 전체를 밀어 올려 위쪽 도구 줄이 가려지므로, 늘 보이는 '쓰고 있는 줄' 바로 아래에 붙인다
   function show(kids) {
-    let e = $('#tbar'); if (!kids) return e?.remove(); if (!e) { e = h('div', { id: 'tbar', role: 'toolbar', 'aria-label': '글 도구' }); hold(e); $('#content').append(e); }
+    let e = $('#tbar'); if (!kids) return e?.remove(); if (!e) { e = h('div', { id: 'tbar', role: 'toolbar', 'aria-label': '글 도구' }); hold(e); $('#sc').append(e); }
     if (kids !== e.kids) { e.kids = kids; fill(e, kids); } stick();
   }
   function stick() {
-    const e = $('#tbar'), t = document.activeElement; if (!e || !t?.closest?.('.tx,.tbox')) return; const r = t.getBoundingClientRect(), c = $('#content').getBoundingClientRect(), s = $('#sc').getBoundingClientRect();
-    e.style.left = clamp(r.left - 8, s.left + 8, Math.max(s.left + 8, s.right - e.offsetWidth - 8)) - c.left + 'px'; e.style.top = r.bottom - c.top + 10 + 'px';
+    const e = $('#tbar'), t = document.activeElement; if (!e || !t?.closest?.('.tx,.tbox')) return; const r = t.getBoundingClientRect(), w = $('#sc'), s = w.getBoundingClientRect(); // 노트가 화면보다 좁아도 단추는 잘리지 않고 옆으로 넘어간다
+    e.style.left = clamp(r.left - 8, s.left + 8, Math.max(s.left + 8, s.right - e.offsetWidth - 8)) - s.left + w.scrollLeft + 'px'; e.style.top = r.bottom - s.top + w.scrollTop + 10 + 'px';
   }
 
   // ───────── 글 노트의 본문
