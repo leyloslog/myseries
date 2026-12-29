@@ -1276,7 +1276,8 @@ async function drawStory() {
     if (!words.length) none(T`이 기간에는 외운 날이 없습니다.`);
   }
   const out = document.createElement('canvas'); out.width = CW; out.height = CH; const G = out.getContext('2d'); G.fillStyle = paper; G.fillRect(0, 0, CW, CH); G.drawImage(cv, 0, TOP + Math.max(0, Math.round((cv.height - y) / 2)));
-  const png = await new Promise(r => out.toBlob(r, 'image/png')); if (me !== turn) return;
+  // 크롬의 toBlob은 한가할 때까지 미뤄 6초 넘게 걸릴 때가 있어 바로 만드는 쪽을 쓴다.
+  const raw = atob(out.toDataURL('image/png').split(',')[1]), png = new Blob([Uint8Array.from(raw, x => x.charCodeAt(0))], { type: 'image/png' }); if (me !== turn) return;
   ST.png = png; ST.file = `${T`나의 단어장`}-${name.replace(/[\\/:*?"<>|.]/g, ' ').trim()}.png`;
   const img = sheet.querySelector('.story'), b = sheet.querySelector('[data-a=stSave]'); if (!img || !b) return;
   if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(png); b.disabled = false;
