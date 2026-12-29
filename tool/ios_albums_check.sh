@@ -12,9 +12,14 @@ import AVFoundation
 import Photos
 import UIKit
 
+/// 마지막 말이 화면에 다 나간 뒤에 끝낸다.
+func finish(_ code: Int32) -> Never {
+  Thread.sleep(forTimeInterval: 1)
+  exit(code)
+}
 func check(_ ok: Bool, _ what: String) {
   print(ok ? "확인: \(what)" : "실패: \(what)")
-  if !ok { exit(1) }
+  if !ok { finish(1) }
 }
 func albums() -> [String: Int] {
   var out: [String: Int] = [:]
@@ -26,31 +31,7 @@ func albums() -> [String: Int] {
   return out
 }
 setbuf(stdout, nil)
-func run() {
- do {
-  // 권한은 스크립트가 미리 허용해 둔다. 요청해야 그 값이 앱에 전해진다.
-  let asked = DispatchSemaphore(value: 0)
-  PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in asked.signal() }
-  if asked.wait(timeout: .now() + 60) == .timedOut {
-    print("권한 대답 없음(허용 창이 떠 있음)")
-    exit(2)
-  }
-  print("사진 권한: \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue) (3이면 허용)")
-  var all = PHAsset.fetchAssets(with: nil)
-  // 넣은 사진이 보관함에 나타나기까지 시간이 걸린다.
-  for _ in 0..<60 where all.count < 4 {
-    Thread.sleep(forTimeInterval: 1)
-    all = PHAsset.fetchAssets(with: nil)
-  }
-  let before = all.count
-  check(before >= 4, "사진 \(before)장")
-  let ids = (0..<4).map { all.object(at: $0).localIdentifier }
-  check(try AlbumWriter.write([("27나고야", Array(ids[0..<3])), ("카페", Array(ids[2..<4]))]).count == 4, "네 장을 넣음")
-  check(albums() == ["27나고야": 3, "카페": 2], "폴더 안에 앨범 두 개, 한 장은 양쪽에")
-  check(try AlbumWriter.write([("27나고야", ids)]).count == 4, "다시 만들기")
-  check(albums() == ["27나고야": 4, "카페": 2], "같은 앨범에 빠진 사진만 더해짐")
-  check(PHAsset.fetchAssets(with: nil).count == before, "사진이 복사되거나 지워지지 않음")
-
+func play() {
   // 앱과 똑같이 글자로 된 주소만 넘겨받아 재생해 본다.
   var clips = PHAsset.fetchAssets(with: .video, options: nil)
   for _ in 0..<60 where clips.count < 1 {
@@ -74,14 +55,45 @@ func run() {
     Thread.sleep(forTimeInterval: 0.5)
     at = DispatchQueue.main.sync { player!.currentTime().seconds }
   }
-  check(at >= 1, "동영상이 \(at)초까지 재생됨")
+  let item = DispatchQueue.main.sync { player!.currentItem! }
+  check(at >= 1, "동영상이 \(at)초까지 재생됨 \(item.status.rawValue) \(String(describing: item.error))")
   DispatchQueue.main.sync { VideoFile.close() }
   let missing = DispatchSemaphore(value: 0)
   var none: String? = "?"
   DispatchQueue.main.async { VideoFile.open("없는 사진") { none = $0; missing.signal() } }
   check(missing.wait(timeout: .now() + 10) == .success && none == nil, "없는 동영상은 열지 않음")
   print("통과")
-  exit(0)
+  finish(0)
+}
+func run() {
+ do {
+  // 권한은 스크립트가 미리 허용해 둔다. 요청해야 그 값이 앱에 전해진다.
+  let asked = DispatchSemaphore(value: 0)
+  PHPhotoLibrary.requestAuthorization(for: .readWrite) { _ in asked.signal() }
+  if asked.wait(timeout: .now() + 60) == .timedOut {
+    print("권한 대답 없음(허용 창이 떠 있음)")
+    finish(2)
+  }
+  print("사진 권한: \(PHPhotoLibrary.authorizationStatus(for: .readWrite).rawValue) (3이면 허용)")
+  var all = PHAsset.fetchAssets(with: nil)
+  // 넣은 사진이 보관함에 나타나기까지 시간이 걸린다.
+  for _ in 0..<60 where all.count < 4 {
+    Thread.sleep(forTimeInterval: 1)
+    all = PHAsset.fetchAssets(with: nil)
+  }
+  // 앨범은 한 번, 동영상은 여러 번 확인한다.
+  if CommandLine.arguments.contains("video") { return play() }
+  let before = all.count
+  check(before >= 4, "사진 \(before)장")
+  let ids = (0..<4).map { all.object(at: $0).localIdentifier }
+  check(try AlbumWriter.write([("27나고야", Array(ids[0..<3])), ("카페", Array(ids[2..<4]))]).count == 4, "네 장을 넣음")
+  check(albums() == ["27나고야": 3, "카페": 2], "폴더 안에 앨범 두 개, 한 장은 양쪽에")
+  check(try AlbumWriter.write([("27나고야", ids)]).count == 4, "다시 만들기")
+  check(albums() == ["27나고야": 4, "카페": 2], "같은 앨범에 빠진 사진만 더해짐")
+  check(PHAsset.fetchAssets(with: nil).count == before, "사진이 복사되거나 지워지지 않음")
+
+  print("통과")
+  finish(0)
  } catch {
   print("실패: \(error)")
   exit(1)
@@ -134,13 +146,19 @@ sqlite3 "$tcc" "update access set auth_value = 2, auth_version = 2, csreq = null
 xcrun simctl boot "$phone"
 xcrun simctl bootstatus "$phone" -b >/dev/null
 
-# 켠 직후에는 앱 등록이 덜 끝나 열리지 않을 때가 있다. 열리지 않은 때만 다시 해 본다.
-for _ in 1 2 3 4 5 6; do
-  xcrun simctl launch --console-pty "$phone" "$id" | tee build/ios_check/out.txt || true
-  grep -qE '사진 권한|대답 없음|실패' build/ios_check/out.txt && break
-  sleep 15
+# 동영상은 어쩌다 한 번만 실패하는 문제도 잡으려고 여러 번 재생한다.
+failed=
+for mode in albums video video video video video video video video; do
+  # 켠 직후에는 앱 등록이 덜 끝나 열리지 않을 때가 있다. 열리지 않은 때만 다시 해 본다.
+  for _ in 1 2 3 4 5 6; do
+    xcrun simctl launch --console-pty "$phone" "$id" "$mode" | tee build/ios_check/out.txt || true
+    grep -qE '사진 권한|대답 없음|실패' build/ios_check/out.txt && break
+    sleep 15
+  done
+  grep -q '^통과' build/ios_check/out.txt || failed+=" $mode"
 done
-if ! grep -q '^통과' build/ios_check/out.txt; then
+if [[ -n "${failed:-}" ]]; then
+  echo "실패한 것:$failed"
   # 앱이 말없이 꺼졌으면 맥이 남긴 충돌 기록에서 이유와 자리를 보여 준다.
   sleep 20
   for f in ~/Library/Logs/DiagnosticReports/Check*.ips; do
