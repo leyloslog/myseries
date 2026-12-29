@@ -217,7 +217,7 @@ final class BookshelfUITests: XCTestCase {
             // 옆으로 넘겨 원하는 위젯을 찾는다
             let title = home.staticTexts.matching(NSPredicate(format: "label == %@", kind))
             for _ in 0..<12 where !title.allElementsBoundByIndex.contains(where: { $0.isHittable }) { home.swipeLeft(); sleep(1) }
-            shot("h3-" + kind)
+            shot("h3-" + kind.replacingOccurrences(of: " ", with: "-"))
             XCTAssertTrue(title.allElementsBoundByIndex.contains { $0.isHittable }, kind + tree(home))
             let place = home.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).allElementsBoundByIndex.last { $0.isHittable }
             XCTAssertNotNil(place, tree(home))
@@ -272,9 +272,11 @@ final class BookshelfUITests: XCTestCase {
         app.terminate()
         book.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
-        XCTAssertTrue(app.webViews.firstMatch.staticTexts["나의 책장"].waitForExistence(timeout: 60))
-        sleep(2)
+        // 홈 화면에서 연 앱은 가상 아이폰의 언어(영어)로 나온다
+        sleep(3)
         shot("h8-opened")
+        let title = app.webViews.firstMatch.staticTexts.matching(NSPredicate(format: "label IN {'My Bookshelf', '나의 책장'}")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 60), tree(app))
         // 영화 전용 위젯은 고르지 않아도 영화가 나와야 한다
         XCUIDevice.shared.press(.home)
         sleep(2)
