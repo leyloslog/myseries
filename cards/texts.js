@@ -40,7 +40,7 @@ ${(v.topic || '').trim()}
 - ${!word ? '그 분야에서 꼭 알아야 하고 시험에서 자주 묻는 것부터 고르고, 시간이나 개념의 차례대로 쓴다. 정의와 사실은 정확하게 쓴다.' : TEXTS.ko.aim[use] || '주제와 직접 관련되고 자주 쓰는 것부터 고른다.'}
 ${v.fill ? `- 자료는 이미 외우고 있는 '단어: 뜻' 목록이다. 목록에 있는 것만, 하나도 빠짐없이 쓴다.
 - ${word ? '단어' : '용어'} 칸에는 목록의 철자를 그대로 옮기고, 나머지 칸은 적힌 뜻에 맞춰 채운다.${!word ? '' : `
-- '뜻 없음'이라고 적힌 것은 뜻도 채운다. 읽은 문장이 있으면 그 문장에서 쓰인 뜻을 맨 앞에 쓰고, 예문1에는 읽은 문장을 한 글자도 바꾸지 말고 그대로, 예문뜻1에는 그 번역을 쓴다. 전문 용어이면 그 분야에서 쓰는 우리말 용어를 쓴다.`}` : `- 자료가 긴 글이면 그 글에 나온 것 중 수준에 맞고 외울 가치가 있는 것만 고른다. 단어 목록이면 목록에 있는 것을 빠짐없이 쓴다.
+- '뜻 없음'이라고 적힌 것은 뜻도 채운다. 읽은 문장이 있으면 그 문장에서 쓰인 뜻을 맨 앞에 쓰고, 예문1에는 읽은 문장을 한 글자도 바꾸지 말고 그대로, 예문뜻1에는 그 번역을 쓴다. 전문 용어이면 그 분야에서 쓰는 우리말 용어를 쓴다.`}` : `- 자료가 긴 글이면 그 글에 나온 것 중 수준에 맞고 외울 가치가 있는 것만 고른다. 단어 목록이면 카드 수나 쉬운 정도와 상관없이 목록에 있는 것을 빠짐없이 쓴다.
 - 이 수준의 학습자가 이미 알 만한 쉬운 것과, 거의 쓰이지 않는 것은 뺀다. 가장 중요한 것부터 쓴다.
 - 같은 것을 두 번 쓰지 않는다. ${word ? '파생어끼리는 대표 하나만 카드로 만들고 나머지는 활용형 칸에 적는다.' : ''}`}${had.length ? `\n- 이미 만든 카드이니 다시 쓰지 않는다: ${had.map(c => c.f).join(', ')}` : ''}
 
@@ -140,7 +140,7 @@ ${(v.topic || '').trim()}
 - ${!word ? 'Start with what everyone in the field must know and exams often ask, in order of time or concept. Keep definitions and facts exact.' : TEXTS.en.aim[use] || 'Pick what is directly related to the topic and common first.'}
 ${v.fill ? `- The material is a list of 'word: meaning' the learner already studies. Use only what is on the list, and leave nothing out.
 - Copy the spelling in the list into ${word ? 'Word' : 'Term'} exactly, and fill in the other fields to fit the meaning given.${!word ? '' : `
-- Where it says 'no meaning', fill in the meaning too. If there is a sentence the learner read, put the meaning used in that sentence first, copy the sentence into Example 1 without changing a letter, and put its translation in Example meaning 1. For a technical term, use the established English term of the field.`}` : `- If the material is a long text, pick only what appears in it, fits the level and is worth learning. If it is a word list, use everything on it.
+- Where it says 'no meaning', fill in the meaning too. If there is a sentence the learner read, put the meaning used in that sentence first, copy the sentence into Example 1 without changing a letter, and put its translation in Example meaning 1. For a technical term, use the established English term of the field.`}` : `- If the material is a long text, pick only what appears in it, fits the level and is worth learning. If it is a word list, use everything on it, whatever the card count or difficulty.
 - Leave out what a learner at this level surely knows and what is hardly ever used. Put the most important first.
 - Do not repeat anything. ${word ? 'Of related words, make one card for the main one and put the rest in Forms.' : ''}`}${had.length ? `\n- These cards exist already, so do not write them again: ${had.map(c => c.f).join(', ')}` : ''}
 
@@ -236,7 +236,7 @@ ${(v.topic || '').trim()}
 - ${!word ? '优先选该领域必须知道、考试常考的内容，按时间或概念的顺序写。定义和事实要准确。' : TEXTS.zh.aim[use] || '优先选与主题直接相关且常用的内容。'}
 ${v.fill ? `- 材料是学习者已经在背的“单词: 释义”列表。只写列表里的内容，一个也不要遗漏。
 - “${word ? '单词' : '术语'}”列照抄列表中的拼写，其余各列按写明的释义补全。${!word ? '' : `
-- 写着“无释义”的，也要补上释义。如果有读到的句子，把该句中的意思写在最前面，例句1一字不改地照抄该句，例句释义1写它的翻译。专业术语请用该领域通用的中文术语。`}` : `- 如果材料是长文，只选文中出现、符合水平且值得记的内容。如果是单词表，表中的内容全部写上，不要遗漏。
+- 写着“无释义”的，也要补上释义。如果有读到的句子，把该句中的意思写在最前面，例句1一字不改地照抄该句，例句释义1写它的翻译。专业术语请用该领域通用的中文术语。`}` : `- 如果材料是长文，只选文中出现、符合水平且值得记的内容。如果是单词表，不论卡片数量和难易，表中的内容全部写上，不要遗漏。
 - 去掉这个水平的学习者应该已经会的简单内容和几乎不用的内容。最重要的写在前面。
 - 不要重复。${word ? '派生词只用一个代表做成卡片，其余写在词形变化列。' : ''}`}${had.length ? `\n- 以下卡片已经做过，不要再写：${had.map(c => c.f).join(', ')}` : ''}
 
@@ -334,7 +334,7 @@ ${(v.topic || '').trim()}
 - ${!word ? 'その分野で必ず知っておくべきもの、試験でよく問われるものから、時間や概念の順に選ぶ。定義と事実は正確に書く。' : TEXTS.ja.aim[use] || 'テーマに直接関係し、よく使うものから選ぶ。'}
 ${v.fill ? `- 資料は、すでに覚えている「単語: 意味」のリスト。リストにあるものだけを、一つも漏らさず書く。
 - ${word ? '単語' : '用語'}の列にはリストのつづりをそのまま写し、残りの列は書かれた意味に合わせて埋める。${!word ? '' : `
-- 「意味なし」とあるものは意味も埋める。読んだ文があれば、その文での意味を最初に書き、例文1には読んだ文を一字も変えずにそのまま、例文訳1にはその訳を書く。専門用語なら、その分野で使う日本語の用語を書く。`}` : `- 資料が長い文章なら、その中に出てくるもののうち、レベルに合い覚える価値のあるものだけを選ぶ。単語リストなら、リストにあるものをすべて書く。
+- 「意味なし」とあるものは意味も埋める。読んだ文があれば、その文での意味を最初に書き、例文1には読んだ文を一字も変えずにそのまま、例文訳1にはその訳を書く。専門用語なら、その分野で使う日本語の用語を書く。`}` : `- 資料が長い文章なら、その中に出てくるもののうち、レベルに合い覚える価値のあるものだけを選ぶ。単語リストなら、カードの枚数や難しさに関係なく、リストにあるものをすべて書く。
 - このレベルの学習者がもう知っていそうな易しいものと、ほとんど使われないものは除く。大事なものから書く。
 - 同じものを二度書かない。${word ? '派生語どうしは代表の一つだけをカードにし、残りは活用形の列に書く。' : ''}`}${had.length ? `\n- すでに作ったカードなので、もう書かない：${had.map(c => c.f).join(', ')}` : ''}
 
