@@ -193,7 +193,7 @@ extension NoteController: WKNavigationDelegate, WKUIDelegate {
 /// 유튜브를 앱 안에서 보는 작은 창. 카드가 있던 자리에 뜨고, 위쪽을 잡아 옮긴다. 노트를 넘겨도 계속 재생된다.
 /// 유튜브는 어느 앱이 여는지(Referer)를 요구해서, 앱 이름을 주소로 삼은 별도의 웹 화면에서 연다.
 final class VideoPanel: UIView, WKNavigationDelegate, WKUIDelegate {
-    private static let home = URL(string: "https://com.soyellll.mynotes")!
+    private static let home = URL(string: "https://" + (Bundle.main.bundleIdentifier ?? "com.leylos.mynotes"))!
     private static let bar: CGFloat = 40
     private let web: WKWebView
 

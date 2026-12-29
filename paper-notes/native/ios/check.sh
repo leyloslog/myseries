@@ -1,7 +1,7 @@
 #!/bin/bash
 # 시뮬레이터에서 앱을 켠다. PDF를 넣고 필기한 뒤 앱을 껐다 켜서 남아 있는지, 글꼴·PDF 일꾼·PubMed·백업이 되는지 본다.
 set -u
-app=build/Build/Products/Debug-iphonesimulator/MyNotes.app; id=com.soyellll.mynotes; mkdir -p shots
+app=build/Build/Products/Debug-iphonesimulator/MyNotes.app; id=com.leylos.mynotes; mkdir -p shots
 ls "$app" "$app/app" "$app/web" "$app/PlugIns/MyNotesWidget.appex" || exit 1
 dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('$1')][-1])")
 xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null
@@ -36,10 +36,10 @@ box=$(xcrun simctl get_app_container "$dev" $id groups | awk '{print $2}' | head
 python3 -c "import json,sys; w=json.load(open(sys.argv[1])); print('위젯 자료', len(w['due']), len(w['recent']), [m['n'] for m in w['make']]); assert len(w['due'])==2 and w['recent'] and w['make']" "$box/widget.json" || exit 1
 SIMCTL_CHILD_NOTES_URL="mynotes://cal" run 8-link 'await until(() => document.querySelector("#calw")); return "link " + document.querySelector("#calw").textContent.includes("시료 정리");' 'link true'
 here="$(cd "$(dirname "$0")" && pwd)"; snap=shots/Snap.app; mkdir -p $snap; cp "$here"/MyNotesWidget/fonts/*.otf $snap/
-printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.soyellll.snap</string><key>CFBundleExecutable</key><string>Snap</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/><key>UIAppFonts</key><array><string>Pretendard-Regular.otf</string><string>Pretendard-SemiBold.otf</string></array></dict></plist>' > $snap/Info.plist
+printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.leylos.snap</string><key>CFBundleExecutable</key><string>Snap</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/><key>UIAppFonts</key><array><string>Pretendard-Regular.otf</string><string>Pretendard-SemiBold.otf</string></array></dict></plist>' > $snap/Info.plist
 xcrun -sdk iphonesimulator swiftc -swift-version 5 -D SNAP -parse-as-library -target "$(uname -m)-apple-ios17.5-simulator" "$here"/MyNotesWidget/*.swift "$here"/snap/Snap.swift -o $snap/Snap && codesign -s - -f $snap && xcrun simctl install "$dev" $snap || exit 1
-docs="$(xcrun simctl get_app_container "$dev" com.soyellll.snap data)/Documents"; mkdir -p "$docs"; cp "$box/widget.json" "$docs/"
-xcrun simctl launch --stdout="$PWD/shots/snap.txt" --stderr="$PWD/shots/snap.err" "$dev" com.soyellll.snap; for i in $(seq 40); do grep -q "SNAP 끝" shots/snap.txt 2>/dev/null && break; sleep 1; done; cat shots/snap.txt; grep -q "글꼴 있음" shots/snap.txt || { tail -5 shots/snap.err; exit 1; }
+docs="$(xcrun simctl get_app_container "$dev" com.leylos.snap data)/Documents"; mkdir -p "$docs"; cp "$box/widget.json" "$docs/"
+xcrun simctl launch --stdout="$PWD/shots/snap.txt" --stderr="$PWD/shots/snap.err" "$dev" com.leylos.snap; for i in $(seq 40); do grep -q "SNAP 끝" shots/snap.txt 2>/dev/null && break; sleep 1; done; cat shots/snap.txt; grep -q "글꼴 있음" shots/snap.txt || { tail -5 shots/snap.err; exit 1; }
 for f in "$docs"/*.png; do cp "$f" "shots/w-$(basename "$f")"; done; rm -rf $snap; ls shots | grep -c '^w-'
 echo "::group::화면 사진(base64)"
 photos
