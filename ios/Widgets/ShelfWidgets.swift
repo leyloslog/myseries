@@ -17,7 +17,8 @@ struct ShelfWidgets: WidgetBundle {
 
 struct WorkKind: AppEntity {
     let id: String
-    static let book = WorkKind(id: "book"), film = WorkKind(id: "film"), all = [book, film]
+    static let book = WorkKind(id: "book")
+    static let all = [book, WorkKind(id: "film")]
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "보여 줄 기록"
     static let defaultQuery = WorkQuery()
     var displayRepresentation: DisplayRepresentation {
@@ -33,7 +34,8 @@ struct WorkQuery: EntityQuery {
 
 struct QuoteKind: AppEntity {
     let id: String
-    static let both = QuoteKind(id: "all"), all = [both, QuoteKind(id: "book"), QuoteKind(id: "film")]
+    static let both = QuoteKind(id: "all")
+    static let all = [both, QuoteKind(id: "book"), QuoteKind(id: "film")]
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "보여 줄 문장"
     static let defaultQuery = QuoteQuery()
     var displayRepresentation: DisplayRepresentation {
@@ -55,7 +57,8 @@ struct QuoteQuery: EntityQuery {
 
 struct StatsKind: AppEntity {
     let id: String
-    static let year = StatsKind(id: "year"), all = [year, StatsKind(id: "month"), StatsKind(id: "stars")]
+    static let year = StatsKind(id: "year")
+    static let all = [year, StatsKind(id: "month"), StatsKind(id: "stars")]
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "보여 줄 통계"
     static let defaultQuery = StatsQuery()
     var displayRepresentation: DisplayRepresentation {
