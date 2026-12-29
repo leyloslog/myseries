@@ -182,7 +182,8 @@ extension NoteController: WKNavigationDelegate, WKUIDelegate {
     func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
         follow()
-        #if DEBUG // 자동 검사용: NOTES_JS에 적힌 자바스크립트를 돌리고 결과를 찍는다.
+        #if DEBUG // 자동 검사용: NOTES_URL은 위젯에서 누른 것처럼 열고, NOTES_JS에 적힌 자바스크립트는 돌려서 결과를 찍는다.
+        if let u = ProcessInfo.processInfo.environment["NOTES_URL"].flatMap({ URL(string: $0) }) { Self.go(u) }
         guard let js = ProcessInfo.processInfo.environment["NOTES_JS"] else { return }
         w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { print("CHECK", $0); fflush(stdout) }
         #endif

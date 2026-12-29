@@ -107,7 +107,7 @@ const Media = (() => {
       if (inl) f.addEventListener('pointerdown', e => e.stopPropagation()); else V.drag(f, p, o.id, (c, dx, dy) => ({ x: n1(clamp(c.x + dx, 20 - c.w - V.ml, p.w + V.mr - 20)), y: n1(V.reach(p, c.y + dy, 20 - c.h, p.h - 20)) }), (b, a) => ride(p, b, a));
       V.drag(f.firstChild, p, o.id, (c, dx, dy) => { const r = c.h / c.w, w = n1(clamp(c.w + (Math.abs(dx) > Math.abs(dy / r) ? dx : dy / r), 40, inl ? p.w - 68 : p.w + V.mr + V.ml)); p.moved = 1; return { w, h: n1(o.k === 'r' && o.q ? Cite.tall(o, w) : w * r) }; }, (b, a) => ride(p, b, a)); p.over.append(f);
     }
-    f.style.cssText = st; f.hidden = hide;
+    f.style.cssText = st; f.hidden = hide; f.classList.toggle('lk', !!o.lk); // 잠근 사진(lk)은 움직이거나 크기를 바꿀 수 없고, 그 위를 끌면 쪽이 넘어간다
   }
 
   // 사진 위에 쓴 필기와 음표는 사진을 옮기거나 키울 때 함께 움직인다
@@ -132,7 +132,7 @@ const Media = (() => {
   function acts() {
     if (sel && !sel.p.objs.has(sel.id)) { const q = V.holds(sel.id); if (!q) return; sel = { p: q, id: sel.id }; draw(q); } // 끌어서 다른 쪽으로 옮긴 뒤
     const p = sel?.p, o = p?.objs.get(sel.id), f = o && $(`.pbox[data-pic="${o.id}"]`, p.over); if (!f) return; const r = f.getBoundingClientRect(), a = (n, g) => h('button', { type: 'button', onclick: () => { V.hidePop(); g(); } }, n), inl = !!row(p, o.id), W = inl ? p.w - 68 : p.w - 24;
-    V.pop((r.left + r.right) / 2, r.bottom, h('div', { class: 'acts' }, V.it.kind === 'score' && !o.k && [a('악보 그리기', () => Pad.open([{ p, o: o.id }])), a('여러 개 고르기', () => Pad.choose({ p, o: o.id })), a('키와 송폼', () => Song.start(p, [[p.key, o.id]]))], o.k === 'r' && a('논문 보기', () => Cite.open(o.src.i, o.src)), o.k && o.k !== 'r' && a('이름', () => name(p, o)), o.k === 'y' && phone()?.video && h('a', { href: link(o), target: '_blank', rel: 'noopener' }, '유튜브에서 열기'), inl && [a('위로', () => shift(-1)), a('아래로', () => shift(1))], Math.abs(o.w - W) > 2 && a('쪽 너비로', () => { p.moved = 1; const b = p.objs.get(o.id), H = n1(o.k === 'r' && o.q ? Cite.tall(o, W) : W * o.h / o.w), a = { ...b, x: inl ? 34 : 12, w: W, h: H, ...(!inl && { y: n1(clamp(o.y, 0, Math.max(0, p.h - H))) }) }; V.apply([{ p, id: o.id, b, a }, ...ride(p, b, a)]); acts(); }), a('지우기', drop)));
+    V.pop((r.left + r.right) / 2, r.bottom, h('div', { class: 'acts' }, V.it.kind === 'score' && !o.k && [a('악보 그리기', () => Pad.open([{ p, o: o.id }])), a('여러 개 고르기', () => Pad.choose({ p, o: o.id })), a('키와 송폼', () => Song.start(p, [[p.key, o.id]]))], o.k === 'r' && a('논문 보기', () => Cite.open(o.src.i, o.src)), o.k && o.k !== 'r' && a('이름', () => name(p, o)), o.k === 'y' && phone()?.video && h('a', { href: link(o), target: '_blank', rel: 'noopener' }, '유튜브에서 열기'), a(o.lk ? '잠금 풀기' : '잠금', () => { V.edit(p, p.objs.get(o.id), { lk: o.lk ? 0 : 1 }); draw(p); acts(); }), inl && !o.lk && [a('위로', () => shift(-1)), a('아래로', () => shift(1))], !o.lk && Math.abs(o.w - W) > 2 && a('쪽 너비로', () => { p.moved = 1; const b = p.objs.get(o.id), H = n1(o.k === 'r' && o.q ? Cite.tall(o, W) : W * o.h / o.w), a = { ...b, x: inl ? 34 : 12, w: W, h: H, ...(!inl && { y: n1(clamp(o.y, 0, Math.max(0, p.h - H))) }) }; V.apply([{ p, id: o.id, b, a }, ...ride(p, b, a)]); acts(); }), !o.lk && a('지우기', drop)));
   }
   function name(p, o) { const i = h('input', { id: 'pname', value: o.v || '', placeholder: '이름', enterKeyHint: 'done' }), go = () => { m.done(); const c = p.objs.get(o.id); if (c) V.edit(p, c, { v: i.value.trim() }); }, m = modal('영상 이름', i, [btn('저장', go, 'primary')]); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); }; i.focus(); }
 

@@ -2,7 +2,9 @@ import SwiftUI
 import UIKit
 import WidgetKit
 
+#if !SNAP
 @main
+#endif
 struct MyNotesWidgets: WidgetBundle {
     var body: some Widget {
         CalendarWidget()
