@@ -140,4 +140,13 @@ for _ in 1 2 3 4 5 6; do
   grep -qE '사진 권한|대답 없음|실패' build/ios_check/out.txt && break
   sleep 15
 done
-grep -q '^통과' build/ios_check/out.txt
+if ! grep -q '^통과' build/ios_check/out.txt; then
+  # 앱이 말없이 꺼졌으면 맥이 남긴 충돌 기록에서 이유와 자리를 보여 준다.
+  sleep 20
+  for f in ~/Library/Logs/DiagnosticReports/Check*.ips; do
+    [[ -f "$f" ]] || continue
+    echo "충돌 기록 $f"
+    tail -n +2 "$f" | jq -c '.exception, .termination, .asi, (.usedImages as $im | .threads[] | select(.triggered) | .frames[:30][] | [$im[.imageIndex].name, .symbol, .sourceLine])' || head -c 6000 "$f"
+  done
+  exit 1
+fi
