@@ -10,7 +10,7 @@ struct Board: Codable, Equatable {
         func open(on today: String) -> Bool { todo ? !done : e >= today }
         func covers(_ day: String) -> Bool { s.isEmpty ? day == e : s <= day && day <= e }
     }
-    struct Recent: Codable, Equatable { var t: String, w: String, ic: String, pic: String, u: String }
+    struct Recent: Codable, Equatable { var t: String, w: String, ic: String, pic: String, d: String?, u: String } // d는 마지막으로 연 날
     struct Make: Codable, Equatable { var n: String, ic: String, u: String }
     var v = 1, due: [Due] = [], recent: [Recent] = [], make: [Make] = []
 
@@ -58,6 +58,11 @@ enum Day {
         let n = left(d.e, from: today)
         if !d.s.isEmpty, left(d.s, from: today) > 0 { return "\(left(d.s, from: today))일 뒤 시작" }
         return n > 0 ? "D-\(n)" : n == 0 ? "오늘" : "\(-n)일 지남"
+    }
+    /// 마지막으로 연 날: 오늘, 어제, 12/27
+    static func ago(_ s: String, _ today: String) -> String {
+        let n = left(today, from: s)
+        return n <= 0 ? "오늘" : n == 1 ? "어제" : short(s)
     }
     /// 오늘과 다음 자정들. 자정마다 위젯의 '오늘'이 바뀐다
     static func midnights(_ now: Date, _ n: Int) -> [Date] {

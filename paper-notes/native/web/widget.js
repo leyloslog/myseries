@@ -32,9 +32,10 @@
       const [s, e] = Due.ends(r.b.d); return { t: r.b.v.slice(0, 80), s, e, todo: r.b.t === 'todo', done: done(r), w: [TYPES[r.i.kind].name, titleOf(r.i)].join(' · ').slice(0, 60), u: url('due', { i: r.i.id, k: r.k, n: r.n, p: r.p || '', v: r.b.v.slice(0, 80) }) };
     });
   }
+  const day = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   async function recent() {
     const l = Store.live().filter(i => i.op && mine(i)).sort((a, b) => b.op - a.op).slice(0, N);
-    return Promise.all(l.map(async i => ({ t: titleOf(i).slice(0, 80), w: [SPACES[spaceOf(i.kind)].name, Bib.byline(i.bib)].filter(Boolean).join(' · ').slice(0, 60), ic: glyph(SPACES[spaceOf(i.kind)].ic), pic: await cover(i), u: url('open', { i: i.id }) })));
+    return Promise.all(l.map(async i => ({ t: titleOf(i).slice(0, 80), w: [SPACES[spaceOf(i.kind)].name, Bib.byline(i.bib)].filter(Boolean).join(' · ').slice(0, 60), ic: glyph(SPACES[spaceOf(i.kind)].ic), pic: await cover(i), d: day(i.op), u: url('open', { i: i.id }) })));
   }
   async function send() {
     clearTimeout(timer); if (busy) { again = true; return; } busy = true;

@@ -39,10 +39,10 @@ extension Board {
     static func sample(_ now: Date) -> Board {
         func day(_ n: Int) -> String { Day.text(Day.cal.date(byAdding: .day, value: n, to: now) ?? now) }
         func due(_ t: String, _ s: String, _ n: Int, _ w: String) -> Due { Due(t: t, s: s, e: day(n), todo: true, done: false, w: w, u: "mynotes://cal") }
-        func note(_ t: String, _ w: String) -> Recent { Recent(t: t, w: w, ic: "", pic: "", u: "mynotes://cal") }
+        func note(_ t: String, _ w: String, _ ic: String, _ n: Int) -> Recent { Recent(t: t, w: w, ic: "sf:" + ic, pic: "", d: day(-n), u: "mynotes://cal") }
         return Board(due: [due("발표 자료 보내기", "", 0, "회의록"), due("시료 정리", day(1), 3, "업무일지"), due("다음 회의", "", 6, "회의록")],
-                     recent: [note("읽던 논문", "논문"), note("주간 회의", "회의록"), note("오늘 한 일", "업무일지"), note("연습할 악보", "악보")],
-                     make: [("새 노트"), ("회의록"), ("업무일지"), ("세미나·학회")].map { Make(n: $0, ic: "", u: "mynotes://cal") })
+                     recent: [note("읽던 논문", "논문", "doc.text", 0), note("주간 회의", "회의록", "person.2", 0), note("오늘 한 일", "업무일지", "briefcase", 1), note("연습할 악보", "악보", "music.note", 3)],
+                     make: [("새 노트", "plus"), ("회의록", "person.2"), ("업무일지", "briefcase"), ("세미나·학회", "book")].map { Make(n: $0.0, ic: "sf:" + $0.1, u: "mynotes://cal") })
     }
 }
 
@@ -54,13 +54,13 @@ extension Font {
 
 private func picture(_ base64: String) -> UIImage? { Data(base64Encoded: base64).flatMap { UIImage(data: $0) } }
 
-/// 앱에서 그려 보낸 아이콘. 아직 받은 것이 없으면 비슷한 기본 아이콘
+/// 앱에서 그려 보낸 아이콘. 본보기에는 비슷한 기본 아이콘(sf:이름)
 struct Glyph: View {
     let ic: String
     var size: CGFloat = 20
     var body: some View {
         Group {
-            if let i = picture(ic) { Image(uiImage: i).renderingMode(.template).resizable() } else { Image(systemName: "doc").resizable() }
+            if let i = picture(ic) { Image(uiImage: i).renderingMode(.template).resizable() } else { Image(systemName: ic.hasPrefix("sf:") ? String(ic.dropFirst(3)) : "doc").resizable() }
         }
         .aspectRatio(contentMode: .fit)
         .frame(width: size, height: size)
@@ -239,7 +239,7 @@ struct Next: View {
 
 struct RecentWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "recent", provider: Provider()) { m in Fit { RecentFace(family: $0, board: m.board) }.paper() }
+        StaticConfiguration(kind: "recent", provider: Provider()) { m in Fit { RecentFace(family: $0, now: m) }.paper() }
             .configurationDisplayName("최근 노트")
             .description("최근에 연 노트를 바로 엽니다.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
@@ -248,9 +248,9 @@ struct RecentWidget: Widget {
 
 struct RecentFace: View {
     let family: WidgetFamily
-    let board: Board
+    let now: Moment
     var body: some View {
-        let l = board.recent
+        let l = now.board.recent
         if l.isEmpty {
             Hint(text: "앱에서 노트를 열면\n여기에 나타납니다")
         } else if family == .systemSmall {
@@ -261,13 +261,20 @@ struct RecentFace: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .widgetURL(URL(string: l[0].u))
+        } else if family == .systemLarge {
+            // 한 줄에 노트 하나. 네 줄이 높이를 똑같이 나눠 갖는다
+            VStack(alignment: .leading, spacing: 0) {
+                Text("최근 노트").font(.note(17, bold: true)).foregroundStyle(Color.primary).padding(.bottom, 4)
+                ForEach(0..<4, id: \.self) { i in
+                    if i < l.count { Go(to: l[i].u) { row(l[i], line: i > 0) } } else { Color.clear.frame(maxHeight: .infinity) }
+                }
+            }
         } else {
-            let tall = family == .systemLarge
-            VStack(spacing: tall ? 14 : 10) {
+            VStack(spacing: 10) {
                 ForEach(0..<2, id: \.self) { r in
                     HStack(spacing: 14) {
                         ForEach(0..<2, id: \.self) { c in
-                            if r * 2 + c < l.count { Go(to: l[r * 2 + c].u) { card(l[r * 2 + c], tall) } } else { Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity) }
+                            if r * 2 + c < l.count { Go(to: l[r * 2 + c].u) { card(l[r * 2 + c]) } } else { Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity) }
                         }
                     }
                     .frame(maxHeight: .infinity)
@@ -276,20 +283,23 @@ struct RecentFace: View {
         }
     }
 
-    @ViewBuilder private func card(_ n: Board.Recent, _ tall: Bool) -> some View {
-        if tall {
-            VStack(alignment: .leading, spacing: 6) {
-                Thumb(note: n, width: 84, height: 105)
-                Words(note: n, lines: 1)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        } else {
-            HStack(spacing: 9) {
-                Thumb(note: n, width: 44, height: 55)
-                Words(note: n, lines: 2)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    private func card(_ n: Board.Recent) -> some View {
+        HStack(spacing: 10) {
+            Thumb(note: n, width: 44, height: 55)
+            Words(note: n, lines: 2)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private func row(_ n: Board.Recent, line: Bool) -> some View {
+        HStack(spacing: 14) {
+            Thumb(note: n, width: 44, height: 55)
+            Words(note: n, lines: 1, size: 15)
+            Spacer(minLength: 0)
+            if let d = n.d { Text(Day.ago(d, now.today)).font(.note(12)).foregroundStyle(Color.secondary).fixedSize() }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { if line { Rectangle().fill(Color(uiColor: .separator)).frame(height: 0.5).padding(.leading, 58) } }
     }
 }
 
@@ -300,11 +310,11 @@ struct Thumb: View {
     var body: some View {
         ZStack {
             Color(uiColor: .secondarySystemBackground)
-            if let i = picture(note.pic) { Image(uiImage: i).resizable().scaledToFill() } else { Glyph(ic: note.ic, size: width * 0.42).foregroundStyle(Color.primary) }
+            if let i = picture(note.pic) { Image(uiImage: i).resizable().scaledToFill() } else { Glyph(ic: note.ic, size: 20).foregroundStyle(Color.primary) }
         }
         .frame(width: width, height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 6))
-        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Color(uiColor: .separator), lineWidth: 0.5) }
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay { if !note.pic.isEmpty { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(uiColor: .separator), lineWidth: 0.5) } }
         .accessibilityHidden(true)
     }
 }
@@ -312,10 +322,11 @@ struct Thumb: View {
 struct Words: View {
     let note: Board.Recent
     let lines: Int
+    var size: CGFloat = 12.5
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(note.t).font(.note(12.5, bold: true)).foregroundStyle(Color.primary).lineLimit(lines).multilineTextAlignment(.leading)
-            Text(note.w).font(.note(10)).foregroundStyle(Color.secondary).lineLimit(1)
+        VStack(alignment: .leading, spacing: size > 13 ? 4 : 2) {
+            Text(note.t).font(.note(size, bold: true)).foregroundStyle(Color.primary).lineLimit(lines).multilineTextAlignment(.leading)
+            Text(note.w).font(.note(size > 13 ? 12 : 10)).foregroundStyle(Color.secondary).lineLimit(1)
         }
     }
 }

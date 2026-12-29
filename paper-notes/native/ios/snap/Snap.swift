@@ -15,7 +15,7 @@ struct Snap: App {
         for (name, m) in boards {
             for (f, w, h) in [(WidgetFamily.systemSmall, 158.0, 158.0), (.systemMedium, 338, 158), (.systemLarge, 338, 354), (.accessoryRectangular, 172, 76)] {
                 save(CalendarFace(family: f, now: m), f, w, h, docs, "\(name)-cal-\(Int(w))x\(Int(h))")
-                if f != .accessoryRectangular { save(RecentFace(family: f, board: m.board), f, w, h, docs, "\(name)-recent-\(Int(w))x\(Int(h))") }
+                if f != .accessoryRectangular { save(RecentFace(family: f, now: m), f, w, h, docs, "\(name)-recent-\(Int(w))x\(Int(h))") }
                 if f == .systemSmall || f == .systemMedium { save(MakeFace(family: f, board: m.board), f, w, h, docs, "\(name)-make-\(Int(w))x\(Int(h))") }
             }
         }
