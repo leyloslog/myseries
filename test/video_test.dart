@@ -111,6 +111,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(TidyApp(model: m, navigatorKey: nav));
     await t.runAsync(m.start);
+    await t.runAsync(() => m.scan(ScanRange.all));
     await settle(t);
     unawaited(nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => screen)));
     await settle(t);
@@ -126,6 +127,7 @@ void main() {
   testWidgets('크게 보기: 누르면 재생, 다시 누르면 멈춤, 넘기면 꺼진다', (t) async {
     await open(t, const PhotoScreen('v2', ['v2', 'v1', 'p']));
     expect(play, findsOneWidget);
+    expect(find.textContaining('동영상 · 동영상'), findsNothing);
     expect(player.uris, isEmpty, reason: '누르기 전에는 소리도 내려받기도 없다');
     await tap(t);
     expect(player.uris, ['file:///v2.mov']);
@@ -170,6 +172,17 @@ void main() {
     await settle(t);
     expect(m.verdictOf('v2'), Verdict.toss);
     expect(player.log.last, 'dispose');
+  });
+
+  testWidgets('크게 보기에서도 재생 중에 위로 밀면 지울 사진에 들어가고 다음으로 넘어간다', (t) async {
+    await open(t, const PhotoScreen('v2', ['v2', 'v1', 'p']));
+    await tap(t);
+    await t.dragFrom(middle, const Offset(0, -300));
+    await settle(t);
+    await settle(t);
+    expect(m.tossed, ['v2']);
+    expect(player.log.last, 'dispose');
+    expect(find.text('지울 사진 1장 확인'), findsOneWidget);
   });
 
   testWidgets('확인 화면이 위에 뜨거나 앱을 나가면 멈춘다', (t) async {

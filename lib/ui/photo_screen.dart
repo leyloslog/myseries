@@ -178,7 +178,7 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
                     null => tr('정리 전'),
                   },
                   if (m.trips.where((t) => t.ids.contains(id)).firstOrNull case final t?) t.name,
-                  if (item.isVideo) tr('동영상'),
+                  if (item.isVideo && m.categoryOf(id) != PhotoCategory.video) tr('동영상'),
                   if (bytes > 0) size(bytes),
                 ].join(' · '),
                 style: context.note.copyWith(color: context.dim, fontWeight: FontWeight.w400),

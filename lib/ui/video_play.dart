@@ -167,7 +167,11 @@ class _VideoPlayState extends State<VideoPlay> {
           PhotoThumb(widget.id, size: 1600, fit: BoxFit.contain),
           if (video != null)
             Center(
-              child: AspectRatio(aspectRatio: video.value.aspectRatio, child: VideoPlayer(video)),
+              child: AspectRatio(
+                aspectRatio: video.value.aspectRatio,
+                // 웹에서는 동영상이 누르기를 가로챈다.
+                child: IgnorePointer(child: VideoPlayer(video)),
+              ),
             ),
         ],
       ),
