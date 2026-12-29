@@ -270,3 +270,6 @@ summary{min-height:32px;font-size:12px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.wait i{animation-duration:4s}}
 /* 아이폰과 아이패드는 글자가 16px보다 작은 칸을 누르면 화면을 확대한다 */
 @supports (-webkit-touch-callout:none){input,select,textarea,.ui-input{font-size:16px!important}}
+/* 컴퓨터에서 긴 화면에만 스크롤 막대가 생겨도 아래 막대와 내용이 옆으로 밀리지 않게 자리를 비워 둔다 */
+@media(hover:hover) and (pointer:fine){html{scrollbar-gutter:stable}}
+.why{display:block;margin-top:3px}.why b{color:var(--ink);font-weight:600}#hits h2 .num{color:var(--dim);font-weight:500}

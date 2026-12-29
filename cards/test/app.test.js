@@ -120,6 +120,17 @@ const cloudMock = store => ({
       await q.tap('sample'); await q.tap('deckMenu'); await ok('단어장설정'); await q.tap('close'); await q.tap('mode', 'type'); await q.tap('study'); await ok('쓰기'); await q.tap('quit'); await q.tap('newCard'); await ok('카드'); await q.tap('back'); await q.tap('ai'); await ok('AI'); await q.tap('back'); await q.tap('back'); await q.tap('settings'); await ok('설정'); await q.tap('back'); await q.tap('tab', 'find'); await ok('찾기'); await q.ctx.close();
     }
   });
+  await step('찾기: 단어와 뜻에서 찾은 것을 먼저, 메모에만 있는 것은 따로', async () => {
+    const q = await open(), { page } = q; await q.tap('tab', 'add'); await q.tap('paste');
+    await page.fill('#k-text', '단어,뜻,예문,메모,단어장\nresolution,해결,High resolution was reached.,"출처: Chromosome segments (Kim, 2024)",논문\nchromosomal,염색체의,A chromosomal region.,"출처: Chromosome segments (Kim, 2024)",논문\nsegment,구간,Each chromosome has segments.,"출처: Chromosome segments (Kim, 2024)",논문\nother,다른,Another one.,,논문'); await q.tap('readPaste'); await q.tap('doImport'); await q.tap('back'); await q.tap('tab', 'find'); await page.fill('#k-q', 'chromo');
+    const lists = await page.evaluate(() => [...document.querySelectorAll('#hits .list')].map(l => [...l.querySelectorAll('.t>b')].map(b => b.innerText))); assert.deepEqual([lists[0], lists[1].sort(), lists.length], [['chromosomal'], ['resolution', 'segment'], 2]);
+    await has(q, '1장', '예문이나 메모에 나온 카드 2', '메모: 출처: Chromosome segments', '예문: Each chromosome has'); assert.deepEqual((await page.locator('.why b').allInnerTexts()).sort(), ['Chromo', 'chromo']); await q.shot('70-찾기'); await page.fill('#k-q', '염색체'); assert.equal(await page.locator('#hits .list').count(), 1); await page.fill('#k-q', ''); assert.equal(await page.locator('#hits li').count(), 4); await q.ctx.close();
+  });
+  await step('화면을 옮겨도 아래 막대가 움직이지 않음 (스크롤 막대가 자리를 차지하는 컴퓨터)', async () => {
+    const b2 = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] }), page = await b2.newPage({ viewport: { width: 728, height: 820 }, locale: 'ko-KR' }); await page.goto(url); await page.click('[data-a=sample]'); await page.click('[data-a=back]');
+    const at = {}, bar = {}; for (const n of ['home', 'find', 'stats', 'add']) { await page.click(`[data-a=tab][data-v=${n}]`); [at[n], bar[n]] = await page.evaluate(() => [document.querySelector('#nav').getBoundingClientRect().left, document.documentElement.scrollHeight > innerHeight]); }
+    assert(bar.find && new Set(Object.values(bar)).size === 2, '긴 화면과 짧은 화면이 모두 있어야 함 ' + JSON.stringify(bar)); assert.equal(new Set(Object.values(at)).size, 1, JSON.stringify(at)); await b2.close();
+  });
   await step('단어장 안의 학습과 추가 단추', async () => {
     const q = await open(), { page } = q; await q.tap('sample'); await page.waitForTimeout(3600);
     assert.equal(await page.innerText('#nav'), '학습\n추가'); for (const a of ['study', 'cram', 'drill', 'newCard', 'ai']) assert.equal(await page.locator(`[data-a=${a}]`).count(), 0, a + '가 화면에 남음');

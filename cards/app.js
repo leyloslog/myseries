@@ -446,10 +446,23 @@ function state(c) {
   const d = Math.min(...s.map(x => x.d)) - Date.now();
   return d <= 0 ? T`볼 차례` : T`${C.gap(d)} 뒤`;
 }
-const cardRow = c => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc(C.bare(c.b).slice(0, 90)), v: (c.fl ? '★ ' : '') + state(c), next: false });
+const cardRow = (c, why) => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc(C.bare(c.b).slice(0, 90)) + (typeof why === 'string' && why ? `<span class="why">${why}</span>` : ''), v: (c.fl ? '★ ' : '') + state(c), next: false });
 
 /* ---------- 찾기 ---------- */
 let FILTERS; onLang(() => { FILTERS = [['', T`전체`], ['due', T`오늘 볼 것`], ['new', T`새 카드`], ['hard', T`자주 틀림`], ['fl', T`별표`], ['z', T`쉬는 중`]]; });
+/** 찾는 말이 단어, 발음, 활용형, 뜻, 분류에 있으면 0, 예문이나 메모처럼 딸린 글에만 있으면 1, 없으면 -1.
+    메모에는 논문 제목이 들어 있어, 섞어 보여 주면 그 논문의 카드가 모두 나온다. */
+const near = (c, q) => C.norm([c.f, c.p, c.v, c.b, ...(c.t || [])].join(' ')).includes(q) ? 0 : C.norm([c.e, c.x, c.k, c.y, c.h, c.w, c.n].join(' ')).includes(q) ? 1 : -1;
+/** 딸린 글 가운데 찾는 말이 나온 곳. 이름과 앞뒤 글을 돌려준다. */
+function whereIn(c, q) {
+  for (const [name, text] of [[T`예문`, c.e], [T`예문`, c.x], [T`함께 쓰는 말`, c.k], [T`비슷한 말·반대말`, c.y], [T`도움말`, c.h], [T`쓰는 상황`, c.w], [T`메모`, c.n]]) for (const line of String(text || '').split('\n')) {
+    if (!C.norm(line).includes(q)) continue;
+    const s = C.bare(line), i = s.toLowerCase().indexOf(q); if (i < 0) return `${name}: ${esc(s.slice(0, 80))}`;
+    const a = Math.max(0, i - 24), z = i + q.length;
+    return `${name}: ${a ? '…' : ''}${esc(s.slice(a, i))}<b>${esc(s.slice(i, z))}</b>${esc(s.slice(z, z + 40))}${s.length > z + 40 ? '…' : ''}`;
+  }
+  return '';
+}
 function found() {
   const q = C.norm(V.q || ''), d = V.d && decks.get(V.d), f = d && family(d), end = C.dayStart() + C.DAY;
   return [...cards.values()].filter(c => {
@@ -462,8 +475,8 @@ function found() {
     if (V.f === 'hard' && !s.some(x => x.l >= 3)) return false;
     if (V.f === 'fl' && !c.fl) return false;
     if (V.f === 'z' && !c.z) return false;
-    return !q || C.norm([c.f, c.b, c.p, c.e, c.x, c.n, c.k, c.y, c.h, c.w, c.v, ...(c.t || [])].join(' ')).includes(q);
-  }).sort((a, b) => V.f === 'hard' ? laps(b) - laps(a) : b.c - a.c);
+    return !q || near(c, q) >= 0;
+  }).sort((a, b) => q && near(a, q) - near(b, q) || (V.f === 'hard' ? laps(b) - laps(a) : b.c - a.c));
 }
 const laps = c => Math.max(0, ...Object.values(c.s || {}).map(s => s.l));
 screens.find = () => {
@@ -476,8 +489,8 @@ screens.find = () => {
   <div id="hits">${hits()}</div>${V.sel ? `<div class="pick"><button class="ico" data-a="bulk" data-v="all" aria-label="${T`모두 선택`}">${ic('check')}</button><button class="ico" data-a="bulk" data-v="move" aria-label="${T`다른 단어장으로 옮기기`}">${ic('move')}</button><button class="ico" data-a="bulk" data-v="fl" aria-label="${T`별표`}">${ic('flag')}</button><button class="ico" data-a="bulk" data-v="z" aria-label="${T`쉬게 하기 또는 다시 외우기`}">${ic('pause')}</button><button class="ico" data-a="bulk" data-v="del" aria-label="${T`지우기`}">${ic('trash')}</button></div>` : ''}`;
 };
 function hits() {
-  const all = found(), n = V.show || 100;
-  return `<p class="note" style="margin:14px 0 4px">${V.sel ? `${T`${num(V.sel.length)}장 선택함`} · ` : ''}${T`${num(all.length)}장`}</p>${V.f === 'hard' && !all.length ? `<p class=\"note\">${T`외운 카드를 다음 복습 때 모두 세 번 ‘몰라요’로 답하면 여기에 모입니다. 처음 외우는 중에 누른 것은 세지 않습니다.`}</p>` : ''}${list(all.slice(0, n).map(cardRow))}${all.length > n ? `<button class="ui-soft" data-a="showMore">${T`더 보기`}</button>` : ''}`;
+  const all = found(), n = V.show || 100, q = C.norm(V.q || ''), main = q ? all.filter(c => !near(c, q)) : all, side = q ? all.slice(main.length) : [];
+  return `<p class="note" style="margin:14px 0 4px">${V.sel ? `${T`${num(V.sel.length)}장 선택함`} · ` : ''}${T`${num(main.length)}장`}</p>${V.f === 'hard' && !all.length ? `<p class=\"note\">${T`외운 카드를 다음 복습 때 모두 세 번 ‘몰라요’로 답하면 여기에 모입니다. 처음 외우는 중에 누른 것은 세지 않습니다.`}</p>` : ''}${main.length ? list(main.slice(0, n).map(c => cardRow(c))) : ''}${side.length && n > main.length ? `<h2>${T`예문이나 메모에 나온 카드`} <span class="num">${num(side.length)}</span></h2>${list(side.slice(0, n - main.length).map(c => cardRow(c, whereIn(c, q))))}` : ''}${all.length > n ? `<button class="ui-soft" data-a="showMore">${T`더 보기`}</button>` : ''}`;
 }
 
 /* ---------- 카드 쓰기 ---------- */
