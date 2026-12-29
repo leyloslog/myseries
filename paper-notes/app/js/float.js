@@ -2,7 +2,7 @@
 // 떠 있는 작은 창: 머리를 잡아 옮기고, 모서리를 끌어 크기를 바꾸고, 동그라미로 접어 둔다.
 // 논문 창과 키·송폼 창이 함께 쓴다. 자리와 크기는 창마다 기억한다.
 const Floats = (() => {
-  const all = [], NAR = () => innerWidth <= 640, M = 12;
+  const TALL = () => innerHeight > innerWidth, all = [], NAR = () => innerWidth <= 640, M = 12;
   const over = (a, b) => Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1])) / (a[2] * a[3]);
   /** 다른 창을 가리지 않는 구석 */
   function corner(w, H, me) {
@@ -20,7 +20,7 @@ const Floats = (() => {
   }
   /** size: () => [너비, 높이], ball: 접었을 때 동그라미에 적을 것. wide면 크게 보기가 있다 */
   function open({ id, key, cls = '', label, size, min = [250, 220], body, wide, home, onclose, onplace, onsmall }) {
-    let geo = pref.get(key, null), bg = pref.get(key + '.b', null); const f = { small: false, big: false, half: false, home }, full = () => f.big || f.half; // half: 화면의 반쪽. 휴대폰에서는 아래 반쪽
+    let geo = pref.get(key, null), bg = pref.get(key + '.b', null); const f = { small: false, big: false, half: false, home }, full = () => f.big || f.half; // half: 화면의 반쪽. 세로 화면은 아래, 가로 화면은 오른쪽
     const bBig = wide && ibtn('크게', 'big', () => { if (full()) f.big = f.half = false; else f.big = true; place(); }, 'tiny cbig'), title = h('b', {}), ball = h('button', { type: 'button', class: 'fball', hidden: true, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.min(false); } } });
     const el = f.el = h('section', { id, class: 'fwin ' + cls, 'aria-label': label }, h('header', {}, title, ibtn('동그라미로 접기', 'dot', () => f.min(true), 'tiny cmin'), bBig, ibtn(label + ' 닫기', 'x', () => f.close(), 'tiny')), body, h('i', { class: 'crs', 'aria-label': '크기 바꾸기' })); f.ball = ball;
     const front = () => { [...all.filter(q => q !== f).sort((a, b) => a.el.style.zIndex - b.el.style.zIndex), f].forEach((q, i) => { q.el.style.zIndex = 9 + i; q.ball.style.zIndex = 14; }); }, R = () => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }, keep = () => pref.set(key, geo);
@@ -30,7 +30,7 @@ const Floats = (() => {
     function place() {
       if (!el.isConnected) return; const W = innerWidth, H = innerHeight, T = $('#vwrap').getBoundingClientRect().top || 100;
       if (f.small) { const s = ball.offsetWidth || 58, n = all.filter(q => q !== f && q.small && !q.bg).length, [x, y] = bg || [W - s - M, NAR() ? T + 64 + n * (s + 10) : H - s - 90 - n * (s + 10)]; f.bg = bg; return Object.assign(ball.style, { left: clamp(x, 4, W - s - 4) + 'px', top: clamp(y, 4, H - s - 4) + 'px' }); }
-      let g; if (full()) g = NAR() ? f.half ? [0, T + Math.floor((H - T) / 2), W, Math.ceil((H - T) / 2)] : [0, T, W, H - T] : [Math.round(W / 2), T, Math.floor(W / 2), H - T]; else { const [w, q] = geo ? geo.slice(2) : size(), cw = clamp(w, Math.min(min[0], W - 8), W - 8), ch = clamp(q, min[1], H - 8), [x, y] = geo || corner(cw, ch, f); if (!geo) geo = [x, y, cw, ch]; g = [home && NAR() ? clamp(x, 4, Math.max(4, W - cw - 4)) : clamp(x, 4 - cw + 90, W - 90), clamp(y, 0, H - 60), cw, ch]; }
+      let g; if (full()) g = f.big && NAR() ? [0, T, W, H - T] : TALL() ? [0, T + Math.floor((H - T) / 2), W, Math.ceil((H - T) / 2)] : [Math.round(W / 2), T, Math.floor(W / 2), H - T]; else { const [w, q] = geo ? geo.slice(2) : size(), cw = clamp(w, Math.min(min[0], W - 8), W - 8), ch = clamp(q, min[1], H - 8), [x, y] = geo || corner(cw, ch, f); if (!geo) geo = [x, y, cw, ch]; g = [home && NAR() ? clamp(x, 4, Math.max(4, W - cw - 4)) : clamp(x, 4 - cw + 90, W - 90), clamp(y, 0, H - 60), cw, ch]; }
       el.classList.toggle('wide', full()); Object.assign(el.style, { left: g[0] + 'px', top: g[1] + 'px', width: g[2] + 'px', height: g[3] + 'px' }); if (bBig) { bBig.title = full() ? '작게' : '크게'; bBig.setAttribute('aria-label', bBig.title); } onplace?.();
     }
     f.place = place; f.front = front; f.title = (t, b = t) => { title.textContent = t; fill(ball, b); ball.setAttribute('aria-label', `${label} 열기: ${t}`); };
@@ -51,5 +51,5 @@ const Floats = (() => {
     addEventListener('pointermove', q => { if (!d || q.pointerId !== d.id) return; const dx = q.clientX - d.x, dy = q.clientY - d.y; if (!e.dragged && Math.hypot(dx, dy) < 7) return; e.dragged = true; const r = w.getBoundingClientRect(); pos = [clamp((d.l + dx - r.left - 10) / Math.max(1, r.width - e.offsetWidth - 20), 0, 1), clamp((d.t + dy - r.top - 60) / Math.max(1, r.height - e.offsetHeight - 130), 0, 1)]; place(); });
     const end = q => { if (d && q.pointerId === d.id) { d = null; if (e.dragged) pref.set(key, pos); } }; addEventListener('pointerup', end); addEventListener('pointercancel', end); new ResizeObserver(place).observe(w); return place;
   }
-  return { open, card, NAR, closeAll: () => [...all].forEach(f => f.close()) };
+  return { open, card, NAR, TALL, closeAll: () => [...all].forEach(f => f.close()) };
 })();

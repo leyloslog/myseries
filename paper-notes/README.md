@@ -52,7 +52,7 @@ node test/media.js    # 사진, 동영상, 유튜브, 송폼
 node test/join.js     # 이어지는 쪽, 글씨 크기·색, 논문 창 두 개, 송폼 창, 이어진 음표
 node test/native.js   # 휴대폰 앱: 저장, 백업 옮기기, PubMed, 복사 (아이폰 쪽은 폴더로 흉내)
 node test/ios.js      # 아이폰: 칸을 눌러도 글씨·자리가 그대로인지, 끊긴 저장소를 다시 잇는지
-node test/pair.js     # 논문 동시에 보기, 손글씨 켜기/끄기, 최근 노트 창, 비교표에 발췌 불러오기
+node test/pair.js     # 논문 동시에 보기, 손가락 켜기/끄기, 최근 노트 창, 비교표의 발췌
 node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (playwright 필요)
 ```
 

@@ -90,7 +90,7 @@ const Cite = (() => {
   const whole = () => { if (!V.it || V.it.id === it.id) return toast('다른 노트를 열고 넣어 주세요'); const p = spot().p; Media.cite({ src: { i: it.id, p: p.key, x: 0, y: 0 }, v: label(it, p.key) + (it.bib?.authors?.length ? ' · ' + titleOf(it) : '') }); };
   function foot(num) {
     const f = $c('footer'); if (!f) return; if (num) { const n = $('.cn', f); if (n && pages.length) n.textContent = `${spot().p.n}/${pages.length}`; return; }
-    if (got) return fill(f, btn('취소', () => set(mode)), btn('노트에 넣기', take, 'primary')); if (mode) return fill(f, h('span', { class: 'dim' }, mode === 'text' ? '가져올 문장을 끌어서 고르세요' : '가져올 부분을 네모로 끄세요'), btn('취소', () => set('')));
+    if (got) return fill(f, btn('취소', () => set(mode)), got.q && it.kind === 'paper' && h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'true', onclick: e => { const g = got, i = it; menu(e.currentTarget, Papers.fields().map(([k, n]) => ({ label: n, do: () => { Papers.put(i, k, g.q, g.p.key); set(''); } }))); } }, '비교표'), btn('노트에 넣기', take, 'primary')); if (mode) return fill(f, h('span', { class: 'dim' }, mode === 'text' ? '가져올 문장을 끌어서 고르세요' : '가져올 부분을 네모로 끄세요'), btn('취소', () => set('')));
     fill(f, tb('quote', '발췌', () => set('text')), tb('crop', '캡처', () => set('cap')), tb('link', '쪽 연결', whole), me.split && V.it?.hasPdf && tb('swap', '바꾸기', swap), h('i', { class: 'tgap' }), tb('minus', '작게', () => zoom(z / 1.35), 'out'), tb('plus', '크게', () => zoom(z * 1.35), 'in'), h('small', { class: 'cn' }, pages.length ? `${spot().p.n}/${pages.length}` : ''));
   }
   /** 큰 화면(쓸 수 있는 쪽)과 옆 창의 논문을 서로 바꾼다 */
@@ -99,7 +99,7 @@ const Cite = (() => {
   }
   const wins = [win(0), win(1)].slice(0, MAX), up = () => wins.filter(w => w.on).sort((a, b) => b.at - a.at);
   // 반쪽으로 펴면 노트도 나머지 반쪽에 맞춘다. 반쪽 창은 하나만 둔다
-  let was = false; function sync(w) { if (w.split) wins.forEach(q => q !== w && q.split && q.unwide()); const on = wins.some(q => q.split); if (on === was) return; was = on; $('#reader').classList.toggle('split', on); if (on) Panel.toggle(false, true); wins.forEach(q => q.foot()); }
+  let was = false; function sync(w) { if (w.split) wins.forEach(q => q !== w && q.split && q.unwide()); const on = wins.some(q => q.split); $('#reader').classList.toggle('ud', on && Floats.TALL()); if (on === was) return; was = on; $('#reader').classList.toggle('split', on); if (on) Panel.toggle(false, true); wins.forEach(q => q.foot()); }
   /** 지금 연 자료의 옆에 논문을 반쪽으로 편다 */
   function half(id, to) { wins.slice(1).forEach(w => w.close()); const r = open(id, to); if (r) { const i = Store.items.get(id); i.op = Date.now(); Store.putItem(i); wins[0].half(); } return r; }
   /** 두 편을 같이 연다 */

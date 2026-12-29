@@ -8,7 +8,7 @@ const PAPERS = { line: '줄노트', dot: '도트노트', grid: '모눈노트', n
 
 const V = {
   it: null, pdf: null, pages: [], z: 1, ml: 0, mr: 0, h: 0, ann: null, back: [], undoS: [], redoS: [], pending: null,
-  tool: pref.get('tool', 'hand'), finger: pref.get('finger', null), noink: pref.get('noink', false), penSeen: pref.get('penSeen', false),
+  tool: pref.get('tool', 'hand'), finger: pref.get('finger', null), penSeen: pref.get('penSeen', false),
   pen: { pen: { k: 'p', c: PENS[0], w: 1.1 }, marker: { c: HILITES[0], w: 12, line: false }, eraser: { r: 8, part: false }, lasso: { k: 'free' }, text: { c: PENS[0], s: 16 }, ...pref.get('pens', {}) },
   gest: { undo: 1, redo: 1, dbl: 1, hold: 1, scrib: 1, loop: 1, ...pref.get('gest', {}) },
 };
@@ -755,11 +755,13 @@ const VM = new Map(); // 메모 요소
   const mid = s => { const q = s.r[0]; return [V.mr || !V.ml ? q[0] + q[2] + 2 : q[0] - 2, q[1] + q[3] / 2]; };
   const hasWords = () => TYPES[V.it.kind].tabs.includes('word');
   const canQuote = () => TYPES[V.it.kind].tabs.includes('quote');
+  /** 고른 문장을 비교표의 어느 칸에 넣을지 고른다 */
+  const toTable = (p, x, cx, cy) => V.it.kind === 'paper' && act('비교표에 넣기', () => pop(cx, cy, h('p', { class: 'trout' }, h('b', {}, '어느 칸에 넣을까요?')), h('div', { class: 'acts' }, Papers.fields().map(([k, n]) => act(n, () => Papers.put(V.it, k, x, p.key))))));
   function textPop(p, s, cx, cy, mark, w) {
     const lab = V.label(p.key); w ||= hasWords() && Words.at(p, s.r[0][0] + s.r[0][2] / 2, s.r[0][1] + s.r[0][3] / 2); if (w && w.x !== s.x) w = null; const know = hasWords() && Words.can(s.x) && Words.have(s.x), k = know || w;
     pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, k.n + '번')), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
       h('div', { class: 'acts' }, w ? [act('단어 보기', () => Words.show()), act('또 모름', () => Words.again(w.id)), act('단어 빼기', () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
-        canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
+        toTable(p, s.x, cx, cy), canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
         AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('목차', () => Toc.text(p, s)), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
         hasWords() && Words.can(s.x) && Words.dict(s.x),
         h('a', { href: 'https://translate.google.com/?sl=auto&tl=ko&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, '구글 번역')));
@@ -767,7 +769,7 @@ const VM = new Map(); // 메모 요소
   V.pop = pop; V.mid = mid;
   function markPop(p, o, cx, cy) {
     pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : null,
-      h('div', { class: 'acts' }, hasWords() && Words.can(o.x) && act('단어 담기', () => Words.add(p, o)), act('메모', () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), o.t === 'm' && canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act('번역', () => AI.selection(p, o, cx, cy)), act('복사', () => copyText(o.x)), act('지우기', () => V.remove(p, o))));
+      h('div', { class: 'acts' }, hasWords() && Words.can(o.x) && act('단어 담기', () => Words.add(p, o)), act('메모', () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), toTable(p, o.x, cx, cy), o.t === 'm' && canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act('번역', () => AI.selection(p, o, cx, cy)), act('복사', () => copyText(o.x)), act('지우기', () => V.remove(p, o))));
   }
 
   // 올가미
