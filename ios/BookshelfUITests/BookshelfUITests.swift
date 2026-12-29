@@ -37,6 +37,7 @@ final class BookshelfUITests: XCTestCase {
         for _ in 0..<5 {
             tap(element)
             if next.waitForExistence(timeout: 8) { return }
+            print("label: 누름을 놓쳐 다시 누름 \(element)")
         }
     }
 
@@ -81,7 +82,7 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(web.staticTexts["바코드 찍기"].waitForExistence(timeout: 10))
         sleep(3)
         shot("4-barcode")
-        tap(web.buttons["닫기"])
+        tap(web.buttons["닫기"], until: web.buttons["취소"])
         tap(web.buttons["취소"])
         sleep(2)
         shot("5-cancelled")
@@ -188,6 +189,8 @@ final class BookshelfUITests: XCTestCase {
             sleep(3)
         }
         // 문장 하나와 영화 한 편을 더 넣어, 네 위젯에 모두 진짜 기록이 나오게 한다
+        // 펼쳐 둔 책이 문장의 책으로 골라진다
+        if !web.buttons["덮기"].exists { tap(web.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch, until: web.buttons["덮기"]) }
         tap(web.buttons["구절 추가"], until: web.buttons["구절 저장"])
         let words = web.textViews.firstMatch
         tap(words)
@@ -225,8 +228,12 @@ final class BookshelfUITests: XCTestCase {
             if #available(iOS 26, *) { typing = true } else { typing = false }
             // 막 켠 가상 아이폰은 위젯 목록이 한동안 통째로 비어 있다. Apple 위젯이라도 보일 때까지 기다리고, 안 되면 다시 연다
             if !typing {
-                let any = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Batteries' OR label BEGINSWITH 'Reminders' OR label BEGINSWITH 'Photos' OR label BEGINSWITH 'News'")).firstMatch
-                for turn in 1...3 where !any.waitForExistence(timeout: 90) {
+                func listed() -> Bool {
+                    home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Batteries' OR label BEGINSWITH 'Reminders' OR label BEGINSWITH 'Photos' OR label BEGINSWITH 'News'")).allElementsBoundByIndex.contains { $0.isHittable }
+                }
+                for turn in 1...4 {
+                    for _ in 0..<15 where !listed() { sleep(4) }
+                    if listed() { break }
                     print("label: 위젯 목록이 \(turn)번째에도 비어 있음")
                     XCUIDevice.shared.press(.home)
                     sleep(3)
