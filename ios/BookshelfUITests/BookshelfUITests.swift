@@ -216,14 +216,19 @@ final class BookshelfUITests: XCTestCase {
             let edit = home.buttons["Edit Widget"]
             XCTAssertTrue(edit.waitForExistence(timeout: 10), tree(home))
             edit.tap()
+            // 편집 창은 느린 기기에서 한참 불러온다. 고를 것이 나올 때까지 기다린다
+            let shown = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", from, from))
+            _ = shown.firstMatch.waitForExistence(timeout: 90)
             sleep(2)
             shot("h5-" + to)
-            let now = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", from, from)).allElementsBoundByIndex.last { $0.isHittable }
+            let now = shown.allElementsBoundByIndex.last { $0.isHittable }
             XCTAssertNotNil(now, tree(home))
             now?.tap()
+            let picks = home.descendants(matching: .any).matching(NSPredicate(format: "label == %@", to))
+            _ = picks.firstMatch.waitForExistence(timeout: 30)
             sleep(1)
             shot("h6-" + to)
-            let pick = home.descendants(matching: .any).matching(NSPredicate(format: "label == %@", to)).allElementsBoundByIndex.last { $0.isHittable }
+            let pick = picks.allElementsBoundByIndex.last { $0.isHittable }
             XCTAssertNotNil(pick, tree(home))
             pick?.tap()
             sleep(1)
