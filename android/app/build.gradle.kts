@@ -1,8 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// 출시용 열쇠 정보(tool/android_release.sh가 알려 준다). 없으면 시험용 열쇠로 서명한다.
+val releaseKey: File? = System.getenv("PHOTO_TIDY_KEY")?.let { File(it) }
 
 android {
     namespace = "com.soyellll.photo_tidy"
@@ -29,11 +34,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKey != null) {
+            create("release") {
+                val key = Properties().apply { releaseKey.inputStream().use { load(it) } }
+                storeFile = releaseKey.resolveSibling("upload.jks")
+                storePassword = key.getProperty("storePassword")
+                keyAlias = key.getProperty("keyAlias")
+                keyPassword = key.getProperty("storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (releaseKey != null) "release" else "debug")
             // ML Kit은 선택 언어 모델을 리플렉션으로 찾아 코드 축소와 충돌한다.
             // 끄면 에뮬레이터에서 검증한 코드와 배포본이 같아진다.
             isMinifyEnabled = false

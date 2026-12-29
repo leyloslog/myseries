@@ -58,6 +58,13 @@ flutter run --release
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/soyellll/-/claude/eloquent-johnson-5i1g7f/tool/install_iphone.sh)"
 ```
 
+구글 플레이에 올릴 파일은 맥의 터미널에서 아래 한 줄로 만든다. 열쇠는 `~/photo-tidy-key`에 한 번만 만들어지고, 저장소에는 올리지 않는다.
+올릴 때마다 `pubspec.yaml`의 `version` 끝 숫자(+1)를 올려야 한다.
+
+```
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/soyellll/-/claude/eloquent-johnson-5i1g7f/tool/android_release.sh)"
+```
+
 ## 검증
 
 ```

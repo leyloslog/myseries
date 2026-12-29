@@ -109,3 +109,18 @@ jobs:
           ls -d /Applications/Xcode*.app
           export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer
           for run in 처음 다시; do PREPARE_ONLY=1 /bin/bash ./tool/install_iphone.sh; done
+
+  mac-android-release:
+    # 구글 플레이용 파일을 만드는 명령을 버리는 열쇠로 그대로 돌려 본다.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          for run in 처음 다시; do
+            ACCEPT_LICENSES=1 /bin/bash ./tool/android_release.sh
+            shasum ~/photo-tidy-key/upload.jks | tee "/tmp/key-$run"
+          done
+          cmp /tmp/key-처음 /tmp/key-다시
+          [ "$(stat -f %Lp ~/photo-tidy-key/upload.jks)" = 600 ]
+          ls -lh ~/Desktop/*.aab
