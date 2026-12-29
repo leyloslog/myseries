@@ -223,6 +223,20 @@ final class BookshelfUITests: XCTestCase {
             // iOS 18의 위젯 검색 칸은 시험에서 글자를 못 받아, 목록을 내려 찾는다
             let typing: Bool
             if #available(iOS 26, *) { typing = true } else { typing = false }
+            // 막 켠 가상 아이폰은 위젯 목록이 한동안 통째로 비어 있다. Apple 위젯이라도 보일 때까지 기다리고, 안 되면 다시 연다
+            if !typing {
+                let any = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Batteries' OR label BEGINSWITH 'Reminders' OR label BEGINSWITH 'Photos' OR label BEGINSWITH 'News'")).firstMatch
+                for turn in 1...3 where !any.waitForExistence(timeout: 90) {
+                    print("label: 위젯 목록이 \(turn)번째에도 비어 있음")
+                    XCUIDevice.shared.press(.home)
+                    sleep(3)
+                    if !add.exists {
+                        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+                        if home.buttons["Edit"].waitForExistence(timeout: 5) { home.buttons["Edit"].tap() }
+                    }
+                    if add.waitForExistence(timeout: 10) { add.tap() }
+                }
+            }
             if typing { search.tap() }
             if typing, home.keyboards.firstMatch.waitForExistence(timeout: 8) { search.typeText("나의 책장") } else {
                 for _ in 0..<15 where mine() == nil { home.swipeUp(velocity: .slow); sleep(1) }
