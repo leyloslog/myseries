@@ -32,6 +32,20 @@ final class BookshelfUITests: XCTestCase {
         return .infinity
     }
 
+    /// 막 켠 가상 아이폰은 첫 누름을 놓치기도 해서, 다음 화면이 나올 때까지 다시 누른다
+    private func tap(_ element: XCUIElement, until next: XCUIElement) {
+        for _ in 0..<5 {
+            tap(element)
+            if next.waitForExistence(timeout: 8) { return }
+        }
+    }
+
+    private func type(_ text: String, in field: XCUIElement, _ app: XCUIApplication) {
+        tap(field, until: app.keyboards.firstMatch)
+        sleep(1)
+        field.typeText(text)
+    }
+
     private func tap(_ element: XCUIElement, _ wait: TimeInterval = 30) {
         if !element.waitForExistence(timeout: wait) {
             shot("9-missing")
@@ -170,7 +184,7 @@ final class BookshelfUITests: XCTestCase {
         sleep(3)
         // 앞 시험에서 넣은 책이 남아 있으면 그대로 쓴다
         if !web.buttons.matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch.exists {
-            tap(web.buttons["추가"])
+            tap(web.buttons["추가"], until: any(web, "빠른 입력"))
             tap(any(web, "빠른 입력"))
             let line = web.textViews["추가할 작품 검색"].exists ? web.textViews["추가할 작품 검색"] : web.textFields["추가할 작품 검색"]
             tap(line)
@@ -191,8 +205,7 @@ final class BookshelfUITests: XCTestCase {
         add.tap()
         let search = home.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 20), tree(home))
-        search.tap()
-        search.typeText("나의 책장")
+        type("나의 책장", in: search, home)
         sleep(3)
         shot("h2-gallery")
         let found = home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '나의 책장' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }
@@ -237,7 +250,7 @@ final class BookshelfUITests: XCTestCase {
         }
         choose("Books", "Films")
         shot("h7-films")
-        XCTAssertTrue(home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add a film'")).firstMatch.waitForExistence(timeout: 20), "영화로 바뀌어야 한다" + tree(home))
+        XCTAssertTrue(home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add a film'")).firstMatch.waitForExistence(timeout: 60), "영화로 바뀌어야 한다" + tree(home))
         choose("Films", "Books")
         XCTAssertTrue(book.waitForExistence(timeout: 20), "책으로 돌아와야 한다" + tree(home))
         app.terminate()
@@ -260,8 +273,7 @@ final class BookshelfUITests: XCTestCase {
         add.tap()
         let search = home.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 20))
-        search.tap()
-        search.typeText("Reminders")
+        type("Reminders", in: search, home)
         sleep(3)
         home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Reminders' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }?.tap()
         sleep(3)

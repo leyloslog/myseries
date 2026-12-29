@@ -11,9 +11,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mac: macos-26, os: '26-2' }
+          - { mac: macos-15, os: '26-2' }
           - { mac: macos-26, os: '26-5' }
-          - { mac: macos-15, os: '18' }
+          - { mac: macos-15, os: '18-6' }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
@@ -24,7 +24,7 @@ jobs:
           python3 ios/ci/mock.py ca.pem key.pem &
           xcrun simctl list runtimes
           ID=$(OS=${{ matrix.os }} python3 -c "import json,os,subprocess;d=json.loads(subprocess.check_output(['xcrun','simctl','list','devices','available','-j']))['devices'];print([x['udid'] for k in sorted(d) if 'iOS-'+os.environ['OS'] in k for x in d[k] if x['name'].startswith('iPhone') and 'SE' not in x['name']][-1])")
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID"; sleep 60
           xcrun simctl keychain "$ID" add-root-cert ca.pem
           set -o pipefail
           xcodebuild -project ios/Bookshelf.xcodeproj -target Widgets -target Bookshelf -showBuildSettings | grep -E ' PRODUCT_BUNDLE_IDENTIFIER'
