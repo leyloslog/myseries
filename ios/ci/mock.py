@@ -10,12 +10,13 @@ def png():
 
 
 BOOK = dict(id='1387488', title='Test Book', author='Tester', publisher='Mock', year='2020', pages=300, tall=210, price=0, genre='')
+FILM = dict(id='20183782', title='Test Film', author='Director', maker='Studio', year='2019', open='2019-05-30', pages=120, genre='Drama')
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         cover = self.path.startswith('/api/cover')
-        body = png() if cover else json.dumps({'items': [BOOK] if 'q=Test' in self.path or 'id=' in self.path else []}).encode()
+        body = png() if cover else json.dumps({'items': [FILM if '/api/films' in self.path else BOOK] if 'q=Test' in self.path or 'id=' in self.path else []}).encode()
         self.send_response(404 if 'part=side' in self.path else 200)
         self.send_header('Content-Type', 'image/png' if cover else 'application/json')
         self.send_header('Content-Length', str(len(body)))

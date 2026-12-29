@@ -185,8 +185,26 @@ final class BookshelfUITests: XCTestCase {
             line.typeText("Test Book 4.5 good\n")
             XCTAssertTrue(web.staticTexts["Tester · Mock · 2020"].waitForExistence(timeout: 60))
             tap(web.buttons["넣기"])
+            sleep(3)
         }
+        // 문장 하나와 영화 한 편을 더 넣어, 네 위젯에 모두 진짜 기록이 나오게 한다
+        tap(web.buttons["구절 추가"], until: web.buttons["구절 저장"])
+        let words = web.textViews.firstMatch
+        tap(words)
+        words.typeText("Test line")
+        tap(web.buttons["구절 저장"])
+        sleep(2)
+        shot("h1-quote")
+        tap(any(web, "영화"))
+        sleep(2)
+        tap(web.buttons["추가"], until: any(web, "빠른 입력"))
+        if any(web, "빠른 입력").exists { any(web, "빠른 입력").tap() }
+        let line = web.textViews["추가할 작품 검색"].exists ? web.textViews["추가할 작품 검색"] : web.textFields["추가할 작품 검색"]
+        tap(line)
+        line.typeText("Test Film 4 good\n")
+        tap(web.buttons["넣기"], 60)
         sleep(5)
+        shot("h2-film")
         XCUIDevice.shared.press(.home)
         let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         sleep(2)
@@ -232,7 +250,7 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(book.waitForExistence(timeout: 20), "넣은 책이 위젯에 보여야 한다" + tree(home))
         // 길게 눌러 영화로 바꿨다가 다시 책으로 돌린다
         func choose(_ from: String, _ to: String) {
-            let hold = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book' OR label CONTAINS 'Add a film'")).firstMatch
+            let hold = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book' OR label CONTAINS 'Test Film'")).firstMatch
             let shown = home.descendants(matching: .any).matching(NSPredicate(format: "(label CONTAINS %@ OR value CONTAINS %@) AND NOT (label CONTAINS 'Bookshelf')", from, from))
             // 시험용 앱 이름(BookshelfUITests)이 Books로 잡히지 않게 뺀다. 60초 안에 안 열리면 닫았다가 다시 연다
             for turn in 1...4 {
@@ -265,7 +283,7 @@ final class BookshelfUITests: XCTestCase {
         if #available(iOS 26.4, *) { print("label: 책과 영화 바꾸기는 이 iOS에서 건너뜀") } else {
             choose("Books", "Films")
             shot("h7-films")
-            XCTAssertTrue(home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add a film'")).firstMatch.waitForExistence(timeout: 60), "영화로 바뀌어야 한다" + tree(home))
+            XCTAssertTrue(home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Film'")).firstMatch.waitForExistence(timeout: 60), "영화로 바뀌어야 한다" + tree(home))
             choose("Films", "Books")
             XCTAssertTrue(book.waitForExistence(timeout: 20), "책으로 돌아와야 한다" + tree(home))
         }
@@ -274,6 +292,8 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         // 홈 화면에서 연 앱은 가상 아이폰의 언어(영어)로 나온다
         sleep(3)
+        if app.alerts.buttons["Later"].exists { app.alerts.buttons["Later"].tap() }
+        sleep(1)
         shot("h8-opened")
         let title = app.webViews.firstMatch.staticTexts.matching(NSPredicate(format: "label IN {'My Bookshelf', '나의 책장'}")).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 60), tree(app))
@@ -281,9 +301,30 @@ final class BookshelfUITests: XCTestCase {
         XCUIDevice.shared.press(.home)
         sleep(2)
         put("My films")
-        let film = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add a film'")).firstMatch
+        let film = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Film'")).firstMatch
         XCTAssertTrue(film.waitForExistence(timeout: 30), "영화 위젯이 보여야 한다" + tree(home))
         XCTAssertTrue(book.exists, "책 위젯도 그대로 있어야 한다")
         shot("h9-both")
+        // 문장과 통계도 홈 화면에 나오고, 누르면 그 책과 정산이 열려야 한다
+        func opens(_ label: String, _ inApp: String, _ name: String) {
+            let widget = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+            XCTAssertTrue(widget.waitForExistence(timeout: 30), label + tree(home))
+            shot(name + "-home")
+            app.terminate()
+            widget.tap()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), label)
+            let there = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", inApp)).firstMatch
+            let ok = there.waitForExistence(timeout: 60)
+            sleep(2)
+            shot(name + "-app")
+            XCTAssertTrue(ok, inApp + tree(app))
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+        }
+        opens("Test Film", "My Cinema", "i1-film")
+        put("Saved lines")
+        opens("Test line", "Close", "i2-quote")
+        put("Statistics")
+        opens("Books in ", "Reading Report", "i3-stats")
     }
 }
