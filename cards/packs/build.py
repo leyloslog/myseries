@@ -231,20 +231,20 @@ def hchart():
     out = [dict(t=tr(HT[g]), n=5, c=[[r[0], re.split('[, ]', r[1])[0].replace('silent', '-')] for r in R if r[7] == g]) for g in 'vcatw']
     return out + [dict(t=dict(en='Consonant + vowel', zh='辅音 + 元音', ja='子音 + 母音'), n=6, c=[[x, rr(x)] for a in C5 for b in V6 for x in [chr(0xac00 + CHO.index(a) * 588 + JUNG.index(b) * 28)]])]
 CHART = {'kana-hira': kchart(0), 'kana-kata': kchart(1), 'fr-abc': frchart(), 'hangul': hchart()}
-NAMES = {'hangul': dict(en=('Korean Letters (Hangul)', 'The 40 letters of the Korean alphabet. Start here'), zh=('韩语字母（Hangul）', '40 个韩文字母，初学者从这里开始'), ja=('韓国語の文字（ハングル）', '文字は40個。初めての方はここから')),
+NAMES = {'hangul': dict(en=('Korean Hangul', 'The 40 letters of the Korean alphabet. Start here'), zh=('韩语字母', '40 个韩文字母，初学者从这里开始'), ja=('韓国語の文字', '文字は40個。初めての方はここから')),
          'ko-travel': dict(en=('Korean for Travel', 'Transport, directions, food, shopping, emergencies'), zh=('旅游韩语', '交通、问路、餐厅、购物、紧急情况'), ja=('旅行の韓国語', '交通、道案内、食事、買い物、緊急'))}
 PACKS = [
     ('toeic', '토익 빈출 동사', 'en-US', 'exam', '지문과 문제에 자주 나오는 동사와 활용형', en('toeic')),
     ('en-travel', '여행 영어', 'en-US', 'travel', '공항, 숙소, 식당, 길 찾기, 긴급 상황', en('en-travel')),
     ('en-daily', '일상 영어', 'en-US', 'talk', '매일 하는 일과 기분, 대화에 자주 나오는 말', en('en-daily')),
-    ('kana-hira', '일본어 글자 (히라가나)', 'ja-JP', '', '가장 먼저 배우는 글자', kana(0)),
-    ('kana-kata', '일본어 글자 (가타카나)', 'ja-JP', '', '외래어를 적는 글자. 히라가나 다음에', kana(1)),
+    ('kana-hira', '일본어 히라가나', 'ja-JP', '', '가장 먼저 배우는 글자', kana(0)),
+    ('kana-kata', '일본어 가타카나', 'ja-JP', '', '외래어를 적는 글자. 히라가나 다음에', kana(1)),
     ('ja-travel', '여행 일본어', 'ja-JP', 'travel', '공항, 교통, 식당, 쇼핑, 긴급 상황', jp('ja-travel')),
     ('ja-daily', '일상 일본어', 'ja-JP', 'talk', '기초 동사와 형용사, 자주 쓰는 말', jp('ja-daily')),
     ('zh-travel', '여행 중국어', 'zh-CN', 'travel', '공항, 교통, 식당, 쇼핑, 긴급 상황', zh('zh-travel')),
-    ('fr-abc', '프랑스어 글자 (알파벳)', 'fr-FR', '', '알파벳, 부호, 글자 묶음을 읽는 법', frabc()),
+    ('fr-abc', '프랑스어 알파벳', 'fr-FR', '', '알파벳, 부호, 글자 묶음을 읽는 법', frabc()),
     ('fr-travel', '여행 프랑스어', 'fr-FR', 'travel', '인사, 교통, 숙소, 식당, 쇼핑, 긴급 상황', fr()),
-    ('hangul', '한국어 글자 (한글)', 'ko-KR', '', '한국어를 배우는 외국인용. 자음과 모음', hangul()),
+    ('hangul', '한국어 한글', 'ko-KR', '', '한국어를 배우는 외국인용. 자음과 모음', hangul()),
     ('ko-travel', '여행 한국어', 'ko-KR', 'travel', '한국어를 배우는 외국인용. 뜻은 영어·중국어·일본어', kotravel()),
     ('history', '한국사 핵심 주제', 'ko-KR', 'exam', '한국사능력검정시험에 되풀이해 나오는 주제, 시대순', ko('history')),
 ]

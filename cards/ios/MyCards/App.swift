@@ -121,9 +121,9 @@ final class CardsController: UIViewController {
 
     // MARK: 파일 내보내기
 
-    private func export(_ name: String, _ text: String, reply: @escaping (Any?, String?) -> Void) {
+    private func export(_ name: String, _ data: Data, reply: @escaping (Any?, String?) -> Void) {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(name.replacingOccurrences(of: "/", with: "-"))
-        do { try Data(text.utf8).write(to: file, options: .atomic) } catch { return reply(nil, error.localizedDescription) }
+        do { try data.write(to: file, options: .atomic) } catch { return reply(nil, error.localizedDescription) }
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
@@ -150,7 +150,7 @@ extension CardsController: WKScriptMessageHandlerWithReply {
         case "opened":
             reply(Self.asked ?? NSNull(), nil)
             Self.asked = nil
-        case "save": export(m["name"] as? String ?? "cards.json", m["text"] as? String ?? "", reply: reply)
+        case "save": export(m["name"] as? String ?? "cards.json", (m["data"] as? String).flatMap { Data(base64Encoded: $0) } ?? Data((m["text"] as? String ?? "").utf8), reply: reply)
         case "copy": UIPasteboard.general.string = m["text"] as? String; reply(true, nil)
         case "voices": reply(voices(), nil)
         case "speak": speak(m); reply(true, nil)

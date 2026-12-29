@@ -9,7 +9,7 @@
     media: async key => { const v = await ask({ op: 'media', key }); return v ? JSON.parse(v) : null; },
     widget: text => ask({ op: 'widget', text }),
     opened: () => ask({ op: 'opened' }),
-    save: (name, text) => ask({ op: 'save', name, text }),
+    save: (name, text, data) => ask({ op: 'save', name, text, ...(data ? { data } : {}) }),
   };
   const mark = () => document.documentElement.classList.add('app');
   if (document.documentElement) mark(); else document.addEventListener('readystatechange', mark, { once: true });
