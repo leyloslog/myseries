@@ -6,18 +6,20 @@
 
   /* ---------- 표 읽기 ---------- */
   const NAMES = {
-    f: '단어 앞면 앞 표현 용어 질문 문제 어휘 word front term expression question vocabulary vocab text 単語 漢字 한자 单词 单字 生词 词汇 短语 表达 用语 用語 表現 問題 问题 正面',
-    b: '뜻 뒷면 뒤 의미 답 정답 해석 설명 번역 한국어 meaning back definition answer translation korean 意味 释义 意思 含义 解释 中文 中文意思 日本語 訳 和訳 定義 定义 答案 答え 背面',
+    f: '단어 术语 앞면 앞 표현 용어 질문 문제 어휘 word front term expression question vocabulary vocab text 単語 漢字 한자 单词 单字 生词 词汇 短语 表达 用语 用語 表現 問題 问题 正面',
+    b: '뜻 핵심 핵심내용 keypoints 要点 ポイント 뒷면 뒤 의미 답 정답 해석 설명 번역 한국어 meaning back definition answer translation korean 意味 释义 意思 含义 解释 中文 中文意思 日本語 訳 和訳 定義 定义 答案 答え 背面',
     p: '발음 발음기호 읽기 읽는법 병음 요미가나 히라가나 후리가나 pronunciation reading ipa phonetic pinyin kana furigana 発音 読み 読み方 发音 音标 拼音 读音',
     e: '예문 예시 문장 원문 원문문장 읽은문장 나온문장 논문문장 문맥 context example examplesentence sentence 例文 例句 上下文 文脈',
     x: '예문뜻 예문해석 예문번역 예문의미 examplemeaning exampletranslation sentencemeaning sentencetranslation 例句释义 例句翻译 例句意思 例文訳 例文の訳 例文意味 例文の意味',
     n: '메모 비고 노트 참고 출처 논문 논문제목 자료 source paper reference note notes memo extra backextra 备注 笔记 出处 メモ 備考 出典',
     o: '품사 pos partofspeech wordclass 词性 品詞',
-    k: '함께쓰는말 어울리는말 자주쓰는표현 연어 collocation collocations phrase phrases 常用搭配 搭配 よく使う組み合わせ コロケーション',
+    k: '함께쓰는말 함께알아둘것 관련용어 relatedterms 相关术语 関連用語 어울리는말 자주쓰는표현 연어 collocation collocations phrase phrases 常用搭配 搭配 よく使う組み合わせ コロケーション',
     y: '비슷한말 반대말 비슷한말반대말 유의어 동의어 반의어 synonym synonyms antonym antonyms synonymsopposites 近义词 反义词 近反义词 同义词 類義語 対義語 類義語・対義語 同義語',
-    h: '도움말 외우는법 암기법 암기팁 팁 어원 헷갈리는점 주의 tip tips mnemonic hint etymology 提示 记忆方法 ヒント 覚え方 語源',
+    h: '도움말 헷갈리는말 commonconfusions 易混淆点 混同しやすい点 외우는법 암기법 암기팁 팁 어원 헷갈리는점 주의 tip tips mnemonic hint etymology 提示 记忆方法 ヒント 覚え方 語源',
     w: '쓰는상황 주로쓰는상황 상황 쓰임 용법 뉘앙스 situation usage context when 使用场景 用法 場面 使う場面 使い方',
     v: '활용형 활용 변화형 변화 어형변화 시제 forms wordforms conjugation inflection conjugations inflections 词形变化 词形 活用形 活用',
+    r: '예문발음 예문읽기 예문읽는법 예문병음 예문가나 examplepronunciation examplereading 例句拼音 例句发音 例句读音 例文読み 例文の読み 例文読み方 例文発音',
+    j: '시기 연도 연대 때 year date period era 时间 年份 年代 時期 年 年号',
     i: '그림 이미지 사진 그림문자 이모지 image picture photo img emoji 图片 表情符号 画像 絵文字',
     a: '소리 음성 녹음 audio sound voice pronunciationaudio 声音 音频 音声',
     t: '태그 분류 주제 카테고리 tag category topic tags categories 分类 标签 主题 分類 タグ カテゴリ',
@@ -29,15 +31,17 @@
   const roleOf = s => {
     s = String(s).toLowerCase().replace(/[\s_\-()·.:*]/g, '');
     const k = ROLE[s.replace(/\d$/, '')]; // 예문1, 예문2처럼 번호가 붙은 칸
-    return ROLE[s] || (k && (MANY + 'ex').includes(k) ? k : '');
+    return ROLE[s] || (k && (MANY + 'exr').includes(k) ? k : '');
   };
   /** [칸 종류, 내용]들을 카드 하나로. 예문이 여럿이면 e와 x를 줄마다 짝지어 둔다. */
   function gather(pairs, c = {}) {
-    const E = [], X = [];
+    const E = [], X = [], R = [];
     for (const [k, v] of pairs) {
-      if (k === 'e') E.push(v); else if (k === 'x') X.push(v);
+      if (k === 'e') E.push(v); else if (k === 'x') X.push(v); else if (k === 'r') R.push(v);
       else if (k && v && (!c[k] || MANY.includes(k))) c[k] = c[k] ? c[k] + '\n' + v : v;
     }
+    // 예문 발음은 예문과 줄을 맞춘다. 빈 예문 자리는 함께 뺀다.
+    if (R.some(Boolean)) c.r = E.length > 1 ? E.map((e, i) => [e, line(R[i])]).filter(p => p[0]).map(p => p[1]).join('\n') : R.filter(Boolean).join('\n');
     return Object.assign(c, joinEx(E.length > 1 ? E.map((e, i) => [e, X[i]]) : E.length || X.length ? [[E[0], X.filter(Boolean).join('\n')]] : []));
   }
   const line = s => String(s || '').replace(/\s*\n\s*/g, ' ').trim();
@@ -47,10 +51,11 @@
     if (list.length === 1) return { ...(list[0][0] ? { e: list[0][0] } : {}), ...(list[0][1] ? { x: list[0][1] } : {}) };
     return { e: list.map(p => line(p[0])).join('\n'), x: list.map(p => line(p[1])).join('\n') };
   }
-  /** 카드의 예문들: [[예문, 뜻], …]. 줄 수가 맞을 때만 나눈다(긴 글 하나를 쪼개지 않게). */
+  /** 카드의 예문들: [[예문, 뜻, 발음], …]. 줄 수가 맞을 때만 나눈다(긴 글 하나를 쪼개지 않게). */
   function examples(c) {
     const e = String(c.e || '').split('\n'), x = String(c.x || '').split('\n');
-    return e.length > 1 && e.length === x.length ? e.map((v, i) => [v.trim(), x[i].trim()]).filter(p => p[0]) : c.e ? [[c.e, c.x || '']] : [];
+    const r = String(c.r || '').split('\n'), at = i => r.length === e.length ? r[i].trim() : '';
+    return e.length > 1 && e.length === x.length ? e.map((v, i) => [v.trim(), x[i].trim(), at(i)]).filter(p => p[0]) : c.e ? [[c.e, c.x || '', c.r || '']] : [];
   }
   /** '과거: ran | 과거분사: run' → [['과거', 'ran'], ['과거분사', 'run']] */
   const forms = c => String(c.v || '').split(/\s*[|\n;]\s*/).map(s => s.match(/^([^:：]+?)\s*[:：]\s*(.+)$/)).filter(Boolean).map(m => [m[1].trim(), m[2].trim()]);
@@ -137,7 +142,7 @@
     const known = hasHead || roles.includes('f') || roles.filter(Boolean).length >= 2;
     const head = known ? all[0] : null, rows = known ? all.slice(1) : all;
     if (!known) roles = roles.map(() => '');
-    roles = roles.map((r, i) => r && !(MANY + 'ex').includes(r) && roles.indexOf(r) !== i ? '' : r);
+    roles = roles.map((r, i) => r && !(MANY + 'exr').includes(r) && roles.indexOf(r) !== i ? '' : r);
     const col = i => rows.slice(0, 40).map(r => r[i]).filter(Boolean);
     const free = () => roles.findIndex((r, i) => !r && col(i).length);
     if (!roles.includes('f') && free() >= 0) roles[free()] = 'f';
@@ -244,9 +249,9 @@
     const cell = s => /[",\n\r]/.test(s = String(s ?? '')) ? '"' + s.replace(/"/g, '""') + '"' : s;
     const ex = cards.map(examples), no = Array.from({ length: Math.max(1, ...ex.map(e => e.length)) }, (_, i) => i);
     // 칸 이름: 단어 뜻 품사 발음 / 예문 예문뜻 / 나머지. 어느 언어로 내보내도 다시 읽을 수 있다(NAMES).
-    const [one, two, rest] = names || [['단어', '뜻', '품사', '발음'], ['예문', '예문뜻'], ['쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장']];
+    const [one, two, rest] = names || [['단어', '뜻', '품사', '발음'], ['예문', '예문뜻', '예문발음'], ['시기', '쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장']];
     const head = [...one, ...no.flatMap(i => two.map(t => (t + (i ? i + 1 : '')).trim())), ...rest];
-    return '\uFEFF' + [head, ...cards.map((c, n) => [c.f, c.b, c.o, c.p, ...no.flatMap(i => ex[n][i] || ['', '']), c.w, c.v, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.n, deckName(c)])]
+    return '\uFEFF' + [head, ...cards.map((c, n) => [c.f, c.b, c.o, c.p, ...no.flatMap(i => ex[n][i] || ['', '', '']), c.j, c.w, c.v, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.n, deckName(c)])]
       .map(r => r.map(cell).join(',')).join('\r\n');
   }
 
@@ -369,6 +374,111 @@
   const clozeText = (s, u) => [...s.matchAll(CLOZE)].filter(m => 'c' + m[1] === u).map(m => m[2]).join(', ');
   const bare = s => String(s || '').replace(CLOZE, '$2').replace(/\*\*(.+?)\*\*/g, '$1');
 
+  /* ---------- 읽는 법: 가나와 병음을 한글이나 로마자로 ---------- */
+  const KN = {};
+  'あ아a い이i う우u え에e お오o か카ka き키ki く쿠ku け케ke こ코ko が가ga ぎ기gi ぐ구gu げ게ge ご고go さ사sa し시shi す스su せ세se そ소so ざ자za じ지ji ず즈zu ぜ제ze ぞ조zo た타ta ち치chi つ츠tsu て테te と토to だ다da ぢ지ji づ즈zu で데de ど도do な나na に니ni ぬ누nu ね네ne の노no は하ha ひ히hi ふ후fu へ헤he ほ호ho ば바ba び비bi ぶ부bu べ베be ぼ보bo ぱ파pa ぴ피pi ぷ푸pu ぺ페pe ぽ포po ま마ma み미mi む무mu め메me も모mo や야ya ゆ유yu よ요yo ら라ra り리ri る루ru れ레re ろ로ro わ와wa を오o ゔ부vu ぁ아a ぃ이i ぅ우u ぇ에e ぉ오o てぃ티ti でぃ디di とぅ투tu どぅ두du ふぁ파fa ふぃ피fi ふぇ페fe ふぉ포fo うぃ위wi うぇ웨we うぉ워wo ちぇ체che しぇ셰she じぇ제je つぁ차tsa てゅ튜tyu でゅ듀dyu'.split(' ').forEach(t => { const m = t.match(/^([ぁ-ゖ]+)([가-힣])(\w+)$/); KN[m[1]] = [m[2], m[3]]; });
+  for (const [k, h, r] of [['き', '캬큐쿄', 'ky'], ['ぎ', '갸규교', 'gy'], ['し', '샤슈쇼', 'sh'], ['じ', '자주조', 'j'], ['ぢ', '자주조', 'j'], ['ち', '차추초', 'ch'], ['に', '냐뉴뇨', 'ny'], ['ひ', '햐휴효', 'hy'], ['び', '뱌뷰뵤', 'by'], ['ぴ', '퍄퓨표', 'py'], ['み', '먀뮤묘', 'my'], ['り', '랴류료', 'ry']]) [...'ゃゅょ'].forEach((y, i) => { KN[k + y] = [h[i], r + 'auo'[i]]; });
+  const hira = s => s.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96));
+  const jong = (h, n) => { const c = h.charCodeAt(h.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 === 0 ? h.slice(0, -1) + String.fromCharCode(c + n) : h; };
+  /** 가나로 적은 글을 소리 나는 대로 옮긴다. to: 'ko' 한글, 'en' 로마자 */
+  function kana(text, to = 'ko') {
+    return hira(String(text)).replace(/[ぁ-ゖー]+/g, (w, at, all) => {
+      // 조사 は, へ는 와, 에로 읽는다. 마디를 띄어 적었을 때 마디 끝에서만 안다.
+      const end = /^[\s、。？！?!.,」)…]|^$/.test(all.slice(at + w.length));
+      if (end && w.length > 1 && !/^(はは|ごはん)$/.test(w)) w = w.replace(/は$/, 'わ').replace(/へ$/, 'え'); else if (end && /[一-鿿々」\w]$/.test(all.slice(0, at))) w = w.replace(/^は$/, 'わ').replace(/^へ$/, 'え');
+      w = w.replace(/^こんにちは/, 'こんにちわ').replace(/^いう/, 'ゆう').replace(/([でに])は(?=あり|な[いくか])/, '$1わ');
+      let out = '', v = '', k = to === 'ko' ? 0 : 1, tsu = false;
+      const say = /^おも[うわいっえ]/.test(w); // 思う는 길게 이어 읽지 않는다
+      for (let i = 0; i < w.length;) {
+        const c = w[i], two = i + 1 < w.length && KN[w.slice(i, i + 2)], u = two || KN[c], n = w.slice(i + (two ? 2 : 1));
+        const long = c === 'ー' || !two && v && (c === 'う' && (v === 'u' || v === 'o' && !(say && i === 2)) || c === 'い' && (v === 'i' || v === 'e' && !(w[i - 1] === 'て' && /^[るまたてな]/.test(n) && !/^(ねい|な[いか]?$)/.test(n))) || c === 'あ' && v === 'a' || c === 'え' && v === 'e' || c === 'お' && v === 'o');
+        if (long && out) { if (!k) { if (!out.endsWith('-')) out += '-'; } else out = out.replace(/([aiueo])$/, (_, x) => x === 'e' && c === 'い' ? 'ei' : x === 'i' && c === 'い' ? 'ii' : 'āīūēō'['aiueo'.indexOf(x)]); v = ''; i++; continue; }
+        if (c === 'っ') { tsu = true; if (!k) out = jong(out, 19); i++; continue; }
+        if (c === 'ん') { const nx = (KN[w[i + 1]] || ['', ''])[1]; out = k ? out + 'n' + (/^[aiueoy]/.test(nx) ? "'" : '') : jong(out.replace(/-$/, ''), /^[bmp]/.test(nx) ? 16 : /^[kg]/.test(nx) ? 21 : 4); v = ''; i++; continue; }
+        if (!u) { out += c; i++; continue; }
+        out += k && tsu ? (u[1].startsWith('ch') ? 't' : u[1][0]) + u[1] : u[k];
+        tsu = false; v = u[1].slice(-1); i += two ? 2 : 1;
+      }
+      return out;
+    }).replace(/[。、！？]\s*/g, m => ({ '。': '. ', '、': ', ', '！': '! ', '？': '? ' })[m[0]]).trim();
+  }
+  const PY = 'āáǎà ēéěè īíǐì ōóǒò ūúǔù ǖǘǚǜ'.split(' '), flat = s => s.replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/g, c => 'aeiouü'[PY.findIndex(p => p.includes(c))]);
+  const PI = { b: 'ㅂ', p: 'ㅍ', m: 'ㅁ', f: 'ㅍ', d: 'ㄷ', t: 'ㅌ', n: 'ㄴ', l: 'ㄹ', g: 'ㄱ', k: 'ㅋ', h: 'ㅎ', j: 'ㅈ', q: 'ㅊ', x: 'ㅅ', zh: 'ㅈ', ch: 'ㅊ', sh: 'ㅅ', r: 'ㄹ', z: 'ㅉ', c: 'ㅊ', s: 'ㅆ', '': 'ㅇ' };
+  const PF = { a: '아', o: '오', e: '어', ai: '아이', ei: '에이', ao: '아오', ou: '어우', an: '안', en: '언', ang: '앙', eng: '엉', ong: '웅', er: '얼', i: '이', ia: '야', ie: '예', iao: '야오', iu: '유', ian: '옌', in: '인', iang: '양', ing: '잉', iong: '융', u: '우', ua: '와', uo: '워', uai: '와이', ui: '우이', uan: '완', un: '운', uang: '왕', ü: '위', üe: '웨', üan: '위안', ün: '윈' };
+  const ONE = { yi: 'i', ya: 'ia', ye: 'ie', yao: 'iao', you: 'iu', yan: 'ian', yin: 'in', yang: 'iang', ying: 'ing', yong: 'iong', wu: 'u', wa: 'ua', wo: 'uo', wai: 'uai', wei: '웨이', wan: 'uan', wen: '원', wang: 'uang', weng: '웡', yu: 'ü', yue: 'üe', yuan: 'üan', yun: 'ün' };
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', SOFT = { 2: 0, 6: 4, 7: 5, 12: 8, 17: 13, 3: 1 }; // 자, 저, 제, 조, 주: ㅈㅊ 뒤의 이중모음은 홑모음으로
+  function pinOne(p) {
+    p = flat(p.toLowerCase());
+    if (ONE[p]) return PF[ONE[p]] || ONE[p];
+    const m = p.match(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcs]?)(.+)$/); if (!m) return p;
+    let [, a, f] = m, erhua = '';
+    if (/r$/.test(f) && f !== 'er') { f = f.slice(0, -1); erhua = 1; }
+    if (/^[jqx]$/.test(a)) f = f.replace(/^u/, 'ü');
+    if (f === 'i' && /^(zh|ch|sh|r|z|c|s)$/.test(a)) f = '으';
+    const h = f === '으' ? '으' : PF[f]; if (!h) return p;
+    const s = h.charCodeAt(0) - 0xac00, cho = CHO.indexOf(PI[a]); let jung = Math.floor(s % 588 / 28), out;
+    if (/^[jq]$/.test(a) && SOFT[jung] != null) jung = SOFT[jung];
+    out = String.fromCharCode(0xac00 + cho * 588 + jung * 28 + s % 28) + h.slice(1);
+    return erhua ? (out.charCodeAt(out.length - 1) - 0xac00) % 28 === 4 ? out.slice(0, -1) + String.fromCharCode(out.charCodeAt(out.length - 1) + 4) : jong(out, 8) : out;
+  }
+  const SYL = /(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcswy])?(?:iang|iong|uang|üan|uan|uai|iao|ian|ang|eng|ing|ong|ai|ei|ao|ou|an|en|er|ia|ie|iu|in|ua|uo|ue|ui|un|üe|ün|a|o|e|i|u|ü)(?:r(?![aeiouü]))?/y;
+  /** 병음을 한글로 (외래어 표기법) */
+  const pinyin = text => String(text).replace(/[a-zA-ZāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜüÀ-ǜ]+/g, w => {
+    const f = flat(w.toLowerCase()).normalize('NFC'); let i = 0, out = '';
+    while (i < f.length) {
+      SYL.lastIndex = i; let m = SYL.exec(f); if (!m) return w;
+      let y = m[0];
+      // nǐ'er 처럼 n, g, r 뒤에 모음이 오면 그 소리는 뒤 글자의 첫소리이다
+      if (/[ngr]$/.test(y) && y.length > 2 && /[aeiouü]/.test(f[i + y.length] || '')) y = y.slice(0, -1);
+      out += pinOne(y); i += y.length;
+    }
+    return out;
+  }).replace(/'/g, '');
+  /** 읽는 법 한 줄. ui: 화면 언어. 글자를 바꿀 수 없으면 '' */
+  function reading(text, lang, ui) {
+    const l = String(lang).slice(0, 2);
+    if (!text || !['ja', 'zh'].includes(l) || ui === l) return '';
+    if (l === 'ja') return !KANA.test(text) || HAN.test(text) ? '' : kana(text, ui === 'ko' ? 'ko' : 'en');
+    return ui === 'ko' && /[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(text) ? pinyin(text) : '';
+  }
+
+  /* ---------- 예문에서 외우는 단어 찾기 ---------- */
+  const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const IRR = { be: 'am|is|are|was|were|been', have: 'has|had', do: 'does|did|done', get: 'got|gotten', go: 'went|gone', take: 'took|taken', give: 'gave|given', make: 'made', run: 'ran', put: 'put', find: 'found', fall: 'fell|fallen', wake: 'woke|woken', hang: 'hung', show: 'shown', bring: 'brought', keep: 'kept', leave: 'left', come: 'came', see: 'saw|seen', break: 'broke|broken', hold: 'held', set: 'set', turn: 'turned', think: 'thought', say: 'said', tell: 'told', feel: 'felt', pay: 'paid', stand: 'stood', write: 'wrote|written', speak: 'spoke|spoken', drive: 'drove|driven' };
+  const enForms = w => { const e = w.replace(/e$/, ''), y = w.replace(/y$/, 'i'); return `(?:${[w + "(?:s|es|d|ed|ing|r|er|st|est|ly|'s)?", e !== w && e + '(?:ing|ed|er|est)', y !== w && y + '(?:es|ed|er|est|ly)', /[aeiou][bdgklmnprt]$/.test(w) && w + w.slice(-1) + '(?:ed|ing|er|est)', IRR[w.toLowerCase()]].filter(Boolean).join('|')})`; };
+  const JA_AFTER = '(?:ませんでした|ません|ましょう|ました|ます|たくない|たくて|たい|たく|なかった|なくて|ない|なく|られます|られる|そう|すぎました|すぎる|て|た|ば|ろ|よう)?';
+  /** 예문을 [글, 외우는 단어인가]로 나눈다. 과거형 같은 바뀐 꼴도 찾는다. */
+  function marks(e, c, lang) {
+    e = String(e || ''); const l = String(lang).slice(0, 2), alt = [];
+    const f = bare(c.f).replace(/\([^)]*\)|\[[^\]]*\]|…|\.{2,}/g, ' ').replace(/[?？!！.。]+\s*$/, '').trim(), vs = forms(c).flatMap(x => x[1].replace(/\([^)]*\)/g, '').split(/[,/]/)).map(x => x.trim()).filter(Boolean);
+    if (!f || /\*\*|\\\(|\$\$/.test(e)) return [[e, false]];
+    if (l === 'ja' || l === 'zh') {
+      alt.push(...vs.map(rx), rx(f));
+      if (l === 'ja') {
+        const kj = f.match(/^(.*[㐀-鿿々])([ぁ-ん]+)$/);
+        const masu = vs.map(v => v.match(/^(.+)ます$/)).find(Boolean);
+        if (masu) alt.unshift(rx(masu[1]) + JA_AFTER);
+        if (/い$/.test(f) && f.length > 1) alt.unshift(rx(f.slice(0, -1)) + '(?:くなかった|くない|くなく|くなり|くて|かった|ければ|くないです|く|そう)');
+        if (kj && masu) alt.push(rx(kj[1]) + '[えけげせてねべめれ](?:ば|ませんでした|ません|ました|ます|る|ない|た|て)?');
+        if (kj && kj[2].length === 1 && !masu && !/い$/.test(f)) alt.push(rx(kj[1]) + '[ぁ-ん]');
+      } else if (f.length === 2 && !e.includes(f)) alt.push(rx(f[0]) + '[一-鿿]{1,2}' + rx(f[1])); // 打八折 처럼 사이가 벌어지는 말
+    } else {
+      const words = f.split(/\s+/), latin = /^[\p{Script=Latin}\s'’-]+$/u.test(f), one = w => l === 'en' && /^[a-z]+$/i.test(w) && w.length > 1 ? enForms(w) : rx(w);
+      if (latin) {
+        for (const t of [...vs, f]) alt.push(rx(t).replace(/\s+/g, '\\s+'));
+        // turn it on 처럼 사이에 말이 끼는 것까지 찾는다
+        alt.push(words.map((w, i) => i ? w === 'a' ? 'a(?:\\s+\\w+)?' : rx(w) : one(w)).join(words.length > 1 ? "\\s+(?:(?:it|them|me|you|him|her|us|the \\w+|my \\w+|your \\w+)\\s+)?" : ''));
+        if (words.length > 1) alt.push(words.slice(0, -1).map(rx).concat(one(words[words.length - 1])).join('\\s+'));
+      } else alt.push(rx(f));
+    }
+    const src = alt.filter(Boolean).sort((a, b) => b.length - a.length).join('|'), edge = /^[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(f);
+    let re; try { re = new RegExp(edge ? `(?<![\\p{L}\\p{N}])(?:${src})(?![\\p{L}\\p{N}])` : src, 'giu'); } catch (x) { return [[e, false]]; }
+    const out = []; let at = 0;
+    for (const m of e.matchAll(re)) { if (!m[0]) continue; if (m.index > at) out.push([e.slice(at, m.index), false]); out.push([m[0], true]); at = m.index + m[0].length; }
+    if (at < e.length) out.push([e.slice(at), false]);
+    return out;
+  }
+
   /* ---------- 두 기기의 기록 합치기: 카드마다 나중에 고친 쪽 ---------- */
   const newer = (a, b) => !a ? b : !b ? a : (b.m || 0) > (a.m || 0) ? b : a;
   function merge(key, a, b) {
@@ -381,6 +491,6 @@
     return newer(a, b);
   }
 
-  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge };
+  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge, kana, pinyin, reading, marks };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);

@@ -274,3 +274,15 @@ summary{min-height:32px;font-size:12px}
 @media(hover:hover) and (pointer:fine){html{scrollbar-gutter:stable}}
 .why{display:block;margin-top:3px}.why b{color:var(--ink);font-weight:600}#hits h2 .num{color:var(--dim);font-weight:500}
 a.row{color:inherit;text-decoration:none}.ui-dialog .ais{margin-block:12px}
+/* 외우는 단어, 읽는 법, 용어 카드 */
+:root{--hit:light-dark(#0a60ff,#5aa2ff)}
+.hit{color:var(--hit);font-weight:700}
+.ex .rd{color:var(--dim)}
+.pts{list-style:none;margin:0;padding:0;display:grid;gap:10px;text-align:left;font-size:18px;line-height:1.55}.pts li{position:relative;padding-left:16px}.pts li::before{content:"";position:absolute;left:2px;top:.68em;width:4px;height:4px;border-radius:50%;background:var(--faint)}.pts b,.mean.long b{font-weight:700}
+.peek{position:relative;display:inline;padding:1px 8px;border-radius:8px;background:light-dark(#e5e5ea,#3a3a3c);color:transparent;font:inherit;font-weight:700;user-select:none}.peek::after{content:"";position:absolute;inset:-6px 0}.peek.on{background:none;padding:0;color:var(--hit);user-select:auto}
+.ask{margin-bottom:14px}
+.upd{margin-top:16px}.upd p{margin:0}.upd .note{margin:4px 0 12px}
+.setbox.in{background:var(--card)}
+.years{list-style:none;margin:0;padding:0}.years button{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 14px;width:100%;min-height:44px;padding:10px 0;text-align:left;border-bottom:1px solid var(--line)}.years li:last-child button{border-bottom:0}.years .num{grid-row:span 2;color:var(--dim);font-size:var(--sm);line-height:1.65}.years b{font-weight:600}.years small{color:var(--dim);font-size:var(--sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.face{scrollbar-width:none}
+@media(max-width:640px){.pts{font-size:16px;gap:8px}.years button{grid-template-columns:88px minmax(0,1fr)}}

@@ -185,7 +185,7 @@ async function shrink(blob, max = 1000) {
   } finally { URL.revokeObjectURL(url); }
 }
 const putImage = async blob => { const small = await shrink(blob); return assets ? (await assets.upload(small)).id : putMedia(small); };
-const imgTag = (ref, cls = 'pic') => !ref ? '' : /^m:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" data-mid="${esc(ref)}"${media.has(ref) ? ` src="${esc(media.get(ref))}"` : ''}>` : `<img class="${cls}" alt="${T`카드 그림`}" src="${esc(/^data:image\//.test(ref) ? ref : '/_blob/' + encodeURIComponent(ref))}">`;
+const imgTag = (ref, cls = 'pic') => !ref ? '' : /^p:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" src="pics/${esc(ref.slice(2))}">` : /^m:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" data-mid="${esc(ref)}"${media.has(ref) ? ` src="${esc(media.get(ref))}"` : ''}>` : `<img class="${cls}" alt="${T`카드 그림`}" src="${esc(/^data:image\//.test(ref) ? ref : '/_blob/' + encodeURIComponent(ref))}">`;
 const fillPics = () => app.querySelectorAll('[data-mid]:not([src])').forEach(async e => { const v = await getMedia(e.dataset.mid); if (v) e.src = v; });
 
 const DEF = { keep: .9, day: 20, speed: 1, view: 'all', mode: 'auto', voices: {} };
@@ -297,7 +297,7 @@ function say(text, lang) {
   const cf = conf(), list = voicesFor(lang), pick = cf.voices[lang];
   const claude = () => claudeTts && claudeTts.speak(text.slice(0, 1900), { rate: Math.min(1.5, Math.max(.7, cf.speed)), language: lang.split('-')[0] }).catch(() => {});
   if (pick === 'claude' && claudeTts || !synth) return claude();
-  synth.cancel();
+  const busy = synth.speaking || synth.pending; if (busy) synth.cancel();
   const u = utter = new SpeechSynthesisUtterance(text);
   u.lang = lang; u.rate = cf.speed;
   const v = list.find(v => v.voiceURI === pick) || list[0];
@@ -306,10 +306,17 @@ function say(text, lang) {
   let begun = false;
   u.onstart = () => { begun = true; };
   if (claudeTts) setTimeout(() => { if (utter === u && !begun) { synth.cancel(); claude(); } }, 1800);
-  synth.speak(u);
+  // 멈추자마자 다시 읽히면 첫소리가 잘리는 기기가 있어 조금 띄운다.
+  busy ? setTimeout(() => { if (utter === u) synth.speak(u); }, 80) : synth.speak(u);
 }
 const hush = () => { utter = null; player.pause(); if (synth) synth.cancel(); if (claudeTts) try { claudeTts.stop(); } catch (e) { /* 이미 멈춤 */ } };
 const langOf = (c, text) => { const d = decks.get(c.d); if (d && d.lang) return d.lang; const l = C.guessLang([text || c.f], [c]); return l === 'zh-CN' && !C.hanLang([c]) ? C.hanLang(d ? inDeck(d) : []) || l : l; };
+
+/** 외국어가 아니라 용어나 시험 내용을 외우는 카드인가 */
+const isTerm = c => !!c.j || terms(langOf(c));
+/** 핵심 내용을 보고 이름을 맞힐 수 있는 카드인가. 질문을 적은 카드는 빼고, 이름이 내용보다 짧아야 한다. */
+const nameable = c => { const f = C.bare(c.f); return isTerm(c) && f.length <= 25 && !/[?？]\s*$/.test(f) && C.bare(c.b || '').length > f.length * 1.5; };
+const KEYED = /\*\*.+?\*\*/;
 
 /* ================= 글 그리기 ================= */
 const MATH = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g;
@@ -327,6 +334,17 @@ function clozeHtml(s, u, show) {
     out += 'c' + m[1] !== u ? rich(m[2]) : show ? `<span class="gapb">${rich(m[2])}</span>` : `<span class="blank">${esc(m[3] || ' ')}&nbsp;</span>`;
   }
   return out + rich(s.slice(at));
+}
+/** 예문 한 줄. 외우는 단어는 굵은 파란 글자로 */
+const lineOf = (e, c, l) => C.marks(e, c, l).map(([t, on]) => on ? `<b class="hit">${esc(t)}</b>` : rich(t)).join('');
+/** 읽는 법: 가나와 병음을 한글이나 로마자로. 설정에 따라 원래 표기를 보이거나 숨긴다. */
+const readAs = (t, l) => { const m = conf().read || 'own'; return !t || m === 'none' ? '' : m === 'org' ? t : C.reading(t, l, T.lang) || t; };
+/** 용어 카드의 핵심 내용. hide: 이름을 가림, gap: 굵은 말을 빈칸으로 */
+function points(c, hide, gap) {
+  let b = c.b || '';
+  if (hide) for (const n of [C.bare(c.f), ...C.bare(c.f).split(/\s+/).filter(w => w.length > 2)]) b = b.split(n).join('○○');
+  const one = t => gap ? rich(t).replace(/<b>(.+?)<\/b>/g, (_, w) => `<button class="peek" data-a="peek">${w}</button>`) : rich(t), L = b.split('\n').filter(Boolean);
+  return L.length > 1 ? `<ul class="pts">${L.map(t => `<li>${one(t)}</li>`).join('')}</ul>` : `<div class="mean${C.bare(b).length > 60 ? ' long' : ''}">${one(b)}</div>`;
 }
 const scripts = {};
 const loadJs = src => scripts[src] = scripts[src] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete scripts[src]; no(oops(T`필요한 파일을 받지 못했습니다. 인터넷 연결을 확인해 주세요.`)); }; document.head.append(s); });
@@ -377,7 +395,7 @@ const homeTop = () => `<div class="ui-top"><h1 class="ui-title">${T`단어장`}<
 screens.home = () => {
   if (!decks.size) return `${homeTop()}
   <div class="empty"><svg class="pic" viewBox="0 0 190 150" aria-hidden="true"><rect x="52" y="14" width="108" height="78" rx="12" transform="rotate(9 106 53)"/><rect x="36" y="30" width="116" height="84" rx="12" transform="rotate(-5 94 72)" fill="var(--bg)"/><path d="M66 66l56-5M74 82l38-3.400"/></svg>
-  <h2>${T`첫 단어장을 만들어 보세요`}</h2><p>${T`외운 카드는 잊을 때쯤 다시 보여 드립니다.`}</p><div class="acts"><button class="ui-main" data-a="ai">${ic('spark')}${T`AI로 만들기`}</button>${T.lang === 'ko' ? `<button class="ui-soft" data-a="packs">${ic('cards')}${T`기본 단어장`}</button>` : ''}<button class="ui-soft" data-a="pickFile">${ic('file')}${T`파일 가져오기`}</button><button class="ui-link" data-a="sample">${T`예시 단어장 넣어 보기`}</button></div></div>`;
+  <h2>${T`첫 단어장을 만들어 보세요`}</h2><p>${T`외운 카드는 잊을 때쯤 다시 보여 드립니다.`}</p><div class="acts"><button class="ui-main" data-a="ai">${ic('spark')}${T`AI로 만들기`}</button>${T.lang === 'ko' ? `<button class="ui-soft" data-a="packs">${ic('cards')}${T`기본제공단어장`}</button>` : ''}<button class="ui-soft" data-a="pickFile">${ic('file')}${T`파일 가져오기`}</button><button class="ui-link" data-a="sample">${T`예시 단어장 넣어 보기`}</button></div></div>`;
   const { p } = tally(), n = sum(p), ds = days(), today = ds[C.dayKey(Date.now())] || {}, cf = conf();
   return `${homeTop()}
   <section class="today">${n ? `<p>${T`모든 단어장에서 오늘 볼 카드`}</p><strong class="num">${num(n)}</strong><p>${T`새 카드 ${num(p.fresh.length)} · 복습 ${num(p.review.length + p.learn.length)}`}${today.n ? ` · ${T`오늘 ${num(today.n)}번 외움`}` : ''}</p>${seg('mode', cf.mode, MODES, T`외우는 방법`)}<div class="acts"><button class="ui-main" data-a="study">${ic('cards')}${T`학습하기`}</button></div>`
@@ -420,18 +438,25 @@ function nextDue() {
 }
 
 let MODES; onLang(() => { MODES = [['auto', T`자동`], ['flip', T`뒤집기`], ['type', T`쓰기`], ['choice', T`고르기`], ['listen', T`듣기`], ['pron', T`읽기`]]; });
+/** 용어·시험 단어장에는 듣기와 읽기 대신 빈칸이 있다. */
+let MODES_T; onLang(() => { MODES_T = [['auto', T`자동`], ['flip', T`뒤집기`], ['choice', T`고르기`], ['gap', T`빈칸`], ['type', T`쓰기`]]; });
+let SAY_T; onLang(() => { SAY_T = { auto: T`외운 정도에 맞는 문제를 냅니다. 처음은 뒤집기, 외우는 중은 고르기와 빈칸, 복습은 쓰기까지 섞습니다.`, flip: T`이름을 보고 내용을 떠올린 뒤 답을 확인합니다.`, choice: T`내용을 읽고 무엇에 대한 설명인지 네 개에서 고릅니다.`, gap: T`굵게 적은 핵심어를 가립니다. 떠올린 뒤 빈칸을 누르면 하나씩 보입니다.`, type: T`내용을 읽고 이름을 직접 씁니다.` }; });
+const allTerm = list => list.length > 0 && list.every(isTerm);
+const modeSeg = mine => { const t = allTerm(mine), cf = conf(), m = t ? cf.modeT || 'auto' : cf.mode; return [t ? seg('modeT', m, MODES_T, T`외우는 방법`) : seg('mode', m, MODES, T`외우는 방법`), (t ? SAY_T : MODE_SAY)[m]]; };
 let MODE_SAY; onLang(() => { MODE_SAY = { auto: T`외운 정도에 맞는 문제를 냅니다. 처음은 뒤집기, 외우는 중은 고르기, 복습은 쓰기로 묻습니다.`, flip: T`단어를 보고 뜻을 떠올린 뒤 답을 확인합니다.`, type: T`뜻을 보고 단어를 직접 씁니다.`, choice: T`보기 네 개에서 답을 고릅니다.`, listen: T`발음만 듣고 단어와 뜻을 떠올립니다.`, pron: T`단어의 발음이나 발음에 맞는 단어를 고릅니다. 발음을 적은 카드만 묻습니다.` }; });
 let WHEN; onLang(() => { WHEN = [['now', T`나오자마자`], ['answer', T`답 볼 때`], ['tap', T`누를 때만`]]; });
 function studyBox(mine) {
-  const { p } = tally(mine), cf = conf(), rest = mine.filter(c => !c.z && !Object.keys(c.s || {}).length).length;
+  const { p } = tally(mine), rest = mine.filter(c => !c.z && !Object.keys(c.s || {}).length).length;
   return `<div class="three num"><div><b>${num(p.fresh.length)}</b><span>${T`오늘 새 카드`}</span></div><div><b>${num(p.learn.length)}</b><span>${T`외우는 중`}</span></div><div><b>${num(p.review.length)}</b><span>${T`오늘 복습`}</span></div></div>${rest > p.fresh.length ? `<p class="note" style="margin-block:-6px 18px">${T`아직 안 본 카드 ${num(rest)}장 가운데 오늘은 ${num(p.fresh.length)}장이 나옵니다. 하루 새 카드 수는 설정에서 바꿉니다.`.replace(/\. (?=\S)|。(?=\S)/, m => m.trim() + '<br>')}</p>` : ''}
-  ${seg('mode', cf.mode, MODES, T`외우는 방법`)}<p class="note" style="margin-top:6px">${MODE_SAY[cf.mode].replace(/\. (?=\S)|。(?=\S)/, m => m.trim() + '<br>')}</p>
+  ${modeSeg(mine)[0]}<p class="note" style="margin-top:6px">${modeSeg(mine)[1].replace(/\. (?=\S)|。(?=\S)/, m => m.trim() + '<br>')}</p>
   ${V.n === 'deck' && mine.some(noMean) ? `<div class="acts"><button class="ui-main" data-a="fill" data-v="${V.id}">${ic('spark')}${T`뜻 없는 ${num(mine.filter(noMean).length)}장 AI로 채우기`}</button></div>` : ''}`;
 }
 screens.deck = () => {
   const d = decks.get(V.id), mine = pool(), tags = tagCount(mine);
   return head('', `<button class="ui-set" data-a="deckMenu" aria-label="${T`단어장 설정`}">${ic('gear')}${T`설정`}</button>`) + `<h1 class="ui-title">${esc(d.name.split('::').pop())}</h1><p class="ui-sub num">${[T`${num(mine.length)}장`, LANGS[d.lang], USES[useOf(d)], d.rev ? T`뜻→단어도 묻기` : ''].filter(Boolean).join(' · ')}</p>${studyBox(mine)}
   ${tags.length ? `<h2>${T`분류`}</h2><div class="chips wrap">${tags.slice(0, 24).map(([t, n]) => `<button data-a="group" data-by="tag" data-v="${esc(t)}" data-id="${d.id}">${esc(t)} <span class="num">${num(n)}</span></button>`).join('')}</div>` : ''}
+  ${oldPack(d) ? `<div class="ui-box upd"><p>${T`이 단어장에 새 내용이 있습니다.`}</p><p class="note">${T`예문, 쓰는 상황, 도움말을 더합니다. 외운 기록은 그대로입니다.`}</p><button class="ui-main" data-a="packUp" data-v="${d.id}">${T`새 내용 받기`}</button></div>` : ''}
+  ${mine.filter(c => c.j).length > 4 ? '<div style="height:14px"></div>' + list([row('years', T`연표로 보기`, { icon: 'stats', data: `data-v="${d.id}"`, note: T`시대와 연도 순서로 훑어봅니다` })]) : ''}
   <h2>${T`카드`}</h2>${mine.length ? list([...mine.sort((a, b) => b.c - a.c).slice(0, 8).map(cardRow), row('findIn', T`카드 모두 보기`, { icon: 'find', data: `data-v="${d.id}"`, v: num(mine.length) })]) : `<p class="note">${T`아래 추가를 눌러 카드를 넣어 보세요.`}</p>`}`;
 };
 screens.group = () => {
@@ -446,7 +471,7 @@ function state(c) {
   const d = Math.min(...s.map(x => x.d)) - Date.now();
   return d <= 0 ? T`볼 차례` : T`${C.gap(d)} 뒤`;
 }
-const cardRow = (c, why) => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc(C.bare(c.b).slice(0, 90)) + (typeof why === 'string' && why ? `<span class="why">${why}</span>` : ''), v: (c.fl ? '★ ' : '') + state(c), next: false });
+const cardRow = (c, why) => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc(C.bare(isTerm(c) ? c.b.replace(/\n/g, ' · ') : c.b).slice(0, 90)) + (typeof why === 'string' && why ? `<span class="why">${why}</span>` : ''), v: (c.fl ? '★ ' : '') + state(c), next: false });
 
 /* ---------- 찾기 ---------- */
 let FILTERS; onLang(() => { FILTERS = [['', T`전체`], ['due', T`오늘 볼 것`], ['new', T`새 카드`], ['hard', T`자주 틀림`], ['fl', T`별표`], ['z', T`쉬는 중`]]; });
@@ -494,16 +519,36 @@ function hits() {
 }
 
 /* ---------- 카드 쓰기 ---------- */
-screens.edit = () => {
-  const more = V.more || ['o', 'wh', 'fm', 'k', 'syn', 'h', 'memo'].some(k => V[k]);
+/** 연도를 숫자로. '기원전 108년' → -108, '19세기' → 1800, 모르면 null */
+const yearOf = j => {
+  j = String(j || ''); const old = j.match(/(\d+)만\s*년 전/); if (old) return -old[1] * 1e4; if (/기원 전후/.test(j)) return 0;
+  const m = j.match(/(기원전|BC|前)?\s*(\d+)\s*(세기|世紀|世纪|th)?/i); return m ? (m[3] ? (m[2] - 1) * 100 : +m[2]) * (m[1] ? -1 : 1) : null;
+};
+screens.years = () => {
+  const d = decks.get(V.id); let at = -1e9;
+  const all = inDeck(d).sort((a, b) => a.c - b.c).map(c => { const y = yearOf(c.j); at = y == null ? at : y; return [y == null ? at : y, c]; }), eras = [];
+  for (const [y, c] of all) { const t = (c.t || [])[0] || T`분류 없음`; let g = eras.find(e => e.t === t); if (!g) eras.push(g = { t, list: [] }); g.list.push([y, c]); }
+  return head(T`연표`) + eras.map(g => `<h2>${esc(g.t)}</h2><ol class="years">${g.list.sort((a, b) => a[0] - b[0]).map(([, c]) => `<li><button data-a="card" data-v="${c.id}"><span class="num">${esc((c.j || '').replace(/ 재위$/, ''))}</span><b>${esc(C.bare(c.f))}</b><small>${esc(C.bare(c.b).split('\n')[0])}</small></button></li>`).join('')}</ol>`).join('');
+};
+const deckPick = () => choose('d', T.lang === 'en' ? 'Deck' : T`단어장`, sorted().map(d => [d.id, d.name.replace(/::/g, ' › ')]), 'data-r');
+/** 용어·시험 카드: 외국어에만 쓰는 칸(발음, 예문, 활용형)은 빼고 묻는다. */
+const editTerm = () => head(V.id ? T`카드 고치기` : T`새 카드`, `<button class="ui-main" data-a="saveCard">${T`저장`}</button>`) + deckPick()
+  + field('f', T`이름 (사건, 인물, 용어)`) + field('j', T`때 (선택)`, { ph: T`1894년` }) + field('b', T`핵심 내용 (한 줄에 하나씩)`, { area: 5, ph: T`**전봉준**이 이끔` }) + `<p class="note" style="margin-top:6px">${T`외울 말의 앞뒤에 별표를 두 개씩 붙이면 굵게 보이고, 빈칸 문제로도 나옵니다.`}</p>`
+  + field('h', T`헷갈리는 점`, { area: 2 }) + field('k', T`함께 알아 둘 것`, { area: 2 }) + field('t', T`분류 (띄어쓰기로 구분)`, { ph: T`개항기` }) + field('memo', T`메모`, { area: 2 }) + editBottom();
+function editBottom() {
   const image = V.img ? `${imgTag(V.img)}<div class="two"><button class="ui-soft" data-a="photo">${T`그림 바꾸기`}</button><button class="ui-soft" data-a="noPhoto">${T`그림 빼기`}</button></div>` : `<button class="ui-soft" data-a="photo">${ic('image')}${T`그림 넣기`}</button>`;
-  return head(V.id ? T`카드 고치기` : T`새 카드`, `<button class="ui-main" data-a="saveCard">${T`저장`}</button>`) + choose('d', T.lang === 'en' ? 'Deck' : T`단어장`, sorted().map(d => [d.id, d.name.replace(/::/g, ' › ')]))
-  + field('f', T`단어 (앞면)`, { area: 2 }) + field('b', T`뜻 (뒷면)`, { area: 2 }) + field('p', T`발음`) + field('e', T`예문 (한 줄에 하나씩)`, { area: 3 }) + field('x', T`예문 뜻 (예문과 같은 순서로)`, { area: 3 }) + field('t', T`분류 (띄어쓰기로 구분)`, { ph: T`동사 회의` })
-  + (more ? field('o', T`품사`) + field('wh', T`쓰는 상황`, { area: 2 }) + field('fm', T`활용형`, { area: 2, ph: T`과거형: ran | 과거분사: run | 진행형: running` }) + field('k', T`함께 쓰는 말`, { area: 2 }) + field('syn', T`비슷한 말·반대말`, { area: 2 }) + field('h', T`도움말 (외우는 법, 헷갈리는 점)`, { area: 2 }) + field('memo', T`메모`, { area: 2 }) : `<button class="ui-link" data-a="moreFields" style="margin-top:8px">${T`품사, 쓰는 상황, 활용형, 도움말도 적기`}</button>`)
-  + `<h2>${T`그림과 소리`}</h2>${canPic() ? image : ''}${V.img ? `<ul class="list" style="margin-top:8px">${row('imgFront', T`앞면에도 보이기`, { sw: V.imf, note: T`끄면 답을 볼 때만 나옵니다` })}</ul>` : ''}
+  return `<h2>${T`그림과 소리`}</h2>${canPic() ? image : ''}${V.img ? `<ul class="list" style="margin-top:8px">${row('imgFront', T`앞면에도 보이기`, { sw: V.imf, note: T`끄면 답을 볼 때만 나옵니다` })}</ul>` : ''}
   <div style="height:10px"></div>${V.snd ? `<div class="two"><button class="ui-soft" data-a="playSnd">${ic('say')}${T`들어 보기`}</button><button class="ui-soft" data-a="noSound">${T`소리 빼기`}</button></div>` : `<button class="ui-soft" data-a="sound">${ic('say')}${T`소리 파일 넣기`}</button>`}${field('em', T`그림문자`, { ph: '✈️', at: 'maxlength="16"' })}
   <p class="note" style="margin-top:12px">${T`복사한 그림을 이 화면에 붙여넣어도 됩니다. 소리 파일이 없으면 휴대폰 목소리로 읽습니다.`}</p><p class="note" style="margin-top:12px">${T`앞면에 ${`<b>{{c1::${T`답`}}}</b>`}을 넣으면 그 자리가 빈칸이 됩니다. 수식은 ${'<b>\\( x^2 \\)</b>'}처럼 적습니다.`}</p>`
   + (V.id ? `<h2>${T`기록`}</h2><p class="note">${history(cards.get(V.id))}</p>${list([row('oneFlag', T`별표`, { sw: V.fl }), row('oneRest', T`쉬게 하기`, { sw: V.z, note: T`켜 두면 외울 때 나오지 않습니다` }), row('oneReset', T`처음부터 다시 외우기`, { icon: 'undo' }), row('oneDel', T`카드 지우기`, { icon: 'trash' })])}` : '');
+}
+screens.edit = () => {
+  if (terms((decks.get(V.d) || {}).lang) || V.j) return editTerm();
+  const more = V.more || ['o', 'wh', 'fm', 'k', 'syn', 'h', 'memo'].some(k => V[k]);
+  return head(V.id ? T`카드 고치기` : T`새 카드`, `<button class="ui-main" data-a="saveCard">${T`저장`}</button>`) + deckPick()
+  + field('f', T`단어 (앞면)`, { area: 2 }) + field('b', T`뜻 (뒷면)`, { area: 2 }) + field('p', T`발음`) + field('e', T`예문 (한 줄에 하나씩)`, { area: 3 }) + field('x', T`예문 뜻 (예문과 같은 순서로)`, { area: 3 }) + (readable2((decks.get(V.d) || {}).lang) || V.r ? field('r', T`예문 발음 (가나나 병음, 예문과 같은 순서로)`, { area: 3 }) : '') + field('t', T`분류 (띄어쓰기로 구분)`, { ph: T`동사 회의` })
+  + (more ? field('o', T`품사`) + field('wh', T`쓰는 상황`, { area: 2 }) + field('fm', T`활용형`, { area: 2, ph: T`과거형: ran | 과거분사: run | 진행형: running` }) + field('k', T`함께 쓰는 말`, { area: 2 }) + field('syn', T`비슷한 말·반대말`, { area: 2 }) + field('h', T`도움말 (외우는 법, 헷갈리는 점)`, { area: 2 }) + field('memo', T`메모`, { area: 2 }) : `<button class="ui-link" data-a="moreFields" style="margin-top:8px">${T`품사, 쓰는 상황, 활용형, 도움말도 적기`}</button>`)
+  + editBottom();
 };
 const canPic = () => window.claude && claude.use ? !!assets : true;
 function history(c) {
@@ -514,18 +559,20 @@ function history(c) {
 /* ---------- 추가 ---------- */
 screens.add = () => `<div class="ui-top"><h1 class="ui-title">${T`추가`}</h1></div>${list([
   row('ai', T`AI로 만들기`, { icon: 'spark', note: T`뜻, 발음, 예문까지 채웁니다. 다른 AI에 넣을 요청문도 여기서` }),
-  ...(T.lang === 'ko' ? [row('packs', T`기본 단어장`, { icon: 'cards', note: T`토익, 여행, 일상 회화, 한국사. 고르면 바로 외울 수 있습니다` })] : []),
+  ...(T.lang === 'ko' ? [row('packs', T`기본제공단어장`, { icon: 'cards', note: T`토익, 여행, 일상 회화, 한국사. 고르면 바로 외울 수 있습니다` })] : []),
   row('pickFile', T`파일 가져오기`, { icon: 'file', note: T`엑셀, CSV, JSON, zip, 안키 덱(apkg)` }),
-  row('paste', T`붙여넣기`, { icon: 'paste', note: T`여백에서 모은 단어, AI가 준 답, 표를 그대로` }),
-  row('newCard', T`직접 쓰기`, { icon: 'pen' }), row('newDeck', T`빈 단어장 만들기`, { icon: 'cards' })])}
+  row('newCard', T`직접 쓰기`, { icon: 'pen' }), row('newDeck', T`빈 단어장 만들기`, { icon: 'plus' })])}
   <h2>${T`파일은 이렇게 만들면 됩니다`}</h2><div class="ui-box"><p class="note">${T`첫 줄에 ${`<b>${T`단어, 뜻, 발음, 예문, 예문뜻, 분류`}</b>`}를 적고 한 줄에 한 단어씩 넣습니다. 단어와 뜻만 있어도 됩니다. 칸 이름이 달라도 넣기 전에 맞출 수 있습니다.`}</p>
   <p class="note" style="margin-top:6px">${T`그림과 소리도 넣으려면 ${`<b>${T`그림`}</b>, <b>${T`소리`}</b>`} 칸에 파일 이름(cat.jpg, cat.mp3)을 적고, 표와 그 파일들을 한꺼번에 고르거나 zip 하나로 묶어 넣으세요.`}</p></div>`;
-/* ---------- 기본 단어장 ---------- */
+/* ---------- 기본제공단어장 ---------- */
 /** 뜻이 한국어라 한국어 화면에서만 보인다. */
+const PACKV = 2; // packs/build.py 의 VERSION 과 같게
+const oldPack = d => d && d.pk && (d.pv || 1) < PACKV;
 const packDeck = id => [...decks.values()].find(d => d.pk === id);
-screens.packs = () => head(T`기본 단어장`) + list(window.PACKS.map(p => { const d = packDeck(p.id); return row(d ? 'deck' : 'pack', p.name, { data: `data-v="${d ? d.id : p.id}"`, note: p.note, v: d ? T`추가됨` : T`${num(p.cards.length)}장` }); }))
+screens.packs = () => head(T`기본제공단어장`) + list(window.PACKS.map(p => { const d = packDeck(p.id); return row(d ? 'deck' : 'pack', p.name, { data: `data-v="${d ? d.id : p.id}"`, note: p.note, v: d ? T`추가됨` : T`${num(p.cards.length)}장` }); }))
   + `<p class="tail" style="margin-top:14px">${T`외국어는 공개된 단어 목록(토익 TSL, NGSL, JLPT, HSK)과 맞춰 보고 골랐습니다. 뜻과 예문은 AI가 썼으니 틀린 곳이 보이면 카드에서 고치세요. 시험 주관 기관의 자료가 아닙니다.`}</p>`;
-const cols = () => TEXTS[T.lang].cols, topics = () => TEXTS[T.lang].topics;
+/** AI에게 받을 칸. 용어는 칸이 다르고, 일본어와 중국어는 예문마다 읽는 법이 붙는다. */
+const cols = () => { const X = TEXTS[T.lang]; return V.lang === 'none' ? X.colsT : !readable2(V.lang) ? X.cols : X.cols.flatMap((c, i) => i > 4 && i < 10 && i % 2 ? [c, X.exRead + (T.lang === 'en' ? ' ' : '') + (i - 3) / 2] : [c]); }, topics = () => TEXTS[T.lang].topics;
 const useFor = v => v.use || C.guessUse(v.topic || '');
 /** 쓰던 단어장에 더 넣을 때는 이미 있는 단어를 알려 겹치지 않게 한다. */
 const had = v => v.d && !v.fill && decks.has(v.d) ? inDeck(decks.get(v.d)).slice(-150).map(c => ({ f: C.bare(c.f), t: c.t })) : [];
@@ -541,14 +588,14 @@ screens.paste = () => head(T`붙여넣기`) + field('text', T`여백에서 모�
 let assets = null, downloads = null;
 screens.ai = () => head(V.fill ? T`빠진 내용 채우기` : T`AI로 만들기`) + field('topic', V.fill ? T`채울 카드` : T`무엇을 외울까요?`, { area: V.fill ? 8 : 4, ph: T`주제를 적거나, 공부하는 글이나 단어 목록을 붙여넣으세요` })
   + (V.fill ? '' : `<div class="chips">${topics().map(([t]) => `<button data-a="topic" data-v="${t}">${t}</button>`).join('')}</div>`) + field('want', T`어떤 상황에서 쓸 건가요? 바라는 점도 좋아요 (선택)`, { area: 2, ph: T`회사 메일과 회의에서 쓸 말 위주로, 예문은 짧고 격식 있게` })
-  + `<div class="two">${choose('lang', T`외울 말`, [...Object.entries(LANGS).filter(l => !terms(l[0])), ['none', T`언어 아님 (용어 등)`]])}${choose('use', T`목적`, useOpts(T`알아서`))}${choose('count', T`카드 수`, [...new Set([10, 20, 30, 50, +V.count])].sort((a, b) => a - b).map(n => [n, T`${n}장`]))}${field('level', T`수준 (선택)`, { ph: T`토익 800, 초급…` })}</div><p class="note" style="margin-top:12px">${T`위에 적은 대로 요청문을 만듭니다. 예문 3개, 쓰는 상황, 활용형(과거형·명사형 등), 함께 쓰는 말, 비슷한 말, 도움말은 언제나 함께 받고, 무엇을 보여 줄지는 설정에서 고릅니다.`}</p>`
+  + `<div class="two">${choose('lang', T`외울 말`, [...Object.entries(LANGS).filter(l => !terms(l[0])), ['none', T`언어 아님 (용어 등)`]])}${choose('use', T`목적`, useOpts(T`알아서`))}${choose('count', T`카드 수`, [...new Set([10, 20, 30, 50, +V.count])].sort((a, b) => a - b).map(n => [n, T`${n}장`]))}${field('level', T`수준 (선택)`, { ph: T`토익 800, 초급…` })}</div><p class="note" style="margin-top:12px">${V.lang === 'none' ? T`위에 적은 대로 요청문을 만듭니다. 핵심 내용, 시기, 헷갈리는 점, 함께 알아 둘 것을 받고, 굵게 표시된 핵심어는 빈칸 문제로도 나옵니다.` : T`위에 적은 대로 요청문을 만듭니다. 예문 3개, 쓰는 상황, 활용형(과거형·명사형 등), 함께 쓰는 말, 비슷한 말, 도움말은 언제나 함께 받고, 무엇을 보여 줄지는 설정에서 고릅니다.`}</p>`
   + `<div class="acts"><button class="ui-main" data-a="copyPrompt">${ic('copy')}${T`요청문 복사하고 AI 열기`}</button><button class="ui-soft" data-a="paste">${T`받은 답 붙여넣기`}</button></div>`
   + (V.err ? `<p class="err" role="alert">${esc(V.err)}</p>` : '') + `<p class="tail" style="margin-top:14px">${T`AI가 만든 뜻과 발음에는 틀린 것이 섞일 수 있습니다. 넣기 전에 훑어보세요.`}</p>`;
 /** 화면을 나갔다 와도 적던 것이 남게 한다. 카드를 넣으면 주제와 바라는 점은 비운다. */
 const draft = () => { if (V.n !== 'ai' || V.fill) return; putLocal('_wish', { topic: V.topic, want: V.want, level: V.level, use: V.use, count: +V.count }); putLocal('_ai', V.lang); };
 const noTopic = () => { if ((V.topic || '').trim()) { return false; } toast(T`무엇을 외울지 맨 위 칸에 먼저 적어 주세요`); $('#k-topic').focus(); return true; };
 /* ---------- 가져오기 ---------- */
-let PARTS; onLang(() => { PARTS = [['', T`쓰지 않음`], ['f', T`단어 (앞면)`], ['b', T`뜻 (뒷면)`], ['p', T`발음`], ['e', T`예문`], ['x', T`예문 뜻`], ['o', T`품사`], ['k', T`함께 쓰는 말`], ['y', T`비슷한 말·반대말`], ['h', T`도움말`], ['w', T`쓰는 상황`], ['v', T`활용형`], ['i', T`그림`], ['a', T`소리`], ['n', T`메모`], ['t', T`분류`], ['g', T`단어장 이름`]]; });
+let PARTS; onLang(() => { PARTS = [['', T`쓰지 않음`], ['f', T`단어 (앞면)`], ['b', T`뜻 (뒷면)`], ['p', T`발음`], ['e', T`예문`], ['x', T`예문 뜻`], ['r', T`예문 발음`], ['o', T`품사`], ['j', T`때`], ['k', T`함께 쓰는 말`], ['y', T`비슷한 말·반대말`], ['h', T`도움말`], ['w', T`쓰는 상황`], ['v', T`활용형`], ['i', T`그림`], ['a', T`소리`], ['n', T`메모`], ['t', T`분류`], ['g', T`단어장 이름`]]; });
 /** 이번에 고른 파일에 든 그림과 소리: 이름 → 바이트 */
 let bag = new Map();
 const base = n => String(n).split(/[\\/]/).pop().normalize('NFC').toLowerCase();
@@ -596,13 +643,16 @@ function fills() {
   }
   return out;
 }
+/** 예문에 맞는 발음 줄 */
+const readings = (all, ...from) => { const r = all.map(e => (from.flat().find(x => x[2] && C.norm(x[0]) === C.norm(e[0])) || [])[2] || ''); return r.some(Boolean) ? r.join('\n') : ''; };
 function patch(c, n) {
   const p = {};
-  for (const k of 'bopkyhwv') if (!c[k] && n[k]) p[k] = n[k];
+  for (const k of 'bopkyhwvj') if (!c[k] && n[k]) p[k] = n[k];
   if (!c.em && C.isEmoji(n.i)) p.em = n.i;
   const its = C.examples(n), old = C.examples(c), had = old.map(h => [h[0], h[1] || (its.find(e => C.norm(e[0]) === C.norm(h[0])) || [])[1] || '']), more = its.filter(e => !had.some(h => C.norm(h[0]) === C.norm(e[0])));
+  if (!c.r && n.r) { const r = readings(old, its); if (r) p.r = r; }
   const all = had.length < 3 ? [...had, ...more].slice(0, 3) : had;
-  if (all.length > old.length || had.some((h, i) => h[1] !== old[i][1])) Object.assign(p, C.joinEx(all));
+  if (all.length > old.length || had.some((h, i) => h[1] !== old[i][1])) { Object.assign(p, C.joinEx(all)); p.r = readings(all, its, old); }
   return p;
 }
 screens.import = () => {
@@ -628,14 +678,16 @@ function doImport() {
   const fix = mends(), ok = fresh(), byName = new Map([...decks.values()].map(d => [d.name, d]));
   for (const [c, , p] of fix) saveCard({ ...c, ...p });
   const deckFor = name => { let d = byName.get(name); if (!d) byName.set(name, d = saveDeck({ id: uid(), name, lang: V.lang, use: V.use, day: conf().day })); return d; };
-  const solo = V.to === '+' ? saveDeck({ id: uid(), name: freeName(V.name), lang: V.lang, use: V.use, day: conf().day, ...(V.pk ? { pk: V.pk } : {}) }) : V.to === '*' ? null : decks.get(V.to);
+  const solo = V.to === '+' ? saveDeck({ id: uid(), name: freeName(V.name), lang: V.lang, use: V.use, day: conf().day, ...(V.pk ? { pk: V.pk, pv: PACKV } : {}) }) : V.to === '*' ? null : decks.get(V.to);
   let at = Date.now() - ok.length;
   let last = fix.length ? decks.get(fix[0][0].d) : null;
   const work = [], into = new Set(fix.map(x => x[0].d));
   for (const c of ok) {
     last = solo || deckFor((c.g || V.name).trim()); into.add(last.id);
     const o = { d: last.id, f: c.f, t: tagsOf(c.t), c: at++ };
-    for (const k of 'bpexnokyhwv') o[k] = c[k] || '';
+    for (const k of 'bpexrjnokyhwv') o[k] = c[k] || '';
+    if ((terms(last.lang) || o.j) && !/\n/.test(o.b) && /\S \/ \S/.test(o.b)) o.b = o.b.split(/\s+\/\s+/).join('\n');
+    if (/^p:/.test(c.img || '')) o.img = c.img;
     if (C.isEmoji(c.i)) o.em = c.i;
     if (c.front) o.imf = 1;
     const id = addCard(o).id;
@@ -713,7 +765,7 @@ let S = null;
 /** only: 이 카드들만, items: 이 문제들만(방금 틀린 것) */
 function startStudy(cram, only, items) {
   const mine = pool(), cf = conf();
-  S = { cram, drill: cram === 'drill', mode: cf.mode, undo: [], done: 0, ok: 0, all: 0, main: [], learn: [], miss: [], t0: Date.now() };
+  S = { cram, drill: cram === 'drill', mode: allTerm(mine) ? cf.modeT || 'auto' : cf.mode, undo: [], done: 0, ok: 0, all: 0, main: [], learn: [], miss: [], t0: Date.now() };
   if (items) S.main = shuffle(items);
   else if (S.drill) S.main = shuffle(mine.filter(c => !c.z && C.forms(c).length)).flatMap(c => shuffle(C.forms(c).map((f, i) => ({ c: c.id, u: 'v' + i }))).slice(0, 2)).slice(0, 30);
   else if (cram) S.main = shuffle(only || mine.filter(c => !c.z)).map(c => ({ c: c.id, u: C.unitsOf(c, decks.get(c.d))[0] }));
@@ -742,7 +794,7 @@ function take() {
 const formOf = (c, u) => C.forms(c)[u.slice(1)] || ['', ''];
 const noGloss = f => f.replace(/\s*\([^)]*\)/g, '') || f;
 /** 고르기에서 맞는 답 */
-const rightOf = (c, u) => u[0] === 'v' ? noGloss(formOf(c, u)[1]) : u === 'r' ? c.f : c.b;
+const rightOf = (c, u) => u[0] === 'v' ? noGloss(formOf(c, u)[1]) : u === 'r' || S.clue ? c.f : c.b;
 const answerOf = (c, u) => S.how === 'pron' ? c[S.ask] : rightOf(c, u);
 /** 고르기에서 잘못 고른 말이 무엇인지: 단어를 골랐으면 그 뜻을, 뜻이나 발음을 골랐으면 그 단어를 알려 준다. */
 function aboutPick(c, u, o) {
@@ -752,16 +804,19 @@ function aboutPick(c, u, o) {
     if (mine || o === c.f) return mine ? mine[0] : first(c.b);
     const x = [...cards.values()].find(x => x.d === c.d && C.forms(x).some(f => f[1] === o)); return x ? first(x.f) : '';
   }
-  const side = S.how === 'pron' ? S.ask : u === 'r' ? 'f' : 'b', x = [...cards.values()].find(x => x.d === c.d && x.id !== c.id && x[side] === o);
+  const side = S.how === 'pron' ? S.ask : u === 'r' || S.clue ? 'f' : 'b', x = [...cards.values()].find(x => x.d === c.d && x.id !== c.id && x[side] === o);
   return !x ? '' : side === 'f' ? [x.o, first(x.b)].filter(Boolean).join(' · ') : first(x.f);
 }
 /** 이 카드에 쓸 수 있는 방법. 재료가 모자라면 뒤집기로 바꾼다. */
 function how(c, u) {
-  if (S.mode !== 'auto') return ask(c, u, S.mode);
+  S.clue = false;
+  const term = u[0] !== 'c' && u[0] !== 'v' && isTerm(c);
+  if (S.mode !== 'auto' && !(term && ['listen', 'pron'].includes(S.mode))) return ask(c, u, S.mode);
   if (u[0] === 'v') return ask(c, u, 'choice');
   // 자동: 처음은 뒤집기, 외우는 중이거나 이번에 틀렸으면 알아보기(고르기, 읽기), 복습은 떠올리기(쓰기, 듣기).
   const s = (c.s || {})[u];
   if (!s) return 'flip';
+  if (term) { for (const m of s.st !== 2 ? shuffle(['choice', 'gap']) : shuffle(['gap', 'choice', 'type'])) { const h = ask(c, u, m); if (h !== 'flip') return h; } return 'flip'; }
   // 한자나 가나는 자판이 없을 수 있어 쓰게 하지 않고, 소리를 누를 때만 듣는 사람에게는 듣기를 내지 않는다.
   const easy = ['choice', 'pron'], write = u[0] === 'c' || c.f.length <= 30 && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c.f);
   const order = s.st !== 2 || S.miss.some(x => x.c === c.id && x.u === u) ? shuffle(easy) : [...shuffle([...(write ? ['type'] : []), ...(when() !== 'tap' && u === 'f' ? ['listen'] : [])]), ...shuffle(easy)];
@@ -781,6 +836,7 @@ function ask(c, u, m) {
   }
   const cz = u[0] === 'c';
   if (m === 'type') return cz || c.b && c.f.length <= 60 ? 'type' : 'flip';
+  if (m === 'gap') return u === 'f' && KEYED.test(c.b || '') ? 'gap' : 'flip';
   if (m === 'listen') return canSay() && !cz ? 'listen' : 'flip';
   if (m === 'pron') {
     // 발음이 단어와 똑같으면(가나로만 적은 말) 답이 보이므로 묻지 않는다.
@@ -796,7 +852,15 @@ function ask(c, u, m) {
   }
   if (m === 'choice') {
     if (cz || !c.b) return 'flip';
-    const side = u === 'r' ? 'f' : 'b', me = c[side];
+    // 시험 내용은 긴 설명이 보기로 나오면 읽기 어려우므로, 설명을 문제로 주고 짧은 이름 넷에서 고르게 한다.
+    S.clue = u === 'f' && nameable(c);
+    const side = u === 'r' || S.clue ? 'f' : 'b', me = c[side];
+    const kin = x => (String(x.t) === String(c.t) ? 2 : 0) + (/재위/.test(x.j || '') === /재위/.test(c.j || '') ? 1 : 0);
+    if (S.clue) {
+      const near = shuffle([...cards.values()].filter(x => x.d === c.d && x.id !== c.id && nameable(x) && C.norm(x.f) !== C.norm(c.f))).sort((a, b) => kin(b) - kin(a)).slice(0, 7).map(x => x.f);
+      if (near.length > 2) { S.opts = shuffle([me, ...shuffle([...new Set(near)]).slice(0, 3)]); return 'choice'; }
+      S.clue = false; return 'flip';
+    }
     const others = [...new Set([...cards.values()].filter(x => x.d === c.d && x.id !== c.id && x[side] && C.norm(x[side]) !== C.norm(me) && C.norm(x.f) !== C.norm(c.f)).map(x => x[side]))];
     if (others.length < 3) return 'flip';
     S.opts = shuffle([me, ...shuffle(others).slice(0, 3)]);
@@ -811,7 +875,7 @@ function voiceIt(after) {
   if (u[0] === 'v') { if (when() !== 'tap') after ? say(formOf(c, u)[1], langOf(c)) : when() === 'now' && sayCard(c); return; }
   if (S.how === 'listen' && !after) return sayCard(c);
   if (S.how === 'listen' || when() === 'tap') return;
-  const asks = when() === 'now' && u === 'f' && S.how !== 'type' && S.how !== 'pron';
+  const asks = when() === 'now' && u === 'f' && S.how !== 'type' && S.how !== 'pron' && !S.clue;
   if (after ? !asks : asks) sayCard(c);
 }
 const size = s => { const n = C.bare(s).length; return n > 90 ? ' long' : n > 28 ? ' mid' : ''; };
@@ -823,20 +887,22 @@ screens.study = () => {
   }
   const c = cards.get(S.cur.c), u = S.cur.u, cz = u[0] === 'c', lang = langOf(c), L = lang2(lang), h = S.how, show = S.shown;
   const spk = big => canSay() ? `<button class="say${big ? ' big' : ''}" data-a="say" aria-label="${T`발음 듣기`}">${ic('say')}</button>` : '';
-  const word = `<div class="word${size(c.f)}" ${L}>${cz ? clozeHtml(c.f, u, true) : rich(c.f)}</div>${c.p ? `<p class="pron" ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</p>` : ''}`;
-  const mean = c.b ? `${c.em && !(conf().hide || {}).em ? `<div class="emo" aria-hidden="true">${esc(c.em)}</div>` : ''}<div class="mean${C.bare(c.b).length > 90 ? ' long' : ''}">${c.o ? `<small class="pos">${esc(c.o)}</small>` : ''}${rich(c.b)}</div>` : '';
+  const term = isTerm(c) && !cz && u[0] !== 'v', own = C.reading(c.p, lang, T.lang), when0 = [c.j, term && !(c.j || '').includes((c.t || [])[0]) && (c.t || [])[0]].filter(Boolean).join(' · ');
+  const word = `<div class="word${size(c.f)}" ${L}>${cz ? clozeHtml(c.f, u, true) : rich(c.f)}</div>${c.p ? `<p class="pron"><span ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</span>${own && (conf().read || 'own') === 'own' ? ` · ${esc(own)}` : ''}</p>` : ''}${when0 ? `<p class="pron">${esc(when0)}</p>` : ''}`;
+  const mean = c.b && term ? points(c, !show && (u === 'r' || S.clue || h === 'type')) : c.b ? `${c.em && !(conf().hide || {}).em ? `<div class="emo" aria-hidden="true">${esc(c.em)}</div>` : ''}<div class="mean${C.bare(c.b).length > 90 ? ' long' : ''}">${c.o ? `<small class="pos">${esc(c.o)}</small>` : ''}${rich(c.b)}</div>` : '';
   const cf = conf(), hide = cf.hide || {}, EX = cf.ex === 'none' ? [] : C.examples(c), at = EX.length ? (Math.floor(S.ex * EX.length) + S.exi) % EX.length : 0;
-  const exs = EX.map((e, i) => [e, i]).filter(x => cf.ex === 'all' || x[1] === at).map(([[e, x], i]) => `<div class="ex"><span ${L}>${rich(e)}</span>${canSay() ? ` <button data-a="sayEx" data-v="${i}" aria-label="${T`예문 듣기`}">${ic('say')}</button>` : ''}${x ? `<small>${rich(x)}</small>` : ''}</div>`).join('') + (cf.ex !== 'all' && EX.length > 1 ? `<button class="nextex num" data-a="nextEx">${T`다른 예문 ${at + 1}/${EX.length}`}</button>` : '');
+  const exs = EX.map((e, i) => [e, i]).filter(x => cf.ex === 'all' || x[1] === at).map(([[e, x, rd], i]) => `<div class="ex"><span ${L}>${lineOf(e, c, lang)}</span>${canSay() ? ` <button data-a="sayEx" data-v="${i}" aria-label="${T`예문 듣기`}">${ic('say')}</button>` : ''}${readAs(rd, lang) ? `<small class="rd">${esc(readAs(rd, lang))}</small>` : ''}${x ? `<small>${rich(x)}</small>` : ''}</div>`).join('') + (cf.ex !== 'all' && EX.length > 1 ? `<button class="nextex num" data-a="nextEx">${T`다른 예문 ${at + 1}/${EX.length}`}</button>` : '');
   const F = hide.v ? [] : C.forms(c), table = F.length ? `<div><dt>${T`활용형`}</dt><dd class="forms">${F.map(([n, f], i) => `<span class="${u === 'v' + i ? 'on' : ''}"><small>${esc(n)}</small><b ${L}>${esc(f)}</b></span>`).join('')}</dd></div>` : '';
-  const more = [['w', T`쓰는 상황`, c.w], ['v'], ['k', T`함께 쓰는 말`, c.k], ['y', T`비슷한 말·반대말`, c.y], ['h', T`도움말`, c.h], ['n', T`메모`, c.n]].map(([k, t, v]) => k === 'v' ? table || (c.v && !hide.v && !F.length ? `<div><dt>${T`활용형`}</dt><dd>${rich(c.v)}</dd></div>` : '') : v && !hide[k] ? `<div><dt>${t}</dt><dd>${rich(v)}</dd></div>` : '').join('');
+  const more = [['w', T`쓰는 상황`, c.w], ['v'], ...(term ? [['h', T`헷갈리는 점`, c.h], ['k', T`함께 알아 둘 것`, c.k], ['y', T`비슷한 말·반대말`, c.y]] : [['k', T`함께 쓰는 말`, c.k], ['y', T`비슷한 말·반대말`, c.y], ['h', T`도움말`, c.h]]), ['n', T`메모`, c.n]].map(([k, t, v]) => k === 'v' ? table || (c.v && !hide.v && !F.length ? `<div><dt>${T`활용형`}</dt><dd>${rich(c.v)}</dd></div>` : '') : v && !hide[k] ? `<div><dt>${t}</dt><dd>${rich(v)}</dd></div>` : '').join('');
   const extra = exs + (more ? `<dl class="more">${more}</dl>` : '');
-  const vf = u[0] === 'v', askWord = u === 'r' || h === 'type' && !cz && !vf;
+  const vf = u[0] === 'v', askWord = u === 'r' || S.clue || h === 'type' && !cz && !vf;
   const pf = c.img && (c.imf || askWord || cz && !c.b) ? imgTag(c.img) : '', pb = show && c.img && !pf ? imgTag(c.img) : '';
   let face;
   if (h === 'listen' && !show) face = `${spk(true)}<p class="pron">${T`들리는 말을 떠올려 보세요`}</p>`;
   else if (h === 'pron' && !show) face = S.give === 'p' ? `<div class="word${size(c.p)}" ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</div><p class="pron">${T`이 발음의 단어를 고르세요`}</p>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div><p class="pron">${T`이 단어의 발음을 고르세요`}</p>`;
   else if (vf) face = `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div><p class="pron">${esc((c.b || '').split('\n')[0])}</p><div><p class="askf">${esc(formOf(c, u)[0])}</p></div>${show ? `<div class="ans"><div class="word" ${L}>${esc(rightOf(c, u))}</div>${(formOf(c, u)[1].match(/\(([^)]*)\)/) || [])[1] ? `<p class="pron">${esc(formOf(c, u)[1].match(/\(([^)]*)\)/)[1])}</p>` : ''}${spk()}${extra}</div>` : spk()}`;
-  else if (askWord) face = pf + (mean || '') + (show ? `<div class="ans">${word}${spk()}${extra}</div>` : '');
+  else if (h === 'gap' && !show) face = `${word}<div class="ans">${points(c, false, true)}</div>`;
+  else if (askWord) face = pf + (term && !show ? `<p class="pron ask">${T`무엇에 대한 설명일까요?`}</p>` : '') + (mean || '') + (show ? `<div class="ans">${word}${spk()}${extra}</div>` : '');
   else if (cz) face = pf + `<div class="word${size(c.f)}" ${L}>${clozeHtml(c.f, u, show)}</div>` + (show ? `${spk()}${mean || extra || pb ? `<div class="ans">${pb}${mean}${extra}</div>` : ''}` : '');
   else face = pf + (show ? `${word}${spk()}<div class="ans">${pb}${mean}${extra}</div>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div>${spk()}`);
   let foot;
@@ -976,6 +1042,12 @@ screens.stats = () => {
 /* ================= 설정 ================= */
 const SHOWN = () => [['w', T`쓰는 상황`], ['v', T`활용형 (과거형, 명사형 등)`], ['k', T`함께 쓰는 말`], ['y', T`비슷한 말·반대말`], ['h', T`도움말`], ['em', T`그림문자`]];
 const EXS = () => [['one', T`하나씩 무작위`], ['all', T`모두`], ['none', T`안 보기`]];
+/** 목소리 고르기 한 줄 */
+const voiceRow = l => { const vs = voicesFor(l), cf = conf(); return setSel(T`${LANGS[l] || l} 목소리`, `data-voice="${l}" id="k-v-${l}"`, [['', vs.length ? T`알아서 고르기` : T`휴대폰 기본`], ...(claudeTts ? [['claude', T`Claude 목소리`]] : []), ...vs.map(v => [v.voiceURI, v.name])], cf.voices[l] || '', `<button class="ico" data-a="tryVoice" data-v="${l}" aria-label="${T`들어 보기`}">${ic('say')}</button>`); };
+const speedRow = () => setSel(T`빠르기`, 'data-s="speed" id="k-speed"', [[.7, T`느리게`], [.85, T`조금 느리게`], [1, T`보통`], [1.2, T`빠르게`]], conf().speed);
+/** 예문 아래에 읽는 법을 적을 말이 있는가: 일본어와 중국어 */
+const readable2 = l => ['ja', 'zh'].includes(String(l).slice(0, 2)) && String(l).slice(0, 2) !== T.lang;
+const readRow = () => setSel(T`예문 읽는 법`, 'data-s="read" id="k-read"', [['own', T.lang === 'ko' ? T`한글로` : T`로마자로`], ['org', T`가나·병음으로`], ['none', T`안 보기`]], conf().read || 'own');
 const partBox = () => { const cf = conf(), h = cf.hide || {}; return `<p class="note" style="margin:10px 0 8px">${T`예문`}</p>${seg('exMode', cf.ex || 'one', EXS(), T`예문 보기`)}<div style="height:6px"></div>${list(SHOWN().map(([k, l]) => row('part', l, { sw: !h[k], data: `data-v="${k}"` })))}`; };
 const again = () => { render(); if (sheet.open) act.partMenu(); };
 /** 설정 한 줄: 왼쪽에 이름, 오른쪽에 지금 값 */
@@ -987,8 +1059,7 @@ screens.settings = () => {
   const where = cloudOk ? dirty.size ? T`계정에 저장하고 있습니다` : T`내 Claude 계정에 저장했습니다. 다른 기기에서 열어도 이어집니다.` : cloudSay || (window.claude && claude.use ? T`계정에 연결하고 있습니다. 지금은 이 기기에 저장합니다.` : native ? T`이 휴대폰에 저장합니다. 앱을 지우면 함께 사라지니 가끔 백업해 주세요.` : idb ? T`이 브라우저에만 저장합니다. 가끔 백업해 주세요.` : T`이 브라우저가 저장을 막고 있어 닫으면 사라집니다. 백업 파일을 저장해 주세요.`);
   return head(T`설정`) + setBox(T`화면 언어`, [setSel(T`언어`, 'data-s="ui" id="k-ui"', [['', T`시스템 언어`], ...Object.entries(T.langs)], cf.ui || '')])
   + setBox(T`외우기`, [setSel(T`하루 새 카드`, 'data-s="day" id="k-day"', [5, 10, 15, 20, 30, 50, 100].map(n => [n, T`${n}장`]), cf.day), setSel(T`목표 기억률`, 'data-s="keep" id="k-keep"', [[.8, T`80% (적게 보기)`], [.85, '85%'], [.9, T`90% (보통)`], [.95, T`95% (자주 보기)`]], cf.keep), setSel(T`예문`, 'data-s="ex" id="k-ex"', EXS(), cf.ex || 'one'), setGo('partMenu', T`답에 보여 줄 것`, on === SHOWN().length ? T`모두` : T`${on}가지`)], T`하루 새 카드는 앞으로 만들 단어장에 쓰입니다. 이미 있는 단어장은 그 단어장의 설정에서 바꿉니다.`)
-  + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), setSel(T`빠르기`, 'data-s="speed" id="k-speed"', [[.7, T`느리게`], [.85, T`조금 느리게`], [1, T`보통`], [1.2, T`빠르게`]], cf.speed),
-    ...(langs.length ? langs : [TEXTS[T.lang].sampleLang]).map(l => { const vs = voicesFor(l); return setSel(T`${LANGS[l] || l} 목소리`, `data-voice="${l}" id="k-v-${l}"`, [['', vs.length ? T`알아서 고르기` : T`휴대폰 기본`], ...vs.map(v => [v.voiceURI, v.name]), ...(claudeTts ? [['claude', T`Claude 목소리`]] : [])], cf.voices[l] || '', `<button class="ico" data-a="tryVoice" data-v="${l}" aria-label="${T`들어 보기`}">${ic('say')}</button>`); })], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
+  + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), speedRow(), ...(langs.some(readable2) ? [readRow()] : []), ...(langs.length ? langs : [TEXTS[T.lang].sampleLang]).map(voiceRow)], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
   + setBox(T`저장`, [setGo('backup', T`백업 파일 저장`, '', T`카드, 외운 기록, 그림, 소리를 모두 담습니다`), setGo('pickFile', T`백업 파일 불러오기`, ''), cards.size ? setGo('csv', T`카드를 CSV로 내보내기`, '', T`엑셀이나 안키에서 열 수 있습니다`) : ''], where)
   + `<p class="tail" style="margin:22px 14px 0">${T`복습 날짜는 FSRS로 계산합니다. 글꼴 Pretendard (SIL OFL 1.1), ts-fsrs · fflate · fzstd · sql.js · KaTeX (MIT).`}</p>`;
 };
@@ -1050,7 +1121,10 @@ const act = {
   toastUndo: () => { toastEl.hidden = true; if (onUndo) onUndo(); render(); },
   settings: () => go('settings'), ui: v => { setConf({ ui: v }); render(); }, deck: v => go('deck', { id: v }), study: () => startStudy(), cram: () => startStudy(true), view: v => { setConf({ view: v }); render(); }, when: v => { setConf({ voice: v }); if (sheet.open) act.soundMenu(); render(); },
   group: (v, b) => go('group', { by: b.dataset.by, v, id: b.dataset.id }),
-  soundMenu: () => openSheet(`<h2>${T`발음을 언제 들려줄까요?`}</h2>${seg('when', when(), WHEN, T`발음을 들려줄 때`)}<p class="note" style="margin-top:12px">${{ now: T`단어가 나오는 순간 읽어 줍니다.`, answer: T`답을 볼 때 읽어 줍니다.`, tap: T`스피커를 누를 때만 읽어 줍니다.` }[when()]}</p><div class="ui-acts"><button class="ui-main" data-a="close">${T`확인`}</button></div>`), mode: v => { setConf({ mode: v }); render(); },
+  soundMenu: () => {
+    const l = S && S.cur ? langOf(cards.get(S.cur.c)) : '';
+    openSheet(`<h2>${T`발음`}</h2><p class="note" style="margin:0 0 8px">${T`들려줄 때`}</p>${seg('when', when(), WHEN, T`발음을 들려줄 때`)}<ul class="setbox in" style="margin-top:14px">${(l ? voiceRow(l) : '') + speedRow() + (readable2(l) ? readRow() : '')}</ul><div class="ui-acts"><button class="ui-main" data-a="close">${T`확인`}</button></div>`);
+  }, mode: v => { setConf({ mode: v }); render(); }, modeT: v => { setConf({ modeT: v }); render(); },
   deckMenu: () => deckSheet(decks.get(V.id)), newDeck: () => deckSheet(),
   deckCsv: () => { const d = decks.get(V.id); sheet.close(); download(d.name.replace(/[\\/:*?"<>|]+/g, '-') + '.csv', C.toCsv(inDeck(d).sort((a, b) => a.c - b.c), c => decks.get(c.d).name, TEXTS[T.lang].csv), 'text/csv'); },
   deckDel: () => {
@@ -1083,7 +1157,7 @@ const act = {
   newCard: v => { if (!decks.size) return deckSheet(); go('edit', { ...EDIT({ d: v || local._last && decks.has(local._last) && local._last || sorted()[0].id }) }); },
   saveCard: () => {
     if (!(V.f || '').trim()) return toast(T`단어를 적어 주세요`);
-    const c = { d: V.d, f: V.f.trim(), b: (V.b || '').trim(), p: (V.p || '').trim(), e: '', x: '', ...exIn(V.e || '', V.x || ''), w: (V.wh || '').trim(), v: (V.fm || '').trim(), n: (V.memo || '').trim(), t: tagsOf(V.t), img: V.img || '', imf: V.imf ? 1 : 0, snd: V.snd || '', em: (V.em || '').trim(), o: (V.o || '').trim(), k: (V.k || '').trim(), y: (V.syn || '').trim(), h: (V.h || '').trim(), fl: V.fl ? 1 : 0, z: V.z ? 1 : 0 };
+    const c = { d: V.d, f: V.f.trim(), b: (V.b || '').trim(), p: (V.p || '').trim(), r: (V.r || '').trim(), j: (V.j || '').trim(), e: '', x: '', ...exIn(V.e || '', V.x || ''), w: (V.wh || '').trim(), v: (V.fm || '').trim(), n: (V.memo || '').trim(), t: tagsOf(V.t), img: V.img || '', imf: V.imf ? 1 : 0, snd: V.snd || '', em: (V.em || '').trim(), o: (V.o || '').trim(), k: (V.k || '').trim(), y: (V.syn || '').trim(), h: (V.h || '').trim(), fl: V.fl ? 1 : 0, z: V.z ? 1 : 0 };
     putLocal('_last', V.d);
     if (V.id) { saveCard({ ...cards.get(V.id), ...c }); back(); toast(T`저장했습니다`); if (V.n === 'study') { S.next = null; render(); } } else { addCard(c); const d = V.d; V = { n: 'edit', ...EDIT({ d }) }; render(true); $('#k-f').focus(); toast(T`카드를 넣었습니다. 이어서 쓸 수 있습니다`); }
   },
@@ -1104,13 +1178,38 @@ const act = {
     ${ok ? `<details><summary>${T`요청문 보기`}</summary><textarea class="ui-input" rows="8" readonly>${esc(text)}</textarea></details>` : `<textarea class="ui-input" rows="8" readonly>${esc(text)}</textarea>`}
     <div class="ui-acts"><button class="ui-main" data-a="paste">${T`받은 답 붙여넣기`}</button><button class="ui-soft" data-a="pickFile">${T`받은 파일 가져오기`}</button><button class="ui-soft" data-a="close">${T`닫기`}</button></div>`);
   },
+  years: v => go('years', { id: v }),
+  packUp: async v => {
+    try { await loadJs('packs.js'); } catch (e) { return toast(e.message); }
+    const d = decks.get(v), p = window.PACKS.find(x => x.id === d.pk), mine = inDeck(d), by = new Map(mine.map(c => [C.norm(C.bare(c.f)), c])), was = structuredClone(d), old = mine.map(c => structuredClone(c)), made = [];
+    let at = Date.now();
+    for (const n of p.cards) {
+      const c = by.get(C.norm(C.bare(n.f)));
+      if (!c) { if (terms(p.lang)) made.push(n); continue; }
+      const q = patch(c, n), it = C.examples(c)[0], first = C.examples(n)[0];
+      // 처음 받은 그대로인 예문은 통째로 새 것으로, 직접 고친 예문은 두고 모자란 것만 더한다.
+      if (first && it && C.examples(c).length === 1 && it[0] === first[0]) Object.assign(q, { e: n.e, x: n.x, r: n.r || '' });
+      if (n.v && c.v && c.v.split(' | ').every(f => n.v.includes(f))) q.v = n.v;
+      if (terms(p.lang) && !/\n/.test(c.b)) Object.assign(q, { b: n.b, h: n.h || '', k: n.k || '', t: tagsOf(n.t) });
+      if ((c.t || []).length > 1 && c.t.join('') === n.t) q.t = [n.t]; // '바로 쓰는 말'이 세 분류로 나뉘어 있던 것
+      if (n.img && !c.img) q.img = n.img;
+      if (Object.keys(q).length) saveCard({ ...c, ...q });
+    }
+    // 주제를 나누면서 없어진 옛 카드는 아직 외우지 않은 것만 뺀다.
+    if (terms(p.lang)) { const has = new Set(p.cards.map(n => C.norm(n.f))), out = mine.filter(c => !has.has(C.norm(C.bare(c.f))) && !/\n/.test(c.b) && !Object.keys(c.s || {}).length); if (out.length) removeCards(out); }
+    const ids = made.map(n => addCard({ d: d.id, t: tagsOf(n.t), c: at++, ...Object.fromEntries([...'fbjhk'].map(k => [k, n[k] || ''])), ...(n.img ? { img: n.img } : {}) }));
+    if (terms(p.lang)) p.cards.forEach((n, i) => { const c = [...cards.values()].find(c => c.d === d.id && C.norm(C.bare(c.f)) === C.norm(n.f)); if (c) saveCard({ ...c, c: was.m - 1000 + i }); });
+    saveDeck({ ...d, pv: PACKV }); render();
+    toast(T`새 내용을 받았습니다`, () => { removeCards(ids.map(c => cards.get(c.id)).filter(Boolean)); old.forEach(saveCard); saveDeck(was); });
+  },
   packs: async () => { try { await loadJs('packs.js'); go('packs'); } catch (e) { toast(e.message); } }, pack: v => { const p = window.PACKS.find(x => x.id === v); toImport({ cards: p.cards }, { pk: p.id, name: p.name, lang: p.lang, use: p.use }); },
-  paste: () => { if (sheet.open) sheet.close(); go('paste', { text: '', d: V.d, topic: V.topic, use: V.use, lang: V.n === 'ai' ? V.lang : '', fill: V.fill }); }, readPaste: () => { if (!(V.text || '').trim()) { V.err = T`먼저 내용을 붙여넣어 주세요.`; return render(); } toImport(C.readText(V.text), { to: V.d, fill: V.fill, lang: V.lang === 'none' ? HOME[T.lang] : V.lang, name: (V.topic || '').trim().split('\n')[0].slice(0, 24), use: V.use, topic: V.topic }); },
+  paste: () => { if (sheet.open) sheet.close(); const set = V.d || (V.topic || '').trim(); go('paste', { text: '', d: V.d, topic: V.topic, use: set ? V.use : '', lang: set ? V.lang : '', fill: V.fill }); }, readPaste: () => { if (!(V.text || '').trim()) { V.err = T`먼저 내용을 붙여넣어 주세요.`; return render(); } toImport(C.readText(V.text), { to: V.d, fill: V.fill, lang: V.lang === 'none' ? HOME[T.lang] : V.lang, name: (V.topic || '').trim().split('\n')[0].slice(0, 24), use: V.use, topic: V.topic }); },
   pickFile: () => { if (sheet.open) sheet.close(); pickFile('', readFiles, true); }, doImport, sample: () => { toImport(C.readText(TEXTS[T.lang].sample), { name: TEXTS[T.lang].sampleName, lang: TEXTS[T.lang].sampleLang, use: 'travel' }); doImport(); },
   quit: () => { hush(); S = null; back(); }, show: reveal, grade: v => grade(+v), undo,
   choose: v => { if (S.shown) return; const c = cards.get(S.cur.c); S.choice = +v; S.right = S.opts[v] === answerOf(c, S.cur.u); reveal(); },
   missed: () => { const list = S.miss.filter(x => cards.has(x.c)), kind = S.drill ? 'drill' : 'miss'; hush(); S = null; back(); startStudy(kind, null, list); },
-  say: () => { const c = cards.get(S.cur.c); if (S.cur.u === 'r' && !S.shown || S.cur.u[0] === 'c' && !S.shown) return; if (S.cur.u[0] === 'v' && S.shown) return say(formOf(c, S.cur.u)[1], langOf(c)); sayCard(c); }, sayEx: v => { const c = cards.get(S.cur.c), e = (C.examples(c)[v] || [''])[0]; say(e, langOf(c, e)); }, nextEx: () => { S.exi++; const f = $('#face').scrollTop; render(); $('#face').scrollTop = f; },
+  peek: (_, b) => b.classList.add('on'),
+  say: () => { const c = cards.get(S.cur.c); if ((S.cur.u === 'r' || S.clue) && !S.shown || S.cur.u[0] === 'c' && !S.shown) return; if (S.cur.u[0] === 'v' && S.shown) return say(formOf(c, S.cur.u)[1], langOf(c)); sayCard(c); }, sayEx: v => { const c = cards.get(S.cur.c), e = (C.examples(c)[v] || [''])[0]; say(e, langOf(c, e)); }, nextEx: () => { S.exi++; const f = $('#face').scrollTop; render(); $('#face').scrollTop = f; },
   learnMenu: (v, b) => {
     const mine = pool(), { p } = tally(mine), n = sum(p);
     openPop(b, T`학습`, [
@@ -1140,7 +1239,7 @@ function exIn(e, x) {
   const E = e.trim().split('\n'), X = x.replace(/\s+$/, '').split('\n');
   return E.length < 2 || X.length > E.length ? { e: e.trim(), x: x.trim() } : C.joinEx(E.map((v, i) => [v.trim(), (X[i] || '').trim()]));
 }
-const EDIT = c => ({ wh: c.w || '', fm: c.v || '', d: c.d, f: c.f || '', b: c.b || '', p: c.p || '', e: c.e || '', x: c.x || '', memo: c.n || '', t: (c.t || []).join(' '), img: c.img || '', imf: !!c.imf, snd: c.snd || '', em: c.em || '', o: c.o || '', k: c.k || '', syn: c.y || '', h: c.h || '', fl: !!c.fl, z: !!c.z });
+const EDIT = c => ({ wh: c.w || '', fm: c.v || '', d: c.d, f: c.f || '', b: c.b || '', p: c.p || '', r: c.r || '', j: c.j || '', e: c.e || '', x: c.x || '', memo: c.n || '', t: (c.t || []).join(' '), img: c.img || '', imf: !!c.imf, snd: c.snd || '', em: c.em || '', o: c.o || '', k: c.k || '', syn: c.y || '', h: c.h || '', fl: !!c.fl, z: !!c.z });
 let onFile = null;
 function pickFile(accept, f, many) { onFile = f; fileEl.multiple = !!many; fileEl.accept = accept; fileEl.value = ''; fileEl.click(); }
 fileEl.addEventListener('change', () => { if (fileEl.files[0]) onFile([...fileEl.files]); });
@@ -1163,9 +1262,9 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.dataset.role != null) { const i = +t.dataset.role; V.t.roles = V.t.roles.map((r, j) => j === i ? t.value : r === t.value && 'fbpoig'.includes(r) ? '' : r); return render(); }
-  if (t.dataset.s) { const k = t.dataset.s; setConf({ [k]: ['ui', 'ex', 'voice'].includes(k) ? t.value : +t.value }); return render(); }
-  if (t.dataset.voice) { setConf({ voices: { ...conf().voices, [t.dataset.voice]: t.value } }); return act.tryVoice(t.dataset.voice); }
+  if (t.dataset.role != null) { const i = +t.dataset.role; V.t.roles = V.t.roles.map((r, j) => j === i ? t.value : r === t.value && 'fbpoigj'.includes(r) ? '' : r); return render(); }
+  if (t.dataset.s) { const k = t.dataset.s; setConf({ [k]: ['ui', 'ex', 'voice', 'read'].includes(k) ? t.value : +t.value }); if (sheet.open) act.soundMenu(); return render(); }
+  if (t.dataset.voice) { setConf({ voices: { ...conf().voices, [t.dataset.voice]: t.value } }); if (sheet.open) act.soundMenu(); return act.tryVoice(t.dataset.voice); }
   if (!t.dataset.k || t.tagName !== 'SELECT') return;
   V[t.dataset.k] = t.value; draft();
   if (t.dataset.r != null) render();

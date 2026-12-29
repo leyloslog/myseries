@@ -99,12 +99,29 @@ test('일부만 외워도 하루 새 카드 수를 넘기지 않음', () => {
 test('예문 여러 개, 쓰는 상황, 활용형', () => {
   const [c] = C.toCards(C.readText('단어,뜻,예문1,예문뜻1,예문2,예문뜻2,예문3,예문뜻3,쓰는 상황,활용형\nhire,고용하다,He hires.,그가 고용한다.,I hired her.,,,,회사에서,과거형: hired | 명사: hiring(채용)'));
   eq(c, { f: 'hire', b: '고용하다', w: '회사에서', v: '과거형: hired | 명사: hiring(채용)', e: 'He hires.\nI hired her.', x: '그가 고용한다.\n' });
-  eq(C.examples(c), [['He hires.', '그가 고용한다.'], ['I hired her.', '']]);
+  eq(C.examples(c), [['He hires.', '그가 고용한다.', ''], ['I hired her.', '', '']]);
   eq(C.forms(c), [['과거형', 'hired'], ['명사', 'hiring(채용)']]);
   ok(C.same('Hired', c, 'v0') && C.same('hiring', c, 'v1') && !C.same('hire', c, 'v0'));
-  eq(C.examples({ e: '한 줄\n두 줄', x: '뜻 하나' }), [['한 줄\n두 줄', '뜻 하나']]);
+  eq(C.examples({ e: '한 줄\n두 줄', x: '뜻 하나' }), [['한 줄\n두 줄', '뜻 하나', '']]);
   const back = C.toCards(C.readText(C.toCsv([c, { f: 'a', b: 'b', e: 'one', x: '하나' }], () => '')));
-  eq([C.examples(back[0]), C.forms(back[0]), C.examples(back[1])], [C.examples(c), C.forms(c), [['one', '하나']]]);
+  eq([C.examples(back[0]), C.forms(back[0]), C.examples(back[1])], [C.examples(c), C.forms(c), [['one', '하나', '']]]);
+});
+
+test('예문 발음과 시기를 읽고, 내보낸 표를 다시 읽는다', () => {
+  const [c] = C.toCards(C.readText('단어,뜻,예문1,예문뜻1,예문발음1,예문2,예문뜻2,예문발음2,시기\n駅,역,駅はどこですか。,역은 어디예요?,えきは どこですか。,駅で会う。,역에서 만난다.,えきで あう。,1900년'));
+  eq(C.examples(c), [['駅はどこですか。', '역은 어디예요?', 'えきは どこですか。'], ['駅で会う。', '역에서 만난다.', 'えきで あう。']]); eq(c.j, '1900년');
+  eq(C.examples(C.toCards(C.readText(C.toCsv([c], () => '')))[0]), C.examples(c));
+});
+test('가나와 병음을 한글과 로마자로', () => {
+  eq(['これは いくらですか。', 'とうきょう', 'せんせい', 'きっぷ', 'がっこう', 'コーヒー'].map(k => C.kana(k, 'ko')), ['코레와 이쿠라데스카.', '토-쿄-', '센세-', '킷푸', '갓코-', '코-히-']);
+  eq(C.kana('きっぷは どこですか。', 'en').toLowerCase(), 'kippuwa dokodesuka.');
+  eq(['Zhège duōshǎo qián?', 'Nǐ hǎo', 'Běijīng', 'Zài nǎr?'].map(C.pinyin), ['저거 둬사오 첸?', '니 하오', '베이징', '짜이 날?']);
+});
+test('예문에서 외우는 단어를 바뀐 꼴까지 찾는다', () => {
+  const on = (e, c, l) => C.marks(e, c, l).filter(x => x[1]).map(x => x[0]).join('+');
+  eq(on('He ran home.', { f: 'run', v: '과거형: ran' }, 'en-US'), 'ran'); eq(on('We are running out of milk.', { f: 'run out of' }, 'en-US'), 'running out of'); eq(on('The runway is long.', { f: 'run' }, 'en-US'), '');
+  eq(on('漢字が読めません。', { f: '読む', p: 'よむ', v: 'ます형: 読みます' }, 'ja-JP'), '読めません'); eq(on('我买了票。', { f: '票' }, 'zh-CN'), '票');
+  eq(C.marks('a < b run', { f: 'run' }, 'en-US').map(x => x[0]).join(''), 'a < b run');
 });
 
 test('한자만 있는 말은 예문과 읽기로 일본어와 중국어를 가린다', () => {

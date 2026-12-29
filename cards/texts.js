@@ -4,6 +4,8 @@
 const TEXTS = {};
 TEXTS.ko = {
   cols: ['단어', '뜻', '품사', '발음', '예문1', '예문뜻1', '예문2', '예문뜻2', '예문3', '예문뜻3', '쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류'],
+  exRead: '예문발음',
+  colsT: ['용어', '시기', '핵심 내용', '헷갈리는 점', '함께 알아 둘 것', '그림', '분류'],
   csv: null,
   paste: '단어,뜻,발음,예문,예문뜻\nresilient,회복력 있는,/rɪˈzɪliənt/,She is resilient.,그녀는 회복력이 있다.',
   asCsv: '\n\n[답하는 형식]\n- 설명이나 인사 없이 CSV 코드 블록 하나로만 답한다.\n- 첫 줄은 맨 아래에 적은 것과 똑같이 쓴다. 모든 줄의 칸 수와 순서를 첫 줄과 맞추고, 비우는 칸도 ""로 자리를 남긴다.\n- 모든 칸을 큰따옴표로 감싼다. 칸 안의 큰따옴표는 ""로 두 번 쓴다. 칸 안에서 줄을 바꾸지 않는다.\n- 번호를 붙이지 않고, 중간에 줄이지 않고 끝까지 쓴다. 길어서 끊길 것 같으면 한 줄을 다 쓴 곳에서 멈추고, 내가 \'계속\'이라고 하면 첫 줄을 다시 쓴 새 코드 블록으로 이어서 쓴다.\n- 파일을 만들 수 있으면 같은 내용을 UTF-8 CSV 파일로도 준다.\n',
@@ -35,12 +37,12 @@ ${(v.topic || '').trim()}
 """
 
 [고르는 기준]
-- ${TEXTS.ko.aim[use] || '주제와 직접 관련되고 자주 쓰는 것부터 고른다.'}
+- ${!word ? '그 분야에서 꼭 알아야 하고 시험에서 자주 묻는 것부터 고르고, 시간이나 개념의 차례대로 쓴다. 정의와 사실은 정확하게 쓴다.' : TEXTS.ko.aim[use] || '주제와 직접 관련되고 자주 쓰는 것부터 고른다.'}
 ${v.fill ? `- 자료는 이미 외우고 있는 '단어: 뜻' 목록이다. 목록에 있는 것만, 하나도 빠짐없이 쓴다.
-- 단어 칸에는 목록의 철자를 그대로 옮기고, 나머지 칸은 적힌 뜻에 맞춰 채운다.
-- '뜻 없음'이라고 적힌 것은 뜻도 채운다. 읽은 문장이 있으면 그 문장에서 쓰인 뜻을 맨 앞에 쓰고, 예문1에는 읽은 문장을 한 글자도 바꾸지 말고 그대로, 예문뜻1에는 그 번역을 쓴다. 전문 용어이면 그 분야에서 쓰는 우리말 용어를 쓴다.` : `- 자료가 긴 글이면 그 글에 나온 것 중 수준에 맞고 외울 가치가 있는 것만 고른다. 단어 목록이면 목록에 있는 것을 빠짐없이 쓴다.
+- ${word ? '단어' : '용어'} 칸에는 목록의 철자를 그대로 옮기고, 나머지 칸은 적힌 뜻에 맞춰 채운다.${!word ? '' : `
+- '뜻 없음'이라고 적힌 것은 뜻도 채운다. 읽은 문장이 있으면 그 문장에서 쓰인 뜻을 맨 앞에 쓰고, 예문1에는 읽은 문장을 한 글자도 바꾸지 말고 그대로, 예문뜻1에는 그 번역을 쓴다. 전문 용어이면 그 분야에서 쓰는 우리말 용어를 쓴다.`}` : `- 자료가 긴 글이면 그 글에 나온 것 중 수준에 맞고 외울 가치가 있는 것만 고른다. 단어 목록이면 목록에 있는 것을 빠짐없이 쓴다.
 - 이 수준의 학습자가 이미 알 만한 쉬운 것과, 거의 쓰이지 않는 것은 뺀다. 가장 중요한 것부터 쓴다.
-- 같은 것을 두 번 쓰지 않는다. 파생어끼리는 대표 하나만 카드로 만들고 나머지는 ${word ? '활용형 칸' : '도움말'}에 적는다.`}${had.length ? `\n- 이미 만든 카드이니 다시 쓰지 않는다: ${had.map(c => c.f).join(', ')}` : ''}
+- 같은 것을 두 번 쓰지 않는다. ${word ? '파생어끼리는 대표 하나만 카드로 만들고 나머지는 활용형 칸에 적는다.' : ''}`}${had.length ? `\n- 이미 만든 카드이니 다시 쓰지 않는다: ${had.map(c => c.f).join(', ')}` : ''}
 
 [칸마다 쓰는 법]
 ${word ? `- 단어: 사전에 실린 기본형. 표현이면 표현 그대로.
@@ -48,21 +50,16 @@ ${word ? `- 단어: 사전에 실린 기본형. 표현이면 표현 그대로.
 - 품사: 동사, 명사, 형용사, 표현처럼 한국어로.
 - 발음: ${read}.
 - 예문1·2·3: 그 단어가 꼭 들어간 자연스러운 문장 세 개. 서로 다른 상황으로 쓰고, 동사는 시제나 꼴도 서로 다르게 쓴다. 단어의 뜻이 문맥에서 드러나고 너무 길지 않게(15단어 안팎).
-- 예문뜻1·2·3: 같은 번호 예문의 자연스러운 한국어 번역.
+- 예문뜻1·2·3: 같은 번호 예문의 자연스러운 한국어 번역.${{ ja: `\n- 예문발음1·2·3: 같은 번호 예문을 처음부터 끝까지 히라가나로 말마디마다 띄어 쓴다. 예: これは いくらですか。`, zh: `\n- 예문발음1·2·3: 같은 번호 예문을 처음부터 끝까지 성조 부호를 붙인 병음으로 낱말마다 띄어 쓴다. 예: Zhège duōshǎo qián?` }[(/일본/.test(l) ? 'ja' : /중국/.test(l) ? 'zh' : '')] || ''}
 - 쓰는 상황: 누가 어디서 언제 주로 쓰는지, 말투가 격식 있는지 편한지 한두 문장으로. 예: 회사 메일과 공지에서 자주 쓰는 격식 있는 말. 친구 사이에는 get을 더 쓴다.
 - 활용형: '이름: 꼴'을 | 로 이어서 한 칸에 쓴다. ${FORMS}. 활용이 없는 말이나 표현이면 비운다.
 - 함께 쓰는 말: 실제로 자주 붙어 다니는 말 2~3개를 뜻과 함께. 예: submit a report 보고서를 제출하다
 - 비슷한 말: 비슷한 말과 반대말을 1~2개씩. 예: 비슷 hand in / 반대 withdraw. 마땅한 것이 없으면 비운다.
-- 도움말: 외우는 데 정말 도움이 되는 것 한 가지만 한 문장으로. 어원, 헷갈리는 단어와의 차이, 문법상 주의할 점 중에서 고른다.` : `- 단어: 용어 또는 질문. 답이 하나로 정해지게 쓴다.
-- 뜻: 답을 한두 문장으로. 핵심어를 앞에 둔다.
-- 품사, 발음: 비운다.
-- 예문1·2·3: 이해를 돕는 구체적인 예를 서로 다르게 세 개까지.
-- 예문뜻1·2·3: 비운다.
-- 쓰는 상황: 이 용어가 주로 어디에 나오거나 언제 쓰이는지 한 문장.
-- 활용형: 비운다.
-- 함께 쓰는 말: 같이 외워야 할 관련 용어 2~3개.
-- 비슷한 말: 헷갈리기 쉬운 개념과 그 차이. 없으면 비운다.
-- 도움말: 외우는 요령이나 자주 틀리는 점 한 문장.`}
+- 도움말: 외우는 데 정말 도움이 되는 것 한 가지만 한 문장으로. 어원, 헷갈리는 단어와의 차이, 문법상 주의할 점 중에서 고른다.` : `- 용어: 외울 이름 하나. 사건, 인물, 제도, 개념처럼 짧게(20자 안팎). 여러 가지를 한 카드에 묶지 않는다.
+- 시기: 연도나 시대. 예: 1894년, 1392~1398년 재위, 19세기. 시기가 없는 분야이거나 확실하지 않으면 비운다.
+- 핵심 내용: 이것만 보고도 무엇인지 맞힐 수 있는 사실 2~4개를 ' / '로 나누어 짧게. 시험에서 묻는 핵심어는 앞뒤에 별표 두 개를 붙인다. 용어의 이름은 여기에 쓰지 않는다. 예: **전봉준**이 이끔 / 고부 군수의 횡포에 맞서 일어남 / 전주를 점령하고 **집강소**를 설치
+- 헷갈리는 점: 자주 섞이는 다른 용어와 어떻게 다른지 한 문장. 없으면 비운다.
+- 함께 알아 둘 것: 같이 외워야 할 인물, 책, 사건, 관련 용어 2~3개.`}
 - 그림: 뜻이 바로 떠오르는 그림문자(이모지) 하나. 딱 맞는 것이 없으면 비운다.
 - 분류: 전체 카드를 소주제 3~6개로 나누고, 카드마다 하나씩 붙인다. 띄어쓰기 없는 짧은 한국어로 쓴다. 예: 회의, 인사, 계약${cats.length ? `\n  지금까지 쓴 분류: ${cats.join(', ')}. 맞는 것이 있으면 같은 이름을 쓴다.` : ''}
 
@@ -78,11 +75,11 @@ ${word ? `- 예문은 그 말을 모국어로 쓰는 사람이 실제로 할 만
 - 어원이 확실하지 않으면 도움말에 쓰지 않는다. 다른 단어와의 차이나 문법 주의점으로 대신한다.` : `- 정의는 그 분야의 교과서에서 쓰는 뜻과 맞아야 한다. 연도, 이름, 숫자, 공식은 확실한 것만 쓴다.
 - 답을 읽고 질문의 답이 하나로 정해지는지 본다. 질문 안에 답을 흘리지 않는다.
 - 한국어 맞춤법과 띄어쓰기를 지킨다.`}
-- 출처 표시([1] 같은 것), 링크, 별표나 샵 같은 꾸밈 기호, '위와 같음', '이하 생략'을 칸에 넣지 않는다.
+- 출처 표시([1] 같은 것), 링크, ${word ? '별표나 샵 같은 꾸밈 기호' : '꾸밈 기호(핵심 내용의 핵심어에 붙이는 별표는 괜찮다)'}, '위와 같음', '이하 생략'을 칸에 넣지 않는다.
 
 [내기 전에 확인]
 - 먼저 속으로 초안을 다 만든 뒤, 카드를 하나씩 다시 읽으며 위 규칙에 어긋난 곳을 고친다. 확인한 과정은 쓰지 않고 고친 결과만 낸다.
-- 발음, 뜻, 예문${word ? ', 활용형' : ''}이 서로 맞는지 하나씩 다시 본다.
+${word ? '- 발음, 뜻, 예문, 활용형이 서로 맞는지 하나씩 다시 본다.' : '- 핵심 내용만 읽고 그 용어를 맞힐 수 있는지, 시기가 맞는지 하나씩 다시 본다.'}
 - 확실하지 않은 내용은 지어내지 말고 그 칸을 비운다. 기출 연도나 출처를 꾸며 내지 않는다.`;
   },
   sampleName: '예시: 여행 영어', sampleLang: 'en-US',
@@ -106,7 +103,9 @@ const sampleCsv = (cols, text) => [cols.join(','), ...text.trim().split('\n').ma
 
 TEXTS.en = {
   cols: ['Word', 'Meaning', 'Part of speech', 'Pronunciation', 'Example 1', 'Example meaning 1', 'Example 2', 'Example meaning 2', 'Example 3', 'Example meaning 3', 'Usage', 'Forms', 'Collocations', 'Synonyms', 'Tip', 'Emoji', 'Category'],
-  csv: [['Word', 'Meaning', 'Part of speech', 'Pronunciation'], ['Example ', 'Example meaning '], ['Usage', 'Forms', 'Collocations', 'Synonyms', 'Tip', 'Emoji', 'Category', 'Notes', 'Deck']],
+  exRead: 'Example reading',
+  colsT: ['Term', 'Year', 'Key points', 'Easily confused', 'Related terms', 'Emoji', 'Category'],
+  csv: [['Word', 'Meaning', 'Part of speech', 'Pronunciation'], ['Example ', 'Example meaning ', 'Example reading '], ['Year', 'Usage', 'Forms', 'Collocations', 'Synonyms', 'Tip', 'Emoji', 'Category', 'Notes', 'Deck']],
   paste: 'Word,Meaning,Pronunciation,Example,Example meaning\nla cuenta,"the bill, the check",/ˈkwenta/,"La cuenta, por favor.","The check, please."',
   asCsv: '\n\n[Answer format]\n- Answer with one CSV code block and nothing else, no greeting or explanation.\n- Copy the first row exactly as given at the very end. Every row has the same number of columns in the same order; keep the place of an empty cell with "".\n- Wrap every cell in double quotes. Write a double quote inside a cell twice (""). No line breaks inside a cell.\n- No numbering, and do not shorten the list. If it will be cut off, stop at the end of a row, and when I say \'continue\', go on in a new code block that starts with the first row again.\n- If you can create files, also give the same content as a UTF-8 CSV file.\n',
   asEx: ['\nAn example of the format (do not copy its content):\n', '\nFirst row:\n'],
@@ -138,12 +137,12 @@ ${(v.topic || '').trim()}
 """
 
 [What to pick]
-- ${TEXTS.en.aim[use] || 'Pick what is directly related to the topic and common first.'}
+- ${!word ? 'Start with what everyone in the field must know and exams often ask, in order of time or concept. Keep definitions and facts exact.' : TEXTS.en.aim[use] || 'Pick what is directly related to the topic and common first.'}
 ${v.fill ? `- The material is a list of 'word: meaning' the learner already studies. Use only what is on the list, and leave nothing out.
-- Copy the spelling in the list into Word exactly, and fill in the other fields to fit the meaning given.
-- Where it says 'no meaning', fill in the meaning too. If there is a sentence the learner read, put the meaning used in that sentence first, copy the sentence into Example 1 without changing a letter, and put its translation in Example meaning 1. For a technical term, use the established English term of the field.` : `- If the material is a long text, pick only what appears in it, fits the level and is worth learning. If it is a word list, use everything on it.
+- Copy the spelling in the list into ${word ? 'Word' : 'Term'} exactly, and fill in the other fields to fit the meaning given.${!word ? '' : `
+- Where it says 'no meaning', fill in the meaning too. If there is a sentence the learner read, put the meaning used in that sentence first, copy the sentence into Example 1 without changing a letter, and put its translation in Example meaning 1. For a technical term, use the established English term of the field.`}` : `- If the material is a long text, pick only what appears in it, fits the level and is worth learning. If it is a word list, use everything on it.
 - Leave out what a learner at this level surely knows and what is hardly ever used. Put the most important first.
-- Do not repeat anything. Of related words, make one card for the main one and put the rest in ${word ? 'Forms' : 'Tip'}.`}${had.length ? `\n- These cards exist already, so do not write them again: ${had.map(c => c.f).join(', ')}` : ''}
+- Do not repeat anything. ${word ? 'Of related words, make one card for the main one and put the rest in Forms.' : ''}`}${had.length ? `\n- These cards exist already, so do not write them again: ${had.map(c => c.f).join(', ')}` : ''}
 
 [How to write each field]
 ${word ? `- Word: the dictionary form. If it is an expression, the expression as it is.
@@ -151,21 +150,16 @@ ${word ? `- Word: the dictionary form. If it is an expression, the expression as
 - Part of speech: in English, such as verb, noun, adjective, phrase.
 - Pronunciation: ${read}.
 - Example 1, 2, 3: three natural sentences that contain the word. Use different situations and, for verbs, different tenses or forms. The context should show the meaning, at about 15 words or fewer.
-- Example meaning 1, 2, 3: a natural English translation of the example with the same number.
+- Example meaning 1, 2, 3: a natural English translation of the example with the same number.${{ ja: `\n- Example reading 1, 2, 3: the whole example with the same number in hiragana, with a space between phrases. Example: これは いくらですか。`, zh: `\n- Example reading 1, 2, 3: the whole example with the same number in pinyin with tone marks, with a space between words. Example: Zhège duōshǎo qián?` }[k] || ''}
 - Usage: one or two sentences in English on who uses it, where and when, and whether it is formal or casual.
 - Forms: 'Name: form' joined with | in one cell. ${forms}. Leave empty for words or expressions without forms.
 - Collocations: 2 or 3 words it often goes with, with their meaning in English.
 - Synonyms: 1 or 2 similar words and opposites, such as: similar … / opposite …. Leave empty if there is nothing fitting.
-- Tip: one sentence in English with the one thing that helps most to remember it: origin, difference from a word easily confused with it, or a point of grammar.` : `- Word: a term or a question with exactly one answer.
-- Meaning: the answer in one or two sentences, key words first.
-- Part of speech, Pronunciation: leave empty.
-- Example 1, 2, 3: up to three different concrete examples that help understanding.
-- Example meaning 1, 2, 3: leave empty.
-- Usage: one sentence on where or when this term appears.
-- Forms: leave empty.
-- Collocations: 2 or 3 related terms worth learning together.
-- Synonyms: a concept easily confused with it and the difference. Leave empty if there is none.
-- Tip: one sentence on how to remember it or on a common mistake.`}
+- Tip: one sentence in English with the one thing that helps most to remember it: origin, difference from a word easily confused with it, or a point of grammar.` : `- Term: one name to learn, such as an event, person, law or concept, kept short (about 5 words). Do not put several things on one card.
+- Year: the year or period, such as 1789, reigned 1558–1603, 19th century. Leave empty if the field has no dates or you are not sure.
+- Key points: 2 to 4 short facts, separated by ' / ', from which one could name the term. Put two asterisks before and after the key words an exam asks about. Do not write the term itself here. Example: Began with the storming of the **Bastille** / Ended the absolute monarchy / Issued the **Declaration of the Rights of Man**
+- Easily confused: one sentence on how it differs from a term it is often mixed up with. Leave empty if there is none.
+- Related terms: 2 or 3 people, works, events or terms to learn with it.`}
 - Emoji: one emoji that brings the meaning to mind. Leave empty if nothing fits.
 - Category: divide all cards into 3 to 6 subtopics and give each card one. Short English, without spaces. Example: Meetings, Hiring, Contracts${cats.length ? `\n  Categories used so far: ${cats.join(', ')}. Use the same name where one fits.` : ''}
 
@@ -181,11 +175,11 @@ ${word ? `- Examples must be sentences a native speaker would really say, not wo
 - If you are not sure of an origin, leave it out of the tip. Give a difference from another word or a grammar point instead.` : `- Definitions must agree with textbooks of the field. Write years, names, numbers and formulas only when you are sure.
 - Check that each question has exactly one answer, and do not give the answer away in the question.
 - Write correct English.`}
-- Never put citation marks such as [1], links, markdown symbols, 'same as above' or 'and so on' into a field.
+- Never put citation marks such as [1], links, ${word ? 'markdown symbols, ' : 'markdown symbols (except the asterisks around key words in Key points), '}'same as above' or 'and so on' into a field.
 
 [Check before you answer]
 - First draft all the cards silently. Then reread them one by one and fix whatever breaks the rules above. Show only the corrected result, not the checking.
-- Check again, card by card, that pronunciation, meaning${word ? ', examples and forms' : ' and examples'} agree with each other.
+${word ? '- Check again, card by card, that pronunciation, meaning, examples and forms agree with each other.' : '- Check again, card by card, that the key points alone lead to the term and that the year is right.'}
 - Do not make up what you are not sure of. Leave that field empty. Do not invent exam years or sources.`;
   },
   sampleName: 'Sample: Travel Spanish', sampleLang: 'es-ES',
@@ -205,7 +199,9 @@ la farmacia¦pharmacy, drugstore¦noun¦/la faɾˈmaθja/¦¿Hay una farmacia ce
 
 TEXTS.zh = {
   cols: ['单词', '释义', '词性', '发音', '例句1', '例句释义1', '例句2', '例句释义2', '例句3', '例句释义3', '使用场景', '词形变化', '常用搭配', '近反义词', '提示', '表情符号', '分类'],
-  csv: [['单词', '释义', '词性', '发音'], ['例句', '例句释义'], ['使用场景', '词形变化', '常用搭配', '近反义词', '提示', '表情符号', '分类', '备注', '单词本']],
+  exRead: '例句读音',
+  colsT: ['术语', '年份', '要点', '易混淆点', '相关术语', '表情符号', '分类'],
+  csv: [['单词', '释义', '词性', '发音'], ['例句', '例句释义', '例句读音'], ['年份', '使用场景', '词形变化', '常用搭配', '近反义词', '提示', '表情符号', '分类', '备注', '单词本']],
   paste: '单词,释义,发音,例句,例句释义\nresilient,有韧性的,/rɪˈzɪliənt/,She is resilient.,她很有韧性。',
   asCsv: '\n\n[回答格式]\n- 不要问候或解释，只用一个 CSV 代码块回答。\n- 第一行与最下面给出的完全一致。每一行的列数和顺序都与第一行相同，留空的单元格也用 "" 占位。\n- 所有单元格都用双引号括起来。单元格内的双引号写成两个（""）。单元格内不要换行。\n- 不要编号，不要中途省略，写到最后。如果太长会被截断，就在写完一整行后停下，等我说“继续”时，用重新写上第一行的新代码块接着写。\n- 如果能生成文件，请再提供一份内容相同的 UTF-8 CSV 文件。\n',
   asEx: ['\n格式示例（不要照抄内容）：\n', '\n第一行：\n'],
@@ -237,12 +233,12 @@ ${(v.topic || '').trim()}
 """
 
 [选择标准]
-- ${TEXTS.zh.aim[use] || '优先选与主题直接相关且常用的内容。'}
+- ${!word ? '优先选该领域必须知道、考试常考的内容，按时间或概念的顺序写。定义和事实要准确。' : TEXTS.zh.aim[use] || '优先选与主题直接相关且常用的内容。'}
 ${v.fill ? `- 材料是学习者已经在背的“单词: 释义”列表。只写列表里的内容，一个也不要遗漏。
-- “单词”列照抄列表中的拼写，其余各列按写明的释义补全。
-- 写着“无释义”的，也要补上释义。如果有读到的句子，把该句中的意思写在最前面，例句1一字不改地照抄该句，例句释义1写它的翻译。专业术语请用该领域通用的中文术语。` : `- 如果材料是长文，只选文中出现、符合水平且值得记的内容。如果是单词表，表中的内容全部写上，不要遗漏。
+- “${word ? '单词' : '术语'}”列照抄列表中的拼写，其余各列按写明的释义补全。${!word ? '' : `
+- 写着“无释义”的，也要补上释义。如果有读到的句子，把该句中的意思写在最前面，例句1一字不改地照抄该句，例句释义1写它的翻译。专业术语请用该领域通用的中文术语。`}` : `- 如果材料是长文，只选文中出现、符合水平且值得记的内容。如果是单词表，表中的内容全部写上，不要遗漏。
 - 去掉这个水平的学习者应该已经会的简单内容和几乎不用的内容。最重要的写在前面。
-- 不要重复。派生词只用一个代表做成卡片，其余写在${word ? '词形变化' : '提示'}列。`}${had.length ? `\n- 以下卡片已经做过，不要再写：${had.map(c => c.f).join(', ')}` : ''}
+- 不要重复。${word ? '派生词只用一个代表做成卡片，其余写在词形变化列。' : ''}`}${had.length ? `\n- 以下卡片已经做过，不要再写：${had.map(c => c.f).join(', ')}` : ''}
 
 [各列写法]
 ${word ? `- 单词：词典收录的原形。如果是短语，照原样写。
@@ -250,21 +246,16 @@ ${word ? `- 单词：词典收录的原形。如果是短语，照原样写。
 - 词性：用中文写，如动词、名词、形容词、短语。
 - 发音：${read}。
 - 例句1、2、3：三个包含该单词的自然句子。场景各不相同，动词还要使用不同的时态或形式。要能从上下文看出意思，不要太长（15 个词左右）。
-- 例句释义1、2、3：对应编号例句的自然中文翻译。
+- 例句释义1、2、3：对应编号例句的自然中文翻译。${{ ja: `\n- 例句读音1、2、3：把对应编号的例句全部写成平假名，按词组空格。例：これは いくらですか。`, zh: `\n- 例句读音1、2、3：把对应编号的例句全部写成带声调的拼音，按词空格。例：Zhège duōshǎo qián?` }[k] || ''}
 - 使用场景：用一两句话说明谁在哪里、什么时候常用，语气是正式还是随意。
 - 词形变化：把“名称: 形式”用 | 连接写在一格里。${forms}。没有变化的词或短语留空。
 - 常用搭配：2~3 个实际常用的搭配，并附意思。
 - 近反义词：近义词和反义词各 1~2 个。例：近 hand in / 反 withdraw。没有合适的就留空。
-- 提示：只写一句最有助于记忆的内容，从词源、与易混词的区别、语法注意点中选择。` : `- 单词：术语或问题，答案要唯一。
-- 释义：用一两句话写答案，关键词放在前面。
-- 词性、发音：留空。
-- 例句1、2、3：最多三个有助理解的不同具体例子。
-- 例句释义1、2、3：留空。
-- 使用场景：用一句话说明这个术语主要出现在哪里或何时使用。
-- 词形变化：留空。
-- 常用搭配：2~3 个应一起记的相关术语。
-- 近反义词：容易混淆的概念及其区别。没有就留空。
-- 提示：一句记忆方法或常见错误。`}
+- 提示：只写一句最有助于记忆的内容，从词源、与易混词的区别、语法注意点中选择。` : `- 术语：要记的一个名称，如事件、人物、制度、概念，尽量简短（15 个字以内）。不要把几样内容放在一张卡片里。
+- 年份：年份或时代。例：1911年、1368~1398年在位、19世纪。该领域没有年代或没有把握时留空。
+- 要点：2~4 个简短事实，用 ' / ' 隔开，只看这些就能说出是什么。考试会问的关键词前后各加两个星号。不要在这里写出术语本身。例：由**武昌起义**引发 / 结束了两千多年的帝制 / 建立**中华民国**
+- 易混淆点：用一句话说明与常被混淆的术语有何不同。没有就留空。
+- 相关术语：2~3 个应一起记的人物、著作、事件或术语。`}
 - 表情符号：一个能马上想到意思的 emoji。没有合适的就留空。
 - 分类：把全部卡片分成 3~6 个小主题，每张卡片写一个。用不含空格的简短中文。例：会议、招聘、合同${cats.length ? `\n  已用过的分类：${cats.join(', ')}。合适的话使用相同名称。` : ''}
 
@@ -280,11 +271,11 @@ ${word ? `- 例句必须是母语者真的会说的句子，不要写逐字翻�
 - 词源没有把握时，不要写进提示，改写与其他词的区别或语法注意点。` : `- 定义要与该领域教科书的说法一致。年份、人名、数字、公式只写有把握的。
 - 检查每个问题的答案是否唯一，不要在问题里透露答案。
 - 中文要通顺，没有错别字。`}
-- 单元格里不要写 [1] 之类的引用标记、链接、星号或井号等格式符号，也不要写“同上”“以下省略”。
+- 单元格里不要写 [1] 之类的引用标记、链接、${word ? '星号或井号等格式符号' : '格式符号（要点中关键词的星号除外）'}，也不要写“同上”“以下省略”。
 
 [提交前检查]
 - 先在心里写完全部草稿，再逐张重读，改正不符合以上规则的地方。不要写检查过程，只给出改好的结果。
-- 逐张再次确认发音、释义、例句${word ? '、词形变化' : ''}是否相符。
+${word ? '- 逐张再次确认发音、释义、例句、词形变化是否相符。' : '- 逐张再次确认只看要点能否说出术语，年份是否正确。'}
 - 不确定的内容不要编造，把那一格留空。不要虚构考试年份或出处。`;
   },
   sampleName: '示例：旅行英语', sampleLang: 'en-US',
@@ -306,7 +297,9 @@ fare¦车费，票价¦名词¦/fer/¦How much is the bus fare?¦公交车费多
 
 TEXTS.ja = {
   cols: ['単語', '意味', '品詞', '発音', '例文1', '例文訳1', '例文2', '例文訳2', '例文3', '例文訳3', '使う場面', '活用形', 'よく使う組み合わせ', '類義語', 'ヒント', '絵文字', '分類'],
-  csv: [['単語', '意味', '品詞', '発音'], ['例文', '例文訳'], ['使う場面', '活用形', 'よく使う組み合わせ', '類義語', 'ヒント', '絵文字', '分類', 'メモ', '単語帳']],
+  exRead: '例文読み',
+  colsT: ['用語', '年', 'ポイント', '混同しやすい点', '関連用語', '絵文字', '分類'],
+  csv: [['単語', '意味', '品詞', '発音'], ['例文', '例文訳', '例文読み'], ['年', '使う場面', '活用形', 'よく使う組み合わせ', '類義語', 'ヒント', '絵文字', '分類', 'メモ', '単語帳']],
   paste: '単語,意味,発音,例文,例文訳\nresilient,立ち直る力のある,/rɪˈzɪliənt/,She is resilient.,彼女には立ち直る力がある。',
   asCsv: '\n\n[答え方]\n- あいさつや説明なしで、CSVのコードブロック1つだけで答える。\n- 1行目は一番下に書いたものとまったく同じにする。どの行も列の数と順番を1行目に合わせ、空ける欄も "" で場所を残す。\n- すべてのセルを二重引用符で囲む。セルの中の二重引用符は "" と二つ書く。セルの中で改行しない。\n- 番号を付けず、途中で省略せずに最後まで書く。長くて切れそうなら一行を書き終えたところで止め、私が「続けて」と言ったら、1行目から書き直した新しいコードブロックで続ける。\n- ファイルを作れる場合は、同じ内容をUTF-8のCSVファイルでも出す。\n',
   asEx: ['\n形式の例（内容は写さない）：\n', '\n1行目：\n'],
@@ -338,12 +331,12 @@ ${(v.topic || '').trim()}
 """
 
 [選ぶ基準]
-- ${TEXTS.ja.aim[use] || 'テーマに直接関係し、よく使うものから選ぶ。'}
+- ${!word ? 'その分野で必ず知っておくべきもの、試験でよく問われるものから、時間や概念の順に選ぶ。定義と事実は正確に書く。' : TEXTS.ja.aim[use] || 'テーマに直接関係し、よく使うものから選ぶ。'}
 ${v.fill ? `- 資料は、すでに覚えている「単語: 意味」のリスト。リストにあるものだけを、一つも漏らさず書く。
-- 単語の列にはリストのつづりをそのまま写し、残りの列は書かれた意味に合わせて埋める。
-- 「意味なし」とあるものは意味も埋める。読んだ文があれば、その文での意味を最初に書き、例文1には読んだ文を一字も変えずにそのまま、例文訳1にはその訳を書く。専門用語なら、その分野で使う日本語の用語を書く。` : `- 資料が長い文章なら、その中に出てくるもののうち、レベルに合い覚える価値のあるものだけを選ぶ。単語リストなら、リストにあるものをすべて書く。
+- ${word ? '単語' : '用語'}の列にはリストのつづりをそのまま写し、残りの列は書かれた意味に合わせて埋める。${!word ? '' : `
+- 「意味なし」とあるものは意味も埋める。読んだ文があれば、その文での意味を最初に書き、例文1には読んだ文を一字も変えずにそのまま、例文訳1にはその訳を書く。専門用語なら、その分野で使う日本語の用語を書く。`}` : `- 資料が長い文章なら、その中に出てくるもののうち、レベルに合い覚える価値のあるものだけを選ぶ。単語リストなら、リストにあるものをすべて書く。
 - このレベルの学習者がもう知っていそうな易しいものと、ほとんど使われないものは除く。大事なものから書く。
-- 同じものを二度書かない。派生語どうしは代表の一つだけをカードにし、残りは${word ? '活用形の列' : 'ヒント'}に書く。`}${had.length ? `\n- すでに作ったカードなので、もう書かない：${had.map(c => c.f).join(', ')}` : ''}
+- 同じものを二度書かない。${word ? '派生語どうしは代表の一つだけをカードにし、残りは活用形の列に書く。' : ''}`}${had.length ? `\n- すでに作ったカードなので、もう書かない：${had.map(c => c.f).join(', ')}` : ''}
 
 [列ごとの書き方]
 ${word ? `- 単語：辞書に載っている基本形。表現なら表現のまま。
@@ -351,21 +344,16 @@ ${word ? `- 単語：辞書に載っている基本形。表現なら表現の�
 - 品詞：動詞、名詞、形容詞、表現のように日本語で。
 - 発音：${read}。
 - 例文1・2・3：その単語が必ず入った自然な文を三つ。違う場面で書き、動詞は時制や形も変える。文脈から意味がわかり、長すぎないように（15語前後）。
-- 例文訳1・2・3：同じ番号の例文の自然な日本語訳。
+- 例文訳1・2・3：同じ番号の例文の自然な日本語訳。${{ ja: `\n- 例文読み1・2・3：同じ番号の例文を最初から最後までひらがなで、文節ごとに空けて書く。`, zh: `\n- 例文読み1・2・3：同じ番号の例文を最初から最後まで声調記号を付けたピンインで、単語ごとに空けて書く。例：Zhège duōshǎo qián?` }[k] || ''}
 - 使う場面：だれがどこでいつよく使うか、丁寧かくだけた言い方かを一、二文で。
 - 活用形：「名前: 形」を | でつないで一つのセルに書く。${forms}。活用のない語や表現なら空ける。
 - よく使う組み合わせ：実際によく一緒に使う言葉を2〜3個、意味と一緒に。
 - 類義語：似た言葉と反対の言葉を1〜2個ずつ。例：類 hand in / 反 withdraw。適当なものがなければ空ける。
-- ヒント：覚えるのに本当に役立つことを一つだけ、一文で。語源、まぎらわしい単語との違い、文法上の注意から選ぶ。` : `- 単語：用語または質問。答えが一つに決まるように書く。
-- 意味：答えを一、二文で。大事な言葉を前に置く。
-- 品詞、発音：空ける。
-- 例文1・2・3：理解を助ける具体的な例を、違うものを三つまで。
-- 例文訳1・2・3：空ける。
-- 使う場面：この用語が主にどこに出るか、いつ使うかを一文で。
-- 活用形：空ける。
-- よく使う組み合わせ：一緒に覚えたい関連用語を2〜3個。
-- 類義語：まぎらわしい概念とその違い。なければ空ける。
-- ヒント：覚えるコツか、よくある間違いを一文で。`}
+- ヒント：覚えるのに本当に役立つことを一つだけ、一文で。語源、まぎらわしい単語との違い、文法上の注意から選ぶ。` : `- 用語：覚える名前を一つ。できごと、人物、制度、概念など、短く（20字以内）。いくつものことを一枚にまとめない。
+- 年：年や時代。例：1868年、1603~1605年在職、19世紀。年代のない分野や、確かでない場合は空ける。
+- ポイント：それだけで何のことか当てられる事実を2~4個、' / ' で区切って短く。試験で問われる重要語の前後にアスタリスクを二つずつ付ける。用語そのものはここに書かない。例：**徳川慶喜**が政権を朝廷に返す / 江戸幕府が終わる / 続いて**王政復古の大号令**が出る
+- 混同しやすい点：よく混同される用語との違いを一文で。なければ空ける。
+- 関連用語：一緒に覚える人物、書物、できごと、用語を2~3個。`}
 - 絵文字：意味がすぐ浮かぶ絵文字を一つ。ぴったりのものがなければ空ける。
 - 分類：全体のカードを小さなテーマ3〜6個に分け、カードごとに一つ付ける。スペースのない短い日本語で書く。例：会議、採用、契約${cats.length ? `\n  これまでに使った分類：${cats.join(', ')}。合うものがあれば同じ名前を使う。` : ''}
 
@@ -381,11 +369,11 @@ ${word ? `- 例文は、その言葉を母語とする人が実際に言いそ�
 - 語源が確かでなければヒントに書かない。ほかの単語との違いや文法上の注意に替える。` : `- 定義は、その分野の教科書の意味と合わせる。年号、名前、数字、公式は確かなものだけを書く。
 - 質問の答えが一つに決まるかを確かめる。質問の中で答えを漏らさない。
 - 正しい日本語で書く。`}
-- [1] のような出典の印、リンク、アスタリスクなどの記号、「同上」「以下省略」をセルに入れない。
+- [1] のような出典の印、リンク、${word ? 'アスタリスクなどの記号' : '記号（ポイントの重要語に付けるアスタリスクは除く）'}、「同上」「以下省略」をセルに入れない。
 
 [出す前に確認]
 - まず心の中で全部の下書きを作り、一枚ずつ読み直して、上の決まりに合わないところを直す。確認の過程は書かず、直した結果だけを出す。
-- 発音、意味、例文${word ? '、活用形' : ''}が互いに合っているか、一枚ずつ見直す。
+${word ? '- 発音、意味、例文、活用形が互いに合っているか、一枚ずつ見直す。' : '- ポイントだけを読んでその用語を当てられるか、年が正しいか、一枚ずつ見直す。'}
 - 確かでない内容は作り上げず、その欄を空ける。過去問の年度や出典をでっち上げない。`;
   },
   sampleName: 'サンプル：旅行の英語', sampleLang: 'en-US',
