@@ -34,8 +34,8 @@ const Sheet = (() => {
     if (!p.sheet) return; const o = p.objs.get('body'), v = o?.v || '', f = fs(p); let e = $('.tx', p.sheet);
     if (!e || e.val !== v && !e.contains(document.activeElement)) {
       e?.remove(); let before, bar; e = h('div', { class: 'tx' }); e.val = v;
-      const ed = e.ed = Blocks.edit({ value: v, pic: id => pic(p, up(fs(p)))(id), at: i => { p.row = i; }, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
-        e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; p.moved = 1; const gone = (c?.v?.match(/!\[\[[\w-]+\]\]/g) || []).filter(x => !t.includes(x)).map(x => p.objs.get(x.slice(3, -2))).filter(o => o && o.k !== 'v'); V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }, ...gone.map(o => ({ p, id: o.id, b: o, a: null }))], gone.length > 0); fit(p, true); if (e.contains(document.activeElement)) { stick(); room(document.activeElement); }
+      const ed = e.ed = Blocks.edit({ value: v, toc: Toc.line(p), pic: id => pic(p, up(fs(p)))(id), at: i => { p.row = i; }, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
+        e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; p.moved = 1; const gone = (c?.v?.match(/!\[\[[\w-]+\]\]/g) || []).filter(x => !t.includes(x)).map(x => p.objs.get(x.slice(3, -2))).filter(o => o && o.k !== 'v'); V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }, ...Toc.track(p, c?.v, t), ...gone.map(o => ({ p, id: o.id, b: o, a: null }))], gone.length > 0); fit(p, true); if (e.contains(document.activeElement)) { stick(); room(document.activeElement); }
       } });
       e.addEventListener('focusin', ev => { if (before === undefined) before = p.objs.get('body') || null; if (ev.target.matches('textarea')) { stick(); room(ev.target); } });
       e.addEventListener('focusout', () => setTimeout(() => { if (e.contains(document.activeElement) || before === undefined) return; const b = before; before = undefined; step(p, 'body', b, p.objs.get('body') || null); unroom(); }, 0));
@@ -68,7 +68,7 @@ const Sheet = (() => {
       ta.addEventListener('input', () => { const c = cur(); if (!c) return; size(e); V.apply([{ p, id: o.id, b: c, a: { ...c, v: ta.value, h: e.H } }], false); room(ta); });
       ta.addEventListener('focus', () => { const c = cur(); if (!c) return; before = c.v ? c : null; sel = last = { p, id: o.id }; e.classList.add('on'); Object.assign(pen(), { c: c.c, s: c.s }); V.ontool?.(); room(ta); });
       ta.addEventListener('blur', () => { const c = cur(); e.classList.remove('on'); if (sel?.id === o.id) sel = null; if (c) { if (c.v.trim()) step(p, o.id, before, c); else { V.apply([{ p, id: o.id, b: c, a: null }], false); if (before) step(p, o.id, before, null); } } if (V.it) V.ontool?.(); unroom(); });
-      V.drag(grip, p, o.id, (c, dx, dy) => ({ x: at(clamp(c.x + dx, -V.ml, p.w + V.mr - 30)), y: V.reach(p, c.y + dy, 0, p.h - 12) })); V.drag(side, p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 50, 900) }));
+      V.drag(grip, p, o.id, (c, dx, dy) => ({ x: at(clamp(c.x + dx, -V.ml, p.w + V.mr - 30)), y: V.reach(p, c.y + dy, 0, p.h - 12) }), (c, n) => V.carry(p, c, n), (c, n) => V.follow(p, c, n)); V.drag(side, p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 50, 900) }));
       p.over.append(e); boxes.set(o.id, e);
     }
     const k = up(o.s); if (e.ta.value !== o.v && document.activeElement !== e.ta) e.ta.value = o.v; e.k = k;
@@ -135,5 +135,5 @@ const Sheet = (() => {
   const cited = o => o.q ? `> ${o.q}\n> (${o.v})` : `[논문${o.im ? ' 캡처' : ''}] ${o.v}`;
   // 정리.md에 넣을 글
   const text = p => [is(p) && Blocks.clean(p.objs.get('body')?.v).replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'r' ? cited(o) : o?.k === 'y' ? `[${o.v || '유튜브 영상'}](${Media.link(o)})` : o?.k ? `[동영상] ${o.v || ''}` : '[사진]'; }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v || o.k === 'r' && !is(p)).sort((a, b) => a.y - b.y).map(o => o.k === 'r' ? cited(o) : o.v)].filter(Boolean).join('\n\n');
-  return { SIZE, is, basic, cuts, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, input: () => boxes.get(sel?.id)?.ta, forget: id => boxes.delete(id) };
+  return { SIZE, is, basic, cuts, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, get cur() { return sel; }, input: () => boxes.get(sel?.id)?.ta, forget: id => boxes.delete(id) };
 })();

@@ -13,6 +13,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 | `app/js/ink.js` | 획 압축, 보정, 필압, 지우개·올가미 계산 |
 | `app/js/bib.js` | RIS·ENW·NBIB·EndNote XML·BibTeX 읽기, RIS·BibTeX 쓰기, 참고문헌 뽑기 |
 | `app/js/exam.js` | 기출문제: 시험 정보, 디데이, 타이머, OMR(큰 창·작은 창), 채점 |
+| `app/js/toc.js` | 손글씨, 글 상자, 글 노트의 줄로 만드는 목차 |
 | `app/js/cover.js` | 노트 표지(사진, 글씨, 손글씨) |
 | `app/js/words.js` | 모르는 단어 담기, 같은 단어 묶어 세기, 아무 AI에나 붙여넣을 요청문과 답 읽기, 나의 단어장(별개 아티팩트)에 붙여넣을 CSV |
 | `app/js/store.js` | 이 기기(IndexedDB)와 계정 저장소를 맞추기, 두 기기 필기 합치기 |
@@ -36,6 +37,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 ```
 node test/unit.js     # 서지·참고문헌·필기 계산
 node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
+node test/toc.js      # 목차 만들기, 연결 표시와 글 상자 함께 움직이기
 node test/link.js     # 연결선, 도구 다시 누르기, 펜슬 두 번 톡, 표지
 node test/words.js    # 단어: 담기, 채우기, 보내기
 node test/design.js   # 디자인: 디자인-지침.md의 크기·자리·색을 다섯 화면에서 잰다

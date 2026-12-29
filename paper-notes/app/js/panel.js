@@ -12,9 +12,12 @@ const Panel = (() => {
   // 휴대폰에서는 정리 칸이 종이를 덮으므로, 자리로 옮겨 갈 때 닫는다
   const leaveFor = f => { if (over()) toggle(false); f(); };
 
-  function open(item) { flush(); it = item; chat = []; draft = null; stopMet(); if (!TYPES[it.kind].tabs.includes(tab)) tab = 'info'; tabs(); show(); }
-  function tabs() { fill($('#ptabs'), TYPES[it.kind].tabs.filter(t => t !== 'ai' || AI.on()).map(t => h('button', { type: 'button', role: 'tab', 'aria-selected': t === tab, onclick: () => { flush(); tab = t; tabs(); show(); } }, TABS[t]))); $('#ptabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
-  function go(t) { if (!TYPES[it.kind].tabs.includes(t)) return; tab = t; tabs(); show(); if ($('#reader').classList.contains('nopanel')) toggle(true); }
+  function open(item) { flush(); it = item; chat = []; draft = null; stopMet(); if (!hasTab(tab)) tab = 'info'; tabs(); show(); }
+  // PDF가 없는 노트와, 목차를 직접 만든 자료에는 목차 탭이 있다
+  const hasTab = t => TYPES[it.kind].tabs.includes(t) || t === 'toc' && (!it.hasPdf || V.it === it && V.pages.some(p => [...p.objs.values()].some(o => o.t === 'o')));
+  const tabList = () => { const a = [...TYPES[it.kind].tabs]; if (!a.includes('toc') && hasTab('toc')) a.splice(1, 0, 'toc'); return a; };
+  function tabs() { fill($('#ptabs'), tabList().filter(t => t !== 'ai' || AI.on()).map(t => h('button', { type: 'button', role: 'tab', 'aria-selected': t === tab, onclick: () => { flush(); tab = t; tabs(); show(); } }, TABS[t]))); $('#ptabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  function go(t) { if (!hasTab(t)) return; tab = t; tabs(); show(); if ($('#reader').classList.contains('nopanel')) toggle(true); }
   function toggle(on, keep) { const r = $('#reader'); r.classList.toggle('nopanel', on == null ? undefined : !on); if (!over() && !keep) pref.set('panel', !r.classList.contains('nopanel')); if (!r.classList.contains('nopanel')) { Exam.small(); if (it?.kind === 'exam' && tab === 'info') show(); } // 점수는 OMR에서 바뀐다
     $$('#pbody textarea').forEach(grow); }
   const show = () => { if (it) ({ info, quote, word, ref, memo, ai, toc })[tab](); };
@@ -78,10 +81,10 @@ const Panel = (() => {
 
   // 목차
   async function toc() {
-    fill(body(), h('p', { class: 'dim' }, '목차 읽는 중')); const my = it, o = await V.pdf?.getOutline().catch(() => null); if (my !== it || tab !== 'toc') return;
-    if (!o?.length) return fill(body(), h('p', { class: 'empty' }, '이 PDF에는 목차 정보가 없습니다.'));
-    const list = (a, d) => a.map(e => [h('button', { type: 'button', class: 'tl', style: `padding-left:${12 + d * 16}px`, onclick: async () => { try { const t = typeof e.dest === 'string' ? await V.pdf.getDestination(e.dest) : e.dest, i = typeof t[0] === 'object' ? await V.pdf.getPageIndex(t[0]) : t[0]; const p = V.page('p' + (i + 1)); V.goto({ p: p.key, y: t[1]?.name === 'XYZ' && t[3] ? clamp(p.h - t[3], 0, p.h) : 0 }, true); } catch { toast('이 목차 항목은 위치를 알 수 없습니다'); } } }, e.title), e.items?.length && d < 3 ? list(e.items, d + 1) : null]);
-    fill(body(), list(o, 0));
+    const my = it, pdf = V.pdf, mine = Toc.rows(leaveFor, true), how = h('p', { class: 'empty' }, '목차가 없습니다. 올가미로 글씨를 고르거나 글을 쓰면서 ‘목차’를 누르세요.'); fill(body(), mine, pdf && toc.of !== pdf && h('p', { class: 'dim' }, '목차 읽는 중'), !pdf && !mine.length && how);
+    if (!pdf) return; if (toc.of !== pdf) { const o = await pdf.getOutline().catch(() => null); if (my !== it || V.pdf !== pdf) return; toc.of = pdf; toc.v = o || []; if (tab !== 'toc') return; } const o = toc.v;
+    const list = (a, d) => a.map(e => [h('button', { type: 'button', class: 'tl', style: `padding-left:${12 + d * 16}px`, onclick: () => leaveFor(async () => { try { const t = typeof e.dest === 'string' ? await V.pdf.getDestination(e.dest) : e.dest, i = typeof t[0] === 'object' ? await V.pdf.getPageIndex(t[0]) : t[0]; const p = V.page('p' + (i + 1)); V.goto({ p: p.key, y: t[1]?.name === 'XYZ' && t[3] ? clamp(p.h - t[3], 0, p.h) : 0 }, true); } catch { toast('이 목차 항목은 위치를 알 수 없습니다'); } }) }, e.title), e.items?.length && d < 3 ? list(e.items, d + 1) : null]);
+    const now = Toc.rows(leaveFor, true); fill(body(), now, now.length > 0 && o.length > 0 && h('h3', { class: 'tph' }, 'PDF의 목차'), list(o, 0), !now.length && !o.length && how);
   }
 
   // 참고문헌
@@ -140,7 +143,8 @@ const Panel = (() => {
 
   return {
     open, go, toggle, show, show2: t => { if (it && tab === t) show(); }, close: () => { flush(); stopMet(); it = null; },
-    changed(k) { if (!it || body().contains(document.activeElement)) return; if (k === 'obj' && ['memo', 'quote'].includes(tab) || k === 'doc' && ['ref', 'ai'].includes(tab)) show(); },
+    toc() { if (!it) return; if (!hasTab(tab)) tab = 'info'; tabs(); if (tab === 'toc') toc(); },
+    changed(k) { if (!it || body().contains(document.activeElement)) return; if (k === 'obj' && ['memo', 'quote', 'toc'].includes(tab) || k === 'doc' && ['ref', 'ai'].includes(tab)) show(); },
     page() { if (it && tab === 'ai' && !$('#pbody [data-on]') && !body().contains(document.activeElement)) ai(); },
     flush, refresh() { if (it && tab === 'info' && !body().contains(document.activeElement)) show(); },
   };
