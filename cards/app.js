@@ -419,6 +419,7 @@ const useOpts = first => [['', first], ...Object.entries(USES).filter(u => u[0] 
 const langOpts = first => [['', first], ...Object.entries(LANGS)];
 
 const homeTop = () => `<div class="ui-top"><h1 class="ui-title">${T`단어장`}</h1><button type="button" class="ui-set" id="ui-set" data-a="settings">${ic('gear')}${T`설정`}</button></div>`;
+const SORTS = () => [['recent', T`최근 누른 순`], ['name', T`이름순`], ['made', T`저장순`]];
 screens.home = () => {
   if (!decks.size) return `${homeTop()}
   <div class="empty"><svg class="pic" viewBox="0 0 190 150" aria-hidden="true"><rect x="52" y="14" width="108" height="78" rx="12" transform="rotate(9 106 53)"/><rect x="36" y="30" width="116" height="84" rx="12" transform="rotate(-5 94 72)" fill="var(--bg)"/><path d="M66 66l56-5M74 82l38-3.400"/></svg>
@@ -427,7 +428,7 @@ screens.home = () => {
   return `${homeTop()}
   <section class="today">${n ? `<p>${T`모든 단어장에서 오늘 볼 카드`}</p><strong class="num">${num(n)}</strong><p>${T`새 카드 ${num(p.fresh.length)} · 복습 ${num(p.review.length + p.learn.length)}`}${today.n ? ` · ${T`오늘 ${num(today.n)}번 외움`}` : ''}</p>${seg('mode', cf.mode, MODES, T`외우는 방법`)}<div class="acts"><button class="ui-main" data-a="study">${ic('cards')}${T`학습하기`}</button></div>`
     : `<p>${cards.size ? T`오늘 볼 카드를 다 봤어요` : T`아직 카드가 없어요`}</p><p>${today.n ? `${T`오늘 ${num(today.n)}번 외웠습니다.`} ` : ''}${cards.size ? nextDue() : T`아래 추가에서 카드를 넣어 주세요.`}</p>`}</section>
-  <div class="h2row"><h2>${T`내 단어장`}</h2>${cf.view === 'tag' ? '' : `<select class="pickv" data-s="sort" id="k-sort" aria-label="${T`정렬`}">${[['recent', T`최근 누른 순`], ['name', T`이름순`], ['made', T`저장순`]].map(([v, l]) => `<option value="${v}"${v === (cf.sort || 'name') ? ' selected' : ''}>${l}</option>`).join('')}</select>`}</div>${seg('view', cf.view, [['all', T`전체`], ['lang', T`언어별`], ['use', T`목적별`], ['tag', T`분류별`]], T`나눠 보기`)}<div class="view ${cf.view}">${sections()}</div>`;
+  <div class="h2row"><h2>${T`내 단어장`}</h2>${cf.view === 'tag' ? '' : `<label class="sorter"><span class="pickv">${SORTS().find(x => x[0] === (cf.sort || 'name'))[1]}</span><select data-s="sort" id="k-sort" aria-label="${T`정렬`}">${SORTS().map(([v, l]) => `<option value="${v}"${v === (cf.sort || 'name') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>${seg('view', cf.view, [['all', T`전체`], ['lang', T`언어별`], ['use', T`목적별`], ['tag', T`분류별`]], T`나눠 보기`)}<div class="view ${cf.view}">${sections()}</div>`;
 };
 /** 단어장마다 {t: 모두, a: 새 카드, w: 복습}. 딸린 단어장까지 더한다. */
 function counts() {
@@ -586,7 +587,7 @@ function history(c) {
 
 /* ---------- 추가 ---------- */
 screens.add = () => `<div class="ui-top"><h1 class="ui-title">${T`추가`}</h1></div>${list([
-  row('ai', T`AI로 만들기`, { icon: 'spark', note: T`나의 노트에서 모은 단어를 붙여넣거나 주제를 적으면 뜻, 발음, 예문까지 채웁니다` }),
+  row('ai', T`AI로 만들기`, { icon: 'spark', note: T`뜻, 발음, 예문까지 채웁니다. 나의 노트에서 모은 단어를 붙여넣을 수도 있습니다.` }),
   row('packs', T`기본 제공 단어장`, { icon: 'cards', note: T.lang === 'ko' ? T`외국어 글자와 여행 회화, 토익, 한국사. 고르면 바로 외울 수 있습니다` : T`한글과 여행 한국어. 고르면 바로 외울 수 있습니다` }),
   row('pickFile', T`파일 가져오기`, { icon: 'file', note: T`엑셀, CSV, JSON, zip, 안키 덱(apkg)` }),
   row('newCard', T`직접 쓰기`, { icon: 'pen' }), row('newDeck', T`빈 단어장 만들기`, { icon: 'plus' })])}

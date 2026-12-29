@@ -504,7 +504,7 @@ for (const [k, ...v] of [
 ['최근 누른 순', 'Last opened', '最近打开', '最近開いた順'],
 ['이름순', 'Name', '按名称', '名前順'],
 ['저장순', 'Date added', '按添加时间', '追加した順'],
-['나의 노트에서 모은 단어를 붙여넣거나 주제를 적으면 뜻, 발음, 예문까지 채웁니다', 'Paste words from your notes or type a topic. Meaning, pronunciation and examples are filled in', '粘贴笔记里收集的单词，或写下主题，自动补全释义、发音和例句', 'ノートで集めた単語を貼るか、テーマを書くと、意味・発音・例文まで埋めます'],
+['뜻, 발음, 예문까지 채웁니다. 나의 노트에서 모은 단어를 붙여넣을 수도 있습니다.', 'Fills in meaning, pronunciation and examples. You can also paste words from your notes.', '自动补全释义、发音和例句。也可以粘贴笔记里收集的单词。', '意味・発音・例文まで埋めます。ノートで集めた単語を貼り付けることもできます。'],
 ['주', 'Week', '周', '週'],
 ['달', 'Month', '月', '月'],
 ['년', 'Year', '年', '年'],
