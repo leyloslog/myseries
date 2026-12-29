@@ -46,6 +46,10 @@ const step = async (t, f) => { try { await f(); n++; console.log('✓ ' + t); } 
     const r = await p.evaluate(async () => { const load = V.loadPDF, F = t => Store.live().find(i => titleOf(i) === t), slow = async b => { const d = await load(b); await sleep(400); return d; }, d = await PDFLib.PDFDocument.create(); d.addPage([300, 400]); const it = newItem('paper', { title: '한 쪽' }); Store.putItem(it); await Store.putPDF(it, (await d.save()).slice().buffer); V.loadPDF = slow; const a = App.open(F('Rapid STR typing')); await sleep(150); V.loadPDF = load; await App.open(it); await a; await sleep(300); const one = [V.it.id === it.id, V.pdf.numPages, V.pages.length]; V.loadPDF = slow; const c = App.open(F('Rapid STR typing')); await sleep(150); document.querySelector('#bback').click(); await c; await sleep(300); V.loadPDF = load; const two = [V.it, V.pdf, V.pages.length, document.querySelector('#library').hidden]; await Store.removeItem(it.id); return [one, two]; });
     assert.deepEqual(r, [[true, 1, 1], [null, null, 0, false]]);
   });
+  await step('논문과 동시에 보기는 악보, 기출, 회의록, 업무일지의 더 보기에 없다', async () => {
+    const r = await p.evaluate(async () => { const out = {}; for (const [id, ro] of [['zm', 'meet'], ['zw', 'work'], ['zx', '']]) Store.putItem({ id, kind: 'cat', at: 1, name: id, ic: 'people', f: [['fl', '칸', ro, ro]], p: [], fn: {} }); for (const k of ['paper', 'book', 'note', 'zx', 'exam', 'score', 'zm', 'zw']) { const it = newItem(k, { title: k }); it.blanks = [{ id: uid(), after: '', w: 595, h: 842 }]; Store.putItem(it); await App.open(it); document.querySelector('#bmoreR').click(); const m = document.querySelector('.menu'); out[k] = [m.textContent.includes('동시에 보기'), m.firstElementChild.tagName !== 'HR']; closeMenu(); } return out; });
+    assert.deepEqual(r, Object.fromEntries([['paper', 1], ['book', 1], ['note', 1], ['zx', 1], ['exam', 0], ['score', 0], ['zm', 0], ['zw', 0]].map(([k, v]) => [k, [!!v, true]])));
+  });
   await step('화면 오류 없음', async () => assert.deepEqual(p.errors, []));
   console.log(`\n동시에 보기·최근 노트 검사 ${n}개 통과, ${bad}개 실패`); await b.close(); server.close(); process.exit(bad ? 1 : 0);
 })();

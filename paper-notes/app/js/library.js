@@ -148,10 +148,15 @@ const Lib = (() => {
     };
     q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go(); }); const m = modal(target ? 'PubMed에서 서지 채우기' : 'PubMed에서 찾기', [h('div', { class: 'inline' }, q, btn('찾기', go, 'primary')), box]); m.classList.add('tall'); if (target) go(); else q.focus();
   }
+  /** 빈 노트를 만들어 저장한다. pk는 ink(필기 노트)나 text(글 노트) */
+  function fresh(kind, pk, title, paper, topics = []) {
+    const it = newItem(kind, { title: title || TYPES[kind].name + ' ' + today() }); if (TYPES[kind].bib.includes('date')) it.bib.date = today(); it.topics = topics; if (paper) it.paper = paper; it.ml = it.mr = 0;
+    it.blanks = [pk === 'text' ? { id: uid(), after: '', w: 440, h: 623, k: 'text' } : { id: uid(), after: '', w: 595, h: 842 }]; if (pk === 'text') { V.tool = 'hand'; if (kind === 'note' || kind === 'sem') it.doc = 0; } Store.putItem(it); return it;
+  }
   function blankDlg() {
     const can = shown().flatMap(s => ({ study: ['note', 'sem'], paper: '', exam: '' })[s] ?? s).filter(Boolean); if (!can.length) can.push('note'); let kind = [S.sp, S.sp === 'study' ? 'note' : ''].find(k => can.includes(k)) || can[0], paper = newItem(kind).paper, pk = pref.get('pk', 'ink');
     const t = h('input', { id: 'nbt', placeholder: '이름 (없으면 날짜로)', 'aria-label': '이름' }), box = h('div'), draw = () => fill(box, can.length > 1 && [h('h3', {}, '카테고리'), Cats.choose(can.map(k => [k, TYPES[k].name]), kind, k => { kind = k; paper = newItem(k).paper; draw(); }, '카테고리')], h('h3', {}, '노트 종류'), App.pageKind(pk, k => { pk = k; draw(); }), h('p', { class: 'dim' }, pk === 'text' ? '글이 먼저인 쪽입니다. 펜으로도 쓸 수 있습니다.' : '펜이 먼저인 쪽입니다. 글도 쓸 수 있습니다.'), pk !== 'text' && [h('h3', {}, '노트 모양'), App.papers(kind, paper, k => { paper = k; draw(); })]); draw();
-    const m = modal('빈 노트 만들기', [t, box], [btn('만들기', () => { const it = newItem(kind, { title: t.value.trim() || TYPES[kind].name + ' ' + today() }); if (TYPES[kind].bib.includes('date')) it.bib.date = today(); if (S.topic && spaceOf(kind) === S.sp) it.topics = [S.topic]; it.paper = paper; it.ml = it.mr = 0; pref.set('pk', pk); it.blanks = [pk === 'text' ? { id: uid(), after: '', w: 440, h: 623, k: 'text' } : { id: uid(), after: '', w: 595, h: 842 }]; if (pk === 'text') { V.tool = 'hand'; if (kind === 'note' || kind === 'sem') it.doc = 0; } Store.putItem(it); m.done(); App.open(it); }, 'primary')]);
+    const m = modal('빈 노트 만들기', [t, box], [btn('만들기', () => { pref.set('pk', pk); const it = fresh(kind, pk, t.value.trim(), paper, S.topic && spaceOf(kind) === S.sp ? [S.topic] : []); m.done(); App.open(it); }, 'primary')]);
   }
   function init() {
     add($('#badd'), [icon('plus'), h('span', {}, '추가')]); $('#badd').onclick = addMenu;
@@ -162,5 +167,5 @@ const Lib = (() => {
     let t; Store.onchange(() => { clearTimeout(t); t = setTimeout(() => { status(); if (!$('#library').contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') render(); }, 80); });
   }
   const only = f => { S.topic = S.st = ''; set({ f }); $('.shelf').scrollTop = 0; };
-  return { hay, pickPages, addPages, drop, only, topics: topicDlg, init, render, select, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
+  return { hay, fresh, pickPages, addPages, drop, only, topics: topicDlg, init, render, select, take, addPDF, attach, pubmed, blankDlg, forget: id => thumbs.delete(id) };
 })();

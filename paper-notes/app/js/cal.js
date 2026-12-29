@@ -31,11 +31,19 @@ const Cal = (() => {
       h('div', { class: 'duel' }, !got.length && h('p', { class: 'empty' }, day ? '이 날의 기한이 없습니다.' : '남은 기한이 없습니다.'), got.map(([name, a]) => h('section', {}, h('h3', {}, name), a.map(line))))); box.scrollTop = top;
     win.title('캘린더', [h('b', {}, l.filter(r => !done(r) && (late(r) || Due.left(r.b.d) >= 0)).length || '0'), h('small', {}, '기한')]);
   }
+  const typed = () => Store.live().filter(i => Due.on(i.kind) && i.blanks?.some(b => b.k === 'text'));
+  /** 글 쪽 하나하나에 적은 기한 */
+  async function sheet(i) {
+    const add = []; if (V.it?.id === i.id && V.pages.length) for (const p of V.pages) { const o = p.objs.get('body'); if (o?.v) add.push(...Due.rowsOf(i, '', o.v).map(r => ({ ...r, p: p.key }))); }
+    else for (const [k, d] of await Store.readAnn(i.id)) if (k.startsWith('a~')) for (const o of d.o || []) if (o.t === 'b' && !o.x1 && o.v) add.push(...Due.rowsOf(i, '', o.v).map(r => ({ ...r, p: k.split('~')[1] }))); return add;
+  }
   // 글 노트에 적은 기한은 필기와 함께 저장되어 있어, 창을 연 뒤에 읽어 온다
   async function more() {
-    for (const i of Store.live().filter(i => Due.on(i.kind) && i.blanks?.some(b => b.k === 'text'))) { const add = []; if (V.it?.id === i.id && V.pages.length) for (const p of V.pages) { const o = p.objs.get('body'); if (o?.v) add.push(...Due.rowsOf(i, '', o.v).map(r => ({ ...r, p: p.key }))); } else for (const [k, d] of await Store.readAnn(i.id)) if (k.startsWith('a~')) for (const o of d.o || []) if (o.t === 'b' && !o.x1 && o.v) add.push(...Due.rowsOf(i, '', o.v).map(r => ({ ...r, p: k.split('~')[1] }))); if (!win) return; if (add.length || pages.has(i.id)) { pages.set(i.id, add); draw(); } }
+    for (const i of typed()) { const add = await sheet(i); if (!win) return; if (add.length || pages.has(i.id)) { pages.set(i.id, add); draw(); } }
   }
   function close() { win?.close(); }
+  /** 홈 화면 위젯에서 날짜를 눌렀을 때 */
+  function at(d) { if (!win) open(''); else if (win.small) win.min(false); if (d) { sp = ''; month = d.slice(0, 7); day = d; } draw(); }
   /** 같은 단추를 다시 누르면 닫힌다 */
   function open(space = '') {
     if (win) { if (win.small) return win.min(false); return close(); } sp = space; month = today().slice(0, 7); day = ''; pages = new Map(); box = h('div', { class: 'fbody calb' });
@@ -46,5 +54,5 @@ const Cal = (() => {
   /** 노트를 열 때: 회의록과 업무일지에만 단추가 있다 */
   const enter = i => { $('#bdue').hidden = !flowOf(i.kind); mark(); };
   const chip = s => { if (!catOf(s)) return null; const n = Due.all(s).length, b = (n > 0 || flowOf(s)) && hchip('cal', '캘린더', n, () => open(s), !!win); if (b) b.dataset.cal = 1; return b; };
-  return { open, close, init, enter, chip, go };
+  return { open, at, rows, typed, sheet, close, init, enter, chip, go };
 })();

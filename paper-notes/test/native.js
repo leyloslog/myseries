@@ -16,6 +16,7 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
       case 'chunk': (m.first ? fs.writeFileSync : fs.appendFileSync)(part, Buffer.from(m.data, 'base64')); return true;
       case 'keep': fs.mkdirSync(path.dirname(f), { recursive: true }); fs.renameSync(part, f); return true;
       case 'share': this.shared.push({ name: m.name, data: fs.readFileSync(part) }); fs.rmSync(part); return true;
+      case 'widget': this.widget = JSON.parse(m.value); this.sent = (this.sent || 0) + 1; return true;
       case 'video': this.video = m; return true; case 'peek': return { title: '피아노 연주', image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' }; case 'paste': return this.board || { text: '' };
       case 'copy': this.clip = m.text; return true; case 'copyImage': this.image = Buffer.from(m.data, 'base64'); return true;
     } throw new Error('unknown op ' + m.op);
@@ -33,7 +34,7 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
     if (owner !== phone) { ctx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }); owner = phone; } const p = await ctx.newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await p.route(u => u.hostname !== 'localhost', r => { const u = r.request().url(); out.push(u); if (u.includes('esearch')) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"esearchresult":{"idlist":["35486828"]}}' }); if (u.includes('efetch')) return r.fulfill({ contentType: 'text/xml', headers: { 'access-control-allow-origin': '*' }, body: XML }); return r.abort(); });
     await p.exposeFunction('__phone', m => phone.on(m)); await p.addInitScript(() => { window.webkit = { messageHandlers: { note: { postMessage: m => window.__phone(m) } } }; });
-    for (const f of ['pubmed', 'bridge']) await p.addInitScript(fs.readFileSync(path.join(W, f + '.js'), 'utf8')); // App.swift와 같은 차례
+    for (const f of ['pubmed', 'bridge', 'widget']) await p.addInitScript(fs.readFileSync(path.join(W, f + '.js'), 'utf8')); // App.swift와 같은 차례
     await p.goto('http://localhost:8151/index.html'); await p.waitForFunction(() => Store.state.remote === 'off'); return p;
   };
   const until = async (p, f, a) => { for (let k = 0; ; k++) { const r = await p.evaluate(f, a); if (r) return r; if (k >= 60 && OUT) await p.screenshot({ path: OUT + 'fail.png' }); assert(k < 60, '기다리다 끝남: ' + f + (await p.evaluate(() => ' 화면: ' + $('#toast').textContent + ' | ' + (V.it?.id || '서재') + ' | ' + $('#vload').textContent + ' | 메모 ' + V.all?.('n').length))); await p.waitForTimeout(80); } }, shot = async (p, k) => { if (OUT) { await p.waitForTimeout(300); await p.screenshot({ path: OUT + 'app-' + k + '.png' }); } };
@@ -67,6 +68,30 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
   await step('복사와 내보내기는 휴대폰 기능으로 간다', async () => { await p.evaluate(() => copyText('가나다')); assert.equal(phone.clip, '가나다'); await p.evaluate(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise(ok => { const c = document.createElement('canvas'); c.width = c.height = 4; c.toBlob(ok); }) })])); assert.equal(phone.image.toString('latin1', 1, 4), 'PNG'); await p.evaluate(() => Exp.pdf()); assert.match(phone.shared.pop().name, /필기\.pdf$/); });
   await step('Claude에만 있는 기능은 보이지 않는다', async () => { await p.click('#bpanel'); assert(!await p.evaluate(() => AI.on())); assert.doesNotMatch(await p.textContent('#ptabs'), /번역|요약|AI/); await shot(p, 'panel'); });
   await step('지우면 PDF 파일도 지워진다', async () => { await p.evaluate(async () => { const id = V.it.id; await V.close(); await Store.removeItem(id); }); await p.waitForTimeout(200); assert.deepEqual(fs.readdirSync(path.join(phone.root, 'blobs')), []); assert.deepEqual(fs.readdirSync(path.join(phone.root, 'ann')), []); });
+  const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, wait = async (f, m) => { for (let k = 0; !f(); k++) { assert(k < 80, m); await p.waitForTimeout(80); } }, go = u => p.evaluate(u => __go(u), u), url = (w, l, k = 'n', v) => l.find(x => x[k] === v)?.u;
+  await step('위젯: 보일 것을 추려 휴대폰에 맡긴다', async () => {
+    await p.evaluate(async ([a, z, late, off]) => {
+      for (const i of Store.live()) await Store.removeItem(i.id); for (const [id, name, ro] of [['cm', '회의록', 'meet'], ['cw', '업무일지', 'work']]) Store.putItem({ id, kind: 'cat', at: 1, name, ic: 'people', f: [['fl', '흐름', ro, ro]], p: [], fn: {} });
+      const m = newItem('cm', { title: '주간 회의' }); m.f = { fl: `## 안건\n- [ ] 자료 & 표 100% 보내기 @${z}\n- [ ] 시료 정리 @${a}~${z}\n- [x] 끝낸 일 @${a}\n- [ ] 늦은 일 @${late}\n=> 정한 것 @${late}\n날짜 없는 말` }; m.op = 5; Store.putItem(m);
+      const t = newItem('note', { title: '글 노트' }); t.blanks = [{ id: 'q', after: '', w: 440, h: 623, k: 'text' }]; t.op = 9; Store.putItem(t); await Store.writeAnn(t.id, 'a~bq~0', { u: 1, o: [{ id: 'body', t: 'b', s: 0, u: 1, v: `첫 줄\n- [ ] 글 쪽의 할 일 @${a}` }] });
+      for (let i = 0; i < 4; i++) { const n = newItem('paper', { title: '논문 ' + i }); n.op = 10 + i; if (i === 3) { const c = document.createElement('canvas'); c.width = 460; c.height = 600; c.getContext('2d').fillRect(0, 0, 200, 200); n.cv = { u: c.toDataURL('image/jpeg') }; } Store.putItem(n); } const h = newItem('paper', { title: '안 연 논문' }); Store.putItem(h);
+    }, [day(1), day(3), day(-2)]);
+    await wait(() => phone.widget?.due.length === 6 && phone.widget.recent.length === 4, '위젯 자료가 오지 않음'); const w = phone.widget;
+    assert.deepEqual(w.make.map(x => x.n), ['새 노트', '회의록', '업무일지', '세미나·학회']); assert.deepEqual(w.recent.map(x => x.t), ['논문 3', '논문 2', '논문 1', '논문 0']); assert(w.recent[0].pic.length > 200 && !w.recent[1].pic && w.recent[1].ic.length > 100);
+    assert.deepEqual(w.due.map(d => [d.t, d.s, d.e, d.todo, d.done]).sort(), [['늦은 일', '', day(-2), true, false], ['정한 것', '', day(-2), false, false], ['끝낸 일', '', day(1), true, true], ['글 쪽의 할 일', '', day(1), true, false], ['자료 & 표 100% 보내기', '', day(3), true, false], ['시료 정리', day(1), day(3), true, false]].sort());
+    assert.equal(w.due.find(d => d.t === '시료 정리').w, '회의록 · 주간 회의'); assert(JSON.stringify(w).length < 200000); if (OUT) fs.writeFileSync(OUT + 'widget.json', JSON.stringify(w)); const n = phone.sent; await p.evaluate(() => Lib.render()); await p.waitForTimeout(1800); assert.equal(phone.sent, n, '바뀐 것이 없는데 또 보냄');
+  });
+  await step('위젯: 기한과 날짜를 누르면 그 자리로 간다', async () => {
+    const due = t => url('due', phone.widget.due, 't', t); await go(due('자료 & 표 100% 보내기')); await until(p, () => titleOf(V.it) === '주간 회의' && document.querySelector('.hit')?.textContent.includes('자료 & 표') || [...document.querySelectorAll('.hit textarea')].some(e => e.value.includes('자료 & 표')));
+    await go(due('글 쪽의 할 일')); await until(p, () => titleOf(V.it) === '글 노트'); await go('mynotes://cal?d=' + day(3)); await until(p, d => document.querySelector('#calw')?.textContent.includes('시료 정리') && document.querySelector('#calw .cd.on'), day(3)); await go('mynotes://cal'); assert(await p.isVisible('#calw')); await p.evaluate(() => Cal.close());
+  });
+  await step('위젯: 최근 노트를 열고, 지운 노트는 알려 준다', async () => { const u = phone.widget.recent.find(x => x.t === '논문 2').u; await go(u); await until(p, () => titleOf(V.it) === '논문 2'); await go(u); assert.equal(await p.evaluate(() => titleOf(V.it)), '논문 2'); await go('mynotes://open?i=none'); assert.match(await p.textContent('#toast'), /지워졌습니다/); });
+  await step('위젯: 바로 쓰기는 빈 노트를 열고, 쓰지 않은 것은 다시 쓴다', async () => {
+    const mk = n => url('new', phone.widget.make, 'n', n), id = () => p.evaluate(() => V.it.id); await go(mk('회의록')); await until(p, () => V.it?.kind === 'cm' && V.pages.length === 1); const a = await id(); await go(mk('회의록')); assert.equal(await id(), a, '빈 노트가 또 생김');
+    await p.evaluate(() => { V.memoAt(V.pages[0], 10, 50, { v: '씀' }, false); }); await p.evaluate(() => V.flush()); await go(mk('회의록')); await until(p, a => V.it?.id !== a && V.it?.kind === 'cm', a);
+    await go(mk('업무일지')); const w = await id(); await p.evaluate(() => { V.it.f = { fl: '한 일' }; Store.putItem(V.it); }); await go(mk('업무일지')); assert.equal(await id(), w, '오늘 업무일지가 또 생김'); await go(mk('새 노트')); await until(p, () => V.it?.kind === 'note' && V.it.bib.date === today());
+  });
+  await step('위젯: 앱이 켜지는 중에 눌러도 그 노트가 열린다', async () => { const u = phone.widget.recent[0].u, t = phone.widget.recent[0].t; await p.close(); p = await launch(); await go(u); await until(p, t => V.it && titleOf(V.it) === t && !document.querySelector('#reader').hidden, t); });
   await step('오류 없음', () => assert.deepEqual(errors, []));
   await b.close(); web.close(); server.close(); console.log(`\n${n}개 통과, ${bad}개 실패`); process.exit(bad ? 1 : 0);
 })();

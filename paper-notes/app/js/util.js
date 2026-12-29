@@ -114,7 +114,7 @@ addEventListener('pointerdown', e => {
 }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { closeMenu(); e.stopPropagation(); } }, true);
 addEventListener('resize', closeMenu);
-const rows = items => items.filter(Boolean).map(i => i === '-' ? h('hr') : i instanceof Node ? i : i.sub ?
+const rows = items => items.filter(Boolean).filter((i, k) => k || i !== '-').map(i => i === '-' ? h('hr') : i instanceof Node ? i : i.sub ?
   h('button', { type: 'button', role: 'menuitem', class: 'more', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: e => submenu(e.currentTarget, i.sub) }, h('span', {}, i.label), icon('chev')) :
   h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); i.do(); } }, i.on != null ? h('b', { class: 'tick' }, i.on ? '✓' : '') : null, i.label));
 const menu = (at, items) => popover(at, rows(items), 'menu');

@@ -1,13 +1,18 @@
 import SwiftUI
 import UIKit
 import WebKit
+import WidgetKit
 
 /// 나의 노트. 화면과 기능은 app 폴더의 웹 파일 그대로이고, 여기서는 그 파일을 띄우고
 /// 저장, 파일 내보내기, 복사, 바깥 링크만 아이폰 기능으로 잇는다. 인터넷은 PubMed를 찾을 때와 유튜브를 볼 때만 쓴다.
 @main
 struct MyNotesApp: App {
     var body: some Scene {
-        WindowGroup { NoteScreen().ignoresSafeArea() }
+        WindowGroup {
+            NoteScreen().ignoresSafeArea()
+                .onOpenURL { NoteController.go($0) } // 홈 화면 위젯에서 눌렀을 때
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"]) // 아이패드에서 창을 새로 띄우지 않는다
+        }
     }
 }
 
@@ -20,6 +25,9 @@ final class NoteController: UIViewController {
     private var web: WKWebView!
     private let store = NoteStore()
     private var player: VideoPanel?
+    private static weak var shown: NoteController?
+    private static var link: URL?
+    private var loaded = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -29,12 +37,13 @@ final class NoteController: UIViewController {
         config.setURLSchemeHandler(NoteFiles(store), forURLScheme: "note")
         config.allowsInlineMediaPlayback = true
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "note")
-        for name in ["pubmed", "bridge"] {
+        for name in ["pubmed", "bridge", "widget"] {
             guard let url = Bundle.main.url(forResource: name, withExtension: "js", subdirectory: "web"),
                   let source = try? String(contentsOf: url, encoding: .utf8) else { fatalError("web/\(name).js가 앱에 없습니다") }
             config.userContentController.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
 
+        Self.shown = self
         web = WKWebView(frame: view.bounds, configuration: config)
         web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         web.navigationDelegate = self
@@ -56,13 +65,25 @@ final class NoteController: UIViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(leave), name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
+    /// 위젯에서 누른 자리로 간다. 앱이 막 켜지는 중이면 화면이 다 뜬 뒤에 간다.
+    static func go(_ url: URL) {
+        link = url
+        shown?.follow()
+    }
+
+    private func follow() {
+        guard loaded, let url = Self.link else { return }
+        Self.link = nil
+        web.callAsyncJavaScript("await window.__go(url)", arguments: ["url": url.absoluteString], in: nil, in: .page)
+    }
+
     /// 다른 앱으로 넘어갈 때 쓰던 글을 마저 저장한다.
     @objc private func leave() {
         let app = UIApplication.shared
         var id = UIBackgroundTaskIdentifier.invalid
         let end = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
         id = app.beginBackgroundTask(expirationHandler: end)
-        web.evaluateJavaScript("window.__leave && __leave()") { [store] _, _ in
+        web.evaluateJavaScript("window.__leave && __leave(); true") { [store] _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.settle(end) }
         }
     }
@@ -115,6 +136,17 @@ extension NoteController: WKScriptMessageHandlerWithReply {
         case "paste":
             let board = UIPasteboard.general
             if let data = board.image?.jpegData(compressionQuality: 0.92) { reply(["image": "data:image/jpeg;base64," + data.base64EncodedString()], nil) } else { reply(["text": board.string ?? board.url?.absoluteString ?? ""], nil) }
+        case "widget":
+            let value = s("value")
+            store.run({ done, error in
+                if done as? Bool == true { WidgetCenter.shared.reloadAllTimelines() }
+                reply(done, error)
+            }) { _ in
+                // 위젯과 함께 쓰는 폴더가 없으면(서명할 때 App Groups를 빼면) 앱만 그대로 쓴다
+                guard let file = Board.file else { return false }
+                try Data(value.utf8).write(to: file, options: .atomic)
+                return true
+            }
         case "video":
             player?.close(); player = nil
             if VideoPanel.valid(id) {
@@ -145,15 +177,16 @@ extension NoteController: WKNavigationDelegate, WKUIDelegate {
     }
 
     /// 메모리가 모자라 화면이 꺼졌으면 다시 띄운다. 자료는 파일에 있고, 보던 쪽도 다시 열린다.
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { loaded = false; w.reload() }
 
-    #if DEBUG
-    /// 자동 검사용: NOTES_JS에 적힌 자바스크립트를 돌리고 결과를 찍는다.
     func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
+        loaded = true
+        follow()
+        #if DEBUG // 자동 검사용: NOTES_JS에 적힌 자바스크립트를 돌리고 결과를 찍는다.
         guard let js = ProcessInfo.processInfo.environment["NOTES_JS"] else { return }
         w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { print("CHECK", $0); fflush(stdout) }
+        #endif
     }
-    #endif
 }
 
 /// 유튜브를 앱 안에서 보는 작은 창. 카드가 있던 자리에 뜨고, 위쪽을 잡아 옮긴다. 노트를 넘겨도 계속 재생된다.

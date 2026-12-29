@@ -2,7 +2,7 @@
 # 시뮬레이터에서 앱을 켠다. PDF를 넣고 필기한 뒤 앱을 껐다 켜서 남아 있는지, 글꼴·PDF 일꾼·PubMed·백업이 되는지 본다.
 set -u
 app=build/Build/Products/Debug-iphonesimulator/MyNotes.app; id=com.soyellll.mynotes; mkdir -p shots
-ls "$app" "$app/app" "$app/web"
+ls "$app" "$app/app" "$app/web" "$app/PlugIns/MyNotesWidget.appex" || exit 1
 dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('$1')][-1])")
 xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null
 xcrun simctl install "$dev" "$app" || exit 1
