@@ -195,7 +195,7 @@ html:lang(en) body{overflow-wrap:break-word}
 .face.turn{animation:turn .28s ease-out}@keyframes turn{from{transform:rotateY(-70deg);opacity:.4}}
 .face>div{margin:auto;width:100%;text-align:center}
 .emo{font-size:40px;line-height:1.2;margin-bottom:6px}.pos{display:block;font-weight:500;margin-bottom:2px}
-.more{margin:20px 0 0;text-align:left;font-size:var(--md)}.more div{padding:9px 0;border-top:1px solid var(--line)}.more dt{font-size:var(--sm);color:var(--dim)}.more dd{margin:1px 0 0}
+.more{margin:20px 0 0;text-align:left;font-size:var(--md)}.more div{padding:9px 0;border-top:1px solid var(--line)}.more dt{font-size:var(--sm);color:var(--dim)}.more dd{margin:1px 0 0}.shapes{display:flex;gap:28px}.shapes span{display:grid;justify-items:center;gap:2px}.shapes svg{width:44px;height:44px;fill:currentColor}.shapes small{font-size:var(--sm);color:var(--dim)}
 .word{font-size:46px;line-height:1.22;font-weight:700;letter-spacing:-.03em}
 .word.mid{font-size:26px;line-height:1.4}.word.long{font-size:19px;line-height:1.6;font-weight:500;text-align:left;letter-spacing:-.015em}
 .pron{color:var(--dim);font-size:18px;margin-top:6px}

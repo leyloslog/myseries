@@ -281,11 +281,10 @@ const synth = window.speechSynthesis;
 let claudeTts = null, voices = [];
 if (synth) { const load = () => { voices = synth.getVoices() || []; }; load(); synth.addEventListener ? synth.addEventListener('voiceschanged', load) : synth.onvoiceschanged = load; }
 const tag = l => l.replace('_', '-').toLowerCase();
-/** 아이폰은 같은 목소리를 용량만 다른 것으로 두 번 알려 줄 때가 있다. 이름과 지역이 같으면 좋은 쪽 하나만 남긴다. */
-const grain = v => { const id = v.voiceURI || ''; return /premium/i.test(id) ? 3 : /enhanced/i.test(id) ? 2 : /super-compact/i.test(id) ? 0 : 1; };
+/** 아이폰은 같은 목소리를 두 번 알려 줄 때가 있다. 이름과 지역이 같으면 기기가 먼저 준 하나만 목록에 보인다. */
 const sameVoice = (a, b) => a.name === b.name && tag(a.lang) === tag(b.lang);
 const voicesFor = lang => voices.filter(v => tag(v.lang).split('-')[0] === tag(lang).split('-')[0])
-  .sort((a, b) => score(b, lang) - score(a, lang) || grain(b) - grain(a)).filter((v, i, a) => a.findIndex(x => sameVoice(x, v)) === i);
+  .sort((a, b) => score(b, lang) - score(a, lang)).filter((v, i, a) => a.findIndex(x => sameVoice(x, v)) === i);
 /** 설정에 적힌 목소리를 지금 목록에서 찾는다. 겹쳐서 뺀 쪽을 골라 두었으면 남긴 쪽으로 잇는다. */
 const pickedVoice = (list, id) => { const v = id && voices.find(x => x.voiceURI === id); return v && list.find(x => sameVoice(x, v)); };
 const CLAUDE_VOICES = ['airy', 'buttery', 'glassy', 'rounded'];
@@ -329,19 +328,33 @@ function say(text, lang, then, two) {
   if (two || TINY.test(text)) { const gap = /[ぁ-ヿ㐀-鿿]/.test(text) ? '。' : /[가-힣]/.test(text) ? '. ' : ', '; text = [text, text, ...(then && readable(then) !== text ? [readable(then)] : [])].join(gap); rate = Math.max(.6, rate * .8); }
   const claude = () => claudeTts && claudeTts.speak(text.slice(0, 1900), { ...(/^claude:/.test(pick) ? { voice: pick.slice(7) } : {}), rate: Math.min(1.5, Math.max(.7, rate)), language: lang.split('-')[0] }).catch(() => {});
   if (/^claude/.test(pick) && claudeTts || !synth) return claude();
-  const busy = synth.speaking || synth.pending; if (busy) synth.cancel();
-  const u = utter = new SpeechSynthesisUtterance(text);
-  u.lang = lang; u.rate = rate;
-  const v = pickedVoice(list, pick) || list[0];
-  if (v) u.voice = v;
-  // 휴대폰에 그 말의 목소리가 없거나 소리가 시작되지 않으면 Claude 목소리로 읽는다.
-  let begun = false;
-  u.onstart = () => { begun = true; };
-  if (claudeTts) setTimeout(() => { if (utter === u && !begun) { synth.cancel(); claude(); } }, 1800);
-  // 멈추자마자 다시 읽히면 첫소리가 잘리는 기기가 있어 조금 띄운다.
-  busy ? setTimeout(() => { if (utter === u) synth.speak(u); }, 80) : synth.speak(u);
+  // 고른 목소리 그대로 읽고, 소리가 시작되지 않으면 이름이 같은 것, 다른 목소리, 기기 기본, Claude 순으로 넘어간다.
+  const mine = voices.find(v => v.voiceURI === pick), all = voices.filter(v => tag(v.lang) === tag(lang));
+  const order = [...new Set([mine, ...(mine ? all.filter(v => sameVoice(v, mine)) : []), ...list, ...all])].filter(v => v && !mute.has(v.voiceURI)).slice(0, 3);
+  const job = utter = {}; let n = 0;
+  const next = () => {
+    if (utter !== job) return;
+    if (n > order.length) { stopTalk(); utter = null; if (claudeTts) return claude(); if (Date.now() - toldAt > 30000) { toldAt = Date.now(); toast(T`소리가 나지 않습니다. 무음 모드와 음량을 확인해 주세요.`); } return; }
+    const v = order[n++], u = job.u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = rate; if (v) u.voice = v;
+    let begun = false;
+    const fail = () => { if (utter !== job || job.u !== u || begun) return; begun = true; if (v) mute.add(v.voiceURI); stopTalk(); next(); };
+    u.onstart = () => { begun = true; if (v) mute.delete(v.voiceURI); };
+    u.onerror = e => { const why = e && e.error; if (why === 'not-allowed') { if (utter === job) utter = null; } else if (!/interrupted|canceled/.test(why)) fail(); };
+    setTimeout(fail, 1800);
+    // 멈추자마자 다시 읽히면 소리가 잘리거나 시작되지 않는 기기가 있어 조금 띄운다.
+    const go = () => { if (utter !== job || job.u !== u) return; if (synth.paused) synth.resume(); synth.speak(u); }, wait = 80 - (Date.now() - cutAt);
+    wait > 0 ? setTimeout(go, wait) : go();
+  };
+  // 휴대폰이 무음 모드여도 발음은 들리게 한다 (지원하는 기기만).
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* 지원하지 않음 */ }
+  stopTalk(); next();
 }
-const hush = () => { utter = null; player.pause(); if (synth) synth.cancel(); if (claudeTts) try { claudeTts.stop(); } catch (e) { /* 이미 멈춤 */ } };
+/** 소리가 시작되지 않은 목소리. 다음부터 건너뛴다 */
+const mute = new Set();
+let cutAt = 0, toldAt = 0;
+const stopTalk = () => { if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cutAt = Date.now(); } };
+const hush = () => { utter = null; player.pause(); stopTalk(); if (claudeTts) try { claudeTts.stop(); } catch (e) { /* 이미 멈춤 */ } };
 const langOf = (c, text) => { const d = decks.get(c.d); if (d && d.lang) return d.lang; const l = C.guessLang([text || c.f], [c]); return l === 'zh-CN' && !C.hanLang([c]) ? C.hanLang(d ? inDeck(d) : []) || l : l; };
 
 /** 외국어가 아니라 용어나 시험 내용을 외우는 카드인가 */
@@ -1023,7 +1036,8 @@ screens.study = () => {
   const exs = EX.map((e, i) => [e, i]).filter(x => cf.ex === 'all' || x[1] === at).map(([[e, x, rd], i]) => `<div class="ex"><span ${L}>${lineOf(e, c, lang)}</span>${canSay() ? ` <button data-a="sayEx" data-v="${i}" aria-label="${T`예문 듣기`}">${ic('say')}</button>` : ''}${readAs(rd, lang) ? `<small class="rd">${esc(readAs(rd, lang))}</small>` : ''}${x ? `<small>${rich(x)}</small>` : ''}</div>`).join('') + (cf.ex !== 'all' && EX.length > 1 ? `<button class="nextex num" data-a="nextEx">${T`다른 예문 ${at + 1}/${EX.length}`}</button>` : '');
   const F = hide.v ? [] : C.forms(c), table = F.length ? `<div><dt>${T`활용형`}</dt><dd class="forms">${F.map(([n, f], i) => `<span class="${u === 'v' + i ? 'on' : ''}"><small>${esc(n)}</small><b ${L}>${esc(f)}</b></span>`).join('')}</dd></div>` : '';
   const more = [['w', T`쓰는 상황`, c.w], ['v'], ...(term ? [['h', T`헷갈리는 점`, c.h], ['k', T`함께 알아 둘 것`, c.k], ['y', T`비슷한 말·반대말`, c.y]] : [['k', T`함께 쓰는 말`, c.k], ['y', T`비슷한 말·반대말`, c.y], ['h', T`도움말`, c.h]]), ['n', T`메모`, c.n]].map(([k, t, v]) => k === 'v' ? table || (c.v && !hide.v && !F.length ? `<div><dt>${T`활용형`}</dt><dd>${rich(c.v)}</dd></div>` : '') : v && !hide[k] ? `<div><dt>${t}</dt><dd>${rich(v)}</dd></div>` : '').join('');
-  const extra = exs + (more ? `<dl class="more">${more}</dl>` : '');
+  const two = isKana(c) && window.SHAPES && SHAPES[C.bare(c.f)], shape = two ? `<div><dt>${T`같은 글자의 두 모양`}</dt><dd class="shapes">${[T`인쇄체`, T`손글씨`].map((t, i) => `<span><svg viewBox="0 0 1000 1000" aria-hidden="true"><path d="${two[i]}"/></svg><small>${t}</small></span>`).join('')}</dd></div>` : '';
+  const extra = exs + (shape + more ? `<dl class="more">${shape + more}</dl>` : '');
   const vf = u[0] === 'v', askWord = u === 'r' || S.clue || h === 'type' && !cz && !vf;
   const pf = c.img && (c.imf || askWord || cz && !c.b) ? imgTag(c.img) : '', pb = show && c.img && !pf ? imgTag(c.img) : '';
   let face;
