@@ -55,14 +55,14 @@ flutter run --release
 아이폰은 Xcode가 있는 맥의 터미널에서 아래 한 줄이면 된다. 다시 실행하면 최신 버전으로 바꾼다.
 
 ```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/soyellll/-/claude/eloquent-johnson-5i1g7f/tool/install_iphone.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/leyloslog/-/claude/eloquent-johnson-5i1g7f/tool/install_iphone.sh)"
 ```
 
 구글 플레이에 올릴 파일은 맥의 터미널에서 아래 한 줄로 만든다. 열쇠는 `~/photo-tidy-key`에 한 번만 만들어지고, 저장소에는 올리지 않는다.
 올릴 때마다 `pubspec.yaml`의 `version` 끝 숫자(+1)를 올려야 한다.
 
 ```
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/soyellll/-/claude/eloquent-johnson-5i1g7f/tool/android_release.sh)"
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/leyloslog/-/claude/eloquent-johnson-5i1g7f/tool/android_release.sh)"
 ```
 
 ## 검증
