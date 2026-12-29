@@ -1,7 +1,7 @@
 #!/bin/bash
 # 시뮬레이터에서 앱을 두 번 켜 본다. 처음에 예시 단어장을 넣고, 다시 켰을 때 남아 있는지, 글꼴과 목소리가 들어왔는지 본다.
 set -u
-app=build/Build/Products/Debug-iphonesimulator/MyCards.app; id=com.leyloslog.mycards; mkdir -p shots
+app=build/Build/Products/Debug-iphonesimulator/MyCards.app; id=com.leylos.mywords; mkdir -p shots
 ls "$app" "$app/offline" "$app/vendor" "$app/PlugIns/MyCardsWidget.appex"
 dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone')][-1])")
 xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null
