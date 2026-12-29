@@ -14,7 +14,7 @@ const { parse, text, plain } = require('../app/js/doc.js');
   const touch = (type, a) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: a.map(([x, y], id) => ({ x, y, id })) }), tap = async (...a) => { await touch('touchStart', a); await touch('touchEnd', []); await p.waitForTimeout(90); };
   const line = (a, z, k = 14) => Array.from({ length: k + 1 }, (_, i) => [a[0] + (z[0] - a[0]) * i / k, a[1] + (z[1] - a[1]) * i / k]), path = q => q.slice(1).flatMap((z, i) => line(q[i], z, 9));
   const at = (x, y) => p.evaluate(([x, y]) => { const w = V.pages[0], r = document.querySelector('#content').getBoundingClientRect(); return [r.left + w.left + (V.ml + x) * V.z, r.top + w.top + y * V.z]; }, [x, y]), ats = a => Promise.all(a.map(q => at(...q)));
-  const strokes = () => p.evaluate(() => V.all('s').map(x => ({ k: x.o.k, c: x.o.c, w: x.o.w, n: Ink.pts(x.o).p.length }))), tool = t => p.click(`.tool:has-text("${t}")`), top = () => p.evaluate(() => { V.goto({ p: V.pages[0].key, y: 0 }); V.hidePop(); });
+  const strokes = () => p.evaluate(() => V.all('s').map(x => ({ k: x.o.k, c: x.o.c, w: x.o.w, n: Ink.pts(x.o).p.length }))), tool = async t => { if (await p.getAttribute(`.tool:has-text("${t}")`, 'aria-pressed') !== 'true') await p.click(`.tool:has-text("${t}")`); }, top = () => p.evaluate(() => { V.goto({ p: V.pages[0].key, y: 0 }); V.hidePop(); });
   await p.goto(URL); await until(() => Store.state.remote === 'on');
 
   await step('임상노트 틀: 과·교수를 고르고, 준비는 체크리스트로 시작한다', async () => {

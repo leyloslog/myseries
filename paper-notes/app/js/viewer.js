@@ -198,7 +198,7 @@ const VM = new Map(); // 메모 요소
     if (more) { const b = $('#pgend') || c.appendChild(h('div', { id: 'pgend' }, h('button', { type: 'button', id: 'addpg', onclick: e => V.askPage(e.currentTarget, V.pages.at(-1)) }, icon('plus'), '쪽 추가'), h('button', { type: 'button', id: 'ordpg', onclick: () => V.askOrder() }, icon('order'), '쪽 순서'))); $('#ordpg').hidden = V.pages.length < 2; b.style.cssText = `top:${top + 4}px;left:${(V.ml + wide() / 2) * z}px`; } else $('#pgend')?.remove(); // 마지막 쪽 바로 아래
     c.style.width = V.W + 'px'; c.style.height = V.H + 'px'; V.x0 = Math.max(0, (sc().clientWidth - V.W) / 2); c.style.marginLeft = V.x0 + 'px';
     V.pages.forEach(p => { if (p.el) place(p); });
-    view(); V.onview?.();
+    view(); wires(); V.onview?.();
   }
   V.layout = layout;
   const mapY = (p, y) => { if (y < 0) return y * V.z; if (y > p.h) return p.vh + (y - p.h) * V.z; for (const s of p.segs) if (y >= s.y0 - .01 && y <= s.y1) return s.v + (y - s.y0) * V.z; const c = p.creases.find(k => y >= k.y0 && y <= k.y1); return c ? c.v + CREASE / 2 : p.vh; };
@@ -264,7 +264,7 @@ const VM = new Map(); // 메모 요소
       }
       out.className = 'base'; const old = $('.base', p.sheet); p.sheet.prepend(out); p.staves = null; if (old) { old.remove(); old.width = old.height = 0; }
       if (!p.finep && Words.any(p)) V.fine(p);
-    }).catch(e => console.warn(e));
+    }).catch(e => { if (p.job === job) console.warn(e); });
   }
 
   function marks(g, p, cap) {
@@ -299,7 +299,8 @@ const VM = new Map(); // 메모 요소
     for (const o of p.objs.values()) if (o.t === 'n' && !isHidden(p, o.y)) { keep.add(o.id); memo(p, o); }
     $$('.memo', p.over).forEach(e => { if (!keep.has(e.dataset.id)) { VM.delete(e.dataset.id); e.remove(); } });
     Sheet.draw(p); Media.draw(p); Song.draw(p); $$('.pin,.crease,.refold', p.over).forEach(e => e.remove());
-    for (const o of p.objs.values()) if (o.t === 'k' && !isHidden(p, o.y)) p.over.append(h('button', { type: 'button', class: 'pin' + (o.ret ? ' ret' : ''), title: o.v || '연결된 곳으로', style: `left:${(V.ml + o.x) * V.z}px;top:${mapY(p, o.y)}px`, onclick: e => pinMenu(e, p, o) }, icon(o.ret ? 'back' : 'link'), h('span', {}, o.v || '')));
+    for (const o of p.objs.values()) if (o.t === 'k' && !isHidden(p, o.y)) p.over.append(h('button', { type: 'button', class: 'pin' + (o.ret ? ' ret' : ''), title: o.v || '연결된 곳으로', style: `left:${(V.ml + o.x) * V.z}px;top:${mapY(p, o.y)}px`, onpointerdown: e => pinDrag(e, p, o), onclick: e => { if (e.currentTarget.went) { e.currentTarget.went = false; return; } pinMenu(e, p, o); } }, icon(o.ret ? 'back' : 'link'), h('span', {}, o.v || '')));
+    wires();
     for (const c of p.creases) p.over.append(h('button', { type: 'button', class: 'crease', style: `top:${c.v}px;height:${CREASE}px;--l:${V.ml + p.w / 2};--r:${V.mr + p.w / 2}`, onclick: () => unfold(p, c.ids, p.all && p.run > 1 ? p.run : 1), 'aria-label': '접은 곳 펴기' }, h('span', {}, icon('open'), p.all ? `${p.run}쪽 접음` : '접은 곳')));
     for (const o of p.objs.values()) if (o.t === 'f' && o.o && !isHidden(p, o.y0)) { const a = mapY(p, o.y0), b = mapY(p, o.y1); p.over.append(h('div', { class: 'refold', style: `top:${a}px;height:${Math.max(24, b - a)}px` }, h('button', { type: 'button', 'aria-label': '다시 접기', onclick: () => V.edit(p, o, { o: 0 }) }, icon('fold'), h('span', {}, '접기')), h('button', { type: 'button', 'aria-label': '접기 없애기', onclick: () => V.remove(p, o) }, icon('x'), '없애기'))); }
   }
@@ -412,11 +413,40 @@ const VM = new Map(); // 메모 요소
   V.cancelLink = () => { V.pending = null; $('#linkbar').hidden = true; };
   async function endLink(p, x, y) {
     const s = V.pending, here = { i: V.it.id, p: p.key, y: +y.toFixed(1), x: +x.toFixed(1) }; V.cancelLink();
-    const other = s.i !== V.it.id, src = Store.items.get(s.i), name = i => (i?.bib?.title || i?.title || '').slice(0, 22), pl = k => k[0] === 'b' ? '빈 쪽' : k.slice(1) + '쪽';
+    const other = s.i !== V.it.id, src = Store.items.get(s.i), name = i => (i?.bib?.title || i?.title || '').slice(0, 22);
     const a = { t: 'k', x: s.x, y: s.y, to: here, v: (other ? name(V.it) + ' ' : '') + pl(p.key) }, b = V.make(p, { t: 'k', ret: 1, x, y, to: { i: s.i, p: s.p, y: s.y, x: s.x }, v: (other ? name(src) + ' ' : '') + pl(s.p) });
     if (!other) { const q = V.page(s.p), m = V.make(q, a); V.apply([{ p: q, id: m.id, b: null, a: m }, { p, id: b.id, b: null, a: b }]); }
     else { V.apply([{ p, id: b.id, b: null, a: b }]); await Store.writeAnn(s.i, `a~${s.p}~0`, { u: Date.now(), o: [{ id: uid(), u: Date.now(), s: 0, ...a }] }); }
     toast('연결했습니다. 표시를 누르면 서로 오갑니다.');
+  }
+  // 짝: 서로를 가리키는 두 표시. 전에 만든 것은 이름표가 없어서 자리로 찾는다
+  const pl = k => k[0] === 'b' ? '빈 쪽' : k.slice(1) + '쪽', twin = (p, o, i = V.it.id) => m => m.t === 'k' && m.to.i === i && m.to.p === p.key && Math.abs(m.to.x - o.x) < .3 && Math.abs(m.to.y - o.y) < .3;
+  const mate = (p, o) => { if (o.to.i !== V.it.id) return null; const q = V.page(o.to.p), f = twin(p, o), l = q ? [...q.objs.values()].filter(m => m !== o && f(m)) : []; const m = l.find(m => Math.abs(m.x - o.to.x) < .3 && Math.abs(m.y - o.to.y) < .3) || l[0]; return m ? { q, m } : null; };
+  /** 이 자료 안에서 이어진 두 곳을 연한 선으로 잇는다. live는 끄는 동안의 자리 */
+  let live1 = null, wireT = 0;
+  function wires() { if (!wireT) wireT = requestAnimationFrame(() => { wireT = 0; wires1(); }); }
+  function wires1() {
+    const c = $('#content'), d = [], done = new Set(); if (!V.it) return; const at = (p, x, y) => [p.left + (V.ml + x) * V.z, p.top + mapY(p, y)];
+    for (const p of V.pages) for (const o of p.objs.values()) {
+      if (o.t !== 'k' || done.has(o.id) || o.to.i !== V.it.id) continue; const r = mate(p, o), q = r?.q || V.page(o.to.p); if (!q || p.all || q.all) continue; if (r) done.add(r.m.id);
+      let a = at(p, o.x, o.y), b = r ? at(q, r.m.x, r.m.y) : at(q, o.to.x ?? q.w / 2, o.to.y); if (live1?.id === o.id) a = live1.at; if (live1 && live1.id === r?.m.id) b = live1.at;
+      const v = Math.abs(a[1] - b[1]) > Math.abs(a[0] - b[0]), pin = q => v ? [q[0], q[1] + 12] : [q[0] + 18, q[1] + 24]; a = pin(a); if (r) b = pin(b);
+      const X = Math.abs(a[0] - b[0]), Y = Math.abs(a[1] - b[1]), k = clamp(Math.max(X, Y) / 4, 14, 90), f = n => n.toFixed(1); d.push(v ? `M${f(a[0])} ${f(a[1])}C${f(a[0] - k)} ${f(a[1])} ${f(b[0] - k)} ${f(b[1])} ${f(b[0])} ${f(b[1])}` : `M${f(a[0])} ${f(a[1])}C${f(a[0])} ${f(a[1] + k)} ${f(b[0])} ${f(b[1] + k)} ${f(b[0])} ${f(b[1])}`);
+    }
+    let s = $('#wires'); if (!d.length) return s?.remove(); if (!s) { s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.id = 'wires'; s.setAttribute('aria-hidden', 'true'); c.append(s); } const n = s.children; while (n.length > d.length) n[n.length - 1].remove(); d.forEach((v, i) => { const e = n[i] || s.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')); if (e.getAttribute('d') !== v) e.setAttribute('d', v); });
+  }
+  // 연결 표시를 끌어서 옮긴다. 짝이 가리키는 자리와 쪽 번호도 함께 바뀐다
+  function pinDrag(e, p, o) {
+    if (e.button > 0) return; e.stopPropagation(); const b = e.currentTarget, x = e.clientX, y = e.clientY, s = screen(p, o.x, o.y), r = $('#content').getBoundingClientRect(); let on = false; b.setPointerCapture(e.pointerId); b.went = false;
+    const mv = q => { const dx = q.clientX - x, dy = q.clientY - y; if (!on && Math.hypot(dx, dy) < 7) return; if (!on) { on = true; hidePop(); b.classList.add('go'); } b.style.transform = `translate(${dx}px,${dy}px)`; const c = $('#content').getBoundingClientRect(); live1 = { id: o.id, at: [s[0] + dx - c.left, s[1] + dy - c.top] }; wires(); };
+    const up = q => { for (const n of ['pointermove', 'pointerup', 'pointercancel']) b.removeEventListener(n, n === 'pointermove' ? mv : up); live1 = null; if (!on) return; b.went = true; setTimeout(() => { b.went = false; }, 60); if (q.type === 'pointercancel') { b.style.transform = ''; b.classList.remove('go'); return wires(); } const l = locate(s[0] + q.clientX - x, s[1] + q.clientY - y); if (l) movePin(p, o, l.p, clamp(l.x, -V.ml + 2, l.p.w + V.mr - 12), clamp(l.y, 2, l.p.h - 2)); };
+    b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+  }
+  async function movePin(p, o, q, x, y) {
+    x = n1(x); y = +y.toFixed(1); const to = m => ({ ...m, to: { ...m.to, p: q.key, x, y }, v: (m.v || '').replace(/(빈 쪽|\d+쪽)$/, pl(q.key)) }), r = mate(p, o), a = { ...o, x, y, s: q === p ? o.s : q.big };
+    V.apply([...(q === p ? [{ p, id: o.id, b: o, a }] : [{ p, id: o.id, b: o, a: null }, { p: q, id: o.id, b: null, a }]), ...(r ? [{ p: r.q, id: r.m.id, b: r.m, a: to(r.m) }] : [])]);
+    if (o.to.i === V.it.id) return; const f = twin(p, o), id = o.to.i; // 다른 자료에 있는 짝
+    for (const [k, d] of await Store.readAnn(id)) if (k.startsWith(`a~${o.to.p}~`)) { const m = (d.o || []).find(f); if (m) return Store.writeAnn(id, k, { u: Date.now(), o: [{ ...to(m), u: Date.now() }] }); }
   }
   function pinMenu(e, p, o) {
     if (V.tool === 'eraser' || V.tool === 'lasso') return menu(e.currentTarget, [{ label: '이동하기', do: () => V.goto({ ...o.to, y: Math.max(0, o.to.y - 60) }, true) }, { label: '연결 표시 지우기', danger: true, do: () => V.remove(p, o) }]);
@@ -674,9 +704,9 @@ const VM = new Map(); // 메모 요소
   const hasWords = () => TYPES[V.it.kind].tabs.includes('word');
   const canQuote = () => TYPES[V.it.kind].tabs.includes('quote');
   function textPop(p, s, cx, cy, mark, w) {
-    const lab = V.label(p.key); w ||= hasWords() && Words.can(s.x) && Words.have(s.x, V.it.id);
-    pop(cx, cy, w && w.b && h('p', { class: 'trout' }, h('b', {}, w.f), ' ' + w.b), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
-      h('div', { class: 'acts' }, w ? [act('단어 보기', () => Words.show()), act('단어 빼기', () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
+    const lab = V.label(p.key); w ||= hasWords() && Words.at(p, s.r[0][0] + s.r[0][2] / 2, s.r[0][1] + s.r[0][3] / 2); if (w && w.x !== s.x) w = null; const know = hasWords() && Words.can(s.x) && Words.have(s.x), k = know || w;
+    pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, k.n + '번')), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
+      h('div', { class: 'acts' }, w ? [act('단어 보기', () => Words.show()), act('또 모름', () => Words.again(w.id)), act('단어 빼기', () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
         canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
         AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
         hasWords() && Words.can(s.x) && Words.dict(s.x),

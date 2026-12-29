@@ -50,7 +50,7 @@ const Exp = (() => {
     for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', Blocks.clean(i.f?.[k]) || '(비어 있음)', '');
     if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
-    const ws = Words.of(i.id); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
+    const ws = Words.cards().filter(c => c.all.some(w => w.i === i.id)).reverse(); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.n > 1 ? ` (${w.n}번)` : ''}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
     if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${q.o.im ? '[캡처] ' : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
     if (rf.length) L.push('## 참고문헌', '', ...rf.map(r => `${r.n}. ${r.x}`), '');
     return L.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');

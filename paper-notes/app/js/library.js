@@ -55,7 +55,7 @@ const Lib = (() => {
       ibtn('더 보기', 'more', e => rowMenu(e.currentTarget, i), 'tiny'));
   }
   function rowMenu(at, i) {
-    menu(at, [{ label: '열기', do: () => App.open(i) }, { label: '카테고리 옮기기', do: () => Cats.move([i], stopPick) }, { label: '주제 정하기', do: () => topicDlg([i]) }, catOf(i.kind) && { label: '묶음', sub: Grp.sub(i, () => { picking = true; picked.clear(); picked.add(i.id); render(); toast('함께 묶을 기록을 누르고 위의 ‘묶기’를 누르세요'); }) }, i.kind === 'score' && { label: '콘티 만들기', do: () => Conti.make([i]) }, '-', { label: '삭제', do: () => del([i]) }]);
+    menu(at, [{ label: '열기', do: () => App.open(i) }, { label: '카테고리 옮기기', do: () => Cats.move([i], stopPick) }, { label: '주제 정하기', do: () => topicDlg([i]) }, { label: '표지', do: () => Cover.edit(i) }, catOf(i.kind) && { label: '묶음', sub: Grp.sub(i, () => { picking = true; picked.clear(); picked.add(i.id); render(); toast('함께 묶을 기록을 누르고 위의 ‘묶기’를 누르세요'); }) }, i.kind === 'score' && { label: '콘티 만들기', do: () => Conti.make([i]) }, '-', { label: '삭제', do: () => del([i]) }]);
   }
   async function del(a) { if (!await ask('삭제할까요?', `${a.length === 1 ? `‘${titleOf(a[0])}’` : a.length + '개 자료'}의 PDF 원본, 필기, 정리 내용이 모든 기기에서 지워지고 되돌릴 수 없습니다.`, '삭제', true)) return; for (const i of a) await Store.removeItem(i.id); stopPick(); toast('삭제했습니다'); }
   function topicDlg(a, after) {
@@ -74,7 +74,7 @@ const Lib = (() => {
   const stopPick = () => { picking = false; picked.clear(); render(); };
 
   let io; function lazy() {
-    io?.disconnect(); io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const id = e.target.dataset.id; if (!thumbs.has(id)) { const t = await Store.misc.get('misc', 'thumb|' + id).catch(() => null); if (t) thumbs.set(id, t); } const t = thumbs.get(id); if (t) fill(e.target, h('img', { src: t, alt: '' })); }), { rootMargin: '300px' }); $$('.cover').forEach(c => io.observe(c));
+    io?.disconnect(); io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const id = e.target.dataset.id, own = Store.items.get(id)?.cv?.u; if (own) return fill(e.target, h('img', { src: own, alt: '' })); if (!thumbs.has(id)) { const t = await Store.misc.get('misc', 'thumb|' + id).catch(() => null); if (t) thumbs.set(id, t); } const t = thumbs.get(id); if (t) fill(e.target, h('img', { src: t, alt: '' })); }), { rootMargin: '300px' }); $$('.cover').forEach(c => io.observe(c));
   }
   function status() { const s = Store.state, e = $('#sync'); e.textContent = s.error || (s.remote === 'on' ? (s.pending ? '저장 중' : `자료 ${Store.live().filter(inSp).length}개 · 계정에 저장됨`) : s.remote === 'wait' ? '연결 중' : s.remote === 'slow' ? '계정 저장소가 응답하지 않아 이 기기에 저장 중' : '이 기기에만 저장됨'); }
 

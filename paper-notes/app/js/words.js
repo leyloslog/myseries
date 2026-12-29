@@ -1,6 +1,7 @@
 'use strict';
 // 단어: 읽다가 모르는 단어를 문장과 함께 담고, 뜻·예문을 채워 '나의 단어장'으로 보낸다.
-// 단어 하나가 저장소의 물건 하나(kind: 'word')라, 여러 기기에서 담아도 서로 덮어쓰지 않는다.
+// 담을 때마다 저장소의 물건 하나(kind: 'word')가 생겨, 여러 기기에서 담아도 서로 덮어쓰지 않는다.
+// 같은 단어(analyzed와 analyzing, 다른 논문에서 담은 것도)는 볼 때 하나로 묶고 몇 번 담았는지 센다.
 const Words = (() => {
   const APP = 'https://claude.ai/artifact/STZcV6VkSoT9oKhogrzwhG', DECK = '논문 단어', MAX = 60;
   const COLS = [['단어', 'f'], ['뜻', 'b'], ['품사', 'ps'], ['발음', 'pr'], ['예문', 's'], ['예문뜻', 'sx'], ['예문2', 'e'], ['예문뜻2', 'ex'], ['함께 쓰는 말', 'k'], ['도움말', 'tip'], ['분류', 'tag'], ['메모', 'memo'], ['단어장', 'deck']];
@@ -9,6 +10,26 @@ const Words = (() => {
   // ── 계산만 하는 부분
   const tidy = s => String(s || '').replace(/\s+/g, ' ').trim().replace(/^[\s"'“”‘’([{.,;:!?·]+|[\s"'“”‘’\]}.,;:!?·]+$/g, '').replace(/^([^(]*)\)+$/, '$1').trim();
   const key = s => tidy(s).toLowerCase();
+  // 불규칙하게 바뀌는 말. 앞이 기본형
+  const IRR = new Map(`be am is are was were been being|have has had having|do does did done|go goes went gone|say said|get got gotten|make made|know knew known|think thought|take took taken|see seen|come came|give gave given|find found|tell told|become became|show shown|feel felt|bring brought|begin began begun|keep kept|hold held|write wrote written|stand stood|hear heard|mean meant|meet met|run ran|pay paid|sit sat|speak spoke spoken|lead led|grow grew grown|lose lost|fall fell fallen|send sent|build built|understand understood|draw drew drawn|break broke broken|spend spent|rise rose risen|drive drove driven|buy bought|wear wore worn|choose chose chosen|seek sought|throw threw thrown|catch caught|deal dealt|win won|forget forgot forgotten|lay laid|lie lain lying|die died dies dying|tie tied ties tying|teach taught|fight fought|sell sold|fly flew flown flies|bind bound|bear bore borne|arise arose arisen|undergo underwent undergone undergoes|overcome overcame|withdraw withdrew withdrawn|undertake undertook undertaken|underlie underlay underlain underlying|shrink shrank shrunk|sink sank sunk|freeze froze frozen|hide hid hidden|strike struck|swell swollen|weave wove woven|spin spun|stick stuck|sweep swept|breed bred|feed fed|bleed bled|bend bent|lend lent|shoot shot|slide slid|foresee foresaw foreseen|child children|man men|woman women|foot feet|tooth teeth|mouse mice|person people|datum data|criterion criteria|phenomenon phenomena|medium media|bacterium bacteria|index indices indexes|matrix matrices|vertex vertices|appendix appendices|axis axes|hypothesis hypotheses|analysis analyses|basis bases|crisis crises|thesis theses|synthesis syntheses|diagnosis diagnoses|stimulus stimuli|nucleus nuclei|locus loci|focus foci|genus genera|half halves|life lives|leaf leaves`.split('|').flatMap(l => { const [a, ...r] = l.split(' '); return r.map(x => [x, a]); }));
+  const FIX = new Set('news lens gas bias alias canvas atlas this thus perhaps always series species mathematics physics genetics statistics forensics evening morning during nothing something anything everything ceiling sibling string spring king ring wing thing hundred sacred indeed'.split(' '));
+  /** 낱말 하나의 기본형 후보. 후보가 하나라도 겹치면 같은 단어로 본다 */
+  function bases(s) {
+    const t = tidy(s), k = t.toLowerCase().replace(/[‐‑–]/g, '-'), i = k.lastIndexOf(' ') + 1, head = k.slice(0, i), w = k.slice(i), out = new Set(), gb = x => x.replace(/yse$/, 'yze').replace(/(.{3})ise$/, '$1ize').replace(/(.{2})our$/, '$1or'), put = x => { if (x) out.add(head + gb(x)); };
+    if (!/^[a-z][a-z'-]*$/.test(w)) return new Set([k]); if (IRR.has(w)) return new Set([head + gb(IRR.get(w))]); put(w); if (w.length < 4 && !/[A-Z]s$/.test(t) || FIX.has(w) || /[A-Z]$/.test(t) && t.slice(i).length > 1) return out;
+    const vow = x => /[aeiouy]/.test(x), end = x => { // -ed, -ing를 뗀 나머지
+      if (!vow(x) || x.length < 2) return; if (/([^aeiou])\1$/.test(x)) { put(x); if (x.length > 3 && !/(ss|zz|ff)$/.test(x)) put(x.slice(0, -1)); return; }
+      if (!/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(x)) put(x); put(x + 'e');
+    };
+    if (/[^aeiou]ies$/.test(w)) put(w.slice(0, -3) + 'y'); else if (/(s|x|z|ch|sh|o)es$/.test(w)) { put(w.slice(0, -2)); put(w.slice(0, -1)); } else if (/[^sui]s$/.test(w) || /[A-Z]s$/.test(t)) put(w.slice(0, -1));
+    if (/[^aeiou]ied$/.test(w)) put(w.slice(0, -3) + 'y'); else if (/eed$/.test(w)) put(w.slice(0, -1)); else if (/ed$/.test(w)) end(w.slice(0, -2)); else if (/ing$/.test(w)) end(w.slice(0, -3)); return out;
+  }
+  const same = (a, b) => { const q = bases(b); return [...bases(a)].some(x => q.has(x)); };
+  /** 같은 단어끼리 묶는다. 담은 차례대로 보고, 뜻을 채운 것을 대표로 삼는다. n은 모두 몇 번 담았는지 */
+  function group(list) {
+    const at = new Map(), out = []; for (const w of [...list].sort((a, b) => a.at - b.at)) { const ks = new Set([...bases(w.f), ...bases(w.x || w.f)]); let g = null; for (const k of ks) if (g = at.get(k)) break; if (!g) out.push(g = []); g.push(w); for (const k of ks) if (!at.has(k)) at.set(k, g); }
+    return out.map(g => { const sent = g.every(w => w.sent), all = g.reduce((n, w) => n + (w.c || 1), 0); return { ...(g.find(w => w.b) || g[0]), all: g, n: all, at: Math.max(...g.map(w => w.up || w.at)), sent: sent ? Math.max(...g.map(w => w.sent)) : 0, again: !sent && g.some(w => w.sent || w.was) }; });
+  }
   const ABBR = /(?:\b(?:et al|figs?|eqs?|refs?|tabs?|i\.e|e\.g|vs|cf|ca|approx|nos?|vol|pp?|dr|prof|st|sp|spp|var|subsp|inc|ltd|co|resp)|\b[A-Z])\.$/i;
   /** 글 t에서 at번째 글자가 든 문장 */
   function sentence(t, at) {
@@ -23,7 +44,7 @@ const Words = (() => {
   }
   function toCsv(list, deckOf) {
     const cell = s => /[",\n\r]/.test(s = String(s ?? '').replace(/\s*\n\s*/g, ' ').trim()) ? '"' + s.replace(/"/g, '""') + '"' : s;
-    const val = (w, k) => k === 'deck' ? deckOf(w) : k === 'tag' ? (w.tag || []).map(t => t.replace(/[\s,;#]+/g, '_')).join(' ') : k === 'memo' ? w.src ? `출처: ${w.src}${w.pg ? `, ${w.pg}쪽` : ''}` : '' : w[k];
+    const val = (w, k) => k === 'deck' ? deckOf(w) : k === 'tag' ? (w.tag || []).map(t => t.replace(/[\s,;#]+/g, '_')).join(' ') : k === 'memo' ? [w.n > 1 && `모르는 단어로 ${w.n}번 담음`, w.src && `출처: ${w.src}${w.pg ? `, ${w.pg}쪽` : ''}`].filter(Boolean).join(' · ') : w[k];
     const keep = COLS.filter(([, k]) => ['f', 'b', 'deck'].includes(k) || list.some(w => val(w, k))); // 아무도 안 쓴 칸은 뺀다
     return [keep.map(c => c[0]), ...list.map(w => keep.map(([, k]) => val(w, k)))].map(r => r.map(cell).join(',')).join('\n');
   }
@@ -71,7 +92,7 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
     for (const a of got) { const q = asked[a.n - 1], w = list.find(w => q && w.id === q.id && !hit.has(w) && same(w, a)) || list.find(w => !hit.has(w) && same(w, a)); if (w) hit.set(w, a); }
     return [...hit];
   }
-  if (typeof module !== 'undefined') { module.exports = { tidy, key, sentence, toCsv, prompt, readAnswer, match }; return module.exports; }
+  if (typeof module !== 'undefined') { module.exports = { tidy, key, sentence, toCsv, prompt, readAnswer, match, bases, same, group }; return module.exports; }
 
   // ── 담기
   const all = () => [...Store.items.values()].filter(w => w.kind === 'word' && !w.del).sort((a, b) => b.at - a.at);
@@ -84,12 +105,17 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
   function put(f, it, more = {}) {
     const w = { id: uid(), kind: 'word', at: Date.now(), f, x: f, i: it?.id || '', src: it ? srcOf(it) : '', tag: it?.topics || [], ...more }; Store.putItem(w); repaint(w); return w;
   }
-  const have = (f, id) => all().find(w => w.i === id && (key(w.f) === key(f) || key(w.x) === key(f)));
+  const cards = () => group(all()).sort((a, b) => b.at - a.at);
+  /** 어느 자료에서든 이미 담은 단어인지 */
+  const have = f => cards().find(c => same(c.f, f) || same(c.x || c.f, f));
+  // 또 모른다고 할 때: 보낸 단어였으면 다시 보낼 단어로 돌아온다
+  const told = (c, undo) => { const n = have(c.f)?.n || 1; toast(`‘${c.f}’ ${n}번째 담았습니다${c.sent ? '. 다시 모르는 단어로 옮겼습니다' : ''}`, ['되돌리기', undo]); };
+  function again(id) { const w = Store.items.get(id), c = w && have(w.f); if (!w || w.del) return; const old = { ...w }; upd(id, { c: (w.c || 1) + 1, up: Date.now(), sent: 0, was: w.sent || w.was || 0 }); Panel.show2('word'); told(c || w, () => { upd(id, { c: old.c, up: old.up, sent: old.sent, was: old.was }); Panel.show2('word'); }); }
   async function add(p, s) {
-    const it = V.it, f = tidy(s.x), old = have(f, it.id); if (old) return toast(`‘${old.f}’은(는) 이미 담았습니다`, ['보기', () => Panel.go('word')]);
+    const it = V.it, f = tidy(s.x), old = have(f);
     const r = s.r[0], pg = p.n ? V.label(p.key) : ''; const t = p.n ? await context(p.n, r, f).catch(() => '') : '';
     const w = put(f, it, { p: p.key, pg, y: r[1], cx: r[0] + r[2] / 2, r: s.r, s: t }); Panel.show2('word');
-    toast(`‘${w.f}’ 담았습니다 (이 자료에서 ${of(it.id).length}개)`, ['보기', () => Panel.go('word')]);
+    if (old) return told(old, () => drop(w.id)); toast(`‘${w.f}’ 담았습니다 (이 자료에서 ${group(of(it.id)).length}개)`, ['보기', () => Panel.go('word')]);
   }
   // 고른 자리의 앞뒤 줄을 이어, 그 단어가 든 문장을 찾는다
   async function context(n, r, f) {
@@ -137,32 +163,34 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
   // ── 목록. it이 있으면 그 자료의 단어만
   // 여러 자료의 단어는 담은 날(보낸 단어는 보낸 날)로 묶어 접고 편다. 줄에는 단어·발음·품사·뜻만 두고, 누르면 나머지가 펴진다
   function view(box, it, leave) {
-    let tab = 'new', by = pref.get('wby', 'm'); const mine = () => it ? of(it.id) : all(), inTab = () => mine().filter(w => !!w.sent === (tab === 'sent')), opened = new Set(), fold = new Map();
+    let tab = 'new', by = pref.get('wby', 'm'); const mine = () => { const l = cards(); if (!it) return l; const at = c => c.all.find(w => w.i === it.id), y = new Map(of(it.id).map((w, i) => [w.id, i])); return l.filter(at).sort((a, b) => y.get(at(a).id) - y.get(at(b).id)); }, inTab = () => mine().filter(w => !!w.sent === (tab === 'sent')), opened = new Set(), fold = new Map();
     const when = w => new Date(tab === 'sent' && w.sent > 1 ? w.sent : w.at), gkey = d => `${d.getFullYear()}-${d.getMonth()}${by === 'd' ? '-' + d.getDate() : ''}`;
     const gname = d => `${d.getFullYear() === new Date().getFullYear() && by === 'd' ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월${by === 'd' ? ` ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})` : ''}`;
     const draw = () => {
-      const a = mine(), l = inTab(), todo = l.filter(empty), nw = h('input', { placeholder: '단어 직접 넣기', 'aria-label': '단어 직접 넣기', enterKeyHint: 'done', autocapitalize: 'off' }), more = () => { const f = tidy(nw.value); if (!f) return; if (have(f, it?.id || '')) return toast('이미 담은 단어입니다'); put(f.slice(0, MAX), it); tab = 'new'; draw(); $('input', box)?.focus(); };
+      const a = mine(), l = inTab(), todo = l.filter(empty), nw = h('input', { placeholder: '단어 직접 넣기', 'aria-label': '단어 직접 넣기', enterKeyHint: 'done', autocapitalize: 'off' }), more = () => { const f = tidy(nw.value); if (!f) return; const old = have(f), w = put(f.slice(0, MAX), it); if (old) told(old, () => { drop(w.id); draw(); }); tab = 'new'; draw(); $('input', box)?.focus(); };
       nw.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) more(); });
       const ai = tab === 'new' && todo.length > 0 && btn('AI로 뜻·예문 채우기', () => fillDlg(todo, draw), 'primary');
       fill(box, h('div', { class: 'inline' }, nw, btn('넣기', more)),
         a.some(w => w.sent) && segs([['new', `보낼 단어 ${a.filter(w => !w.sent).length}`], ['sent', `보낸 단어 ${a.filter(w => w.sent).length}`]], tab, v => { tab = v; draw(); }, '보낸 상태'),
-        l.length > 0 && h('div', { class: 'link wacts' }, tab === 'new' ? [ai, btn('단어장으로 보내기', () => send(inTab(), draw), ai ? '' : 'primary')] : btn('다시 보낼 단어로', () => { l.forEach(w => upd(w.id, { sent: 0 })); tab = 'new'; draw(); })),
+        l.length > 0 && h('div', { class: 'link wacts' }, tab === 'new' ? [ai, btn('단어장으로 보내기', () => send(inTab(), draw), ai ? '' : 'primary')] : btn('다시 보낼 단어로', () => { l.forEach(c => c.all.forEach(w => upd(w.id, { sent: 0 }))); tab = 'new'; draw(); })),
         !l.length && h('p', { class: 'empty' }, tab === 'sent' || a.length ? '모두 보냈습니다. 새로 담은 단어가 여기에 모입니다.' : '글자 도구로 모르는 단어를 톡 누르고 ‘단어 담기’를 누르면, 그 단어가 든 문장과 함께 여기에 모입니다.'),
-        it ? l.map(row) : l.length > 0 && [h('div', { class: 'wby' }, h('span', { class: 'dim' }, tab === 'sent' ? '보낸 날' : '담은 날'), segs([['m', '월별'], ['d', '날짜별']], by, v => { by = v; pref.set('wby', v); draw(); }, '묶는 방법')), groups(l)]);
+        it ? l.map(row) : l.length > 0 && [h('div', { class: 'wby' }, h('span', { class: 'dim' }, tab === 'sent' ? '보낸 날' : '보기'), segs([['m', '월별'], ['d', '날짜별'], ['n', '많이 담은 순']], by, v => { by = v; pref.set('wby', v); draw(); }, '묶는 방법')), groups(l)]);
     };
     const groups = l => {
+      if (by === 'n') return [...l].sort((a, b) => b.n - a.n || b.at - a.at).map(row);
       const m = new Map(); for (const w of [...l].sort((a, b) => when(b) - when(a))) { const d = when(w), k = gkey(d); m.has(k) || m.set(k, [gname(d), []]); m.get(k)[1].push(w); }
       return [...m].map(([k, [n, ws]], i) => { const id = tab + k, on = fold.get(id) ?? i === 0; return h('section', { class: 'wm' }, h('button', { type: 'button', class: 'wg', 'aria-expanded': on, onclick: () => { fold.set(id, !on); draw(); } }, h('b', {}, n), h('small', {}, ws.length), icon('chev')), on && ws.map(row)); });
     };
     const row = w => {
-      const on = opened.has(w.id), el = h('article', { class: 'wd', data: { id: w.id } }, h('button', { type: 'button', class: 'wr', 'aria-expanded': on, onclick: () => { on ? opened.delete(w.id) : opened.add(w.id); el.replaceWith(row(Store.items.get(w.id))); } }, h('b', {}, w.f), (w.pr || w.ps) && h('small', {}, [w.pr, w.ps].filter(Boolean).join(' · ')), h('span', { class: w.b ? '' : 'none' }, w.b || '뜻 없음')), on && more(w)); return el;
+      const on = opened.has(w.id), el = h('article', { class: 'wd', data: { id: w.id } }, h('button', { type: 'button', class: 'wr', 'aria-expanded': on, onclick: () => { on ? opened.delete(w.id) : opened.add(w.id); const s = Store.items.get(w.id); el.replaceWith(row({ ...w, ...s, at: w.at, all: w.all, n: w.n, again: w.again, sent: w.sent })); } }, h('b', {}, w.f), (w.n > 1 || w.again) && h('i', { class: 'wn' }, w.n > 1 ? w.n + '번' : '', w.again && ' 다시 모름'), (w.pr || w.ps) && h('small', {}, [w.pr, w.ps].filter(Boolean).join(' · ')), h('span', { class: w.b ? '' : 'none' }, w.b || '뜻 없음')), on && more(w)); return el;
     };
     const more = w => {
-      const src = Store.items.get(w.i), go = w.p && src && !src.del && h('button', { type: 'button', class: 'at', onclick: () => leave(w, src) }, w.pg ? w.pg + '쪽' : '빈 쪽');
-      const inp = (k, ph) => h('input', { class: k === 'f' ? 'wf' : 'wb', value: w[k] || '', placeholder: ph, 'aria-label': ph, autocapitalize: 'off', onchange: e => { const v = e.target.value.trim(); if (k === 'f' && !v) return void (e.target.value = w.f); w = { ...w, [k]: v }; upd(w.id, { [k]: v }); const r = e.target.closest('.wd'), s = $(k === 'f' ? '.wr b' : '.wr span', r); s.textContent = v || '뜻 없음'; if (k === 'b') s.className = v ? '' : 'none'; } });
+      const go = o => { const src = Store.items.get(o.i); return o.p && src && !src.del && h('button', { type: 'button', class: 'at', onclick: () => leave(o, src) }, o.pg ? o.pg + '쪽' : '빈 쪽'); }, here = it ? w.all.find(o => o.i === it.id) : w, rest = w.all.filter(o => o !== here && o.id !== here.id);
+      const inp = (k, ph) => h('input', { class: k === 'f' ? 'wf' : 'wb', value: w[k] || '', placeholder: ph, 'aria-label': ph, autocapitalize: 'off', onchange: e => { const v = e.target.value.trim(); if (k === 'f' && !v) return void (e.target.value = w.f); w = { ...w, [k]: v }; for (const o of k === 'f' ? w.all : [w]) upd(o.id, { [k]: v }); const r = e.target.closest('.wd'), s = $(k === 'f' ? '.wr b' : '.wr span', r); s.textContent = v || '뜻 없음'; if (k === 'b') s.className = v ? '' : 'none'; } });
       return h('div', { class: 'wx' }, h('div', { class: 'row2' }, h('label', {}, '단어', inp('f', '단어')), h('label', {}, '뜻', inp('b', '뜻'))),
         w.s && h('p', { class: 'ws1' }, w.s, w.sx && h('small', {}, w.sx)), w.e && h('p', { class: 'ws1' }, w.e, w.ex && h('small', {}, w.ex)), (w.k || w.tip) && h('p', { class: 'dim' }, [w.k, w.tip].filter(Boolean).join(' · ')),
-        h('div', { class: 'wh' }, dict(w.f, 'at', '사전'), go, h('span', { class: 'dim' }, it ? '' : w.src || '직접 넣은 단어'), ibtn('빼기', 'trash', () => { drop(w.id); draw(); }, 'tiny')));
+        h('div', { class: 'wh' }, dict(w.f, 'at', '사전'), go(here), h('span', { class: 'dim' }, it ? '' : here.src || '직접 넣은 단어'), ibtn('빼기', 'trash', async () => { const l = it ? w.all.filter(o => o.i === it.id) : w.all; if (l.length > 1 && !await ask('단어를 뺄까요?', `‘${w.f}’을(를) 담은 ${l.length}곳이 모두 빠집니다.`, '빼기', true)) return; l.forEach(o => drop(o.id)); draw(); }, 'tiny')),
+        rest.length > 0 && h('ul', { class: 'wo' }, rest.map(o => h('li', {}, h('div', {}, h('span', {}, [key(o.x || '') !== key(w.f) && o.x, o.i === it?.id ? '이 자료' : o.src || '직접 넣음'].filter(Boolean).join(' · ')), go(o)), o.s && h('p', {}, o.s)))));
     };
     draw();
   }
@@ -170,20 +198,20 @@ ${JSON.stringify(list.map((w, i) => ({ n: i + 1, word: w.f, sentence: w.s || '' 
 
   // ── 나의 단어장으로 보내기: 표를 복사해 붙여넣는다
   function send(list, after) {
-    list = list.map(w => Store.items.get(w.id)).filter(w => w && !w.del); if (!list.length) return; let how = pref.get('deck', 'one'); const box = h('div', { class: 'steps' }), none = list.filter(w => !w.b).length;
+    const ids = new Set(list.map(w => w.id)); list = cards().filter(c => c.all.some(w => ids.has(w.id))); if (!list.length) return; let how = pref.get('deck', 'one'); const box = h('div', { class: 'steps' }), none = list.filter(w => !w.b).length;
     const deckOf = w => { const i = Store.items.get(w.i), by = i && !i.del && byOf(i); return how === 'one' || !w.src ? DECK : `${DECK}::${(by ? [by, i.bib?.year].filter(Boolean).join(' ') : w.src).replace(/::/g, ' ').slice(0, 50)}`; };
-    const csv = () => toCsv(list, deckOf), sent = v => { list.forEach(w => upd(w.id, { sent: v })); after?.(); };
+    const csv = () => toCsv(list, deckOf), sent = v => { list.forEach(c => c.all.forEach(w => upd(w.id, { sent: v }))); after?.(); };
     const names = () => { const d = [...new Set(list.map(deckOf))]; return d[0].replace('::', ' › ') + (d.length > 1 ? ` 외 ${d.length - 1}개` : ''); };
     const first = () => fill(box, h('p', {}, `단어 ${list.length}개를 뜻, 예문, 출처와 함께 보냅니다.`), none > 0 && h('p', { class: 'dim' }, `뜻이 없는 단어가 ${none}개 있습니다. 먼저 ‘AI로 뜻·예문 채우기’에서 채우고 보내는 편이 좋습니다.`),
       h('h3', {}, '넣을 단어장'), segs([['one', '한 단어장에'], ['each', '자료마다 따로']], how, v => { how = v; pref.set('deck', v); first(); }, '넣을 단어장'), h('p', { class: 'dim' }, names()),
       h('div', { class: 'link wacts' }, btn('단어 복사하기', copy, 'primary'), btn('CSV 파일로 저장', async () => { try { await Exp.save(`단어 ${today()}.csv`, '\uFEFF' + csv()); done(true); } catch { /* 안내는 위에서 했다 */ } })));
     const copy = async () => { let ok = true; try { await navigator.clipboard.writeText(csv()); } catch { ok = false; } done(false, ok); };
     const done = (file, ok = true) => { sent(Date.now()); fill(box, h('p', {}, h('b', {}, file ? '파일로 저장했습니다.' : ok ? '복사했습니다.' : '자동으로 복사하지 못했습니다. 아래 글을 모두 골라 복사하세요.')), !ok && h('textarea', { class: 'full', readOnly: true, rows: 6, value: csv(), onfocus: e => e.target.select() }),
-      h('ol', {}, h('li', {}, '나의 단어장을 엽니다.'), h('li', {}, file ? '추가 → 파일 가져오기에서 방금 저장한 파일을 고릅니다.' : '추가 → 붙여넣기를 누르고, 빈 칸에 붙여넣은 뒤 ‘다음’을 누릅니다.'), h('li', {}, '미리 보기를 확인하고 ‘넣기’를 누릅니다. 이미 있는 카드는 알아서 빠집니다.')),
+      h('ol', {}, h('li', {}, '나의 단어장을 엽니다.'), h('li', {}, file ? '추가 → 파일 가져오기에서 방금 저장한 파일을 고릅니다.' : '추가 → AI로 만들기 → 맨 아래 ‘받은 답 붙여넣기’를 누르고, 빈 칸에 붙여넣은 뒤 ‘다음’을 누릅니다.'), h('li', {}, '미리 보기를 확인하고 ‘넣기’를 누릅니다. 이미 있는 카드는 알아서 빠집니다.')),
       h('div', { class: 'link wacts' }, h('a', { class: 'btn primary', href: APP, target: '_blank', rel: 'noopener' }, '나의 단어장 열기'), btn('보낼 단어로 되돌리기', () => { sent(0); m.done(); }))); };
     first(); const m = modal('단어장으로 보내기', box);
   }
   // 서재 위쪽의 한 줄. 단어가 있을 때만 보인다
-  function bar() { const a = all(), n = a.filter(w => !w.sent).length; return a.length ? h('button', { type: 'button', class: 'wbar', onclick: open }, icon('words'), h('span', {}, '모은 단어', h('small', {}, n ? `보낼 단어 ${n}개` : `${a.length}개 모두 보냄`)), icon('chev')) : null; }
-  return { add, can, dict, have, drop, show, any, refit, mark, at, view, open, bar, of, all };
+  function bar() { const a = cards(), n = a.filter(w => !w.sent).length; return a.length ? h('button', { type: 'button', class: 'wbar', onclick: open }, icon('words'), h('span', {}, '모은 단어', h('small', {}, n ? `보낼 단어 ${n}개` : `${a.length}개 모두 보냄`)), icon('chev')) : null; }
+  return { add, again, cards, can, dict, have, drop, show, any, refit, mark, at, view, open, bar, of, all };
 })();

@@ -186,6 +186,6 @@ const Media = (() => {
     });
   }
   async function cite(o, c, at = spot()) { const n = put(at, { k: 'r', ...o, ...(c && { im: keep(c) }) }, c ? c.height / c.width : 1); if (n) { V.goto({ p: at.p.key, y: Math.max(0, n.y - 60) }); toast('노트에 넣었습니다. 누르면 논문의 그 자리가 열리고, 길게 누르면 옮기거나 지웁니다.', ['되돌리기', () => V.undo()]); } return n; }
-  return { cite, pages, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
+  return { cite, pages, decode, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Media;

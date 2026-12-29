@@ -49,6 +49,9 @@ final class NoteController: UIViewController {
         web.isInspectable = true
         #endif
         view.addSubview(web)
+        let pencil = UIPencilInteraction()
+        pencil.delegate = self
+        view.addInteraction(pencil)
         web.load(URLRequest(url: URL(string: "note://app/index.html")!))
         NotificationCenter.default.addObserver(self, selector: #selector(leave), name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
@@ -75,6 +78,14 @@ final class NoteController: UIViewController {
             reply(done, nil)
         }
         present(sheet, animated: true)
+    }
+}
+
+/// 애플펜슬 몸통을 두 번 톡톡 치면 지우개와 쓰던 도구를 오간다. 아이패드 설정에서 이 동작을 껐으면 따른다.
+extension NoteController: UIPencilInteractionDelegate {
+    func pencilInteractionDidTap(_ interaction: UIPencilInteraction) {
+        guard UIPencilInteraction.preferredTapAction != .ignore else { return }
+        web.evaluateJavaScript("window.__pencil && __pencil()")
     }
 }
 

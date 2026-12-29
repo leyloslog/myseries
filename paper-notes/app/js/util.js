@@ -1,6 +1,6 @@
 'use strict';
 // 화면을 만드는 도우미. 값은 모두 글자로만 넣는다(HTML로 해석하지 않음).
-const $ = (s, r = document) => r.querySelector(s);
+const $ = (s, r = document) => r ? r.querySelector(s) : null;
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 7);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -71,11 +71,19 @@ function toast(msg, action) {
 function modal(title, body, actions = [], onclose) {
   const d = h('dialog', { class: 'modal', 'aria-label': title });
   const close = () => { if (d.open) d.close(); d.remove(); onclose?.(); };
-  add(d, [h('header', {}, h('h2', {}, title), ibtn('닫기', 'x', close)), h('div', { class: 'mbody' }, body),
+  const shut = async () => { if (!d.guard || await d.guard()) close(); };
+  add(d, [h('header', {}, h('h2', {}, title), ibtn('닫기', 'x', shut)), h('div', { class: 'mbody' }, body),
     actions.length ? h('footer', {}, actions) : null]);
-  d.addEventListener('cancel', e => { e.preventDefault(); close(); });
+  d.addEventListener('cancel', e => { e.preventDefault(); shut(); });
   document.body.append(d); d.showModal();
   d.done = close;
+  return d;
+}
+/** 고치는 창. ‘저장’을 누르면 저장되고 창은 남으며, X로 닫는다. 저장하지 않은 것이 있으면 닫기 전에 묻는다. save가 false를 주면 저장하지 않은 것이다 */
+function editDlg(title, body, save, onclose) {
+  let dirty = false; const go = () => { document.activeElement?.blur?.(); if (save() === false) return false; dirty = false; toast('저장했습니다'); return true; };
+  const d = modal(title, body, [btn('저장', go, 'primary')], onclose); d.touch = () => { dirty = true; }; d.addEventListener('input', d.touch);
+  d.guard = () => { document.activeElement?.blur?.(); return !dirty || new Promise(res => { let r = false; const m = modal('저장하지 않은 내용이 있습니다', h('p', {}, '저장하고 닫을까요?'), [btn('저장 안 함', () => { r = true; m.done(); }), btn('저장하고 닫기', () => { r = go(); m.done(); }, 'primary')], () => res(r)); }); };
   return d;
 }
 function ask(title, msg, yes, danger) {
