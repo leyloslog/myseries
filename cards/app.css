@@ -145,7 +145,7 @@ textarea.ui-input{resize:vertical;min-height:88px}
 .wait{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--dim);font-size:var(--md)}
 .wait i{width:18px;height:18px;border:2px solid var(--faint);border-top-color:var(--ink);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
 .err{margin-top:12px;font-size:var(--md);font-weight:600}
-details{margin-top:12px}summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:500;color:var(--dim);cursor:pointer}summary::-webkit-details-marker{display:none}
+details{margin-top:12px}summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:500;color:var(--dim);cursor:pointer}summary::-webkit-details-marker{display:none}.again summary{color:var(--ink);font-weight:700;justify-content:space-between}.again summary svg{color:var(--dim);transform:rotate(90deg)}.again[open] summary svg{transform:rotate(-90deg)}
 .prev{margin:0;padding:0;list-style:none}.prev li{padding:9px 0;border-bottom:1px solid var(--line)}.prev b{font-size:20px;font-weight:700;letter-spacing:-.03em;line-height:1.3}.prev small{display:block}
 /* 떠 있는 것 */
 /* 아래 막대: 탭은 긴 알약, 추가는 옆의 동그라미 */

@@ -142,10 +142,17 @@ def ko(file):
     for l in open(file + '.txt', encoding='utf-8').read().splitlines():
         f, j, t, b, h, k = (l.split('|') + [''])[:6]
         yield dict(f=f, j=j, b=b.replace(' / ', '\n'), h=h, k=k, t=t.replace(' ', ''), **({'img': 'p:' + PICS[f]['file'] + '|' + PICS[f]['credit']} if f in PICS else {}))
+def kana(kata):
+    """히라가나|가타카나|소리|로마자|낱말|뜻|낱말|뜻|도움말|도움말"""
+    for i, l in enumerate(open('kana.txt', encoding='utf-8').read().splitlines()):
+        r = l.split('|'); f, other, (e, x), h = r[kata], r[1 - kata], r[6:8] if kata else r[4:6], r[9 if kata else 8]
+        yield dict(f=f, b=r[2], e=e, x=x, r=e, h=f"로마자 {r[3]}. {'히라가나' if kata else '가타카나'}로는 {other}." + (' ' + h if h else ''), t='기본글자' if i < 46 else '탁음' if i < 71 else '요음')
 PACKS = [
     ('toeic', '토익 빈출 동사', 'en-US', 'exam', '지문과 문제에 자주 나오는 동사와 활용형', en('toeic')),
     ('en-travel', '여행 영어', 'en-US', 'travel', '공항, 숙소, 식당, 길 찾기, 긴급 상황', en('en-travel')),
     ('en-daily', '일상 영어', 'en-US', 'talk', '매일 하는 일과 기분, 대화에 자주 나오는 말', en('en-daily')),
+    ('kana-hira', '히라가나', 'ja-JP', '', '일본어의 기본 글자 104개. 처음이면 여기부터', kana(0)),
+    ('kana-kata', '가타카나', 'ja-JP', '', '외래어를 적는 글자 104개. 히라가나 다음에', kana(1)),
     ('ja-travel', '여행 일본어', 'ja-JP', 'travel', '공항, 교통, 식당, 쇼핑, 긴급 상황', jp('ja-travel')),
     ('ja-daily', '일상 일본어', 'ja-JP', 'talk', '기초 동사와 형용사, 자주 쓰는 말', jp('ja-daily')),
     ('zh-travel', '여행 중국어', 'zh-CN', 'travel', '공항, 교통, 식당, 쇼핑, 긴급 상황', zh('zh-travel')),

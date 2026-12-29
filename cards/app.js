@@ -472,7 +472,7 @@ function state(c) {
   const d = Math.min(...s.map(x => x.d)) - Date.now();
   return d <= 0 ? T`볼 차례` : T`${C.gap(d)} 뒤`;
 }
-const cardRow = (c, why) => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc(C.bare(isTerm(c) ? c.b.replace(/\n/g, ' · ') : c.b).slice(0, 90)) + (typeof why === 'string' && why ? `<span class="why">${why}</span>` : ''), v: (c.fl ? '★ ' : '') + state(c), next: false });
+const cardRow = (c, why) => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc([C.bare(isTerm(c) ? c.b.replace(/\n/g, ' · ') : c.b).slice(0, 90), times(c)].filter(Boolean).join(' · ')) + (typeof why === 'string' && why ? `<span class="why">${why}</span>` : ''), v: (c.fl ? '★ ' : '') + state(c), next: false });
 
 /* ---------- 찾기 ---------- */
 let FILTERS; onLang(() => { FILTERS = [['', T`전체`], ['due', T`오늘 볼 것`], ['new', T`새 카드`], ['hard', T`자주 틀림`], ['fl', T`별표`], ['z', T`쉬는 중`]]; });
@@ -583,7 +583,7 @@ const promptOut = () => {
   const X = TEXTS[T.lang], line = String(V.lang).slice(0, 2) === X.sampleLang.slice(0, 2) && C.parseCsv(X.sample.trim(), ',')[4];
   return wish() + X.asCsv + (line && line.length === cols().length ? X.asEx[0] + line.map(x => `"${x.replace(/"/g, '""')}"`).join(',') + '\n' : '') + X.asEx[1] + cols().join(',');
 };
-screens.paste = () => head(T`붙여넣기`) + field('text', T`여백에서 모은 단어, 표, 목록, AI 답변`, { area: 12, ph: TEXTS[T.lang].paste }) + `<div class="acts"><button class="ui-main" data-a="readPaste">${T`다음`}</button></div>${V.err ? `<p class="err" role="alert">${esc(V.err)}</p>` : ''}`;
+screens.paste = () => head(T`붙여넣기`) + field('text', T`나의 노트에서 모은 단어, 표, 목록, AI 답변`, { area: 12, ph: TEXTS[T.lang].paste }) + `<div class="acts"><button class="ui-main" data-a="readPaste">${T`다음`}</button></div>${V.err ? `<p class="err" role="alert">${esc(V.err)}</p>` : ''}`;
 
 /* ---------- AI ---------- */
 let assets = null, downloads = null;
@@ -624,7 +624,7 @@ function fresh() {
 }
 /** 새 내용이 하나라도 빠진 카드 */
 const noMean = c => !c.b && !c.img && !/\{\{c\d+::/.test(c.f);
-const lacking = list => list.filter(c => (!c.w || noMean(c)) && !/\{\{c\d+::/.test(c.f)).sort((a, b) => noMean(b) - noMean(a));
+const lacking = list => list.filter(c => !isKana(c) && (!c.w || noMean(c)) && !/\{\{c\d+::/.test(c.f)).sort((a, b) => noMean(b) - noMean(a));
 /** 뜻 없이 넣어 둔 카드. 같은 단어가 뜻과 함께 들어오면 새로 만들지 않고 이 카드를 채운다. */
 const blanks = () => new Map([...cards.values()].filter(noMean).map(c => [c.d + '|' + C.norm(C.bare(c.f)), c]));
 function mends() {
@@ -646,17 +646,58 @@ function fills() {
 }
 /** 예문에 맞는 발음 줄 */
 const readings = (all, ...from) => { const r = all.map(e => (from.flat().find(x => x[2] && C.norm(x[0]) === C.norm(e[0])) || [])[2] || ''); return r.some(Boolean) ? r.join('\n') : ''; };
-function patch(c, n) {
+function patch(c, n, max = 3) {
   const p = {};
   for (const k of 'bopkyhwvj') if (!c[k] && n[k]) p[k] = n[k];
   if (!c.em && C.isEmoji(n.i)) p.em = n.i;
   const its = C.examples(n), old = C.examples(c), had = old.map(h => [h[0], h[1] || (its.find(e => C.norm(e[0]) === C.norm(h[0])) || [])[1] || '']), more = its.filter(e => !had.some(h => C.norm(h[0]) === C.norm(e[0])));
   if (!c.r && n.r) { const r = readings(old, its); if (r) p.r = r; }
-  const all = had.length < 3 ? [...had, ...more].slice(0, 3) : had;
+  const all = had.length < max ? [...had, ...more].slice(0, max) : had;
   if (all.length > old.length || had.some((h, i) => h[1] !== old[i][1])) { Object.assign(p, C.joinEx(all)); p.r = readings(all, its, old); }
   return p;
 }
+/** 나의 노트에서 보낸 단어인가 */
+const fromNote = () => !V.fill && C.isNote(V.t);
+/** 나의 노트에서 보낸 단어를 나눈다. made: 새로 만들 것, hits: 이미 있는 카드 {c, n, p: 바뀔 칸, told: 다시 외울 것인가} */
+function sorting() {
+  const exact = new Map(), by = new Map(), put = (m, k, v) => m.has(k) ? m.get(k).push(v) : m.set(k, [v]);
+  for (const c of cards.values()) { put(exact, C.norm(C.bare(c.f)), c); if (['en', ''].includes(mainLang((decks.get(c.d) || {}).lang))) for (const k of C.bases(c.f)) put(by, k, c); }
+  // 같은 단어의 카드가 여럿이면 적힌 꼴이 같은 것, 외운 적이 있는 것, 먼저 만든 것 차례로 고른다.
+  const best = l => l.sort((a, b) => !Object.keys(a.s || {}).length - !Object.keys(b.s || {}).length || a.c - b.c)[0];
+  const hits = new Map(), made = [], seen = new Map(), now = Date.now();
+  for (const row of incoming()) {
+    const { q, told, n } = C.noteOf(row.n), x = { ...row, n, q, told }, keys = [...C.bases(x.f)], same = exact.get(C.norm(C.bare(x.f))), near = keys.flatMap(k => by.get(k) || []), c = same ? best([...same]) : near.length ? best(near) : null;
+    if (!c) {
+      const old = keys.map(k => seen.get(k)).find(Boolean);
+      if (old) { Object.assign(old, patch(old, x, 99)); old.q = Math.max(old.q, q); old.told = old.told || told; } else { made.push(x); for (const k of keys) seen.set(k, x); }
+      continue;
+    }
+    const h = hits.get(c.id) || { c, now: structuredClone(c), told: false }, a = h.now, mine = C.noteOf(a.n);
+    Object.assign(a, patch(a, x, 99)); if (mine.q) a.n = mine.n; if (!a.n && n) a.n = n; if (!(a.t || []).length && x.t) a.t = tagsOf(x.t);
+    const most = Math.max(a.q || 0, mine.q, q); if (most) a.q = most;
+    h.told = h.told || told; hits.set(c.id, h);
+  }
+  for (const h of hits.values()) if (h.told) {
+    // '몰라요'를 누른 것과 같은 계산. 외운 기록은 이어지고, 쉬게 한 카드는 다시 나온다.
+    const us = C.unitsOf(h.now, decks.get(h.now.d)), u = us.includes('f') ? 'f' : us[0];
+    h.now.s = { ...h.now.s, [u]: C.preview((h.c.s || {})[u], conf().keep, now)[1] }; h.now.z = 0;
+  }
+  const all = [...hits.values()], more = all.filter(h => !h.told && JSON.stringify(h.now) !== JSON.stringify(h.c));
+  return { made, again: all.filter(h => h.told), more };
+}
+const times = c => { const q = Math.max(c.q || 0, C.noteOf(c.n).q); return q ? T`${num(q)}번 담음` : ''; };
+const prevRow = c => `<li><b>${C.isEmoji(c.i) ? esc(c.i) + ' ' : ''}${esc(C.bare(c.f)).slice(0, 200)}</b> ${c.p ? `<span class="note">${esc(c.p)}</span>` : ''}<small>${esc(c.b || '').slice(0, 200)}</small>${C.examples(c).slice(0, 1).map(e => `<small>${esc(e[0]).slice(0, 200)}${C.examples(c).length > 1 ? ` <span class="num">${T`외 예문 ${C.examples(c).length - 1}개`}</span>` : ''}</small>`).join('')}${C.forms(c).length ? `<small>${esc(C.forms(c).map(f => f[1]).join(', ')).slice(0, 200)}</small>` : ''}${c.t && !Array.isArray(c.t) ? `<small>#${esc(c.t)}</small>` : ''}${c.q ? `<small class="num">${times(c)}</small>` : ''}</li>`;
+const notePage = () => {
+  const { made, again, more } = sorting(), n = made.length + again.length + more.length, bare = made.filter(c => !c.b).length;
+  const say = [made.length && T`새 단어 ${num(made.length)}장`, again.length && T`다시 외울 단어 ${num(again.length)}장`].filter(Boolean).join(', ');
+  return head(T`넣기 전에 확인`) + `<h1 class="ui-title num">${say || T`${num(n)}장`}</h1><p class="note" style="margin-top:4px">${[!n && T`모두 이미 있는 단어이고 더할 내용이 없습니다.`, again.length && T`다시 외울 단어는 ‘몰라요’를 누른 것처럼 다시 나옵니다. 고친 뜻과 예문은 그대로 둡니다.`, more.length && T`이미 있는 ${num(more.length)}장은 빈 칸만 채웁니다.`, bare && T`뜻이 없는 ${num(bare)}장은 넣은 다음 AI로 채울 수 있습니다.`].filter(Boolean).join(' ')}</p>`
+  + (made.length ? choose('to', T`새 단어를 넣을 곳`, [['+', T`새 단어장`], ['*', T`파일에 적힌 단어장 이름대로`], ...sorted().map(d => [d.id, d.name.replace(/::/g, ' › ')])], 'data-r') + (V.to === '+' ? field('name', T`단어장 이름`, { at: 'maxlength="80"' }) : '') + (V.to === '+' || V.to === '*' ? `<div class="two">${choose('lang', T`언어`, langOpts(T`카드마다 알아서`))}${choose('use', T`목적`, useOpts(T`정하지 않음`))}</div>` : '') : '')
+  + (again.length ? `<details class="again"><summary>${T`다시 외울 단어 ${num(again.length)}장`}${ic('next')}</summary><ul class="prev">${again.map(({ c, now }) => `<li><b>${esc(C.bare(c.f)).slice(0, 200)}</b><small>${esc((c.b || now.b || T`뜻 없음`).split('\n')[0]).slice(0, 200)}</small><small class="num">${[esc((decks.get(c.d) || {}).name || '').replace(/::/g, ' › '), times(now)].filter(Boolean).join(' · ')}</small></li>`).join('')}</ul></details>` : '')
+  + (made.length ? `<h2>${T`새 단어`}</h2><ul class="prev">${made.slice(0, 30).map(prevRow).join('')}</ul>${made.length > 30 ? `<p class="note" style="margin-top:10px">${T`나머지 ${num(made.length - 30)}장`}</p>` : ''}` : '')
+  + `<div class="acts float"><button class="ui-main" data-a="doImport"${n ? '' : ' disabled'}>${T`${num(n)}장`} ${T`넣기`}</button></div>`;
+};
 screens.import = () => {
+  if (fromNote()) return notePage();
   const got = incoming(), fl = fills(), fix = mends(), ok = V.fill ? fl.map(x => x[1]) : [...fix.map(x => x[1]), ...fresh()], named = got.some(c => c.g);
   const map = !V.t.cards && V.t.roles.length > 1, clear = map && V.t.head && V.t.roles.every(Boolean);
   const boxes = map ? `<div class="two">${V.t.roles.map((r, i) => `<label class="ui-label">${esc((V.t.head && V.t.head[i]) || (V.t.rows.find(x => x[i]) || [])[i] || T`${i + 1}번째 칸`).slice(0, 40)}<select class="ui-input" data-role="${i}" id="k-role${i}">${PARTS.map(([v, l]) => `<option value="${v}"${v === r ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div>` : '';
@@ -665,7 +706,7 @@ screens.import = () => {
   + (V.fill ? '' : choose('to', T`넣을 곳`, [['+', T`새 단어장`], ...(named ? [['*', T`파일에 적힌 단어장 이름대로`]] : []), ...sorted().map(d => [d.id, d.name.replace(/::/g, ' › ')])], 'data-r'))
   + (V.to === '+' ? field('name', T`단어장 이름`, { at: 'maxlength="80"' }) : '') + (V.to === '+' || V.to === '*' ? `<div class="two">${choose('lang', T`언어`, langOpts(T`카드마다 알아서`))}${choose('use', T`목적`, useOpts(T`정하지 않음`))}</div>` : '')
   + (map && !clear ? `<h2>${T`칸 맞추기`}</h2>${boxes}` : '')
-  + `<h2>${T`미리 보기`}</h2><ul class="prev">${ok.slice(0, 30).map(c => `<li><b>${C.isEmoji(c.i) ? esc(c.i) + ' ' : ''}${esc(C.bare(c.f)).slice(0, 200)}</b> ${c.p ? `<span class="note">${esc(c.p)}</span>` : ''}<small>${esc(c.b || '').slice(0, 200)}</small>${C.examples(c).slice(0, 1).map(e => `<small>${esc(e[0]).slice(0, 200)}${C.examples(c).length > 1 ? ` <span class="num">${T`외 예문 ${C.examples(c).length - 1}개`}</span>` : ''}</small>`).join('')}${C.forms(c).length ? `<small>${esc(C.forms(c).map(f => f[1]).join(', ')).slice(0, 200)}</small>` : ''}${c.t ? `<small>#${esc(c.t)}</small>` : ''}</li>`).join('')}</ul>${ok.length > 30 ? `<p class="note" style="margin-top:10px">${T`나머지 ${num(ok.length - 30)}장`}</p>` : ''}${clear ? `<details><summary>${T`칸이 잘못 맞춰졌으면 고치기`}</summary>${boxes}</details>` : ''}
+  + `<h2>${T`미리 보기`}</h2><ul class="prev">${ok.slice(0, 30).map(prevRow).join('')}</ul>${ok.length > 30 ? `<p class="note" style="margin-top:10px">${T`나머지 ${num(ok.length - 30)}장`}</p>` : ''}${clear ? `<details><summary>${T`칸이 잘못 맞춰졌으면 고치기`}</summary>${boxes}</details>` : ''}
   <div class="acts float"><button class="ui-main" data-a="doImport"${ok.length ? '' : ' disabled'}>${T`${num(ok.length)}장`} ${V.fill ? T`채우기` : T`넣기`}</button></div>`;
 };
 function doImport() {
@@ -676,13 +717,16 @@ function doImport() {
     stack.length = 0; V = { n: 'home' }; go('deck', { id });
     return toast(T`${num(L.length)}장을 채웠습니다`, () => old.forEach(saveCard));
   }
-  const fix = mends(), ok = fresh(), byName = new Map([...decks.values()].map(d => [d.name, d]));
+  const note = fromNote() && sorting(), hits = note ? [...note.again, ...note.more] : [], news = [];
+  const fix = note ? [] : mends(), ok = note ? note.made : fresh(), byName = new Map([...decks.values()].map(d => [d.name, d]));
   for (const [c, , p] of fix) saveCard({ ...c, ...p });
-  const deckFor = name => { let d = byName.get(name); if (!d) byName.set(name, d = saveDeck({ id: uid(), name, lang: V.lang, use: V.use, day: conf().day })); return d; };
-  const solo = V.to === '+' ? saveDeck({ id: uid(), name: freeName(V.name), lang: V.lang, use: V.use, day: conf().day, ...(V.pk ? { pk: V.pk, pv: PACKV } : {}) }) : V.to === '*' ? null : decks.get(V.to);
+  const old = hits.map(h => structuredClone(h.c)); for (const h of hits) saveCard(h.now);
+  const newDeck = o => { const d = saveDeck({ id: uid(), day: conf().day, lang: V.lang, use: V.use, ...o }); news.push(d.id); return d; };
+  const deckFor = name => { let d = byName.get(name); if (!d) byName.set(name, d = newDeck({ name })); return d; };
+  const solo = !ok.length ? null : V.to === '+' ? newDeck({ name: freeName(V.name), ...(V.pk ? { pk: V.pk, pv: PACKV } : {}) }) : V.to === '*' ? null : decks.get(V.to);
   let at = Date.now() - ok.length;
-  let last = fix.length ? decks.get(fix[0][0].d) : null;
-  const work = [], into = new Set(fix.map(x => x[0].d));
+  let last = fix.length ? decks.get(fix[0][0].d) : hits.length ? decks.get(hits[0].c.d) : null;
+  const work = [], ids = [], into = new Set([...fix.map(x => x[0].d), ...hits.map(h => h.c.d)]);
   for (const c of ok) {
     last = solo || deckFor((c.g || V.name).trim()); into.add(last.id);
     const o = { d: last.id, f: c.f, t: tagsOf(c.t), c: at++ };
@@ -691,13 +735,20 @@ function doImport() {
     if (/^p:/.test(c.img || '')) o.img = c.img;
     if (C.isEmoji(c.i)) o.em = c.i;
     if (c.front) o.imf = 1;
-    const id = addCard(o).id;
+    const cnt = C.noteOf(o.n); if (cnt.q) { o.q = cnt.q; o.n = cnt.n; } if (c.q) o.q = c.q;
+    const id = addCard(o).id; ids.push(id);
     if (inBag(c.i) || inBag(c.a)) work.push([id, inBag(c.i) && base(c.i), inBag(c.a) && base(c.a)]);
   }
   const multi = into.size > 1;
   stack.length = 0; V = { n: 'home' };
   if (multi) render(true); else go('deck', { id: last.id });
-  toast([ok.length && T`${num(ok.length)}장을 넣었습니다`, fix.length && T`${num(fix.length)}장에 뜻을 채웠습니다`].filter(Boolean).join(', '));
+  if (note) toast([ok.length && T`새 단어 ${num(ok.length)}장을 넣었습니다`, note.again.length && T`${num(note.again.length)}장은 다시 외웁니다`, !ok.length && !note.again.length && T`${num(note.more.length)}장을 채웠습니다`].filter(Boolean).join(', '), () => {
+    removeCards(ids.map(i => cards.get(i)).filter(Boolean)); old.forEach(saveCard);
+    for (const id of news) if (decks.has(id) && ![...cards.values()].some(c => c.d === id)) { save('d-' + id, { id, del: 1, m: Date.now() }); decks.delete(id); }
+    if (V.id && !decks.has(V.id) && V.n === 'deck') { stack.length = 0; V = { n: 'home' }; }
+    if (S) { S = null; stack.length = 0; V = { n: 'home' }; }
+  });
+  else toast([ok.length && T`${num(ok.length)}장을 넣었습니다`, fix.length && T`${num(fix.length)}장에 뜻을 채웠습니다`].filter(Boolean).join(', '));
   if (work.length) addMedia(work, bag);
 }
 /** 카드를 먼저 넣고, 그림과 소리는 뒤에서 이어 넣는다. */
@@ -879,6 +930,8 @@ function ask(c, u, m) {
   }
   return 'flip';
 }
+/** 글자를 익히는 카드. 소리가 곧 답이라 답하기 전에는 읽지 않고, 채울 내용도 묻지 않는다. */
+const isKana = c => /^kana/.test((decks.get(c.d) || {}).pk || '');
 /** 화면이 바뀔 때 저절로 읽어 준다. 사용자가 누른 순간에 불러야 아이폰에서 소리가 난다. */
 function voiceIt(after) {
   if (!S || !S.cur) return;
@@ -886,7 +939,7 @@ function voiceIt(after) {
   if (u[0] === 'v') { if (when() !== 'tap') after ? say(formOf(c, u)[1], langOf(c)) : when() === 'now' && sayCard(c); return; }
   if (S.how === 'listen' && !after) return sayCard(c);
   if (S.how === 'listen' || when() === 'tap') return;
-  const asks = when() === 'now' && u === 'f' && S.how !== 'type' && S.how !== 'pron' && !S.clue;
+  const asks = when() === 'now' && !isKana(c) && u === 'f' && S.how !== 'type' && S.how !== 'pron' && !S.clue;
   if (after ? !asks : asks) sayCard(c);
 }
 const size = s => { const n = C.bare(s).length; return n > 90 ? ' long' : n > 28 ? ' mid' : ''; };
@@ -900,7 +953,7 @@ screens.study = () => {
   const spk = big => canSay() ? `<button class="say${big ? ' big' : ''}" data-a="say" aria-label="${T`발음 듣기`}">${ic('say')}</button>` : '';
   const term = isTerm(c) && !cz && u[0] !== 'v', own = C.reading(c.p, lang, T.lang), when0 = [c.j, term && !(c.j || '').includes((c.t || [])[0]) && (c.t || [])[0]].filter(Boolean).join(' · ');
   const word = `<div class="word${size(c.f)}" ${L}>${cz ? clozeHtml(c.f, u, true) : rich(c.f)}</div>${c.p ? `<p class="pron"><span ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</span>${own && (conf().read || 'own') === 'own' ? ` · ${esc(own)}` : ''}</p>` : ''}${when0 ? `<p class="pron">${esc(when0)}</p>` : ''}`;
-  const mean = c.b && term ? points(c, !show && (u === 'r' || S.clue || h === 'type')) : c.b ? `${c.em && !(conf().hide || {}).em ? `<div class="emo" aria-hidden="true">${esc(c.em)}</div>` : ''}<div class="mean${C.bare(c.b).length > 90 ? ' long' : ''}">${c.o ? `<small class="pos">${esc(c.o)}</small>` : ''}${rich(c.b)}</div>` : '';
+  const mean = c.b && term ? points(c, !show && (u === 'r' || S.clue || h === 'type')) : c.b ? `${c.em && !(conf().hide || {}).em ? `<div class="emo" aria-hidden="true">${esc(c.em)}</div>` : ''}<div class="mean${C.bare(c.b).length > 90 ? ' long' : ''}">${c.o || times(c) ? `<small class="pos num">${esc([c.o, times(c)].filter(Boolean).join(' · '))}</small>` : ''}${rich(c.b)}</div>` : times(c) ? `<p class="pron num">${times(c)}</p>` : '';
   const cf = conf(), hide = cf.hide || {}, EX = cf.ex === 'none' ? [] : C.examples(c), at = EX.length ? (Math.floor(S.ex * EX.length) + S.exi) % EX.length : 0;
   const exs = EX.map((e, i) => [e, i]).filter(x => cf.ex === 'all' || x[1] === at).map(([[e, x, rd], i]) => `<div class="ex"><span ${L}>${lineOf(e, c, lang)}</span>${canSay() ? ` <button data-a="sayEx" data-v="${i}" aria-label="${T`예문 듣기`}">${ic('say')}</button>` : ''}${readAs(rd, lang) ? `<small class="rd">${esc(readAs(rd, lang))}</small>` : ''}${x ? `<small>${rich(x)}</small>` : ''}</div>`).join('') + (cf.ex !== 'all' && EX.length > 1 ? `<button class="nextex num" data-a="nextEx">${T`다른 예문 ${at + 1}/${EX.length}`}</button>` : '');
   const F = hide.v ? [] : C.forms(c), table = F.length ? `<div><dt>${T`활용형`}</dt><dd class="forms">${F.map(([n, f], i) => `<span class="${u === 'v' + i ? 'on' : ''}"><small>${esc(n)}</small><b ${L}>${esc(f)}</b></span>`).join('')}</dd></div>` : '';

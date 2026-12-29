@@ -251,7 +251,7 @@
     // 칸 이름: 단어 뜻 품사 발음 / 예문 예문뜻 / 나머지. 어느 언어로 내보내도 다시 읽을 수 있다(NAMES).
     const [one, two, rest] = names || [['단어', '뜻', '품사', '발음'], ['예문', '예문뜻', '예문발음'], ['시기', '쓰는 상황', '활용형', '함께 쓰는 말', '비슷한 말', '도움말', '그림', '분류', '메모', '단어장']];
     const head = [...one, ...no.flatMap(i => two.map(t => (t + (i ? i + 1 : '')).trim())), ...rest];
-    return '\uFEFF' + [head, ...cards.map((c, n) => [c.f, c.b, c.o, c.p, ...no.flatMap(i => ex[n][i] || ['', '', '']), c.j, c.w, c.v, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.n, deckName(c)])]
+    return '\uFEFF' + [head, ...cards.map((c, n) => [c.f, c.b, c.o, c.p, ...no.flatMap(i => ex[n][i] || ['', '', '']), c.j, c.w, c.v, c.k, c.y, c.h, c.em, (c.t || []).join(' '), c.q ? [`모르는 단어로 ${c.q}번 담음`, c.n].filter(Boolean).join(' · ') : c.n, deckName(c)])]
       .map(r => r.map(cell).join(',')).join('\r\n');
   }
 
@@ -479,6 +479,41 @@
     return out;
   }
 
+  /* ---------- 나의 노트에서 보낸 단어 ---------- */
+  // 같은 단어인지 가리는 규칙은 나의 노트(js/words.js의 bases)와 똑같아야 두 앱이 같은 단어를 하나로 센다. 다만 여기서는 seed와 see를 다른 말로 본다.
+  const BASE = new Map(`be am is are was were been being|have has had having|do does did done|go goes went gone|say said|get got gotten|make made|know knew known|think thought|take took taken|see seen|come came|give gave given|find found|tell told|become became|show shown|feel felt|bring brought|begin began begun|keep kept|hold held|write wrote written|stand stood|hear heard|mean meant|meet met|run ran|pay paid|sit sat|speak spoke spoken|lead led|grow grew grown|lose lost|fall fell fallen|send sent|build built|understand understood|draw drew drawn|break broke broken|spend spent|rise rose risen|drive drove driven|buy bought|wear wore worn|choose chose chosen|seek sought|throw threw thrown|catch caught|deal dealt|win won|forget forgot forgotten|lay laid|lie lain lying|die died dies dying|tie tied ties tying|teach taught|fight fought|sell sold|fly flew flown flies|bind bound|bear bore borne|arise arose arisen|undergo underwent undergone undergoes|overcome overcame|withdraw withdrew withdrawn|undertake undertook undertaken|underlie underlay underlain underlying|shrink shrank shrunk|sink sank sunk|freeze froze frozen|hide hid hidden|strike struck|swell swollen|weave wove woven|spin spun|stick stuck|sweep swept|breed bred|feed fed|bleed bled|bend bent|lend lent|shoot shot|slide slid|foresee foresaw foreseen|child children|man men|woman women|foot feet|tooth teeth|mouse mice|person people|datum data|criterion criteria|phenomenon phenomena|medium media|bacterium bacteria|index indices indexes|matrix matrices|vertex vertices|appendix appendices|axis axes|hypothesis hypotheses|analysis analyses|basis bases|crisis crises|thesis theses|synthesis syntheses|diagnosis diagnoses|stimulus stimuli|nucleus nuclei|locus loci|focus foci|genus genera|half halves|life lives|leaf leaves`.split('|').flatMap(l => { const [a, ...r] = l.split(' '); return r.map(x => [x, a]); }));
+  const KEEP = new Set('news lens gas bias alias canvas atlas this thus perhaps always series species mathematics physics genetics statistics forensics evening morning during nothing something anything everything ceiling sibling string spring king ring wing thing hundred sacred indeed'.split(' '));
+  const tidy = s => String(s || '').replace(/\s+/g, ' ').trim().replace(/^[\s"'“”‘’([{.,;:!?·]+|[\s"'“”‘’\]}.,;:!?·]+$/g, '').replace(/^([^(]*)\)+$/, '$1').trim();
+  /** 기본형 후보. 후보가 하나라도 겹치면 같은 단어로 본다: analyzed와 analyzing, loci와 locus */
+  function bases(s) {
+    const t = tidy(bare(s)), k = t.toLowerCase().replace(/[‐‑–]/g, '-'), i = k.lastIndexOf(' ') + 1, head = k.slice(0, i), w = k.slice(i), out = new Set();
+    const us = x => x.replace(/yse$/, 'yze').replace(/(.{3})ise$/, '$1ize').replace(/(.{2})our$/, '$1or'), put = x => { if (x) out.add(head + us(x)); };
+    if (!/^[a-z][a-z'-]*$/.test(w)) return new Set([k]);
+    if (BASE.has(w)) return new Set([head + us(BASE.get(w))]);
+    put(w);
+    if (w.length < 4 && !/[A-Z]s$/.test(t) || KEEP.has(w) || /[A-Z]$/.test(t) && t.slice(i).length > 1) return out;
+    const end = x => { // -ed, -ing를 뗀 나머지
+      if (!/[aeiouy]/.test(x) || x.length < 2) return;
+      if (/([^aeiou])\1$/.test(x)) { put(x); if (x.length > 3 && !/(ss|zz|ff)$/.test(x)) put(x.slice(0, -1)); return; }
+      if (!/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(x)) put(x);
+      put(x + 'e');
+    };
+    if (/[^aeiou]ies$/.test(w)) put(w.slice(0, -3) + 'y'); else if (/(s|x|z|ch|sh|o)es$/.test(w)) { put(w.slice(0, -2)); put(w.slice(0, -1)); } else if (/[^sui]s$/.test(w) || /[A-Z]s$/.test(t)) put(w.slice(0, -1));
+    if (/[^aeiou]ied$/.test(w)) put(w.slice(0, -3) + 'y'); else if (/eed$/.test(w)) { if (w.length > 4) put(w.slice(0, -1)); } else if (/ed$/.test(w)) end(w.slice(0, -2)); else if (/ing$/.test(w)) end(w.slice(0, -3));
+    return out;
+  }
+  const NOTE = ['단어', '뜻', '품사', '발음', '예문', '예문뜻', '예문2', '예문뜻2', '함께 쓰는 말', '도움말', '분류', '메모', '단어장'], TIMES = /모르는 단어로\s*(?:(\d+)\s*번)?(?:\s*담음)?/;
+  /** 나의 노트가 내보낸 표인가. 칸의 이름과 차례가 그 앱의 것이고, 단어장 이름이나 메모가 그 앱이 적은 꼴일 때만 그렇다고 본다. */
+  function isNote(t) {
+    const h = t && !t.cards && t.head; if (!h || h.some((x, i) => !NOTE.includes(x) || i && NOTE.indexOf(x) <= NOTE.indexOf(h[i - 1])) || !['단어', '뜻', '단어장'].every(x => h.includes(x))) return false;
+    const n = h.indexOf('메모'), g = h.indexOf('단어장'); return t.rows.some(r => /^논문 단어(::|$)/.test(r[g]) || n >= 0 && (TIMES.test(r[n]) || /(^|· )출처: /.test(r[n])));
+  }
+  /** 메모에서 몇 번 담았는지 읽는다. told: 읽다가 모른다고 담은 단어인가 */
+  function noteOf(n) {
+    n = String(n || ''); const m = n.match(TIMES);
+    return { q: m ? Math.max(1, +m[1] || 1) : 0, told: !!m || /(^|\n|· )출처: /.test(n), n: m ? n.replace(TIMES, '').split('\n').map(l => l.replace(/^\s*·\s*|\s*·\s*$/g, '').replace(/·\s*·/g, '·').trim()).filter(Boolean).join('\n') : n };
+  }
+
   /* ---------- 두 기기의 기록 합치기: 카드마다 나중에 고친 쪽 ---------- */
   const newer = (a, b) => !a ? b : !b ? a : (b.m || 0) > (a.m || 0) ? b : a;
   function merge(key, a, b) {
@@ -491,6 +526,6 @@
     return newer(a, b);
   }
 
-  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge, kana, pinyin, reading, marks };
+  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge, kana, pinyin, reading, marks, bases, isNote, noteOf };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);

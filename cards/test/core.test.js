@@ -92,6 +92,17 @@ test('AI가 채운 자세한 칸과 목적 짐작', () => {
   eq(['토익 빈출 동사', '공항에서 쓰는 영어', '통계 용어', '아무거나'].map(C.guessUse), ['exam', 'travel', 'study', '']);
   ok(C.isEmoji('🤝') && C.isEmoji('🇰🇷') && C.isEmoji('ℹ️') && !C.isEmoji('a.png') && !C.isEmoji('고양이'));
 });
+test('나의 노트에서 보낸 단어: 같은 단어, 표 가리기, 담은 횟수', () => {
+  const same = (a, b) => { const q = C.bases(b); return [...C.bases(a)].some(x => q.has(x)); };
+  for (const [a, b] of [['analyzed', 'analyzing'], ['loci', 'locus'], ['Analyses', 'analysis'], ['carried', 'carry'], ['SNPs', 'SNP'], ['base pairs', 'base pair'], ['analysed', 'analyze'], ['running', 'run'], ['alleles', 'allele']]) ok(same(a, b), a + ' = ' + b);
+  for (const [a, b] of [['evening', 'even'], ['news', 'new'], ['hoping', 'hop'], ['bias', 'bia'], ['seed', 'see'], ['locus', 'focus'], ['string', 'str'], ['number', 'numb']]) ok(!same(a, b), a + ' ≠ ' + b);
+  const T = s => C.isNote(C.readText(s));
+  ok(T('단어,뜻,예문,메모,단어장\na,,A b.,출처: K,논문 단어') && T('단어,뜻,단어장\na,가,논문 단어::Kim 2024') && T('단어,뜻,메모,단어장\na,가,모르는 단어로 2번 담음,내 것'));
+  ok(!T('단어,뜻,메모\na,가,출처: 교과서') && !T('단어,뜻,문장,출처,단어장\na,,A.,Kim,논문: SNP') && !T('단어,뜻,메모,단어장\na,가,그냥,영어') && !T('뜻,단어,메모,단어장\n가,a,출처: K,논문 단어'));
+  ok(!C.isNote(C.readText(C.toCsv([{ f: 'a', b: '가', n: '출처: K' }], () => '논문 단어'))), '내 백업 표는 아니다');
+  eq(C.noteOf('모르는 단어로 3번 담음 · 출처: K, 3쪽'), { q: 3, told: true, n: '출처: K, 3쪽' }); eq(C.noteOf('출처: K'), { q: 0, told: true, n: '출처: K' }); eq(C.noteOf('내 메모'), { q: 0, told: false, n: '내 메모' }); eq(C.noteOf('모르는 단어로 12번 담음').n, '');
+  const back = C.toCards(C.readText(C.toCsv([{ f: 'a', b: '가', n: '출처: K', q: 4 }], () => 'x')))[0]; eq(C.noteOf(back.n), { q: 4, told: true, n: '출처: K' });
+});
 test('일부만 외워도 하루 새 카드 수를 넘기지 않음', () => {
   const now = Date.now(), L = [1, 2, 3].map(id => ({ id, d: 'd', f: 'w' + id })); L[0].s = { f: C.preview(null, .9, now)[4] };
   eq(C.plan(L.slice(1), () => ({ day: 1 }), now, L).fresh, []);
