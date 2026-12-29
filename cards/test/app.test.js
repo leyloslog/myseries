@@ -190,6 +190,20 @@ const cloudMock = store => ({
       await q.ctx.close();
     }
   });
+  await step('AI 화면: 적던 것이 남고, 카드를 넣으면 주제만 비워지며, 쓰던 단어장의 단어를 알려 준다', async () => {
+    const q = await open(), { page } = q; await q.tap('tab', 'add'); await q.tap('ai'); await page.fill('#k-topic', '주방 도구'); await page.fill('#k-want', '짧게'); await page.selectOption('#k-count', '30'); await page.selectOption('#k-use', 'talk'); await page.fill('#k-level', '초급');
+    const see = () => page.evaluate(() => ['topic', 'want', 'count', 'use', 'level'].map(k => document.querySelector('#k-' + k).value)); await q.tap('back'); await q.tap('ai'); assert.deepEqual(await see(), ['주방 도구', '짧게', '30', 'talk', '초급']);
+    await q.tap('paste'); await page.fill('#k-text', '단어,뜻\nknife,칼\npot,냄비'); await q.tap('readPaste'); await has(q, '2장'); await q.tap('doImport'); await has(q, '주방 도구'); await q.tap('back'); await q.tap('tab', 'add'); await q.tap('ai'); assert.deepEqual(await see(), ['', '', '30', 'talk', '초급']);
+    const id = await page.evaluate(() => [...__cards.decks.keys()][0]); await q.tap('back'); await q.tap('tab', 'home'); await q.tap('deck', id); await q.tap('ai'); await page.fill('#k-topic', '주방'); await q.tap('copyPrompt'); assert(/다시 쓰지 않는다: knife, pot/.test(await page.evaluate(() => navigator.clipboard.readText()))); await q.ctx.close();
+  });
+  await step('기본 단어장: 일곱 개 모두 100장, 칸이 차 있고 겹치지 않으며, 넣으면 추가됨으로 바뀐다', async () => {
+    const q = await open(), { page } = q; await q.tap('packs'); await q.shot('60-기본 단어장'); await q.wide('기본 단어장');
+    const bad = await page.evaluate(() => PACKS.flatMap(p => { const f = new Set(p.cards.map(c => Core.norm(c.f))); return [p.cards.length !== 100 && p.id + ' 장수', f.size !== 100 && p.id + ' 겹침', ...p.cards.filter(c => !c.b || !c.t || (p.id === 'history' ? !c.h : !c.p || !c.e || !c.x) || /undefined|\|\|/.test(JSON.stringify(c))).map(c => p.id + ' ' + c.f)]; }).filter(Boolean)); assert.deepEqual(bad, []);
+    assert.equal(await page.locator('[data-a=pack]').count(), 7);
+    for (const id of await page.evaluate(() => PACKS.map(p => p.id))) { await q.tap('pack', id); await has(q, '넣기 전에 확인', '100장'); if (id === 'ja-travel') await q.shot('61-넣기 전'); await q.tap('doImport'); await has(q, '오늘 새 카드', '아직 안 본 카드 100장 가운데 오늘은 20장'); if (id === 'toeic') await q.shot('62-토익'); if (id === 'history') { await q.tap('study'); await q.tap('show'); await q.shot('63-한국사 답'); await q.tap('quit'); } if (id === 'toeic') { await q.tap('study'); await q.tap('show'); await q.shot('64-토익 답'); await q.tap('quit'); } await q.tap('back'); await q.tap('tab', 'add'); if (id === 'toeic') await q.shot('65-추가'); await q.tap('packs'); }
+    assert.equal(await page.locator('[data-a=pack]').count(), 0); assert.equal(await page.evaluate(() => __cards.cards.size), 700); await q.shot('66-모두 추가됨'); await q.tap('back'); await q.tap('tab', 'home'); await q.shot('67-홈'); await q.ctx.close();
+    const e = await open({ locale: 'en-US' }); await e.tap('tab', 'add'); assert.equal(await e.page.locator('[data-a=packs]').count(), 0); await e.ctx.close();
+  });
   await step('안키 apkg 가져오기 (새 압축 형식)', async () => {
     const d = new SQL.Database();
     d.run('create table fields(ntid,ord,name); create table decks(id,name); create table col(models,decks); create table notes(id,mid,flds,tags); create table cards(nid,did)');
@@ -313,9 +327,10 @@ const cloudMock = store => ({
   });
   part = 2;
   await step('claude.ai: AI로 만들고, 두 기기가 이어짐', async () => {
-    const store = new Map(), a = await open({ colorScheme: 'dark' }, store); await a.tap('ai'); await a.page.waitForSelector('[data-a=aiMake]'); await a.page.selectOption('#k-lang', 'ja-JP'); await a.page.fill('#k-topic', '동물 이름'); await a.shot('22-AI 어두운 화면'); await a.tap('aiMake'); await a.page.waitForSelector('text=넣기 전에 확인'); await a.shot('23-AI 결과'); await a.tap('doImport');
+    const store = new Map(), a = await open({ colorScheme: 'dark' }, store); await a.tap('ai'); assert.equal(await a.page.locator('[data-a=aiMake]').count(), 0); await a.page.selectOption('#k-lang', 'ja-JP'); await a.page.fill('#k-topic', '동물 이름'); await a.page.selectOption('#k-count', '10'); await a.shot('22-AI 어두운 화면'); await a.tap('copyPrompt'); await a.page.waitForSelector('dialog[open]'); const pr = [await a.page.evaluate(() => navigator.clipboard.readText())];
+    await a.page.click('dialog [data-a=paste]'); await a.page.fill('#k-text', '[{"단어":"猫","뜻":"고양이","발음":"ねこ","예문":"猫がいる。","예문뜻":"고양이가 있다.","태그":"동물"},{"단어":"犬","뜻":"개","발음":"いぬ","예문":"","예문뜻":"","태그":"동물"}]'); await a.tap('readPaste'); await a.page.waitForSelector('text=넣기 전에 확인'); await a.shot('23-AI 결과'); await a.tap('doImport');
     await a.tap('study'); await a.tap('show'); await a.shot('24-일본어'); await a.tap('grade', 4); await a.page.waitForTimeout(3500); assert(store.size >= 3, [...store.keys()].join());
-    const b = await open({}, store); await b.page.waitForSelector('text=동물 이름'); await has(b, '새 카드 1', '1번 외움'); const pr = await a.page.evaluate(() => __prompts); assert(/일본어 어휘/.test(pr[0]) && /10장/.test(pr[0]) && /て형/.test(pr[0]) && /다시 쓰지 않는다: 猫, 犬/.test(pr[1]), pr.join()); await b.tap('study'); await b.tap('show'); await b.tap('grade', 4); await b.tap('quit'); await b.page.waitForTimeout(2500);
+    const b = await open({}, store); await b.page.waitForSelector('text=동물 이름'); await has(b, '새 카드 1', '1번 외움'); assert(/일본어 어휘/.test(pr[0]) && /10장/.test(pr[0]) && /て형/.test(pr[0]), pr.join()); await b.tap('study'); await b.tap('show'); await b.tap('grade', 4); await b.tap('quit'); await b.page.waitForTimeout(2500);
     await a.tap('quit'); await a.page.evaluate(() => __sync()); await a.page.waitForTimeout(200); await a.tap('back'); await has(a, '오늘 2번 외웠습니다'); await a.tap('settings'); await has(a, '내 Claude 계정에 저장했습니다'); await a.tap('csv'); assert((await a.page.evaluate(() => __saved.data)).includes('猫')); await a.ctx.close(); await b.ctx.close();
   });
   await step('좁은 화면(320)과 넓은 화면', async () => {

@@ -8,7 +8,6 @@ TEXTS.ko = {
   paste: '단어,뜻,발음,예문,예문뜻\nresilient,회복력 있는,/rɪˈzɪliənt/,She is resilient.,그녀는 회복력이 있다.',
   asCsv: '\n\n[답하는 형식]\n- 설명이나 인사 없이 CSV 코드 블록 하나로만 답한다.\n- 첫 줄은 맨 아래에 적은 것과 똑같이 쓴다. 모든 줄의 칸 수와 순서를 첫 줄과 맞추고, 비우는 칸도 ""로 자리를 남긴다.\n- 모든 칸을 큰따옴표로 감싼다. 칸 안의 큰따옴표는 ""로 두 번 쓴다. 칸 안에서 줄을 바꾸지 않는다.\n- 번호를 붙이지 않고, 중간에 줄이지 않고 끝까지 쓴다. 길어서 끊길 것 같으면 한 줄을 다 쓴 곳에서 멈추고, 내가 \'계속\'이라고 하면 첫 줄을 다시 쓴 새 코드 블록으로 이어서 쓴다.\n- 파일을 만들 수 있으면 같은 내용을 UTF-8 CSV 파일로도 준다.\n',
   asEx: ['\n형식을 보여 주는 예 (내용은 베끼지 않는다):\n', '\n첫 줄:\n'],
-  asJson: cols => `\n\n[답하는 형식]\n마크다운이나 설명 없이 JSON 배열만 답한다. 각 항목은 ${cols.map(c => `"${c}"`).join(', ')} 문자열 필드를 가진다.`,
   topics: [['토익 빈출 동사', 'en-US', 'exam'], ['공항·호텔에서 쓰는 영어', 'en-US', 'travel'], ['영어 회의 표현', 'en-US', 'work'], ['JLPT N3 형용사', 'ja-JP', 'exam'], ['일본 여행 기본 표현', 'ja-JP', 'travel'], ['통계학 기본 용어', 'none', 'study'], ['한국사 주요 사건', 'none', 'exam']],
   aim: {
   exam: '시험에서 실제로 자주 묻는 뜻과 문맥을 먼저 다룬다. 예문은 그 시험 지문에 나올 법한 상황으로 쓴다(토익이면 업무 메일, 공지, 회의, 주문). 도움말에는 시험에서 헷갈리기 쉬운 짝이나 함정을 적는다.',
@@ -111,7 +110,6 @@ TEXTS.en = {
   paste: 'Word,Meaning,Pronunciation,Example,Example meaning\nla cuenta,"the bill, the check",/ˈkwenta/,"La cuenta, por favor.","The check, please."',
   asCsv: '\n\n[Answer format]\n- Answer with one CSV code block and nothing else, no greeting or explanation.\n- Copy the first row exactly as given at the very end. Every row has the same number of columns in the same order; keep the place of an empty cell with "".\n- Wrap every cell in double quotes. Write a double quote inside a cell twice (""). No line breaks inside a cell.\n- No numbering, and do not shorten the list. If it will be cut off, stop at the end of a row, and when I say \'continue\', go on in a new code block that starts with the first row again.\n- If you can create files, also give the same content as a UTF-8 CSV file.\n',
   asEx: ['\nAn example of the format (do not copy its content):\n', '\nFirst row:\n'],
-  asJson: cols => `\n\n[Answer format]\nAnswer with a JSON array only, without markdown or explanation. Each item has these string fields: ${cols.map(c => `"${c}"`).join(', ')}.`,
   topics: [['Spanish for travel', 'es-ES', 'travel'], ['JLPT N5 verbs', 'ja-JP', 'exam'], ['Everyday Korean phrases', 'ko-KR', 'talk'], ['French food words', 'fr-FR', 'travel'], ['HSK 3 words', 'zh-CN', 'exam'], ['Basic statistics terms', 'none', 'study'], ['Key events in world history', 'none', 'exam']],
   aim: {
     exam: 'Start with the meanings and contexts the exam really asks about. Write examples that could appear in that exam. In Tip, note pairs and traps that are easy to confuse in the exam.',
@@ -211,7 +209,6 @@ TEXTS.zh = {
   paste: '单词,释义,发音,例句,例句释义\nresilient,有韧性的,/rɪˈzɪliənt/,She is resilient.,她很有韧性。',
   asCsv: '\n\n[回答格式]\n- 不要问候或解释，只用一个 CSV 代码块回答。\n- 第一行与最下面给出的完全一致。每一行的列数和顺序都与第一行相同，留空的单元格也用 "" 占位。\n- 所有单元格都用双引号括起来。单元格内的双引号写成两个（""）。单元格内不要换行。\n- 不要编号，不要中途省略，写到最后。如果太长会被截断，就在写完一整行后停下，等我说“继续”时，用重新写上第一行的新代码块接着写。\n- 如果能生成文件，请再提供一份内容相同的 UTF-8 CSV 文件。\n',
   asEx: ['\n格式示例（不要照抄内容）：\n', '\n第一行：\n'],
-  asJson: cols => `\n\n[回答格式]\n不要使用 markdown 或解释，只回答 JSON 数组。每一项包含以下字符串字段：${cols.map(c => `"${c}"`).join(', ')}。`,
   topics: [['四级高频动词', 'en-US', 'exam'], ['机场和酒店英语', 'en-US', 'travel'], ['英语会议用语', 'en-US', 'work'], ['JLPT N3 形容词', 'ja-JP', 'exam'], ['韩语日常会话', 'ko-KR', 'talk'], ['统计学基础术语', 'none', 'study'], ['世界史重要事件', 'none', 'exam']],
   aim: {
     exam: '优先选考试中真正常考的意思和语境。例句写成该考试文章里会出现的情景。提示里写考试中容易混淆的词或陷阱。',
@@ -313,7 +310,6 @@ TEXTS.ja = {
   paste: '単語,意味,発音,例文,例文訳\nresilient,立ち直る力のある,/rɪˈzɪliənt/,She is resilient.,彼女には立ち直る力がある。',
   asCsv: '\n\n[答え方]\n- あいさつや説明なしで、CSVのコードブロック1つだけで答える。\n- 1行目は一番下に書いたものとまったく同じにする。どの行も列の数と順番を1行目に合わせ、空ける欄も "" で場所を残す。\n- すべてのセルを二重引用符で囲む。セルの中の二重引用符は "" と二つ書く。セルの中で改行しない。\n- 番号を付けず、途中で省略せずに最後まで書く。長くて切れそうなら一行を書き終えたところで止め、私が「続けて」と言ったら、1行目から書き直した新しいコードブロックで続ける。\n- ファイルを作れる場合は、同じ内容をUTF-8のCSVファイルでも出す。\n',
   asEx: ['\n形式の例（内容は写さない）：\n', '\n1行目：\n'],
-  asJson: cols => `\n\n[答え方]\nマークダウンや説明なしで、JSON配列だけで答える。各項目は次の文字列フィールドを持つ：${cols.map(c => `"${c}"`).join(', ')}。`,
   topics: [['TOEIC頻出動詞', 'en-US', 'exam'], ['空港・ホテルの英語', 'en-US', 'travel'], ['英語の会議表現', 'en-US', 'work'], ['TOPIK初級の単語', 'ko-KR', 'exam'], ['韓国旅行の基本表現', 'ko-KR', 'travel'], ['統計学の基本用語', 'none', 'study'], ['日本史の主なできごと', 'none', 'exam']],
   aim: {
     exam: '試験で実際によく問われる意味と文脈を先に扱う。例文はその試験の文章に出そうな場面で書く。ヒントには試験でまぎらわしい組や引っかけを書く。',
