@@ -16,7 +16,7 @@ const Panel = (() => {
   // PDF가 없는 노트와, 목차를 직접 만든 자료에는 목차 탭이 있다
   const hasTab = t => TYPES[it.kind].tabs.includes(t) || t === 'toc' && (it.kind === 'score' || !it.hasPdf || V.it === it && V.pages.some(p => [...p.objs.values()].some(o => o.t === 'o')));
   const tabList = () => { const a = [...TYPES[it.kind].tabs]; if (!a.includes('toc') && hasTab('toc')) a.splice(1, 0, 'toc'); return a; };
-  function tabs() { fill($('#ptabs'), tabList().filter(t => t !== 'ai' || AI.on()).map(t => h('button', { type: 'button', role: 'tab', 'aria-selected': t === tab, onclick: () => { flush(); tab = t; tabs(); show(); } }, TABS[t]))); $('#ptabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  function tabs() { fill($('#ptabs'), tabList().filter(t => t !== 'ai' || AI.on()).map(t => h('button', { type: 'button', role: 'tab', 'aria-selected': t === tab, onclick: () => { if (!it) return; flush(); tab = t; tabs(); show(); } }, TABS[t]))); $('#ptabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   function go(t) { if (!hasTab(t)) return; tab = t; tabs(); show(); if ($('#reader').classList.contains('nopanel')) toggle(true); }
   function toggle(on, keep) { const r = $('#reader'); r.classList.toggle('nopanel', on == null ? undefined : !on); if (!over() && !keep) pref.set('panel', !r.classList.contains('nopanel')); if (!r.classList.contains('nopanel')) { Exam.small(); if (it?.kind === 'exam' && tab === 'info') show(); } // 점수는 OMR에서 바뀐다
     $$('#pbody textarea').forEach(grow); }
@@ -134,7 +134,7 @@ const Panel = (() => {
   function pageLinks(t) { return t.split(/(\(PDF \d+쪽\))/).map(s => { const m = s.match(/^\(PDF (\d+)쪽\)$/); return m && V.page('p' + m[1]) ? h('button', { type: 'button', class: 'at', onclick: () => V.goto({ p: 'p' + m[1], y: 0 }, true) }, m[1] + '쪽') : s; }); }
 
   return {
-    open, go, toggle, show, show2: t => { if (it && tab === t) show(); }, close: () => { flush(); it = null; },
+    open, go, toggle, show, show2: t => { if (it && tab === t) show(); }, close: () => { flush(); it = null; fill($('#ptabs')); fill(body()); },
     toc() { if (!it) return; if (!hasTab(tab)) tab = 'info'; tabs(); if (tab === 'toc') toc(); },
     changed(k) { if (!it || body().contains(document.activeElement)) return; if (k === 'obj' && ['memo', 'quote', 'toc'].includes(tab) || k === 'doc' && ['ref', 'ai'].includes(tab)) show(); },
     page() { if (it && tab === 'ai' && !$('#pbody [data-on]') && !body().contains(document.activeElement)) ai(); },

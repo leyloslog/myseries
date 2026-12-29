@@ -59,7 +59,7 @@ const App = (() => {
     it.op = Date.now(); if (!it.op1) { it.op1 = it.op; if (it.hasPdf && it.st === TYPES[it.kind].st[0] && it.kind !== 'exam') it.st = TYPES[it.kind].st[1]; } adopt(it); Store.putItem(it);
     closeMenu(); $('#library').hidden = true; $('#reader').hidden = false; $('#reader').classList.toggle('nopanel', innerWidth <= 1000 || Cite.split || !pref.get('panel', true)); V.sel = null; const my = opening = {}; pref.set('at', { i: it.id, ...(to || {}) });
     V.cur = null; $('#rtitle').textContent = titleOf(it); $('#bpage').textContent = ''; const p = V.open(it, to || (it.pos && { p: it.pos[0], y: it.pos[1] }));
-    try { await p; } catch (e) { console.error(e); $('#vload').hidden = false; $('#vload').textContent = e?.name === 'PasswordException' ? '암호가 걸린 PDF라 열 수 없습니다.' : 'PDF를 열지 못했습니다: ' + (e?.message || ''); }
+    try { await p; } catch (e) { if (opening !== my) return; console.error(e); $('#vload').hidden = false; $('#vload').textContent = e?.name === 'PasswordException' ? '암호가 걸린 PDF라 열 수 없습니다.' : 'PDF를 열지 못했습니다: ' + (e?.message || ''); }
     if (opening !== my || V.it !== it) return; V.cur = null; Exam.enter(); Metro.enter(); Cal.enter(it); Panel.open(it); Song.bar(); V.layout(); page(); bar();
     if (!V.pdf && !it.blanks?.length && !Doc.on(it)) add($('#vload'), [h('br'), btn('PDF 넣기', () => Lib.attach(it), 'primary')]);
     $('#goback').hidden = !V.back.length;

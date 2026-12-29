@@ -44,9 +44,9 @@ const Cite = (() => {
   async function show(i, to) {
     const id = i.id; me.at = Date.now(); shell(); f.min(false); set(''); if (it?.id === id && pdf) return to ? go(to) : 0;
     const my = tok = {}; drop(); it = i; f.title(titleOf(i), tag(i)); fill($c('.cpp'), h('p', { class: 'dim' }, '여는 중')); foot();
-    try { const buf = await Store.getPDF(i); if (tok !== my) return; if (!buf) throw new Error('원본 PDF가 이 기기에 없습니다'); const d = await V.loadPDF(buf), a = await Store.readAnn(id); if (tok !== my) return d.destroy(); pdf = d; pages = []; for (let n = 1; n <= d.numPages; n++) { const v = (await d.getPage(n)).getViewport({ scale: 1 }); if (tok !== my) return; pages.push({ n, key: 'p' + n, w: v.width, h: v.height, objs: new Map() }); }
-      for (const [k, q] of a) { const [t, p] = k.split('~'), g = t === 'a' && pages.find(x => x.key === p); if (g) for (const o of q.o || []) o.x === 1 ? g.objs.delete(o.id) : g.objs.set(o.id, o); }
-      fill($c('.cpp'), pages.map(p => p.el = h('div', { class: 'cp', data: { n: p.n } }))); z = 1; layout(); if (to) go(to); foot(); } catch (e) { if (tok === my) { fill($c('.cpp'), h('p', { class: 'dim' }, e?.message || '열지 못했습니다')); it = null; } }
+    try { const buf = await Store.getPDF(i); if (tok !== my) return; if (!buf) throw new Error('원본 PDF가 이 기기에 없습니다'); const d = await V.loadPDF(buf), a = await Store.readAnn(id); if (tok !== my) return d.destroy(); pdf = d; const l = []; for (let n = 1; n <= d.numPages; n++) { const v = (await d.getPage(n)).getViewport({ scale: 1 }); if (tok !== my) return; l.push({ n, key: 'p' + n, w: v.width, h: v.height, objs: new Map() }); }
+      for (const [k, q] of a) { const [t, p] = k.split('~'), g = t === 'a' && l.find(x => x.key === p); if (g) for (const o of q.o || []) o.x === 1 ? g.objs.delete(o.id) : g.objs.set(o.id, o); }
+      fill($c('.cpp'), l.map(p => p.el = h('div', { class: 'cp', data: { n: p.n } }))); pages = l; z = 1; layout(); if (to) go(to); foot(); } catch (e) { if (tok === my) { fill($c('.cpp'), h('p', { class: 'dim' }, e?.message || '열지 못했습니다')); it = null; } }
   }
   const drop = () => { pdf?.destroy(); pdf = null; pages = []; hit = got = null; };
   const S = () => (body().clientWidth - 12) / Math.max(...pages.map(p => p.w), 1) * z;
@@ -90,11 +90,11 @@ const Cite = (() => {
   const whole = () => { if (!V.it || V.it.id === it.id) return toast('다른 노트를 열고 넣어 주세요'); const p = spot().p; Media.cite({ src: { i: it.id, p: p.key, x: 0, y: 0 }, v: label(it, p.key) + (it.bib?.authors?.length ? ' · ' + titleOf(it) : '') }); };
   function foot(num) {
     const f = $c('footer'); if (!f) return; if (num) { const n = $('.cn', f); if (n && pages.length) n.textContent = `${spot().p.n}/${pages.length}`; return; }
-    if (got) return fill(f, btn('취소', () => set(mode)), got.q && it.kind === 'paper' && h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'true', onclick: e => { const g = got, i = it; menu(e.currentTarget, Papers.fields().map(([k, n]) => ({ label: n, do: () => { Papers.put(i, k, g.q, g.p.key); set(''); } }))); } }, '비교표'), btn('노트에 넣기', take, 'primary')); if (mode) return fill(f, h('span', { class: 'dim' }, mode === 'text' ? '가져올 문장을 끌어서 고르세요' : '가져올 부분을 네모로 끄세요'), btn('취소', () => set('')));
+    if (!pages.length) return fill(f); if (got) return fill(f, btn('취소', () => set(mode)), got.q && it.kind === 'paper' && h('button', { type: 'button', class: 'btn', 'aria-haspopup': 'true', onclick: e => { const g = got, i = it; menu(e.currentTarget, Papers.fields().map(([k, n]) => ({ label: n, do: () => { Papers.put(i, k, g.q, g.p.key); set(''); } }))); } }, '비교표'), btn('노트에 넣기', take, 'primary')); if (mode) return fill(f, h('span', { class: 'dim' }, mode === 'text' ? '가져올 문장을 끌어서 고르세요' : '가져올 부분을 네모로 끄세요'), btn('취소', () => set('')));
     fill(f, tb('quote', '발췌', () => set('text')), tb('crop', '캡처', () => set('cap')), tb('link', '쪽 연결', whole), me.split && V.it?.hasPdf && tb('swap', '바꾸기', swap), h('i', { class: 'tgap' }), tb('minus', '작게', () => zoom(z / 1.35), 'out'), tb('plus', '크게', () => zoom(z * 1.35), 'in'), h('small', { class: 'cn' }, pages.length ? `${spot().p.n}/${pages.length}` : ''));
   }
   /** 큰 화면(쓸 수 있는 쪽)과 옆 창의 논문을 서로 바꾼다 */
-  async function swap() { const a = V.it, b = it, w = V.where(), s = spot(); if (!a || !b || a === b) return; await App.open(b, { p: s.p.key, y: s.y }); if (V.it === b && el) await show(a, w && { p: w.p, y: w.y }); }
+  async function swap() { const a = V.it, b = it, w = V.where(), s = pages.length ? spot() : null; if (!a || !b || a === b || !s) return; await App.open(b, { p: s.p.key, y: s.y }); if (V.it === b && el) await show(a, w && { p: w.p, y: w.y }); }
   me.show = show; me.foot = () => el && foot(); return me;
   }
   const wins = [win(0), win(1)].slice(0, MAX), up = () => wins.filter(w => w.on).sort((a, b) => b.at - a.at);

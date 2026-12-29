@@ -36,18 +36,18 @@ const VM = new Map(); // 메모 요소
     if (it.hasPdf) {
       const buf = await Store.getPDF(it).catch(e => { toast(e.message); return null; }); if (V.token !== my) return;
       if (buf) {
-        V.pdf = await V.loadPDF(buf); if (V.token !== my) return;
-        sizes = await Store.misc.get('misc', 'sizes|' + it.id).catch(() => null) || [];
-        if (sizes.length !== V.pdf.numPages) {
+        const pdf = await V.loadPDF(buf); if (V.token !== my) { pdf.destroy(); return; } V.pdf = pdf; // 여는 사이에 다른 노트로 갔으면 이 PDF는 버린다
+        sizes = await Store.misc.get('misc', 'sizes|' + it.id).catch(() => null) || []; if (V.token !== my) return;
+        if (sizes.length !== pdf.numPages) {
           sizes = [];
-          for (let i = 1; i <= V.pdf.numPages; i += 40) {
-            const g = await Promise.all(Array.from({ length: Math.min(40, V.pdf.numPages - i + 1) }, (_, j) => V.pdf.getPage(i + j)));
-            g.forEach(p => { const v = p.getViewport({ scale: 1 }); sizes.push([v.width, v.height]); });
-            $('#vload').textContent = `쪽 읽는 중 ${sizes.length}/${V.pdf.numPages}`; if (V.token !== my) return;
+          for (let i = 1; i <= pdf.numPages; i += 40) {
+            const g = await Promise.all(Array.from({ length: Math.min(40, pdf.numPages - i + 1) }, (_, j) => pdf.getPage(i + j)));
+            g.forEach(p => { const v = p.getViewport({ scale: 1 }); sizes.push([v.width, v.height]); }); if (V.token !== my) return;
+            $('#vload').textContent = `쪽 읽는 중 ${sizes.length}/${pdf.numPages}`;
           }
           Store.misc.set('misc', 'sizes|' + it.id, sizes).catch(() => {});
         }
-        if (it.n !== V.pdf.numPages) { it.n = V.pdf.numPages; Store.putItem(it); }
+        if (it.n !== pdf.numPages) { it.n = pdf.numPages; Store.putItem(it); }
       } else {
         $('#vload').textContent = it.local ? '이 자료의 원본 PDF는 불러온 기기에만 있습니다. 같은 PDF를 다시 넣으면 필기가 그 위에 나타납니다.' : '원본 PDF가 없습니다. 더 보기에서 PDF를 넣을 수 있습니다.';
         sizes = Array.from({ length: it.n || 1 }, () => [595, 842]);
@@ -742,10 +742,11 @@ const VM = new Map(); // 메모 요소
     if (w) return saved();
     if (pick && (!p.text || nearest(p.text, x, y, true))) return wordTap(g, e, () => p.text && !nearest(p.text, x, y, true) && Sheet.write(p, x, y));
     if (p.txt && !g.act && x > 0 && x < p.w) { V.typed = true; return Sheet.type(p, e.clientY); }
+    if (!g.act && V.tool === 'note') return V.memoAt(p, clamp(x - 6, -V.ml, p.w + V.mr - 60), clamp(y - 8, 0, p.h - 30)); if (!g.act && V.tool === 'link') return startLink(p, x, y); // 손가락으로 쓰기를 꺼도 메모와 연결은 놓을 수 있다
     if (texting) { V.typed = true; return Sheet.write(p, x, y); } // 펜슬을 쓰는 동안에도 글자 도구는 손가락으로 누를 수 있다
     if (V.it.turn) { const r = sc().getBoundingClientRect(), f = (e.clientX - r.left) / r.width; if (f > .7) V.turn(1); else if (f < .3) V.turn(-1); }
   }
-  V.turn = d => { const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - (p.hd || 0) * V.z - 4); };
+  V.turn = d => { if (!V.pages.length) return; const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - (p.hd || 0) * V.z - 4); };
 
   // 고른 글자에 할 일
   function pop(cx, cy, ...kids) { const e = $('#pop'); fill(e, kids); e.hidden = false; $('#toast').hidden = true; const r = $('#vwrap').getBoundingClientRect(); e.style.left = clamp(cx - r.left - e.offsetWidth / 2, 8, r.width - e.offsetWidth - 8) + 'px'; const y = cy - r.top; e.style.top = clamp(y + 22 + e.offsetHeight > r.height ? y - e.offsetHeight - 30 : y + 22, 8, r.height - e.offsetHeight - 8) + 'px'; }
@@ -819,6 +820,7 @@ const VM = new Map(); // 메모 요소
     if (p.fold) return; const q = sc().getBoundingClientRect(); zoomAt(p.z * p.s, p.x, p.y, p.nx - q.left, p.ny - q.top, p);
   }
   function zoomAt(z, cx, cy, tx, ty, from) {
+    if (!V.pages.length) return;
     const q = sc().getBoundingClientRect(); if (from) { sc().scrollLeft = from.sl; sc().scrollTop = from.st; }
     const at = locate(cx, cy), c = $('#content').getBoundingClientRect(), fx = (cx - c.left) / V.z; V.z = clamp(z, .15, 5); layout();
     sc().scrollLeft = V.x0 + fx * V.z - (tx ?? cx - q.left); sc().scrollTop = at.p.top + mapY(at.p, at.y) - (ty ?? cy - q.top); view();
