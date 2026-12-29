@@ -140,7 +140,7 @@ function keepMedia(ref, v) { media.set(ref, v); putRows('media', { [ref]: v }); 
 /** 백업에 넣을 그림과 소리: {번호: data 주소} */
 async function allMedia() {
   const out = {};
-  for (const ref of new Set([...cards.values()].flatMap(c => [c.img, c.snd]).filter(r => r && !/^data:/.test(r)))) {
+  for (const ref of new Set([...cards.values()].flatMap(c => [c.img, c.snd]).filter(r => r && !/^(data|p):/.test(r)))) {
     let v = null;
     if (/^m:/.test(ref)) v = await getMedia(ref);
     else try { v = await dataUrl(await shrink(await (await fetch('/_blob/' + encodeURIComponent(ref))).blob())); } catch (e) { /* 이 그림은 빼고 저장한다 */ }
@@ -185,7 +185,8 @@ async function shrink(blob, max = 1000) {
   } finally { URL.revokeObjectURL(url); }
 }
 const putImage = async blob => { const small = await shrink(blob); return assets ? (await assets.upload(small)).id : putMedia(small); };
-const imgTag = (ref, cls = 'pic') => !ref ? '' : /^p:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" src="pics/${esc(ref.slice(2))}">` : /^m:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" data-mid="${esc(ref)}"${media.has(ref) ? ` src="${esc(media.get(ref))}"` : ''}>` : `<img class="${cls}" alt="${T`카드 그림`}" src="${esc(/^data:image\//.test(ref) ? ref : '/_blob/' + encodeURIComponent(ref))}">`;
+/** p:파일|출처 는 기본제공단어장의 사진(pics/), m: 은 직접 넣은 그림 */
+const imgTag = (ref, cls = 'pic') => !ref ? '' : /^p:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" src="pics/${esc(ref.slice(2).split('|')[0])}"><small class="credit">${esc(ref.split('|')[1] || '')}</small>` : /^m:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" data-mid="${esc(ref)}"${media.has(ref) ? ` src="${esc(media.get(ref))}"` : ''}>` : `<img class="${cls}" alt="${T`카드 그림`}" src="${esc(/^data:image\//.test(ref) ? ref : '/_blob/' + encodeURIComponent(ref))}">`;
 const fillPics = () => app.querySelectorAll('[data-mid]:not([src])').forEach(async e => { const v = await getMedia(e.dataset.mid); if (v) e.src = v; });
 
 const DEF = { keep: .9, day: 20, speed: 1, view: 'all', mode: 'auto', voices: {} };

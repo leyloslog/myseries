@@ -141,7 +141,7 @@ def ko(file):
     """이름|때|시대|핵심 (줄마다 / 로 나누고 외울 말은 **)|헷갈리는 점|더 알아 둘 것"""
     for l in open(file + '.txt', encoding='utf-8').read().splitlines():
         f, j, t, b, h, k = (l.split('|') + [''])[:6]
-        yield dict(f=f, j=j, b=b.replace(' / ', '\n'), h=h, k=k, t=t.replace(' ', ''), **({'img': 'p:' + PICS[f]['file']} if f in PICS else {}))
+        yield dict(f=f, j=j, b=b.replace(' / ', '\n'), h=h, k=k, t=t.replace(' ', ''), **({'img': 'p:' + PICS[f]['file'] + '|' + PICS[f]['credit']} if f in PICS else {}))
 PACKS = [
     ('toeic', '토익 빈출 동사', 'en-US', 'exam', '지문과 문제에 자주 나오는 동사와 활용형', en('toeic')),
     ('en-travel', '여행 영어', 'en-US', 'travel', '공항, 숙소, 식당, 길 찾기, 긴급 상황', en('en-travel')),
