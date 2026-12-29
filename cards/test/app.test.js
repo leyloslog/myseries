@@ -88,6 +88,11 @@ const cloudMock = store => ({
     const i = await page.evaluate(() => { const S = __cards.S; return S.opts.indexOf(__cards.cards.get(S.cur.c).b); }); await p.tap('choose', i); await p.shot('08-고르기'); assert(await page.locator('.hot[data-v="3"]').count()); await p.tap('quit');
     await p.tap('mode', 'listen'); await p.said(); await p.tap('study'); const c = await w(); assert.equal((await p.said())[0][0], c.f); assert(!(await p.text()).includes(c.f)); await p.shot('09-듣기'); await p.tap('quit'); await p.tap('mode', 'flip');
   });
+  await step('외우다가 고치기에서 그 카드를 지우면 다음 카드로 넘어가고, 되돌릴 수 있다', async () => {
+    const q = await open(), { page } = q; await q.tap('sample'); await q.tap('mode', 'flip'); await q.tap('study'); const cur = () => page.evaluate(() => __cards.S.cur.c), a = await cur(), left = await page.evaluate(() => __cards.S.main.length);
+    await q.tap('studyMenu'); await q.tap('stEdit'); await q.tap('oneDel'); await page.waitForSelector('.study'); assert.notEqual(await cur(), a); assert.deepEqual(await page.evaluate(() => [__cards.cards.size, __cards.S.main.length]), [11, left - 1]);
+    await page.click('[data-a=toastUndo]'); assert.equal(await page.evaluate(() => __cards.cards.size), 12); await q.tap('show'); await q.tap('grade', 3); await q.tap('quit'); await q.ctx.close();
+  });
   await step('고른 오답의 뜻, 오타, 발음 고르기, 틀린 것만 다시', async () => {
     const q = await open({}), { page } = q, card = () => page.evaluate(() => { const S = __cards.S, c = __cards.cards.get(S.cur.c); return { ...c, ask: S.ask, opts: S.opts }; }), many = () => page.evaluate(() => [...__cards.cards.values()].map(c => [c.f, c.b, c.p]));
     await q.tap('sample'); const all = await many();

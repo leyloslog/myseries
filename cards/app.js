@@ -121,6 +121,7 @@ async function openCloud() {
     }
     // 외우는 중이거나 글을 쓰는 중에는 화면을 건드리지 않는다.
     if (changed && ['home', 'find', 'stats', 'deck', 'group', 'settings'].includes(V.n) && !sheet.open && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) render();
+    if (changed && V.n === 'study' && S && S.cur && !cards.has(S.cur.c)) render();
   }, () => { cloudOk = false; cloudSay = T`계정과 연결이 끊겨 이 기기에만 저장합니다`; });
 }
 
@@ -1002,6 +1003,7 @@ function voiceIt(after) {
 const size = s => { const n = C.bare(s).length; return n > 90 ? ' long' : n > 28 ? ' mid' : ''; };
 screens.study = () => {
   if (!S) { V = { n: 'home' }; return screens.home(); }
+  if (S.cur && !cards.has(S.cur.c)) take(); // 고치기 화면이나 다른 기기에서 지운 카드는 건너뛴다
   if (!S.cur) {
     const later = S.learn.length;
     return `<div class="study"><div class="bar"><span><button class="ico" data-a="quit" aria-label="${T`닫기`}">${ic('x')}</button></span><b></b><span>${S.undo.length ? `<button class="ico" data-a="undo" aria-label="${T`되돌리기`}">${ic('undo')}</button>` : ''}</span></div><div class="done"><p>${S.cram ? T`다 봤어요` : T`오늘 볼 카드를 다 봤어요`}</p><strong class="num">${num(S.done)}</strong><p class="note">${T`번 외움`}${S.done ? ` · ${T`기억함 ${Math.round(S.ok / S.done * 100)}%`}` : ''}${later ? `<br>${T`${num(later)}장은 ${C.gap(S.learn[0].d - Date.now())} 뒤에 다시 볼 수 있어요`}` : ''}</p>${S.cram ? '' : goalBar()}</div><div class="foot">${S.miss.length ? `<button class="ui-soft pill answer" data-a="missed">${T`틀린 ${num(S.miss.length)}장 다시 보기`}</button>` : ''}<button class="ui-main answer" data-a="quit">${T`마치기`}</button></div></div>`;
@@ -1381,11 +1383,11 @@ const act = {
     if (!(V.f || '').trim()) return toast(T`단어를 적어 주세요`);
     const c = { d: V.d, f: V.f.trim(), b: (V.b || '').trim(), p: (V.p || '').trim(), r: (V.r || '').trim(), j: (V.j || '').trim(), e: '', x: '', ...exIn(V.e || '', V.x || ''), w: (V.wh || '').trim(), v: (V.fm || '').trim(), n: (V.memo || '').trim(), t: tagsOf(V.t), img: V.img || '', imf: V.imf ? 1 : 0, snd: V.snd || '', em: (V.em || '').trim(), o: (V.o || '').trim(), k: (V.k || '').trim(), y: (V.syn || '').trim(), h: (V.h || '').trim(), fl: V.fl ? 1 : 0, z: V.z ? 1 : 0 };
     putLocal('_last', V.d);
-    if (V.id) { saveCard({ ...cards.get(V.id), ...c }); back(); toast(T`저장했습니다`); if (V.n === 'study') { S.next = null; render(); } } else { addCard(c); const d = V.d; V = { n: 'edit', ...EDIT({ d }) }; render(true); $('#k-f').focus(); toast(T`카드를 넣었습니다. 이어서 쓸 수 있습니다`); }
+    if (V.id) { saveCard({ ...(cards.get(V.id) || { id: V.id, c: Date.now(), s: {} }), ...c }); back(); toast(T`저장했습니다`); if (V.n === 'study') { S.next = null; render(); } } else { addCard(c); const d = V.d; V = { n: 'edit', ...EDIT({ d }) }; render(true); $('#k-f').focus(); toast(T`카드를 넣었습니다. 이어서 쓸 수 있습니다`); }
   },
   oneFlag: () => { V.fl = !V.fl; render(); }, oneRest: () => { V.z = !V.z; render(); },
   oneReset: () => { const c = structuredClone(cards.get(V.id)); saveCard({ ...c, s: {} }); render(); toast(T`처음부터 다시 외웁니다`, () => saveCard(c)); },
-  oneDel: () => { const u = removeCards([cards.get(V.id)]); back(); if (V.n === 'study') { S.undo = []; take(); render(true); } toast(T`카드를 지웠습니다`, u); },
+  oneDel: () => { const u = removeCards([cards.get(V.id)]); if (S) S.undo = []; back(); toast(T`카드를 지웠습니다`, u); },
   photo: () => pickFile('image/*', l => addPhoto(l[0])), noPhoto: () => { V.img = ''; render(); }, imgFront: () => { V.imf = !V.imf; render(); }, moreFields: () => { V.more = 1; render(); },
   sound: () => pickFile('audio/*,.mp3,.m4a,.wav', l => addSound(l[0])), noSound: () => { V.snd = ''; render(); }, playSnd: () => sayCard({ d: V.d, f: V.f, snd: V.snd }),
   ai: v => go('ai', { d: v, topic: '', lang: v && decks.get(v).lang || local._ai || TEXTS[T.lang].sampleLang, count: 20, level: '', want: '', use: '', ...(({ at, ...w }) => w)(kept()), ...(v ? { use: useOf(decks.get(v)).replace('abc', '') } : {}) }),
