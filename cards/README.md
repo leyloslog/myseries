@@ -8,7 +8,7 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 | `core.js` | 표·엑셀·안키 읽기, 복습 날짜(FSRS), 두 기기의 기록 합치기. 화면과 무관 |
 | `app.js`, `app.css` | 화면, 발음, 저장 |
 | `lang.js` | 화면 글의 번역(영어·중국어·일본어). 앱의 글은 한국어로 적고 T\`…\`로 감싼다 |
-| `packs.js` | 기본제공단어장 7개. `packs/`의 글 파일을 고치고 `packs/build.py`로 다시 만든다. 내용을 바꾸면 `VERSION`과 `app.js`의 `PACKV`를 함께 올린다. 그러면 이미 추가한 단어장에 '새 내용 받기'가 나온다 |
+| `packs.js` | 기본 제공 단어장 7개. `packs/`의 글 파일을 고치고 `packs/build.py`로 다시 만든다. 내용을 바꾸면 `VERSION`과 `app.js`의 `PACKV`를 함께 올린다. 그러면 이미 추가한 단어장에 '새 내용 받기'가 나온다 |
 | `texts.js` | 언어마다 다른 AI 요청문, 칸 이름, 예시 단어장 |
 | `ios/` | 아이폰 앱(Xcode 프로젝트). 위의 웹 파일을 그대로 담아 띄운다 |
 | `vendor/` | ts-fsrs 5.4.2, fflate 0.8.2, fzstd 0.1.1, sql.js 1.13.0 (`LICENSES.txt`) |

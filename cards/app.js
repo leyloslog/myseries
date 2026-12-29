@@ -185,7 +185,7 @@ async function shrink(blob, max = 1000) {
   } finally { URL.revokeObjectURL(url); }
 }
 const putImage = async blob => { const small = await shrink(blob); return assets ? (await assets.upload(small)).id : putMedia(small); };
-/** p:파일|출처 는 기본제공단어장의 사진(pics/), m: 은 직접 넣은 그림 */
+/** p:파일|출처 는 기본 제공 단어장의 사진(pics/), m: 은 직접 넣은 그림 */
 const imgTag = (ref, cls = 'pic') => !ref ? '' : /^p:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" src="pics/${esc(ref.slice(2).split('|')[0])}"><small class="credit">${esc(ref.split('|')[1] || '')}</small>` : /^m:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" data-mid="${esc(ref)}"${media.has(ref) ? ` src="${esc(media.get(ref))}"` : ''}>` : `<img class="${cls}" alt="${T`카드 그림`}" src="${esc(/^data:image\//.test(ref) ? ref : '/_blob/' + encodeURIComponent(ref))}">`;
 const fillPics = () => app.querySelectorAll('[data-mid]:not([src])').forEach(async e => { const v = await getMedia(e.dataset.mid); if (v) e.src = v; });
 
@@ -396,7 +396,7 @@ const homeTop = () => `<div class="ui-top"><h1 class="ui-title">${T`단어장`}<
 screens.home = () => {
   if (!decks.size) return `${homeTop()}
   <div class="empty"><svg class="pic" viewBox="0 0 190 150" aria-hidden="true"><rect x="52" y="14" width="108" height="78" rx="12" transform="rotate(9 106 53)"/><rect x="36" y="30" width="116" height="84" rx="12" transform="rotate(-5 94 72)" fill="var(--bg)"/><path d="M66 66l56-5M74 82l38-3.400"/></svg>
-  <h2>${T`첫 단어장을 만들어 보세요`}</h2><p>${T`외운 카드는 잊을 때쯤 다시 보여 드립니다.`}</p><div class="acts"><button class="ui-main" data-a="ai">${ic('spark')}${T`AI로 만들기`}</button>${T.lang === 'ko' ? `<button class="ui-soft" data-a="packs">${ic('cards')}${T`기본제공단어장`}</button>` : ''}<button class="ui-soft" data-a="pickFile">${ic('file')}${T`파일 가져오기`}</button><button class="ui-link" data-a="sample">${T`예시 단어장 넣어 보기`}</button></div></div>`;
+  <h2>${T`첫 단어장을 만들어 보세요`}</h2><p>${T`외운 카드는 잊을 때쯤 다시 보여 드립니다.`}</p><div class="acts"><button class="ui-main" data-a="ai">${ic('spark')}${T`AI로 만들기`}</button>${T.lang === 'ko' ? `<button class="ui-soft" data-a="packs">${ic('cards')}${T`기본 제공 단어장`}</button>` : ''}<button class="ui-soft" data-a="pickFile">${ic('file')}${T`파일 가져오기`}</button><button class="ui-link" data-a="sample">${T`예시 단어장 넣어 보기`}</button></div></div>`;
   const { p } = tally(), n = sum(p), ds = days(), today = ds[C.dayKey(Date.now())] || {}, cf = conf();
   return `${homeTop()}
   <section class="today">${n ? `<p>${T`모든 단어장에서 오늘 볼 카드`}</p><strong class="num">${num(n)}</strong><p>${T`새 카드 ${num(p.fresh.length)} · 복습 ${num(p.review.length + p.learn.length)}`}${today.n ? ` · ${T`오늘 ${num(today.n)}번 외움`}` : ''}</p>${seg('mode', cf.mode, MODES, T`외우는 방법`)}<div class="acts"><button class="ui-main" data-a="study">${ic('cards')}${T`학습하기`}</button></div>`
@@ -560,17 +560,17 @@ function history(c) {
 /* ---------- 추가 ---------- */
 screens.add = () => `<div class="ui-top"><h1 class="ui-title">${T`추가`}</h1></div>${list([
   row('ai', T`AI로 만들기`, { icon: 'spark', note: T`뜻, 발음, 예문까지 채웁니다. 다른 AI에 넣을 요청문도 여기서` }),
-  ...(T.lang === 'ko' ? [row('packs', T`기본제공단어장`, { icon: 'cards', note: T`토익, 여행, 일상 회화, 한국사. 고르면 바로 외울 수 있습니다` })] : []),
+  ...(T.lang === 'ko' ? [row('packs', T`기본 제공 단어장`, { icon: 'cards', note: T`토익, 여행, 일상 회화, 한국사. 고르면 바로 외울 수 있습니다` })] : []),
   row('pickFile', T`파일 가져오기`, { icon: 'file', note: T`엑셀, CSV, JSON, zip, 안키 덱(apkg)` }),
   row('newCard', T`직접 쓰기`, { icon: 'pen' }), row('newDeck', T`빈 단어장 만들기`, { icon: 'plus' })])}
   <h2>${T`파일은 이렇게 만들면 됩니다`}</h2><div class="ui-box"><p class="note">${T`첫 줄에 ${`<b>${T`단어, 뜻, 발음, 예문, 예문뜻, 분류`}</b>`}를 적고 한 줄에 한 단어씩 넣습니다. 단어와 뜻만 있어도 됩니다. 칸 이름이 달라도 넣기 전에 맞출 수 있습니다.`}</p>
   <p class="note" style="margin-top:6px">${T`그림과 소리도 넣으려면 ${`<b>${T`그림`}</b>, <b>${T`소리`}</b>`} 칸에 파일 이름(cat.jpg, cat.mp3)을 적고, 표와 그 파일들을 한꺼번에 고르거나 zip 하나로 묶어 넣으세요.`}</p></div>`;
-/* ---------- 기본제공단어장 ---------- */
+/* ---------- 기본 제공 단어장 ---------- */
 /** 뜻이 한국어라 한국어 화면에서만 보인다. */
 const PACKV = 2; // packs/build.py 의 VERSION 과 같게
 const oldPack = d => d && d.pk && (d.pv || 1) < PACKV;
 const packDeck = id => [...decks.values()].find(d => d.pk === id);
-screens.packs = () => head(T`기본제공단어장`) + list(window.PACKS.map(p => { const d = packDeck(p.id); return row(d ? 'deck' : 'pack', p.name, { data: `data-v="${d ? d.id : p.id}"`, note: p.note, v: d ? T`추가됨` : T`${num(p.cards.length)}장` }); }))
+screens.packs = () => head(T`기본 제공 단어장`) + list(window.PACKS.map(p => { const d = packDeck(p.id); return row(d ? 'deck' : 'pack', p.name, { data: `data-v="${d ? d.id : p.id}"`, note: p.note, v: d ? T`추가됨` : T`${num(p.cards.length)}장` }); }))
   + `<p class="tail" style="margin-top:14px">${T`외국어는 공개된 단어 목록(토익 TSL, NGSL, JLPT, HSK)과 맞춰 보고 골랐습니다. 뜻과 예문은 AI가 썼으니 틀린 곳이 보이면 카드에서 고치세요. 시험 주관 기관의 자료가 아닙니다.`}</p>`;
 /** AI에게 받을 칸. 용어는 칸이 다르고, 일본어와 중국어는 예문마다 읽는 법이 붙는다. */
 const cols = () => { const X = TEXTS[T.lang]; return V.lang === 'none' ? X.colsT : !readable2(V.lang) ? X.cols : X.cols.flatMap((c, i) => i > 4 && i < 10 && i % 2 ? [c, X.exRead + (T.lang === 'en' ? ' ' : '') + (i - 3) / 2] : [c]); }, topics = () => TEXTS[T.lang].topics;

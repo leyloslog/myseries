@@ -196,15 +196,15 @@ const cloudMock = store => ({
     await q.tap('paste'); await page.fill('#k-text', '단어,뜻\nknife,칼\npot,냄비'); await q.tap('readPaste'); await has(q, '2장'); await q.tap('doImport'); await has(q, '주방 도구'); await q.tap('back'); await q.tap('tab', 'add'); await q.tap('ai'); assert.deepEqual(await see(), ['', '', '30', 'talk', '초급']);
     const id = await page.evaluate(() => [...__cards.decks.keys()][0]); await q.tap('back'); await q.tap('tab', 'home'); await q.tap('deck', id); await q.tap('ai'); await page.fill('#k-topic', '주방'); await q.tap('copyPrompt'); assert(/다시 쓰지 않는다: knife, pot/.test(await page.evaluate(() => navigator.clipboard.readText()))); await q.ctx.close();
   });
-  await step('기본제공단어장: 일곱 개 모두 100장 이상, 칸이 차 있고 겹치지 않으며, 넣으면 추가됨으로 바뀐다', async () => {
-    const q = await open(), { page } = q; await q.tap('packs'); await q.shot('60-기본제공단어장'); await q.wide('기본제공단어장');
+  await step('기본 제공 단어장: 일곱 개 모두 100장 이상, 칸이 차 있고 겹치지 않으며, 넣으면 추가됨으로 바뀐다', async () => {
+    const q = await open(), { page } = q; await q.tap('packs'); await q.shot('60-기본 제공 단어장'); await q.wide('기본 제공 단어장');
     const bad = await page.evaluate(() => PACKS.flatMap(p => { const f = new Set(p.cards.map(c => Core.norm(c.f))); return [p.cards.length !== (p.id === 'history' ? 121 : 100) && p.id + ' 장수', f.size !== p.cards.length && p.id + ' 겹침', ...p.cards.filter(c => !c.b || !c.t || (p.id === 'history' ? !c.j || !/\*\*/.test(c.b) || c.b.split('\n').length < 2 : !c.p || !c.i || !c.w || c.e.split('\n').length !== 3 || c.x.split('\n').length !== 3 || /^(ja|zh)/.test(p.id) && c.r.split('\n').length !== 3 || Core.examples(c).some(e => !Core.marks(e[0], c, p.lang).some(m => m[1]))) || /undefined|\|\|/.test(JSON.stringify(c))).map(c => p.id + ' ' + c.f)]; }).filter(Boolean)); assert.deepEqual(bad, []);
     assert.equal(await page.locator('[data-a=pack]').count(), 7);
     for (const id of await page.evaluate(() => PACKS.map(p => p.id))) { await q.tap('pack', id); const N = id === 'history' ? 121 : 100; await has(q, '넣기 전에 확인', N + '장'); if (id === 'ja-travel') await q.shot('61-넣기 전'); await q.tap('doImport'); await has(q, '오늘 새 카드', `아직 안 본 카드 ${N}장 가운데 오늘은 20장`); if (id === 'toeic') await q.shot('62-토익'); if (id === 'history') { await q.tap('study'); await q.tap('show'); await q.shot('63-한국사 답'); await q.tap('quit'); } if (id === 'toeic') { await q.tap('study'); await q.tap('show'); await q.shot('64-토익 답'); await q.tap('quit'); } await q.tap('back'); await q.tap('tab', 'add'); if (id === 'toeic') await q.shot('65-추가'); await q.tap('packs'); }
     assert.equal(await page.locator('[data-a=pack]').count(), 0); assert.equal(await page.evaluate(() => __cards.cards.size), 721); await q.shot('66-모두 추가됨'); await q.tap('back'); await q.tap('tab', 'home'); await q.shot('67-홈'); await q.ctx.close();
     const e = await open({ locale: 'en-US' }); await e.tap('tab', 'add'); assert.equal(await e.page.locator('[data-a=packs]').count(), 0); await e.ctx.close();
   });
-  await step('기본제공단어장: 전에 넣은 단어장은 새 내용을 받고, 외운 기록과 고친 것은 남으며, 되돌릴 수 있다', async () => {
+  await step('기본 제공 단어장: 전에 넣은 단어장은 새 내용을 받고, 외운 기록과 고친 것은 남으며, 되돌릴 수 있다', async () => {
     const q = await open(), { page } = q; for (const id of ['ja-travel', 'history']) { await q.tap('packs'); await q.tap('pack', id); await q.tap('doImport'); await hasNot(q, '새 내용 받기'); await q.tap('back'); await q.tap('tab', 'add'); }
     // 예전 판처럼 되돌려 놓는다
     await page.evaluate(() => { const { cards, decks } = __cards; for (const d of decks.values()) delete d.pv; let n = 0;

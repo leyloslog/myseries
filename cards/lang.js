@@ -454,7 +454,7 @@ for (const [k, ...v] of [
 ['{0}일 연속', '{0}-day streak', '连续 {0} 天', '{0}日連続'],
 ['남은 카드 {0}장', '{0} [card|cards] left', '还剩 {0} 张', '残り{0}枚'],
 ['단어장에 카드를 넣으면 여기에 나옵니다', 'Add cards to a deck and they’ll show up here', '在单词本中添加卡片后会显示在这里', '単語帳にカードを入れるとここに出ます'],
-['기본제공단어장', 'Ready-made decks', '内置单词本', '用意された単語帳'],
+['기본 제공 단어장', 'Ready-made decks', '内置单词本', '用意された単語帳'],
 ['빈칸', 'Blanks', '填空', '穴埋め'],
 ['외운 정도에 맞는 문제를 냅니다. 처음은 뒤집기, 외우는 중은 고르기와 빈칸, 복습은 쓰기까지 섞습니다.', 'Questions fit how well you know a card: flip at first, choice and blanks while learning, typing too in reviews.', '按掌握程度出题：初次翻卡，学习中用选择和填空，复习时加入拼写。', '覚え具合に合わせて出題します。最初はめくる、覚えている途中は選択と穴埋め、復習では書く問題も混ぜます。'],
 ['이름을 보고 내용을 떠올린 뒤 답을 확인합니다.', 'See the name, recall the key points, then check.', '看到名称，回想内容，再核对答案。', '名前を見て内容を思い出し、答えを確かめます。'],
