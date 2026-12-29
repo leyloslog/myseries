@@ -38,7 +38,7 @@ const Media = (() => {
   const n1 = x => { x = +x.toFixed(1); return x === 1 ? 1.1 : x; }; // x가 1인 물건은 저장 형식에서 '지운 것'을 뜻한다
   function spot() { const r = $('#vwrap').getBoundingClientRect(), a = V.locate(r.left + r.width / 2, r.top + r.height * .4); return a || { p: V.pages[0], x: 0, y: 60 }; }
   function put(at, o, ratio) {
-    const p = at.p; if (!V.pages.includes(p)) return null; const T = p.txt, W = Math.min(p.w - 68, T || o.k ? p.w : p.w * .6), w = n1(Math.min(W, p.h * (T ? .5 : .7) / ratio)), H = n1(w * ratio);
+    const p = at.p, R = o.k === 'r'; if (!V.pages.includes(p)) return null; const T = p.txt, W = Math.min(p.w - 68, R && o.im && !T ? Math.max(200, o.src.r[2] * 1.1) : T || o.k && !R ? p.w : p.w * (R ? .72 : .6)), w = n1(R && o.q ? W : Math.min(W, p.h * (T ? .5 : .7) / ratio)), H = n1(R && !o.im ? Cite.tall(o, w) : w * ratio + (R ? Cite.CAP : 0));
     const n = V.make(p, { t: 'i', ...o, w, h: H, x: T ? 34 : n1(clamp(at.x - w / 2, 8, p.w - w - 8)), y: T ? 40 : n1(clamp(at.y - (at.mid ? H / 2 : 0), 6, Math.max(6, p.h - H - 6))) }), ops = [{ p, id: n.id, b: null, a: n }];
     if (!T && !at.mid) for (let i = 0; i < 40; i++) { const u = [...p.objs.values()].find(o => o.t === 'i' && n.x < o.x + o.w && n.x + w > o.x && n.y < o.y + o.h && n.y + H > o.y); if (!u) break; if (u.y + u.h + 10 + H <= p.h) n.y = n1(u.y + u.h + 10); else { if (u.y - H - 10 >= 0) n.y = n1(u.y - H - 10); break; } } // 있던 사진과 겹치면 그 아래에, 자리가 없으면 위에
     if (T) { // 글 노트에서는 쓰던 줄 다음에 한 줄처럼 들어간다
@@ -77,11 +77,11 @@ const Media = (() => {
   function draw(p) {
     if (!p.pics) return; const seen = new Set(), late = [];
     for (const o of p.objs.values()) if (o.t === 'i') {
-      seen.add(o.id); let e = els.get(o.id), y = o.y; const r = row(p, o.id);
+      seen.add(o.id); if (V.it.kind === 'score' && !o.k) Music.photo(o); let e = els.get(o.id), y = o.y; const r = row(p, o.id);
       if (r) { const t = txt(p), k = +t.style.getPropertyValue('--k') || 1; r.style.height = o.h * k + 'px'; const a = r.getBoundingClientRect(), b = p.sheet.getBoundingClientRect(); y = (a.top - b.top) / V.z; if (p.moved && Math.abs(y - o.y) > 1.5) late.push([o, n1(y)]); }
       if (!e || e.parentNode !== p.pics) { e = h('div', { class: 'pic' }); p.pics.append(e); els.set(o.id, e); }
-      const u = src(o.im), key = [o.im, !!u, o.v, o.k].join(); if (e.key !== key) { e.key = key; e.classList.toggle('mov', !!o.k); fill(e, u ? h('img', { src: u, alt: o.v || '사진' }) : !o.k && h('span', {}, '사진을 받는 중'), o.k && h('b', {}, o.v || (o.k === 'y' ? '유튜브 영상' : '동영상'))); }
-      const st = `left:${(V.ml + o.x) * V.z}px;top:${V.mapY(p, y)}px;width:${o.w * V.z}px;height:${o.h * V.z}px`; e.style.cssText = st; e.hidden = p.creases.some(c => y > c.y0 && y < c.y1); knob(p, o, st, e.hidden);
+      const u = src(o.im), key = [o.im, !!u, o.v, o.k, o.k === 'r' && o.q && Math.round(o.w)].join(); if (e.key !== key) { e.key = key; e.classList.toggle('mov', !!o.k && o.k !== 'r'); e.classList.toggle('cref', o.k === 'r'); if (o.k === 'r') Cite.fill(e, o, u); else fill(e, u ? h('img', { src: u, alt: o.v || '사진' }) : !o.k && h('span', {}, '사진을 받는 중'), o.k && h('b', {}, o.v || (o.k === 'y' ? '유튜브 영상' : '동영상'))); }
+      if (o.k === 'r') e.style.cssText = ''; const st = `${o.k === 'r' ? `--cap:${Cite.CAP * V.z}px;` : ''}left:${(V.ml + o.x) * V.z}px;top:${V.mapY(p, y)}px;width:${o.w * V.z}px;height:${o.h * V.z}px`; e.style.cssText = st; e.hidden = p.creases.some(c => y > c.y0 && y < c.y1); knob(p, o, st, e.hidden);
     }
     for (const e of [...p.pics.children]) if (![...seen].some(i => els.get(i) === e)) e.remove();
     $$('[data-pic]', p.over).forEach(e => { if (!seen.has(e.dataset.pic)) { e.remove(); if (on?.id === e.dataset.pic) stop(); } });
@@ -90,7 +90,7 @@ const Media = (() => {
   // 재생 단추, 재생 중인 동영상, 고른 것의 테두리
   function knob(p, o, st, hide) {
     const get = c => $(`.${c}[data-pic="${o.id}"]`, p.over); let b = get('play'), f = get('pbox'), v = get('pvid');
-    if (o.k && !b) {
+    if (o.k && o.k !== 'r' && !b) {
       const a = { class: 'play', data: { pic: o.id }, 'aria-label': (o.v || '영상') + ' 재생' }; b = o.k === 'y' && !phone()?.video ? h('a', { ...a, href: link(o), target: '_blank', rel: 'noopener' }, icon('play'), h('span', {}, '유튜브에서 열기')) : h('button', { type: 'button', ...a, onclick: () => play(p, p.objs.get(o.id)) }, icon('play')); p.over.append(b);
     }
     if (b) { b.style.cssText = `left:${(V.ml + o.x + o.w / 2) * V.z}px;top:calc(${/top:([^;]+)/.exec(st)[1]} + ${o.h * V.z / 2}px)`; b.hidden = hide || !!v; }
@@ -99,10 +99,17 @@ const Media = (() => {
     if (!f) {
       f = h('div', { class: 'pbox', data: { pic: o.id } }, h('i', { class: 'psz', 'aria-label': '크기 바꾸기' })); const inl = !!row(p, o.id);
       f.addEventListener('pointerdown', () => V.hidePop(), true); f.addEventListener('pointerup', () => setTimeout(acts, 0));
-      if (inl) f.addEventListener('pointerdown', e => e.stopPropagation()); else V.drag(f, p, o.id, (c, dx, dy) => ({ x: n1(clamp(c.x + dx, 20 - c.w - V.ml, p.w + V.mr - 20)), y: n1(clamp(c.y + dy, 20 - c.h, p.h - 20)) }));
-      V.drag(f.firstChild, p, o.id, (c, dx, dy) => { const r = c.h / c.w, w = n1(clamp(c.w + (Math.abs(dx) > Math.abs(dy / r) ? dx : dy / r), 40, inl ? p.w - 68 : p.w + V.mr + V.ml)); p.moved = 1; return { w, h: n1(w * r) }; }); p.over.append(f);
+      if (inl) f.addEventListener('pointerdown', e => e.stopPropagation()); else V.drag(f, p, o.id, (c, dx, dy) => ({ x: n1(clamp(c.x + dx, 20 - c.w - V.ml, p.w + V.mr - 20)), y: n1(clamp(c.y + dy, 20 - c.h, p.h - 20)) }), (b, a) => ride(p, b, a));
+      V.drag(f.firstChild, p, o.id, (c, dx, dy) => { const r = c.h / c.w, w = n1(clamp(c.w + (Math.abs(dx) > Math.abs(dy / r) ? dx : dy / r), 40, inl ? p.w - 68 : p.w + V.mr + V.ml)); p.moved = 1; return { w, h: n1(o.k === 'r' && o.q ? Cite.tall(o, w) : w * r) }; }, (b, a) => ride(p, b, a)); p.over.append(f);
     }
     f.style.cssText = st; f.hidden = hide;
+  }
+
+  // 사진 위에 쓴 필기와 음표는 사진을 옮기거나 키울 때 함께 움직인다
+  function ride(p, b, a) {
+    const k = a.w / b.w, X = x => a.x + (x - b.x) * k, Y = y => a.y + (y - b.y) * k; if (p.txt || b.x === a.x && b.y === a.y && k === 1) return []; return [...p.objs.values()].flatMap(o => {
+      if (o.t !== 's' && o.t !== 'g') return []; const q = o.t === 's' ? Ink.pts(o).box : Music.box(o), x = (q[0] + q[2]) / 2, y = (q[1] + q[3]) / 2; if (x < b.x || x > b.x + b.w || y < b.y || y > b.y + b.h) return [];
+      return [{ p, id: o.id, b: o, a: o.t === 'g' ? { ...o, x: n1(X(o.x)), y: +Y(o.y).toFixed(2), z: +(o.z * k).toFixed(3) } : { ...o, w: +(o.w * k).toFixed(2), d: Ink.encode(Ink.pts(o).p.map(v => [X(v[0]), Y(v[1]), v[2]])) } }]; });
   }
 
   // ───────── 고르기
@@ -119,7 +126,7 @@ const Media = (() => {
   }
   function acts() {
     const p = sel?.p, o = p?.objs.get(sel.id), f = o && $(`.pbox[data-pic="${o.id}"]`, p.over); if (!f) return; const r = f.getBoundingClientRect(), a = (n, g) => h('button', { type: 'button', onclick: () => { V.hidePop(); g(); } }, n), inl = !!row(p, o.id), W = inl ? p.w - 68 : p.w - 24;
-    V.pop((r.left + r.right) / 2, r.bottom, h('div', { class: 'acts' }, o.k && a('이름', () => name(p, o)), o.k === 'y' && phone()?.video && h('a', { href: link(o), target: '_blank', rel: 'noopener' }, '유튜브에서 열기'), inl && [a('위로', () => shift(-1)), a('아래로', () => shift(1))], Math.abs(o.w - W) > 2 && a('쪽 너비로', () => { p.moved = 1; V.edit(p, p.objs.get(o.id), { x: inl ? 34 : 12, w: W, h: n1(W * o.h / o.w), ...(!inl && { y: n1(clamp(o.y, 0, Math.max(0, p.h - W * o.h / o.w))) }) }); acts(); }), a('지우기', drop)));
+    V.pop((r.left + r.right) / 2, r.bottom, h('div', { class: 'acts' }, V.it.kind === 'score' && !o.k && [a('악보 그리기', () => Pad.open([{ p, o: o.id }])), a('여러 개 고르기', () => Pad.choose({ p, o: o.id })), a('키와 송폼', () => Song.start(p, [[p.key, o.id]]))], o.k === 'r' && a('논문 보기', () => Cite.open(o.src.i, o.src)), o.k && o.k !== 'r' && a('이름', () => name(p, o)), o.k === 'y' && phone()?.video && h('a', { href: link(o), target: '_blank', rel: 'noopener' }, '유튜브에서 열기'), inl && [a('위로', () => shift(-1)), a('아래로', () => shift(1))], Math.abs(o.w - W) > 2 && a('쪽 너비로', () => { p.moved = 1; const b = p.objs.get(o.id), H = n1(o.k === 'r' && o.q ? Cite.tall(o, W) : W * o.h / o.w), a = { ...b, x: inl ? 34 : 12, w: W, h: H, ...(!inl && { y: n1(clamp(o.y, 0, Math.max(0, p.h - H))) }) }; V.apply([{ p, id: o.id, b, a }, ...ride(p, b, a)]); acts(); }), a('지우기', drop)));
   }
   function name(p, o) { const i = h('input', { id: 'pname', value: o.v || '', placeholder: '이름', enterKeyHint: 'done' }), go = () => { m.done(); const c = p.objs.get(o.id); if (c) V.edit(p, c, { v: i.value.trim() }); }, m = modal('영상 이름', i, [btn('저장', go, 'primary')]); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); }; i.focus(); }
 
@@ -134,6 +141,7 @@ const Media = (() => {
 
   // ───────── 내보내기
   async function card(o) { // 한 장의 그림으로
+    if (o.k === 'r') return Cite.card(o);
     const u = src(o.im); if (!o.k) return u || null; const m = await load(u), c = document.createElement('canvas'), k = Math.min(3, 1200 / o.w), g = c.getContext('2d'); c.width = Math.round(o.w * k); c.height = Math.round(o.h * k); g.scale(k, k); g.fillStyle = '#1c1c1e'; g.fillRect(0, 0, o.w, o.h); if (m) g.drawImage(m, 0, 0, o.w, o.h);
     const x = o.w / 2, y = o.h / 2, r = Math.min(24, o.h / 5); g.fillStyle = '#000000a0'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - r * .3, y - r * .45); g.lineTo(x + r * .5, y); g.lineTo(x - r * .3, y + r * .45); g.fill(); g.font = '600 11px "Pretendard Variable",sans-serif'; g.fillStyle = '#fff'; g.shadowBlur = 4; g.shadowColor = '#000'; g.fillText(o.v || (o.k === 'y' ? '유튜브 영상' : '동영상'), 10, o.h - 10, o.w - 20); return c.toDataURL('image/jpeg', .85);
   }
@@ -152,19 +160,20 @@ const Media = (() => {
     const at = where || spot(), box = h('div', { class: 'paste', id: 'pbx', contentEditable: 'true', role: 'textbox', 'aria-label': '유튜브 주소나 사진 붙여넣기', data: { ph: '유튜브 주소, 또는 복사한 사진을 붙여넣기' } }), go = () => { const s = box.textContent; if (!s.trim()) return box.focus(); if (!tube(s)) return toast('유튜브 주소를 찾지 못했습니다'); m.done(); words(s, at); };
     box.addEventListener('paste', e => { e.preventDefault(); e.stopPropagation(); const f = [...e.clipboardData.files].filter(f => isPic(f) || isMov(f)), s = e.clipboardData.getData('text/plain'); if (f.length) { m.done(); insert(f, at); } else if (tube(s)) { m.done(); words(s, at); } else if (s) box.textContent = s; else toast('붙여넣을 사진이나 주소가 없습니다'); }); box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
     const read = async () => { const r = await phone().paste().catch(() => null); if (r?.image) { m.done(); insert([new File([await (await fetch(r.image)).blob()], '사진.jpg', { type: 'image/jpeg' })], at); } else if (r?.text && tube(r.text)) { m.done(); words(r.text, at); } else toast('복사해 둔 사진이나 유튜브 주소가 없습니다'); };
-    const m = modal('사진·영상 넣기', h('div', { class: 'steps' }, btn('사진·동영상 고르기', () => choose(l => { m.done(); insert(l, at); }), 'primary'), h('h3', {}, '유튜브 주소나 복사한 사진'), box, h('p', { class: 'dim' }, phone()?.video ? '유튜브는 앱 안에서 바로 재생됩니다. 인터넷이 필요합니다.' : 'Claude 화면에서는 바깥 재생기가 막혀 있어, 유튜브는 누르면 유튜브로 열립니다. 넣은 동영상 파일은 쪽에서 바로 재생됩니다.')), [phone()?.paste && btn('붙여넣기', read), btn('넣기', go)]);
+    const m = modal(where ? '사진·영상 넣기' : '유튜브·붙여넣기', h('div', { class: 'steps' }, where && [btn('사진·동영상 고르기', () => choose(l => { m.done(); insert(l, at); }), 'primary'), h('h3', {}, '유튜브 주소나 복사한 사진')], box), [phone()?.paste && btn('붙여넣기', read), btn('넣기', go, where ? '' : 'primary')]); if (!where) box.focus();
   }
   function init() {
     const R = $('#reader'), L = $('#library'), over = e => { if ([...e.dataTransfer?.types || []].some(t => t === 'Files' || t === 'text/uri-list')) { e.preventDefault(); document.body.classList.add('dropping'); } }, out = () => document.body.classList.remove('dropping');
     for (const w of [R, L]) { w.addEventListener('dragover', over); w.addEventListener('dragleave', e => { if (!w.contains(e.relatedTarget)) out(); }); }
     L.addEventListener('drop', e => { e.preventDefault(); out(); if (e.dataTransfer.files.length) Lib.take([...e.dataTransfer.files]); });
-    R.addEventListener('drop', async e => { e.preventDefault(); out(); const f = [...e.dataTransfer.files], s = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain'), q = V.locate(e.clientX, e.clientY), at = q ? { ...q, mid: true } : spot(); if (!f.length) return words(s, at) || toast('사진, 동영상, PDF 파일이나 유튜브 주소를 놓을 수 있습니다'); const rest = await insert(f, at); if (rest.length) Lib.take(rest); });
+    R.addEventListener('drop', async e => { e.preventDefault(); out(); const f = [...e.dataTransfer.files], s = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain'), q = V.locate(e.clientX, e.clientY), at = q ? { ...q, mid: true } : spot(); if (!f.length) return words(s, at) || toast('사진, 동영상, PDF 파일이나 유튜브 주소를 놓을 수 있습니다'); const rest = await insert(f, at); if (rest.length) Lib.drop(rest); });
     document.addEventListener('paste', async e => {
       if (e.defaultPrevented || $('dialog[open]')) return; const t = e.target, typing = t.closest?.('input,textarea,[contenteditable]'), f = [...e.clipboardData?.files || []], open = !R.hidden && V.it; if (typing && !t.closest('.tx,.tbox')) return;
-      if (f.length) { e.preventDefault(); if (!open) return Lib.take(f); const p = t.closest('.tx,.tbox') && V.pages.find(p => p.el?.contains(t)), rest = await insert(f, p?.txt ? { p, x: 0, y: 0 } : undefined); if (rest.length) Lib.take(rest); }
+      if (f.length) { e.preventDefault(); if (!open) return Lib.take(f); const p = t.closest('.tx,.tbox') && V.pages.find(p => p.el?.contains(t)), rest = await insert(f, p?.txt ? { p, x: 0, y: 0 } : undefined); if (rest.length) Lib.drop(rest); }
       else if (open && !typing && words(e.clipboardData.getData('text/plain'))) e.preventDefault();
     });
   }
-  return { tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
+  async function cite(o, c, at = spot()) { const n = put(at, { k: 'r', ...o, ...(c && { im: keep(c) }) }, c ? c.height / c.width : 1); if (n) { V.goto({ p: at.p.key, y: Math.max(0, n.y - 60) }); toast('노트에 넣었습니다. 누르면 논문의 그 자리가 열리고, 길게 누르면 옮기거나 지웁니다.', ['되돌리기', () => V.undo()]); } return n; }
+  return { cite, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Media;

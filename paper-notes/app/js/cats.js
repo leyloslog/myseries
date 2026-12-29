@@ -10,7 +10,7 @@ const Cats = (() => {
   // 이미 만든 카테고리에 틀의 고르는 칸이 빠져 있으면 알려 준다: [틀 번호, 빠진 칸 이름들]
   const lack = c => { if (!c || c.nop) return null; const i = FORMS.findIndex((x, i) => i && (IS[i].test(c.name) || x[3].length > 2 && x[3].filter(([n, , was]) => c.f.some(y => y[1] === n || y[1] === was)).length > x[3].length / 2)); if (i < 1) return null; const l = FORMS[i][4].map(x => x[0]).filter(n => !(c.p || []).some(x => x[1] === n)); return l.length ? [i, l] : null; };
   const START = [['', '글'], ['todo', '체크리스트'], ['num', '번호'], ['li', '글머리']], split = s => [...new Set(String(s || '').split(/[,\n]/).map(x => x.trim()).filter(Boolean))];
-  const PICK = ['folder', 'flask', 'clip', 'case', 'cal', 'pen', 'heart', 'star'];
+  const PICK = 'folder flask dna scope pill syringe steth pulse drop tooth clip case cal pen book bulb code calc mic camera globe chat people church music leaf paw plane pin cup cook cart coin gym trophy mark flag key sun palette build law heart star'.split(' ');
   const count = s => Store.live().filter(i => spaceOf(i.kind) === s).length;
   const chips = (a, cur, f, label) => h('div', { class: 'chips', role: 'group', 'aria-label': label }, a.map(([v, n]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': v === cur, onclick: () => f(v) }, n)));
   // 고를 것이 많으면 한 줄에 넣지 않고 여러 줄로 놓는다

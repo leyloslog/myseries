@@ -20,7 +20,7 @@ const { parse, text, plain } = require('../app/js/doc.js');
   await step('임상노트 틀: 과·교수를 고르고, 준비는 체크리스트로 시작한다', async () => {
     await p.click('#bmore'); assert.doesNotMatch(await p.textContent('.menu'), /고르기/); await p.click('.menu >> text=카테고리 편집'); await p.click('text=새 카테고리 만들기'); await p.click('.modal .chip >> text=임상노트'); assert.equal(await p.inputValue('#catname'), '임상노트'); assert.deepEqual(await p.$$eval('.cp', a => a.map(x => x.value)), ['종류', '과', '수술·검사명', '교수', '걸린 시간(분)']); await shot('cat'); await p.click('.modal footer .primary');
     await p.click('.welcome >> text=빈 노트 만들기'); await p.fill('#nbt', '폐엽절제술 참관'); await p.click('text="만들기"'); await until(() => V.pages[0] && document.querySelector('.dtitle'));
-    assert.deepEqual(await p.$$eval('.dsec h2', a => a.map(x => x.textContent)), ['개요', '준비', '과정', '소견·결과', '배운 점', '다음에 주의할 점']);
+    assert.deepEqual(await p.$$eval('.dsec h2', a => a.map(x => x.textContent)), ['개요', '준비', '과정', '소견·결과', '배운 점', '다음에 주의할 점', '참고 논문']);
     await p.click('#doc [aria-label="과"]'); await p.click('.menu .chip >> text=흉부외과'); await p.click('#doc [aria-label="교수"]'); await p.fill('.menu input', '김교수'); await p.click('.menu >> text=넣기'); await until(() => V.it.p && Object.values(V.it.p).join() === '흉부외과,김교수'); assert.equal(await p.locator('.dsec:has-text("준비") .ck').count(), 1);
   });
   await step('체크리스트 쓰기: 줄을 바꾸면 이어지고, 빈 줄에서 끝나고, 눌러서 끝낸다', async () => {
@@ -85,7 +85,7 @@ const { parse, text, plain } = require('../app/js/doc.js');
     await end(); await q.click('#tools >> text=펜'); await end(); await q.tap('#addpg'); await q.tap('.menu >> text=필기 노트'); await un(() => V.pages.length === 3); const [a, , z] = await keys();
     await q.evaluate(k => V.goto({ p: k, y: 100 }), a); await q.click('#bnote'); await shot('addbox', q); await q.click('.nbox >> text=이 쪽 뒤에 쪽 추가'); await q.click('.menu >> text=필기 노트'); await un(() => V.pages.length === 4); const k4 = await keys(); assert.equal(k4[0], a); assert.equal(k4[3], z); await un(() => document.querySelector('#bpage').textContent === '2/4');
     const g = await q.evaluate(() => { const b = document.querySelector('#addpg').getBoundingClientRect(), p = V.pages.at(-1), c = document.querySelector('#content').getBoundingClientRect(); return [b.top - c.top - p.top - p.vh, c.bottom - b.bottom]; }); assert(g[0] > 8 && g[1] > 16, g.join());
-    await q.click('#bmoreR'); await q.click('.menu >> text=이 쪽 지우기'); await un(() => V.pages.length === 3); assert.deepEqual(await keys(), [a, k4[2], z]);
+    await q.click('#bmoreR'); await q.click('.menu >> text=쪽 편집'); await shot('sub', q); await q.click('.menu >> text=이 쪽 지우기'); await un(() => V.pages.length === 3); assert.deepEqual(await keys(), [a, k4[2], z]);
     await q.waitForTimeout(400); await q.reload(); await un(() => V.pages.length === 3); assert.deepEqual(await keys(), [a, k4[2], z]); assert.deepEqual(q.errors, []); await c2.close();
   });
   await step('화면 오류 없음', async () => assert.deepEqual(p.errors, []));

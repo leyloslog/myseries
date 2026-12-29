@@ -126,7 +126,8 @@ const Sheet = (() => {
     await document.fonts?.ready; const w = a + p.w + b, k = Math.min(3, Math.sqrt(12e6 / (w * p.h))), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(p.h * k); const g = c.getContext('2d'); g.setTransform(k, 0, 0, k, a * k, 0); paint(g, p, what); const url = c.toDataURL('image/png'); c.width = 0; return { url, w, h: p.h };
   }
   const has = (p, t) => t === 'b' ? is(p) && !!p.objs.get('body')?.v : [...p.objs.values()].some(o => o.t === 't' && o.v);
+  const cited = o => o.q ? `> ${o.q}\n> (${o.v})` : `[논문${o.im ? ' 캡처' : ''}] ${o.v}`;
   // 정리.md에 넣을 글
-  const text = p => [is(p) && p.objs.get('body')?.v?.replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'y' ? `[${o.v || '유튜브 영상'}](${Media.link(o)})` : o?.k ? `[동영상] ${o.v || ''}` : '[사진]'; }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v).sort((a, b) => a.y - b.y).map(o => o.v)].filter(Boolean).join('\n\n');
-  return { SIZE, is, basic, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, forget: id => boxes.delete(id) };
+  const text = p => [is(p) && p.objs.get('body')?.v?.replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'r' ? cited(o) : o?.k === 'y' ? `[${o.v || '유튜브 영상'}](${Media.link(o)})` : o?.k ? `[동영상] ${o.v || ''}` : '[사진]'; }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v || o.k === 'r' && !is(p)).sort((a, b) => a.y - b.y).map(o => o.k === 'r' ? cited(o) : o.v)].filter(Boolean).join('\n\n');
+  return { SIZE, is, basic, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, input: () => boxes.get(sel?.id)?.ta, forget: id => boxes.delete(id) };
 })();

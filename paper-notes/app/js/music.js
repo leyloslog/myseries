@@ -70,25 +70,45 @@ const Music = (() => {
     if (!p.n) { const l = []; if (V.it.paper === 'staff' && !p.txt) for (let y = 30; y + 28 < p.h; y += 74) l.push({ y, s: 7 }); return l; }
     const c = p.sheet && $('.base', p.sheet); if (p.staves || !c?.width || p.creases.length) return p.staves || []; return p.staves = scan(c, p.w);
   }
-  function scan(c, w) {
+  // 가로로 길게 이어진 어두운 줄 다섯 개를 찾는다. 사진은 밝기가 고르지 않고 조금 기울어 있으므로, 둘레보다 어두운지를 보고 기울기를 먼저 맞춘다
+  function scan(c, w, photo) {
     try {
-      const W = Math.min(1400, c.width), H = Math.round(c.height * W / c.width), t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data; t.width = 0; const rows = [], out = [], k = w / W;
-      for (let y = 0; y < H; y++) { let run = 0, best = 0, miss = 0; for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (d[i] + d[i + 1] + d[i + 2] < 600) { run++; miss = 0; } else if (++miss > 3) { best = Math.max(best, run); run = 0; } } if (Math.max(best, run) > W * .3) { const l = rows.at(-1); if (l && y - l[1] <= 1) l[1] = y; else rows.push([y, y]); } }
-      const Y = rows.map(r => (r[0] + r[1] + 1) / 2); for (let i = 0; i + 4 < Y.length;) { const s = (Y[i + 4] - Y[i]) / 4, ok = s * k > 2.5 && s * k < 20 && [1, 2, 3].every(j => Math.abs(Y[i + j] - Y[i] - j * s) < Math.max(1.2, s * .15)); if (ok) { out.push({ y: Y[i] * k, s: s * k }); i += 5; } else i++; } return out;
+      const W = Math.min(1400, c.width), H = Math.round(c.height * W / c.width), t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.drawImage(c, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data; t.width = 0;
+      const dark = new Uint8Array(W * H); if (!photo) for (let i = 0; i < dark.length; i++) dark[i] = d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < 600; else {
+        const S = 24, bw = Math.ceil(W / S), bh = Math.ceil(H / S), sum = new Float64Array(bw * bh), n = new Uint32Array(bw * bh), L = i => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const b = (y / S | 0) * bw + (x / S | 0); sum[b] += L(y * W + x); n[b]++; }
+        const avg = sum.map((v, b) => { const x = b % bw, y = b / bw | 0; let s = 0, m = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (x + i >= 0 && x + i < bw && y + j >= 0 && y + j < bh) { s += sum[(y + j) * bw + x + i]; m += n[(y + j) * bw + x + i]; } return s / m; }); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dark[y * W + x] = L(y * W + x) < avg[(y / S | 0) * bw + (x / S | 0)] * .86;
+      }
+      const find = a => {
+        const rows = [], out = [], k = w / W; for (let y = 0; y < H; y++) { let run = 0, best = 0, miss = 0; for (let x = 0; x < W; x++) { const q = Math.round(y + a * x), i = q * W + x; if (q >= 0 && q < H && (dark[i] || photo && (q > 0 && dark[i - W] || q < H - 1 && dark[i + W]))) { run++; miss = 0; } else if (++miss > (photo ? 6 : 3)) { best = Math.max(best, run); run = 0; } } if (Math.max(best, run) > W * .3) { const l = rows.at(-1); if (l && y - l[1] <= 1) l[1] = y; else rows.push([y, y]); } }
+        const Y = rows.map(r => (r[0] + r[1] + 1) / 2); for (let i = 0; i + 4 < Y.length;) { const s = (Y[i + 4] - Y[i]) / 4, ok = s / W > .0042 && s / W < .0336 && [1, 2, 3].every(j => Math.abs(Y[i + j] - Y[i] - j * s) < Math.max(1.2, s * (photo ? .22 : .15))); if (ok) { out.push({ y: Y[i] * k, s: s * k, k: a }); i += 5; } else i++; } return out;
+      };
+      if (!photo) return find(0);
+      // 기울기: 기울여 센 줄마다의 어두운 점이 가장 뚜렷하게 모이는 각도
+      let a = 0, top = -1; const step = 3, score = a => { const n = new Float64Array(H); let v = 0; for (let x = 0; x < W; x += step) for (let y = 0; y < H; y++) if (dark[y * W + x]) { const q = Math.round(y - a * x); if (q >= 0 && q < H) n[q]++; } for (const c of n) v += c * c; return v; }; for (let q = -.07; q <= .0701; q += .005) { const v = score(q); if (v > top) { top = v; a = q; } } const mid = a; for (let q = mid - .004; q <= mid + .0041; q += .001) { const v = score(q); if (v > top) { top = v; a = q; } }
+      const l = find(+a.toFixed(4)); return l.length ? l : find(0);
     } catch { return []; }
   }
-  const near = (p, y) => { let b = null, bd = 1e9; for (const s of staves(p)) { const d = Math.abs(y - s.y - 2 * s.s); if (d < bd) { bd = d; b = s; } } return b && bd < b.s * 6.2 ? b : null; };
-  const mid = s => s.y + 2 * s.s, step = (s, y) => Math.round((mid(s) - y) / s.s * 2);
-  const clefShift = (p, s, x) => { const c = [...p.objs.values()].filter(o => o.t === 'g' && CAT[o.k] === 'clef' && o.x < x && Math.abs(o.y - mid(s)) < s.s * 3).sort((a, b) => b.x - a.x)[0]; return c?.k === 'F' ? -2 : c?.k === 'C' ? -1 : 0; };
+  // 사진에서 찾은 오선. 사진 너비를 1로 본 값으로 기억해 두어, 사진을 옮기거나 키워도 다시 찾지 않는다
+  const PH = new Map(), scale = (o, l) => l.map(s => ({ y: o.y + s.y * o.w, s: s.s * o.w, k: s.k, x0: o.x }));
+  function photo(o) {
+    if (!o.im) return Promise.resolve([]); const c = PH.get(o.im); if (c) return c.then(l => scale(o, l)); const f = (async () => { const m = await Media.load(Media.src(o.im)); if (!m) { PH.delete(o.im); return []; } const l = scan(m, 1, true); f.list = l; return l; })(); PH.set(o.im, f); return f.then(l => scale(o, l));
+  }
+  const onPhoto = (p, x, y) => [...p.objs.values()].reverse().find(o => o.t === 'i' && !o.k && x > o.x - 4 && x < o.x + o.w + 4 && y > o.y - 4 && y < o.y + o.h + 4);
+  /** 화면에 떠 있지 않은 쪽도 오선을 찾아 둔다 */
+  const ready = (p, c) => { if (p.n && !p.staves && c) p.staves = scan(c, p.w); return staves(p); };
+  const yAt = (s, x) => s.y + (s.k || 0) * (x - (s.x0 || 0));
+  const near = (p, y, x) => { const o = onPhoto(p, x, y); if (o) photo(o); const own = o && PH.get(o.im)?.list; let b = null, bd = 1e9; for (const s of o ? scale(o, own || []) : staves(p)) { const d = Math.abs(y - yAt(s, x) - 2 * s.s); if (d < bd) { bd = d; b = s; } } return b && bd < b.s * 6.2 ? b : null; };
+  const mid = (s, x) => yAt(s, x) + 2 * s.s, step = (s, y, x) => Math.round((mid(s, x) - y) / s.s * 2);
+  const clefShift = (p, s, x) => { const c = [...p.objs.values()].filter(o => o.t === 'g' && CAT[o.k] === 'clef' && o.x < x && Math.abs(o.y - mid(s, o.x)) < s.s * 3).sort((a, b) => b.x - a.x)[0]; return c?.k === 'F' ? -2 : c?.k === 'C' ? -1 : 0; };
   // 놓을 자리를 종류에 맞게 맞춘다: 음표와 임시표는 줄과 칸, 음자리표·박자·쉼표·마디줄은 정해진 높이, 나머지는 누른 자리
   function seat(p, o, x, y) {
-    const c = CAT[o.k], s = near(p, y), a = { ...o, x: at(x), y: +y.toFixed(2) }; delete a.l; if (!s) return a; a.z = +s.s.toFixed(2);
-    if (c === 'note' || c === 'acc') { const l = clamp(step(s, y), -12, 12); if (c === 'note') a.l = l; a.y = +(mid(s) - l * s.s / 2).toFixed(2); }
-    else if (['clef', 'time', 'key', 'rest', 'bar'].includes(c)) { a.y = +(mid(s) - (c === 'bar' ? -4 : HOME[o.k] || 0) * s.s / 2).toFixed(2); if (c === 'key') a.v = clefShift(p, s, x); } return a;
+    const c = CAT[o.k], s = near(p, y, x), a = { ...o, x: at(x), y: +y.toFixed(2) }; delete a.l; if (!s) return a; a.z = +s.s.toFixed(2);
+    if (c === 'note' || c === 'acc') { const l = clamp(step(s, y, x), -12, 12); if (c === 'note') a.l = l; a.y = +(mid(s, x) - l * s.s / 2).toFixed(2); }
+    else if (['clef', 'time', 'key', 'rest', 'bar'].includes(c)) { a.y = +(mid(s, x) - (c === 'bar' ? -4 : HOME[o.k] || 0) * s.s / 2).toFixed(2); if (c === 'key') a.v = clefShift(p, s, x); } return a;
   }
   // 새로 놓기. 손끝이 음표 머리(기호는 가운데)에 오게 한다. 같은 자리의 다른 높이는 화음으로 줄을 맞춘다
   function fresh(p, x, y) {
-    const { k, z, c } = pen(), N = NOTE[k], s = near(p, y), q = s?.s || z, o = { t: 'g', k, z: q, c: c || '#000000', x: 0, y: 0 }; if (N?.[2] > 1) o.v = Array(N[2]).fill(0);
+    const { k, z, c } = pen(), N = NOTE[k], s = near(p, y, x), q = s?.s || z, o = { t: 'g', k, z: q, c: c || '#000000', x: 0, y: 0 }; if (N?.[2] > 1) o.v = Array(N[2]).fill(0);
     const b = box(o), a = seat(p, o, x - (N ? .6 * q : (b[0] + b[2]) / 2), N || s && !['dyn', 'sign'].includes(CAT[k]) ? y : y - (b[1] + b[3]) / 2);
     if (N?.[2] === 1) for (const e of p.objs.values()) if (e.t === 'g' && NOTE[e.k]?.[2] === 1 && Math.abs(e.x - a.x) < q * .7 && Math.abs(e.y - a.y) < q * 5) { a.x = e.x; if (e.k !== 'w') a.f = isUp(e) ? 'u' : 'd'; break; } return a;
   }
@@ -96,7 +116,7 @@ const Music = (() => {
   // 끌어서 옮기기. 이어진 음표의 둘째부터는 그 음의 높이만 바뀐다
   function shift(p, o, dx, dy, i = 0) {
     if (i) { const v = [...o.v]; v[i] = clamp(v[i] - Math.round(dy / o.z * 2), -9, 9); return { ...o, v }; }
-    const c = CAT[o.k]; if (o.l == null && c === 'note' && !near(p, o.y + dy)) return { ...o, x: at(o.x + dx), y: +(o.y + dy).toFixed(2) }; return seat(p, o, o.x + dx, clamp(o.y + dy, 0, p.h));
+    const c = CAT[o.k]; if (o.l == null && c === 'note' && !near(p, o.y + dy, o.x + dx)) return { ...o, x: at(o.x + dx), y: +(o.y + dy).toFixed(2) }; return seat(p, o, o.x + dx, clamp(o.y + dy, 0, p.h));
   }
   const nudge = (p, o, i, n) => i ? shift(p, o, 0, -n * o.z / 2, i) : { ...o, y: +(o.y - n * o.z / 2).toFixed(2), ...(o.l == null ? {} : { l: o.l + n }) };
   const isUp = o => { const v = o.v || [0]; return o.f ? o.f === 'u' : o.l == null ? true : 2 * o.l + Math.max(...v) + Math.min(...v) < 0; };
@@ -110,11 +130,11 @@ const Music = (() => {
     const o = { k, x: 0, y: 0, z: 1, c: '', v: NOTE[k]?.[2] > 1 ? Array(NOTE[k][2]).fill(0) : undefined }, b = box(o), w = b[2] - b[0], h1 = b[3] - b[1], z = Math.min(H / Math.max(h1, 3.6), 34 / w), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), e = document.createElementNS(s.namespaceURI, 'path'); let d = ''; const F = v => +v.toFixed(2);
     trace(o, (c, ...n) => { if (c !== 'f') d += { m: 'M', l: 'L', c: 'C', h: 'Z' }[c] + n.map(F).join(' '); }); s.setAttribute('viewBox', [b[0], b[1], w, h1].map(F).join(' ')); s.setAttribute('width', F(w * z)); s.setAttribute('height', F(h1 * z)); s.setAttribute('aria-hidden', 'true'); s.classList.add('gly'); e.setAttribute('d', d); s.append(e); return s;
   }
-  function opts(again) {
-    const P = pen(), C = CATS.find(c => c[0] === P.cat) || CATS[0], free = V.pages.length > 0 && V.cur && !staves(V.cur).length;
+  function opts(again, pad, none) {
+    const P = pen(), C = CATS.find(c => c[0] === P.cat) || CATS[0], free = pad ? none : V.pages.length > 0 && V.cur && !staves(V.cur).length;
     return [h('button', { type: 'button', class: 'mcat', 'aria-haspopup': 'true', onclick: e => menu(e.currentTarget, CATS.map(([c, n, l]) => ({ label: n, on: c === C[0], do: () => { P.cat = c; P.k = l[c === 'note' ? 2 : 0][0]; again(); } }))) }, C[1], icon('down')),
       h('div', { class: 'mus', role: 'group', 'aria-label': C[1] }, C[2].map(([k, n]) => h('button', { type: 'button', title: n, 'aria-label': n, 'aria-pressed': k === P.k, onclick: () => { P.k = k; again(); } }, glyph(k)))),
       free && segs([[5, '작게'], [7, '보통'], [9, '크게']], P.z, z => { P.z = z; again(); }, '크기')];
   }
-  return { draw, trace, box, hit, find, fresh, place, shift, seat, edits, staves, opts, parts, NAME, CATS, isNote: k => !!NOTE[k] };
+  return { draw, trace, box, hit, find, fresh, place, shift, seat, edits, staves, photo, ready, opts, parts, NAME, CATS, isNote: k => !!NOTE[k] };
 })();

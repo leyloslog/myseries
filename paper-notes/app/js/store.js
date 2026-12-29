@@ -138,14 +138,14 @@ const Store = (() => {
     if (native) return;
     if (!assets) { it.local = 1; putItem(it); return; }
     if (buf.byteLength > LIMIT) { it.local = 2; putItem(it); return; }
-    try { const r = await assets.upload(new Blob([buf], { type: 'application/pdf' }), { type: 'application/pdf' }); it.asset = r.id; delete it.local; putItem(it); }
+    try { const r = await assets.upload(new Blob([buf], { type: 'application/pdf' }), { type: 'application/pdf' }); const was = it.asset; it.asset = r.id; if (was) it.av = r.id; delete it.local; L.set('misc', 'ver|' + it.id, r.id).catch(() => {}); putItem(it); if (was) assets.delete(was).catch(() => {}); }
     catch (e) { it.local = 1; putItem(it); toast('원본 PDF를 계정에 올리지 못했습니다(' + (e?.message || e?.code || '오류') + '). 이 기기에만 저장됩니다.'); }
   }
   async function getPDF(it) {
-    const b = await L.get('blobs', it.id).catch(() => null); if (b) return b;
+    const b = await L.get('blobs', it.id).catch(() => null), old = b && it.av && !it.local && !native && await L.get('misc', 'ver|' + it.id).catch(() => it.av) !== it.av; if (b && !old) return b;
     if (!it.asset || native) return null;
-    const r = await fetch('/_blob/' + it.asset); if (!r.ok) throw new Error('원본을 불러오지 못했습니다 (' + r.status + ')');
-    const buf = await r.arrayBuffer(); L.set('blobs', it.id, buf).catch(() => {}); return buf;
+    const r = await fetch('/_blob/' + it.asset).catch(e => { if (b) return null; throw e; }); if (!r?.ok) { if (b) return b; throw new Error('원본을 불러오지 못했습니다 (' + r.status + ')'); }
+    const buf = await r.arrayBuffer(); if (old) for (const k of ['sizes|', 'thumb|']) await L.del('misc', k + it.id).catch(() => {}); L.set('blobs', it.id, buf).then(() => it.av && L.set('misc', 'ver|' + it.id, it.av)).catch(() => {}); return buf;
   }
   // ── 동영상 원본. 자료의 media에 { f 이름, m 형식, as 계정에 올린 이름 }을 적어 둔다
   async function putMedia(it, f, blob, type = blob.type || 'video/mp4') {
@@ -159,7 +159,7 @@ const Store = (() => {
   }
   const dropFile = async m => { await L.del('blobs', m.f).catch(() => {}); if (m.as && assets) await assets.delete(m.as).catch(() => {}); };
   async function dropMedia(it, f) { const m = (it.media || []).find(x => x.f === f); if (!m) return; it.media = it.media.filter(x => x !== m); putItem(it); await dropFile(m); }
-  const live = () => [...items.values()].filter(i => !i.del && !['settings', 'word', 'cat'].includes(i.kind));
+  const live = () => [...items.values()].filter(i => !i.del && !['settings', 'word', 'cat', 'grp', 'conti'].includes(i.kind));
   const settings = () => items.get('settings') || { id: 'settings', kind: 'settings', topics: [], research: '' };
   return { init, items, live, settings, putItem, removeItem, openAnn, readAnn, writeAnn, putPDF, getPDF, putMedia, getMedia, dropMedia, state, onchange: f => subs.add(f), misc: L, mergeAnn };
 })();

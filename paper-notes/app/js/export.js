@@ -45,7 +45,7 @@ const Exp = (() => {
   async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '나의 노트 문헌 ' + today()); }
 
   function notesText(i, quotes, memos, rf, wrote = []) {
-    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', i.kind === 'score' && b.key ? `- 키: ${b.key}` : '', i.kind === 'score' && i.form?.length ? `- 곡의 흐름: ${Song.text(i)}` : '', ''];
+    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', i.kind === 'score' && Song.text(i) ? `- 키와 송폼:\n  - ${Song.text(i)}` : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
     for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', i.f?.[k] || '(비어 있음)', '');
     if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
@@ -66,11 +66,11 @@ const Exp = (() => {
   }
   const inv = m => { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-  async function annotated(src, pages, it) {
+  async function annotated(src, pages, it, part) {
     const P = PDFLib, doc = src ? await P.PDFDocument.load(src.slice(0), { updateMetadata: false }) : await P.PDFDocument.create(), pj = src ? await V.loadPDF(src) : null;
     if (src) {
       const orig = doc.getPages(); pages.forEach(p => { p._pg = p.n ? orig[p.n - 1] : null; });
-      if (it.order) { // 쪽 순서를 바꿨으면 원본 쪽을 모두 떼어 새 순서로 붙인다. 묶음에서 물려받던 값은 쪽에 직접 적어 둔다
+      if (it.order || part) { // 쪽 순서를 바꿨으면 원본 쪽을 모두 떼어 새 순서로 붙인다. 묶음에서 물려받던 값은 쪽에 직접 적어 둔다
         for (const g of orig) for (const k of ['Resources', 'MediaBox', 'CropBox', 'Rotate']) { const n = P.PDFName.of(k), v = g.node.getInheritableAttribute(n); if (v) g.node.set(n, v); }
         while (doc.getPageCount()) doc.removePage(doc.getPageCount() - 1); pages.filter(p => p.n).forEach(p => doc.addPage(p._pg));
       }
@@ -98,10 +98,11 @@ const Exp = (() => {
       for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'g') { L.push(fillC(o.c)); Music.trace(o, (c, ...n) => L.push(op(c, ...n))); } else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
       if (Sheet.has(p, 't')) await img(await Sheet.image(p, a, b, 't'), -a, 0);
       for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c, false, await V.images(o)), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#000000', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
+      for (const t of Song.tags(p)) await img(t, t.x, t.y);
       L.push(op('Q')); pg.pushOperators(...L);
     }
     for (const [o, [pg, u, v]] of box) { const d = o.to.i === it.id && tm.get(o.to.p); if (!d) continue; pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(u[0], v[0]), Math.min(u[1], v[1]), Math.max(u[0], v[0]), Math.max(u[1], v[1])], Border: [0, 0, 0], Dest: [d.pg.ref, 'XYZ', null, d.pt(0, Math.max(0, o.to.y - 40))[1], null] }))); }
-    pj?.destroy(); pages.forEach(p => delete p._pg); if (Doc.on(it)) await docPages(doc); return doc.save();
+    pj?.destroy(); pages.forEach(p => delete p._pg); if (Doc.on(it) && !part) await docPages(doc); return doc.save();
   }
   // 정리 페이지를 PDF의 맨 앞에 넣는다
   async function docPages(doc) { let n = 0; for (const c of await Doc.paint()) { const im = await doc.embedPng(c.toDataURL('image/png')); doc.insertPage(n++, [595, 842]).drawImage(im, { x: 0, y: 0, width: 595, height: 842 }); c.width = 0; } }
@@ -115,7 +116,7 @@ const Exp = (() => {
 
   // ── 백업: 서지·정리·필기는 json 하나. PDF까지 담으면 그 json과 원본을 zip으로 묶는다(이미 압축된 파일이라 그대로 담는다)
   async function backup(full) {
-    const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
+    const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat', 'grp', 'conti'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
     const name = `나의 노트 백업 ${today()}`, text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
     const list = o.items.filter(i => i.hasPdf), files = [['backup.json', new Blob([text])]]; let miss = 0;
     for (const [n, i] of list.entries()) { toast(`PDF를 모으는 중 (${n + 1}/${list.length})`); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }
@@ -139,6 +140,6 @@ const Exp = (() => {
   function share() {
     const it = V.it, m = modal('내보내기', h('div', { class: 'opts' }, [['필기한 PDF 저장', Doc.on(it) ? '정리 페이지를 맨 앞에 두고, 필기와 메모를 그려 넣습니다' : 'PDF에 필기와 메모를 그려 넣습니다', pdf], Doc.on(it) && ['정리 페이지만 저장 (PDF)', '정리한 글과 메모, 캡처를 자료집 한 부로 만듭니다', docPdf], ['정리 노트 저장 (글)', '정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다', notes], it.hasPdf && ['원본 PDF 저장', '필기가 없는 처음 파일입니다', original], TYPES[it.kind].cite && ['EndNote로 내보내기', '서지와 정리 내용을 EndNote용 파일로 만듭니다', () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')))));
   }
-  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
-  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, refs, library, notes, pdf, original, annotated, backup, backupDlg, share, restore, restoreZip, notesText, withNotes };
+  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings', 'grp', 'conti'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
+  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, safe, refs, library, notes, pdf, original, annotated, backup, backupDlg, share, restore, restoreZip, notesText, withNotes };
 })();
