@@ -202,8 +202,11 @@ final class BookshelfUITests: XCTestCase {
         func mine() -> XCUIElement? {
             home.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH '나의 책장' AND NOT (elementType IN {45, 49})")).allElementsBoundByIndex.last { $0.isHittable }
         }
-        search.tap()
-        if home.keyboards.firstMatch.waitForExistence(timeout: 8) { search.typeText("나의 책장") } else {
+        // iOS 18의 위젯 검색 칸은 시험에서 글자를 못 받아, 목록을 내려 찾는다
+        let typing: Bool
+        if #available(iOS 26, *) { typing = true } else { typing = false }
+        if typing { search.tap() }
+        if typing, home.keyboards.firstMatch.waitForExistence(timeout: 8) { search.typeText("나의 책장") } else {
             for _ in 0..<15 where mine() == nil { home.swipeUp(velocity: .slow); sleep(1) }
         }
         sleep(3)
@@ -225,14 +228,15 @@ final class BookshelfUITests: XCTestCase {
         // 길게 눌러 영화로 바꿨다가 다시 책으로 돌린다
         func choose(_ from: String, _ to: String) {
             let hold = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book' OR label CONTAINS 'Add a film'")).firstMatch
-            let shown = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", from, from))
-            // 막 켠 가상 아이폰은 첫 편집 창이 끝없이 돌기도 해서, 닫았다가 다시 연다
+            let shown = home.descendants(matching: .any).matching(NSPredicate(format: "(label CONTAINS %@ OR value CONTAINS %@) AND NOT (label CONTAINS 'Bookshelf')", from, from))
+            // 시험용 앱 이름(BookshelfUITests)이 Books로 잡히지 않게 뺀다. 60초 안에 안 열리면 닫았다가 다시 연다
             for turn in 1...4 {
                 hold.press(forDuration: 1.5)
                 let edit = home.buttons["Edit Widget"]
                 XCTAssertTrue(edit.waitForExistence(timeout: 10), tree(home))
                 edit.tap()
-                if shown.firstMatch.waitForExistence(timeout: 40) { print("label: 편집 창 \(turn)번째에 열림"); break }
+                let from = Date()
+                if shown.firstMatch.waitForExistence(timeout: 60) { print("label: 편집 창 \(turn)번째에 \(Int(Date().timeIntervalSince(from)))초 만에 열림"); break }
                 XCUIDevice.shared.press(.home)
                 sleep(3)
             }
