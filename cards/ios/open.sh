@@ -3,7 +3,7 @@
 # 앱 번호를 바꾸려면 뒤에 적는다:  bash open.sh com.내이름.mycards
 set -euo pipefail
 main() {
-  local dir="${CARDS_DIR:-$HOME/MyCards}" from="${CARDS_FROM:-https://github.com/soyellll/-.git}" branch=claude/confident-hypatia-b4n3rt
+  local dir="${CARDS_DIR:-$HOME/MyCards}" from="${CARDS_FROM:-https://github.com/leyloslog/-.git}" branch=claude/confident-hypatia-b4n3rt
   local ios="$dir/cards/ios" team="" id="${1:-}"
   local project="$ios/MyCards.xcodeproj/project.pbxproj" mine="$ios/Local.xcconfig"
   if [ -d "$dir/.git" ]; then
@@ -18,6 +18,7 @@ main() {
       cp "$project" "$dir.project-backup"
       git -C "$dir" checkout --quiet -- cards/ios/MyCards.xcodeproj
     fi
+    git -C "$dir" remote set-url origin "$from"
     git -C "$dir" pull --quiet --autostash --ff-only
   else
     git clone --quiet --depth 1 --branch "$branch" "$from" "$dir"
