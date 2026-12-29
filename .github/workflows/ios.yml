@@ -34,7 +34,8 @@ jobs:
           xcodebuild test -skip-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
       # 인텔 맥의 가상 아이폰은 홈 화면을 그리다 그래픽(SimMetalHost)이 꺼져서, 이 시험은 Apple 칩 맥에서 한다
       - name: 홈 화면에 위젯 달아 보기 (Apple 칩 맥)
-        if: ${{ !contains(matrix.mac, 'intel') }}
+        # iOS 18.6 가상 아이폰은 위젯 목록이 Apple 위젯까지 통째로 비어 있어 달아 볼 수 없다
+        if: ${{ !contains(matrix.mac, 'intel') && matrix.os != '18-6' }}
         run: |
           ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys;print([x['udid'] for v in json.load(sys.stdin)['devices'].values() for x in v][0])")
           set -o pipefail
