@@ -188,7 +188,7 @@ const putImage = async blob => { const small = await shrink(blob); return assets
 const imgTag = (ref, cls = 'pic') => !ref ? '' : /^m:/.test(ref) ? `<img class="${cls}" alt="${T`카드 그림`}" data-mid="${esc(ref)}"${media.has(ref) ? ` src="${esc(media.get(ref))}"` : ''}>` : `<img class="${cls}" alt="${T`카드 그림`}" src="${esc(/^data:image\//.test(ref) ? ref : '/_blob/' + encodeURIComponent(ref))}">`;
 const fillPics = () => app.querySelectorAll('[data-mid]:not([src])').forEach(async e => { const v = await getMedia(e.dataset.mid); if (v) e.src = v; });
 
-const DEF = { keep: .9, day: 20, speed: 1, view: 'all', mode: 'flip', voices: {} };
+const DEF = { keep: .9, day: 20, speed: 1, view: 'all', mode: 'auto', voices: {} };
 const conf = () => ({ ...DEF, ...docs.get('set') });
 /** 발음을 들려줄 때. now: 단어가 나오자마자, answer: 답을 볼 때, tap: 누를 때만 */
 const when = () => { const c = conf(); return c.voice || (c.auto === false ? 'tap' : 'now'); };
@@ -358,7 +358,7 @@ function render(fresh, y) {
   const inside = V.n === 'deck' || V.n === 'group';
   nav.hidden = !inside && !TABS.some(t => t[0] === V.n) || !!V.sel;
   const tabs = TABS.map(([n, i, l]) => `<button type="button" data-a="tab" data-v="${n}" aria-pressed="${V.n === n}"${n === 'add' ? ' class="add"' : ''}>${ic(i)}${l}</button>`);
-  // 단어장 안에서는 같은 자리에 학습과 추가를 둔다. 묶음은 여러 단어장에 걸칠 수 있어 학습만 둔다.
+  // 단어장 안에서는 같은 크기의 학습과 추가를 가운데에 나란히 둔다. 묶음은 여러 단어장에 걸칠 수 있어 학습만 둔다.
   nav.innerHTML = inside ? `<div class="ui-pill learn"><button type="button" data-a="learnMenu"${pool().length ? '' : ' disabled'}>${ic('cards')}${T`학습`}</button></div>${V.n === 'deck' ? `<div class="ui-pill"><button type="button" class="add" data-a="addMenu">${ic('plus')}${T`추가`}</button></div>` : ''}` : `<div class="ui-pill">${tabs.slice(0, -1).join('')}</div><div class="ui-pill">${tabs[tabs.length - 1]}</div>`; nav.setAttribute('aria-label', T`메뉴`);
   scrollTo(0, y || keep);
   math(); fillPics();
@@ -419,13 +419,13 @@ function nextDue() {
   return d === Infinity ? '' : T`다음 복습은 ${d - Date.now() < 6e4 ? T`곧` : T`${C.gap(d - Date.now())} 뒤`}입니다.`;
 }
 
-let MODES; onLang(() => { MODES = [['flip', T`뒤집기`], ['type', T`쓰기`], ['choice', T`고르기`], ['listen', T`듣기`], ['pron', T`읽기`]]; });
-let MODE_SAY; onLang(() => { MODE_SAY = { flip: T`단어를 보고 뜻을 떠올린 뒤 답을 확인합니다.`, type: T`뜻을 보고 단어를 직접 씁니다.`, choice: T`보기 네 개에서 답을 고릅니다.`, listen: T`발음만 듣고 단어와 뜻을 떠올립니다.`, pron: T`단어의 발음이나 발음에 맞는 단어를 고릅니다. 발음을 적은 카드만 묻습니다.` }; });
+let MODES; onLang(() => { MODES = [['auto', T`자동`], ['flip', T`뒤집기`], ['type', T`쓰기`], ['choice', T`고르기`], ['listen', T`듣기`], ['pron', T`읽기`]]; });
+let MODE_SAY; onLang(() => { MODE_SAY = { auto: T`외운 정도에 맞는 문제를 냅니다. 처음은 뒤집기, 외우는 중은 고르기, 복습은 쓰기로 묻습니다.`, flip: T`단어를 보고 뜻을 떠올린 뒤 답을 확인합니다.`, type: T`뜻을 보고 단어를 직접 씁니다.`, choice: T`보기 네 개에서 답을 고릅니다.`, listen: T`발음만 듣고 단어와 뜻을 떠올립니다.`, pron: T`단어의 발음이나 발음에 맞는 단어를 고릅니다. 발음을 적은 카드만 묻습니다.` }; });
 let WHEN; onLang(() => { WHEN = [['now', T`나오자마자`], ['answer', T`답 볼 때`], ['tap', T`누를 때만`]]; });
 function studyBox(mine) {
   const { p } = tally(mine), n = sum(p), cf = conf();
   return `<div class="three num"><div><b>${num(p.fresh.length)}</b><span>${T`새 카드`}</span></div><div><b>${num(p.learn.length)}</b><span>${T`외우는 중`}</span></div><div><b>${num(p.review.length)}</b><span>${T`복습`}</span></div></div>
-  ${seg('mode', cf.mode, MODES, T`외우는 방법`)}<p class="note" style="margin-top:6px">${MODE_SAY[cf.mode]}</p>
+  ${seg('mode', cf.mode, MODES, T`외우는 방법`)}<p class="note" style="margin-top:6px">${MODE_SAY[cf.mode].replace(/\. (?=\S)|。(?=\S)/, m => m.trim() + '<br>')}</p>
   ${V.n === 'deck' && mine.some(noMean) ? `<div class="acts"><button class="ui-main" data-a="fill" data-v="${V.id}">${ic('spark')}${T`뜻 없는 ${num(mine.filter(noMean).length)}장 AI로 채우기`}</button></div>` : ''}`;
 }
 screens.deck = () => {
@@ -769,29 +769,41 @@ function aboutPick(c, u, o) {
 }
 /** 이 카드에 쓸 수 있는 방법. 재료가 모자라면 뒤집기로 바꾼다. */
 function how(c, u) {
+  if (S.mode !== 'auto') return ask(c, u, S.mode);
+  if (u[0] === 'v') return ask(c, u, 'choice');
+  // 자동: 처음은 뒤집기, 외우는 중이거나 이번에 틀렸으면 알아보기(고르기, 읽기), 복습은 떠올리기(쓰기, 듣기).
+  const s = (c.s || {})[u];
+  if (!s) return 'flip';
+  // 한자나 가나는 자판이 없을 수 있어 쓰게 하지 않고, 소리를 누를 때만 듣는 사람에게는 듣기를 내지 않는다.
+  const easy = ['choice', 'pron'], write = u[0] === 'c' || c.f.length <= 30 && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c.f);
+  const order = s.st !== 2 || S.miss.some(x => x.c === c.id && x.u === u) ? shuffle(easy) : [...shuffle([...(write ? ['type'] : []), ...(when() !== 'tap' && u === 'f' ? ['listen'] : [])]), ...shuffle(easy)];
+  for (const m of order) { const h = ask(c, u, m); if (h !== 'flip') return h; }
+  return 'flip';
+}
+function ask(c, u, m) {
   if (u[0] === 'v') {
     const F = C.forms(c), a = rightOf(c, u);
-    if (S.mode === 'type') return 'type';
-    if (S.mode !== 'choice') return 'flip';
+    if (m === 'type') return 'type';
+    if (m !== 'choice') return 'flip';
     const near = [c.f, ...F.map(f => f[1])], far = shuffle([...cards.values()].filter(x => x.d === c.d && x.id !== c.id)).flatMap(x => C.forms(x).map(f => f[1])).slice(0, 20);
     const others = [...new Set([...shuffle(near), ...far].map(noGloss))].filter(x => C.norm(x) !== C.norm(a)).slice(0, 3);
     if (others.length < 3) return 'flip';
     S.opts = shuffle([a, ...others]);
     return 'choice';
   }
-  const m = S.mode, cz = u[0] === 'c';
+  const cz = u[0] === 'c';
   if (m === 'type') return cz || c.b && c.f.length <= 60 ? 'type' : 'flip';
   if (m === 'listen') return canSay() && !cz ? 'listen' : 'flip';
   if (m === 'pron') {
     // 발음이 단어와 똑같으면(가나로만 적은 말) 답이 보이므로 묻지 않는다.
     const ok = x => x.p && !/\{\{c\d/.test(x.f) && C.norm(x.p) !== C.norm(x.f);
     if (cz || !ok(c)) return 'flip';
-    const ask = Math.random() < .5 ? 'p' : 'f', give = ask === 'p' ? 'f' : 'p', len = x => Math.abs(x.length - c[ask].length);
-    const others = [...new Set([...cards.values()].filter(x => x.d === c.d && x.id !== c.id && ok(x) && C.norm(x.p) !== C.norm(c.p) && C.norm(x.f) !== C.norm(c.f)).map(x => x[ask]))];
+    const side = Math.random() < .5 ? 'p' : 'f', len = x => Math.abs(x.length - c[side].length);
+    const others = [...new Set([...cards.values()].filter(x => x.d === c.d && x.id !== c.id && ok(x) && C.norm(x.p) !== C.norm(c.p) && C.norm(x.f) !== C.norm(c.f)).map(x => x[side]))];
     if (others.length < 3) return 'flip';
-    S.ask = ask; S.give = give;
+    S.ask = side; S.give = side === 'p' ? 'f' : 'p';
     // 길이가 비슷한 것끼리 섞어, 길이만 보고 고르지 못하게 한다.
-    S.opts = shuffle([c[ask], ...shuffle(shuffle(others).sort((a, b) => len(a) - len(b)).slice(0, 6)).slice(0, 3)]);
+    S.opts = shuffle([c[side], ...shuffle(shuffle(others).sort((a, b) => len(a) - len(b)).slice(0, 6)).slice(0, 3)]);
     return 'pron';
   }
   if (m === 'choice') {

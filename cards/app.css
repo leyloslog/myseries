@@ -153,6 +153,7 @@ details{margin-top:12px}summary{min-height:44px;display:flex;align-items:center;
 .ui-pill{display:flex;flex:1;min-width:0;padding:4px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:var(--float);pointer-events:auto}
 .ui-pill+.ui-pill{flex:none;width:52px}
 .ui-nav button{min-width:0;white-space:nowrap}
+.ui-pill.learn{flex:none;width:52px}.ui-nav:has(.learn){justify-content:center}
 .ui-pill.learn button{color:var(--ink)}.ui-pill.learn button:disabled{color:var(--dim)}
 .ui-dialog .row:disabled small,.ui-dialog .row:disabled .ui-ic{color:var(--dim)}.ui-dialog .row:disabled{opacity:.55}
 /* 아이폰 앱: 내용을 밀어 올려도 시계와 겹치지 않게 맨 위를 가린다 */
@@ -264,3 +265,5 @@ summary{min-height:32px;font-size:12px}
 .goal{padding:12px 14px;border-radius:16px}.week i{--d:32px}.meter{height:6px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.wait i{animation-duration:4s}}
+/* 아이폰과 아이패드는 글자가 16px보다 작은 칸을 누르면 화면을 확대한다 */
+@supports (-webkit-touch-callout:none){input,select,textarea,.ui-input{font-size:16px!important}}

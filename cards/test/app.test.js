@@ -106,15 +106,30 @@ const cloudMock = store => ({
     const j = () => page.evaluate(() => JSON.stringify([...__cards.docs].filter(d => d[0] !== 'set'))); const a = await j();
     await p.tap('cram'); await has(p, '12장 남음'); for (let i = 0; i < 12; i++) { await p.tap('show'); await p.tap('grade', 3); } await has(p, '다 봤어요', '100%'); await p.shot('10-끝'); await p.tap('quit'); assert.equal(await j(), a);
   });
+  await step('자동: 외운 정도에 따라 문제가 바뀐다', async () => {
+    const q = await open(), { page } = q; await q.tap('sample'); assert.equal(await page.locator('[data-a=mode][aria-pressed=true]').getAttribute('data-v'), 'auto'); assert.equal(await page.locator('.note br').count(), 1); for (const m of ['flip', 'type', 'choice', 'listen', 'pron', 'auto']) { await q.tap('mode', m); const h = await page.evaluate(() => { const e = document.querySelector('.note'), c = getComputedStyle(e); return [e.getBoundingClientRect().height / parseFloat(c.lineHeight), e.querySelectorAll('br').length]; }); assert(Math.round(h[0]) === 1 + h[1], m + ' 설명 줄 수 ' + h); } await q.shot('49-자동');
+    const seen = async st => { await page.evaluate(st => { for (const c of __cards.cards.values()) c.s = st == null ? {} : { f: { d: Date.now() - 1e6, s: 5, i: 5, sd: 3, ls: 0, r: 3, l: 0, st, lr: Date.now() - 4e8, f: Date.now() - 9e8 } }; }, st); const s = new Set(); for (let i = 0; i < 14; i++) { await q.tap('cram'); s.add(await page.evaluate(() => __cards.S.how)); await q.tap('quit'); } return [...s].sort().join(); };
+    assert.equal(await seen(null), 'flip'); assert.equal(await seen(1), 'choice,pron'); assert.equal(await seen(3), 'choice,pron'); assert.equal(await seen(2), 'listen,type');
+    await page.evaluate(() => { for (const c of __cards.cards.values()) { c.f = '漢字' + c.f.length + c.f; } }); assert.equal(await seen(2), 'listen');
+    await q.ctx.close();
+  });
+  await step('아이폰에서 칸을 눌러도 확대되지 않게 16px 이상', async () => {
+    for (const width of [320, 393, 1180]) {
+      const q = await open({ viewport: { width, height: 852 } }), { page } = q, css = fs.readFileSync(path.join(root, 'app.css'), 'utf8'); assert(css.includes('@supports (-webkit-touch-callout:none)')); await page.addStyleTag({ content: css.replace('(-webkit-touch-callout:none)', '(color:red)') });
+      const ok = async n => { const r = await page.evaluate(() => [...document.querySelectorAll('input:not([hidden]),select,textarea')].filter(e => e.offsetParent && !/file|checkbox|range/.test(e.type)).map(e => { const c = getComputedStyle(e); return [parseFloat(c.fontSize), e.tagName === 'TEXTAREA' || e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) >= 18]; })); assert(r.length && r.every(x => x[0] >= 16 && x[1]), n + JSON.stringify(r)); await q.wide(n); assert.deepEqual(await clipped(q), [], n); await q.shot(`6-칸${width}-${n}`); };
+      await q.tap('sample'); await q.tap('deckMenu'); await ok('단어장설정'); await q.tap('close'); await q.tap('mode', 'type'); await q.tap('study'); await ok('쓰기'); await q.tap('quit'); await q.tap('newCard'); await ok('카드'); await q.tap('back'); await q.tap('ai'); await ok('AI'); await q.tap('back'); await q.tap('back'); await q.tap('settings'); await ok('설정'); await q.tap('back'); await q.tap('tab', 'find'); await ok('찾기'); await q.ctx.close();
+    }
+  });
   await step('단어장 안의 학습과 추가 단추', async () => {
     const q = await open(), { page } = q; await q.tap('sample'); await page.waitForTimeout(3600);
     assert.equal(await page.innerText('#nav'), '학습\n추가'); for (const a of ['study', 'cram', 'drill', 'newCard', 'ai']) assert.equal(await page.locator(`[data-a=${a}]`).count(), 0, a + '가 화면에 남음');
-    const at = () => page.evaluate(() => { const r = document.querySelector('#nav .add').getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round).join(); }), here = await at(); await q.shot('45-단어장 안');
+    const at = () => page.evaluate(() => [...document.querySelectorAll('#nav .ui-pill')].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.width, r.height].map(Math.round); }));
+    assert.deepEqual(await at(), [[139, 52, 52], [199, 52, 52]], '두 단추가 같은 크기로 가운데에 나란히'); await q.shot('45-단어장 안');
     await q.hit('learnMenu'); await has(q, '학습하기', '오늘 볼 카드 12장', '일정과 상관없이 학습하기'); assert(await page.locator('dialog [data-a=study]').isEnabled()); await q.shot('46-학습'); await q.hit('study'); assert.equal(await page.locator('dialog[open]').count(), 0); assert(await page.locator('#nav').isHidden()); await q.tap('quit');
     await q.hit('addMenu'); await has(q, '카드 추가', '직접 쓰기', 'AI로 더 만들기'); await q.shot('47-추가'); await q.hit('newCard'); assert.equal(await page.locator('dialog[open]').count(), 0); await q.tap('back');
     await q.tap('study'); for (let i = 0; i < 60 && await page.evaluate(() => !!__cards.S.cur); i++) { await q.tap('show'); await q.tap('grade', 4); } await q.tap('quit');
     await q.hit('learnMenu'); await has(q, '오늘은 다 봤어요'); assert(await page.locator('dialog [data-a=study]').isDisabled()); assert(await page.locator('dialog [data-a=cram]').isEnabled()); await q.shot('48-다 본 뒤'); await q.hit('cram'); await has(q, '12장 남음'); await q.tap('quit');
-    await page.locator('[data-a=group]').first().click(); assert.equal(await page.innerText('#nav'), '학습'); await q.tap('cram'); await q.tap('quit'); await q.tap('back'); await q.tap('back'); assert.equal(await at(), here, '추가 단추 자리가 첫 화면과 같다');
+    await page.locator('[data-a=group]').first().click(); assert.equal(await page.innerText('#nav'), '학습'); assert.deepEqual(await at(), [[169, 52, 52]]);
     await q.ctx.close();
   });
   await step('카드 쓰기: 빈칸, 수식, 사진, 태그', async () => {
@@ -170,7 +185,7 @@ const cloudMock = store => ({
     const seen = new Set(); for (let i = 0; i < 25; i++) { await q.tap('study'); await q.tap('show'); seen.add(await q.page.innerText('.ex span')); await q.tap('quit'); } assert.equal(seen.size, 3, '예문이 골고루 나오지 않음');
     const j = () => q.page.evaluate(() => JSON.stringify([...__cards.docs].filter(d => d[0] !== 'set'))), before = await j();
     const ans = () => q.page.evaluate(() => { const S = __cards.S, c = __cards.cards.get(S.cur.c); return Core.forms(c)[S.cur.u.slice(1)]; });
-    await q.tap('drill'); await has(q, (await ans())[0]); await q.shot('42-활용형'); await q.tap('show'); await has(q, (await ans())[1].replace(/\(.*/, '')); await q.shot('43-활용형 답'); await q.tap('grade', 3); await q.tap('quit');
+    await q.tap('mode', 'flip'); await q.tap('drill'); await has(q, (await ans())[0]); await q.shot('42-활용형'); await q.tap('show'); await has(q, (await ans())[1].replace(/\(.*/, '')); await q.shot('43-활용형 답'); await q.tap('grade', 3); await q.tap('quit');
     await q.tap('mode', 'type'); await q.tap('drill'); await q.page.fill('#k-typed', (await ans())[1].replace(/\(.*/, '')); await q.page.keyboard.press('Enter'); await has(q, '맞았어요'); await q.tap('quit');
     await q.tap('mode', 'choice'); await q.tap('drill'); assert.equal(await q.page.locator('.opts button').count(), 4); const a = (await ans())[1].replace(/\(.*/, ''), i = await q.page.evaluate(a => __cards.S.opts.indexOf(a), a); await q.tap('choose', i); assert(await q.page.locator('.hot[data-v="3"]').count()); await q.shot('44-활용형 고르기'); await q.tap('quit'); assert.equal(await j(), before); await q.ctx.close();
   });
