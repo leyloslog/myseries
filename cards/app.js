@@ -281,8 +281,14 @@ const synth = window.speechSynthesis;
 let claudeTts = null, voices = [];
 if (synth) { const load = () => { voices = synth.getVoices() || []; }; load(); synth.addEventListener ? synth.addEventListener('voiceschanged', load) : synth.onvoiceschanged = load; }
 const tag = l => l.replace('_', '-').toLowerCase();
+/** 아이폰은 같은 목소리를 용량만 다른 것으로 두 번 알려 줄 때가 있다. 이름과 지역이 같으면 좋은 쪽 하나만 남긴다. */
+const grain = v => { const id = v.voiceURI || ''; return /premium/i.test(id) ? 3 : /enhanced/i.test(id) ? 2 : /super-compact/i.test(id) ? 0 : 1; };
+const sameVoice = (a, b) => a.name === b.name && tag(a.lang) === tag(b.lang);
 const voicesFor = lang => voices.filter(v => tag(v.lang).split('-')[0] === tag(lang).split('-')[0])
-  .sort((a, b) => score(b, lang) - score(a, lang));
+  .sort((a, b) => score(b, lang) - score(a, lang) || grain(b) - grain(a)).filter((v, i, a) => a.findIndex(x => sameVoice(x, v)) === i);
+/** 설정에 적힌 목소리를 지금 목록에서 찾는다. 겹쳐서 뺀 쪽을 골라 두었으면 남긴 쪽으로 잇는다. */
+const pickedVoice = (list, id) => { const v = id && voices.find(x => x.voiceURI === id); return v && list.find(x => sameVoice(x, v)); };
+const CLAUDE_VOICES = ['airy', 'buttery', 'glassy', 'rounded'];
 const score = (v, lang) => (tag(v.lang) === tag(lang) ? 4 : 0) + (/premium|enhanced|natural|neural|고품질|프리미엄|향상/i.test(v.name) ? 3 : 0) + (/google|siri/i.test(v.name) ? 1 : 0) - (/eloquence|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|whisper|wobble|zarvox/i.test(v.name) ? 5 : 0);
 const canSay = () => !!(synth || claudeTts);
 let utter = null;
@@ -321,12 +327,12 @@ function say(text, lang, then, two) {
   // 한 글자는 소리가 짧아 기기가 앞을 잘라 먹으면 들리지 않는다. 조금 느리게 두 번 읽는다.
   let rate = cf.speed;
   if (two || TINY.test(text)) { const gap = /[ぁ-ヿ㐀-鿿]/.test(text) ? '。' : /[가-힣]/.test(text) ? '. ' : ', '; text = [text, text, ...(then && readable(then) !== text ? [readable(then)] : [])].join(gap); rate = Math.max(.6, rate * .8); }
-  const claude = () => claudeTts && claudeTts.speak(text.slice(0, 1900), { rate: Math.min(1.5, Math.max(.7, rate)), language: lang.split('-')[0] }).catch(() => {});
-  if (pick === 'claude' && claudeTts || !synth) return claude();
+  const claude = () => claudeTts && claudeTts.speak(text.slice(0, 1900), { ...(/^claude:/.test(pick) ? { voice: pick.slice(7) } : {}), rate: Math.min(1.5, Math.max(.7, rate)), language: lang.split('-')[0] }).catch(() => {});
+  if (/^claude/.test(pick) && claudeTts || !synth) return claude();
   const busy = synth.speaking || synth.pending; if (busy) synth.cancel();
   const u = utter = new SpeechSynthesisUtterance(text);
   u.lang = lang; u.rate = rate;
-  const v = list.find(v => v.voiceURI === pick) || list[0];
+  const v = pickedVoice(list, pick) || list[0];
   if (v) u.voice = v;
   // 휴대폰에 그 말의 목소리가 없거나 소리가 시작되지 않으면 Claude 목소리로 읽는다.
   let begun = false;
@@ -1266,7 +1272,7 @@ async function drawStory() {
 const SHOWN = () => [['w', T`쓰는 상황`], ['v', T`활용형 (과거형, 명사형 등)`], ['k', T`함께 쓰는 말`], ['y', T`비슷한 말·반대말`], ['h', T`도움말`], ['em', T`그림문자`]];
 const EXS = () => [['one', T`하나씩 무작위`], ['all', T`모두`], ['none', T`안 보기`]];
 /** 목소리 고르기 한 줄 */
-const voiceRow = l => { const vs = voicesFor(l), cf = conf(); return setSel(T`${LANGS[l] || l} 목소리`, `data-voice="${l}" id="k-v-${l}"`, [['', vs.length ? T`알아서 고르기` : T`휴대폰 기본`], ...(claudeTts ? [['claude', T`Claude 목소리`]] : []), ...vs.map(v => [v.voiceURI, v.name])], cf.voices[l] || '', `<button class="ico" data-a="tryVoice" data-v="${l}" aria-label="${T`들어 보기`}">${ic('say')}</button>`); };
+const voiceRow = l => { const vs = voicesFor(l), cf = conf(); return setSel(T`${LANGS[l] || l} 목소리`, `data-voice="${l}" id="k-v-${l}"`, [['', vs.length ? T`알아서 고르기` : T`휴대폰 기본`], ...(claudeTts ? [['claude', T`Claude 목소리`], ...(mainLang(l) === 'en' ? CLAUDE_VOICES.map(v => ['claude:' + v, `Claude ${v[0].toUpperCase()}${v.slice(1)}`]) : [])] : []), ...vs.map(v => [v.voiceURI, v.name])], (pickedVoice(vs, cf.voices[l]) || {}).voiceURI || cf.voices[l] || '', `<button class="ico" data-a="tryVoice" data-v="${l}" aria-label="${T`들어 보기`}">${ic('say')}</button>`); };
 const speedRow = () => setSel(T`빠르기`, 'data-s="speed" id="k-speed"', [[.7, T`느리게`], [.85, T`조금 느리게`], [1, T`보통`], [1.2, T`빠르게`]], conf().speed);
 /** 예문 아래에 읽는 법을 적을 말이 있는가: 일본어와 중국어 */
 const readable2 = l => ['ja', 'zh'].includes(String(l).slice(0, 2)) && String(l).slice(0, 2) !== T.lang;
