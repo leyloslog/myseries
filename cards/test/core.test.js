@@ -90,7 +90,7 @@ test('안키의 그림과 소리', async () => {
 test('AI가 채운 자세한 칸과 목적 짐작', () => {
   eq(C.toCards(C.readText('단어,뜻,품사,함께 쓰는 말,유의어,반의어,도움말,그림,분류\nhire,고용하다,동사,hire staff,employ,fire,fire와 짝,🤝,인사')), [{ f: 'hire', b: '고용하다', o: '동사', k: 'hire staff', y: 'employ\nfire', h: 'fire와 짝', i: '🤝', t: '인사' }]);
   eq(['토익 빈출 동사', '공항에서 쓰는 영어', '통계 용어', '아무거나'].map(C.guessUse), ['exam', 'travel', 'study', '']);
-  ok(C.isEmoji('🤝') && C.isEmoji('🇰🇷') && !C.isEmoji('a.png') && !C.isEmoji('고양이'));
+  ok(C.isEmoji('🤝') && C.isEmoji('🇰🇷') && C.isEmoji('ℹ️') && !C.isEmoji('a.png') && !C.isEmoji('고양이'));
 });
 test('일부만 외워도 하루 새 카드 수를 넘기지 않음', () => {
   const now = Date.now(), L = [1, 2, 3].map(id => ({ id, d: 'd', f: 'w' + id })); L[0].s = { f: C.preview(null, .9, now)[4] };

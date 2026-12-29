@@ -795,6 +795,7 @@ function take() {
 const formOf = (c, u) => C.forms(c)[u.slice(1)] || ['', ''];
 const noGloss = f => f.replace(/\s*\([^)]*\)/g, '') || f;
 /** 고르기에서 맞는 답 */
+const ASIAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const rightOf = (c, u) => u[0] === 'v' ? noGloss(formOf(c, u)[1]) : u === 'r' || S.clue ? c.f : c.b;
 const answerOf = (c, u) => S.how === 'pron' ? c[S.ask] : rightOf(c, u);
 /** 고르기에서 잘못 고른 말이 무엇인지: 단어를 골랐으면 그 뜻을, 뜻이나 발음을 골랐으면 그 단어를 알려 준다. */
@@ -808,6 +809,15 @@ function aboutPick(c, u, o) {
   const side = S.how === 'pron' ? S.ask : u === 'r' || S.clue ? 'f' : 'b', x = [...cards.values()].find(x => x.d === c.d && x.id !== c.id && x[side] === o);
   return !x ? '' : side === 'f' ? [x.o, first(x.b)].filter(Boolean).join(' · ') : first(x.f);
 }
+/** 고르기의 보기 아래에 붙이는 도움말. 외우는 중에는 글자를 몰라도 고를 수 있게 뜻이나 읽는 법을 보이고, 익힌 카드는 답을 고른 뒤에만 보인다. */
+const learning = (c, u) => ((c.s || {})[u] || {}).st !== 2;
+function underPick(c, u, o, show) {
+  const pron = S.how === 'pron', side = pron ? S.ask : 'f';
+  if (u[0] === 'v' || S.clue || isTerm(c) || !pron && u !== 'r' || !show && !learning(c, u)) return '';
+  const x = [c, ...cards.values()].find(x => x.d === c.d && x[side] === o); if (!x || !pron && !ASIAN.test(x.f)) return '';
+  const own = (conf().read || 'own') === 'own' && C.reading(x.p, langOf(c), T.lang), mean = C.bare(x.b || '').split('\n')[0].slice(0, 60);
+  return (!pron ? [x.p, own, show && mean] : side === 'p' ? [own, show && mean] : [show && own, mean]).filter(Boolean).join(' · ');
+}
 /** 이 카드에 쓸 수 있는 방법. 재료가 모자라면 뒤집기로 바꾼다. */
 function how(c, u) {
   S.clue = false;
@@ -819,7 +829,7 @@ function how(c, u) {
   if (!s) return 'flip';
   if (term) { for (const m of s.st !== 2 ? shuffle(['choice', 'gap']) : shuffle(['gap', 'choice', 'type'])) { const h = ask(c, u, m); if (h !== 'flip') return h; } return 'flip'; }
   // 한자나 가나는 자판이 없을 수 있어 쓰게 하지 않고, 소리를 누를 때만 듣는 사람에게는 듣기를 내지 않는다.
-  const easy = ['choice', 'pron'], write = u[0] === 'c' || c.f.length <= 30 && !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c.f);
+  const easy = ['choice', 'pron'], write = u[0] === 'c' || c.f.length <= 30 && !ASIAN.test(c.f);
   const order = s.st !== 2 || S.miss.some(x => x.c === c.id && x.u === u) ? shuffle(easy) : [...shuffle([...(write ? ['type'] : []), ...(when() !== 'tap' && u === 'f' ? ['listen'] : [])]), ...shuffle(easy)];
   for (const m of order) { const h = ask(c, u, m); if (h !== 'flip') return h; }
   return 'flip';
@@ -900,7 +910,7 @@ screens.study = () => {
   const pf = c.img && (c.imf || askWord || cz && !c.b) ? imgTag(c.img) : '', pb = show && c.img && !pf ? imgTag(c.img) : '';
   let face;
   if (h === 'listen' && !show) face = `${spk(true)}<p class="pron">${T`들리는 말을 떠올려 보세요`}</p>`;
-  else if (h === 'pron' && !show) face = S.give === 'p' ? `<div class="word${size(c.p)}" ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</div><p class="pron">${T`이 발음의 단어를 고르세요`}</p>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div><p class="pron">${T`이 단어의 발음을 고르세요`}</p>`;
+  else if (h === 'pron' && !show) face = S.give === 'p' ? `<div class="word${size(c.p)}" ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</div>${own && (conf().read || 'own') === 'own' ? `<p class="pron">${esc(own)}</p>` : ''}${spk()}<p class="pron">${T`이 발음의 단어를 고르세요`}</p>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div>${learning(c, u) && c.b ? `<p class="pron">${esc(C.bare(c.b).split('\n')[0])}</p>` : ''}<p class="pron">${T`이 단어의 발음을 고르세요`}</p>`;
   else if (vf) face = `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div><p class="pron">${esc((c.b || '').split('\n')[0])}</p><div><p class="askf">${esc(formOf(c, u)[0])}</p></div>${show ? `<div class="ans"><div class="word" ${L}>${esc(rightOf(c, u))}</div>${(formOf(c, u)[1].match(/\(([^)]*)\)/) || [])[1] ? `<p class="pron">${esc(formOf(c, u)[1].match(/\(([^)]*)\)/)[1])}</p>` : ''}${spk()}${extra}</div>` : spk()}`;
   else if (h === 'gap' && !show) face = `${word}<div class="ans">${points(c, false, true)}</div>`;
   else if (askWord) face = pf + (term && !show ? `<p class="pron ask">${T`무엇에 대한 설명일까요?`}</p>` : '') + (mean || '') + (show ? `<div class="ans">${word}${spk()}${extra}</div>` : '');
@@ -908,7 +918,7 @@ screens.study = () => {
   else face = pf + (show ? `${word}${spk()}<div class="ans">${pb}${mean}${extra}</div>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div>${spk()}`);
   let foot;
   if (!show && h === 'type') foot = `<form data-f="type" style="display:grid;gap:8px"><input class="ui-input" id="k-typed" ${L} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${cz ? T`빈칸에 들어갈 말` : vf ? T`${esc(formOf(c, u)[0])} 쓰기` : T`단어 쓰기`}" aria-label="${T`답 쓰기`}" enterkeyhint="done"><button class="ui-main answer">${T`확인`}</button></form>`;
-  else if (h === 'choice' || h === 'pron') foot = `<div class="opts">${S.opts.map((o, i) => { const a = answerOf(c, u), about = show && o !== a && i === S.choice ? aboutPick(c, u, o) : ''; return `<button data-a="choose" data-v="${i}" class="${show ? o === a ? 'yes' : i === S.choice ? 'no' : '' : ''}"${show ? ' disabled' : ''}><span>${about ? `<s>${rich(o.length > 80 ? o.slice(0, 80) + '…' : o)}</s><small>${esc(about)}</small>` : rich(o.length > 80 ? o.slice(0, 80) + '…' : o)}</span>${show && o === a ? ic('check') : ''}</button>`; }).join('')}</div>${show ? '<div style="height:8px"></div>' + grades(c, u) : ''}`;
+  else if (h === 'choice' || h === 'pron') foot = `<div class="opts">${S.opts.map((o, i) => { const a = answerOf(c, u), about = show && o !== a && i === S.choice ? aboutPick(c, u, o) : '', sub = underPick(c, u, o, show) || about, txt = rich(o.length > 80 ? o.slice(0, 80) + '…' : o); return `<button data-a="choose" data-v="${i}" class="${show ? o === a ? 'yes' : i === S.choice ? 'no' : '' : ''}"${show ? ' disabled' : ''}><span>${about ? `<s>${txt}</s>` : txt}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${show && o === a ? ic('check') : ''}</button>`; }).join('')}</div>${show ? '<div style="height:8px"></div>' + grades(c, u) : ''}`;
   else foot = show ? grades(c, u) : `<button class="ui-main answer" data-a="show">${T`답 보기`}</button>`;
   // 답이 길어도 바로 보이게 단추 바로 위에 둔다.
   if (show && h === 'type') foot = `<p class="wrote">${S.right ? T`맞았어요` : S.near ? `${T`오타인 것 같아요`} <s ${L}>${esc(S.typed)}</s>` : S.typed ? `${T`쓴 답`} <s ${L}>${esc(S.typed)}</s>` : T`쓰지 않고 넘김`}</p>` + foot;

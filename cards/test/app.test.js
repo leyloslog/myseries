@@ -95,7 +95,7 @@ const cloudMock = store => ({
     await q.tap('mode', 'type'); await q.tap('study'); c = await card(); const bad = c.f.slice(0, 1) + c.f.slice(2); await page.fill('#k-typed', bad); await page.keyboard.press('Enter'); await has(q, '오타인 것 같아요', bad); assert.equal(await page.locator('.hot').getAttribute('data-v'), '3'); assert(await page.evaluate(() => { const r = document.querySelector('.wrote').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }), '오타 안내가 스크롤 없이 보인다'); await q.shot('41-오타'); await q.tap('grade', 1);
     await page.fill('#k-typed', 'zzzz'); await page.keyboard.press('Enter'); assert.equal(await page.locator('.hot').getAttribute('data-v'), '1'); await hasNot(q, '오타인'); await q.tap('quit');
     await q.said(); await q.tap('mode', 'pron'); await q.shot('42-외우는 방법'); await q.tap('study'); const asks = new Set();
-    for (let n = 0; n < 40 && asks.size < 2; n++) { c = await card(); assert.equal(await page.locator('.opts button').count(), 4); assert.equal((await q.said()).length, 0, '답하기 전에는 읽지 않는다'); const t = await page.innerText('#face'); assert(!t.includes(c[c.ask]) && !t.includes(c.b), t); assert.equal(await page.locator('#face .say').count(), 0); if (!asks.has(c.ask)) await q.shot('43-발음-' + c.ask); asks.add(c.ask); await q.tap('choose', c.opts.indexOf(c[c.ask])); assert.equal(await page.locator('.hot').getAttribute('data-v'), '3'); assert((await q.said()).length > 0); await q.tap('grade', 4); }
+    for (let n = 0; n < 40 && asks.size < 2; n++) { c = await card(); assert.equal(await page.locator('.opts button').count(), 4); assert.equal((await q.said()).length, 0, '답하기 전에는 읽지 않는다'); const t = await page.innerText('#face'); assert(!t.includes(c[c.ask]), t); assert.equal(t.includes(c.b.split('\n')[0]), c.ask === 'p', '발음을 고를 때만 뜻을 함께 보인다'); assert.equal(await page.locator('#face .say').count(), c.ask === 'f' ? 1 : 0, '답이 소리인 문제에는 듣기가 없다'); if (!asks.has(c.ask)) await q.shot('43-발음-' + c.ask); asks.add(c.ask); await q.tap('choose', c.opts.indexOf(c[c.ask])); assert.equal(await page.locator('.hot').getAttribute('data-v'), '3'); assert((await q.said()).length > 0); await q.tap('grade', 4); }
     assert.equal(asks.size, 2); await q.tap('quit'); await q.tap('mode', 'flip');
     await q.tap('cram'); const wrong = []; for (let n = 0; n < 60 && await page.evaluate(() => !!__cards.S.cur); n++) { const f = (await card()).f, no = wrong.length < 2 && !wrong.includes(f); if (no) wrong.push(f); await q.tap('show'); await q.tap('grade', no ? 1 : 3); }
     await has(q, '틀린 2장 다시 보기'); await q.shot('44-틀린 것 다시'); const y = await page.evaluate(() => { const [a, b] = [...document.querySelectorAll('.foot .answer')].map(x => x.getBoundingClientRect()); return b.top - a.bottom; }); assert.equal(y, 8); await q.tap('undo'); await q.tap('show'); await q.tap('grade', 3); const before = await page.evaluate(() => JSON.stringify([...__cards.cards.values()]));
@@ -195,6 +195,20 @@ const cloudMock = store => ({
     const see = () => page.evaluate(() => ['topic', 'want', 'count', 'use', 'level'].map(k => document.querySelector('#k-' + k).value)); await q.tap('back'); await q.tap('ai'); assert.deepEqual(await see(), ['주방 도구', '짧게', '30', 'talk', '초급']);
     await q.tap('paste'); await page.fill('#k-text', '단어,뜻\nknife,칼\npot,냄비'); await q.tap('readPaste'); await has(q, '2장'); await q.tap('doImport'); await has(q, '주방 도구'); await q.tap('back'); await q.tap('tab', 'add'); await q.tap('ai'); assert.deepEqual(await see(), ['', '', '30', 'talk', '초급']);
     const id = await page.evaluate(() => [...__cards.decks.keys()][0]); await q.tap('back'); await q.tap('tab', 'home'); await q.tap('deck', id); await q.tap('ai'); await page.fill('#k-topic', '주방'); await q.tap('copyPrompt'); assert(/다시 쓰지 않는다: knife, pot/.test(await page.evaluate(() => navigator.clipboard.readText()))); await q.ctx.close();
+  });
+  await step('고르기 도움: 외우는 중에는 보기에 뜻이나 읽는 법이 붙고, 익힌 카드는 고른 뒤에만 보인다', async () => {
+    const q = await open(), { page } = q; await q.tap('packs'); for (const id of ['toeic', 'ja-travel']) { await q.tap('pack', id); assert.equal(await page.getByText('그림이나 소리 파일이').count(), 0, id); if (id === 'toeic') { await q.tap('back'); } } await q.tap('doImport');
+    await q.tap('mode', 'pron'); await q.tap('study'); const seen = new Set();
+    for (let i = 0; i < 14; i++) {
+      const word = /단어를/.test(await page.locator('.study').innerText()), n = await page.locator('.opts small').count(); assert.equal(n, 4, '보기 도움 ' + n);
+      const small = await page.locator('.opts small').allTextContents(); assert(small.every(x => /[가-힣]/.test(x)), small.join('/'));
+      if (!seen.has(word)) { await q.shot('90-고르기 도움 ' + (word ? '단어' : '발음')); await q.wide('고르기 도움'); }
+      await page.locator('[data-a=choose]').nth(i % 4).click(); assert.equal(await page.locator('.opts small').count(), 4); if (!seen.has(word)) { await q.shot('91-고른 뒤 ' + (word ? '단어' : '발음')); await q.wide('고른 뒤'); } seen.add(word); await page.locator('[data-a=grade]').nth(2).click();
+    }
+    assert.equal(seen.size, 2); await q.tap('quit');
+    await page.evaluate(() => { for (const c of __cards.cards.values()) c.s = { f: { st: 2, d: Date.now() + 1e9, s: 30, i: 5, sd: 30, ls: 0, r: 3, l: 0, lr: Date.now() - 1e8, f: Date.now() - 1e9 } }; });
+    await q.tap('cram'); assert.equal(await page.locator('.opts button').count(), 4); assert.equal(await page.locator('.opts small').count(), 0, '익힌 카드는 도움 없이'); await page.locator('[data-a=choose]').first().click(); assert.equal(await page.locator('.opts small').count(), 4); await q.tap('quit');
+    await q.ctx.close();
   });
   await step('기본 제공 단어장: 일곱 개 모두 100장 이상, 칸이 차 있고 겹치지 않으며, 넣으면 추가됨으로 바뀐다', async () => {
     const q = await open(), { page } = q; await q.tap('packs'); await q.shot('60-기본 제공 단어장'); await q.wide('기본 제공 단어장');

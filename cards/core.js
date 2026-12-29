@@ -273,7 +273,7 @@
   const guessUse = s => /토익|토플|텝스|오픽|아이엘츠|jlpt|jpt|hsk|toeic|toefl|ielts|수능|내신|시험|자격증|기출|고시|공무원|\bexam|考试|考研|四级|六级|雅思|托福|試験|英検|受験/i.test(s) ? 'exam'
     : /여행|공항|호텔|관광|travel|trip|airport|hotel|旅行|旅游|机场|酒店|空港|ホテル|観光/i.test(s) ? 'travel' : /회화|일상|대화|인사|speaking|conversation|口语|会话|日常|会話|挨拶/i.test(s) ? 'talk'
     : /업무|비즈니스|회사|회의|이메일|면접|business|meeting|interview|商务|工作|会议|邮件|面试|ビジネス|仕事|会議|メール|面接/i.test(s) ? 'work' : /논문|전공|학교|수업|강의|통계|의학|법학|생물|화학|물리|경제|역사|한국사|용어|statistics|biology|chemistry|physics|history|medical|论文|专业|统计|医学|法学|生物|化学|物理|经济|历史|术语|用語|論文|専門|統計|経済|歴史/i.test(s) ? 'study' : '';
-  const isEmoji = s => !!s && s.length <= 16 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) && !/[\p{L}]/u.test(s);
+  const isEmoji = s => !!s && s.length <= 16 && /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s) && !/\p{L}/u.test(s.replace(/ℹ/g, ''));   // ℹ 는 글자로도 분류된다
 
   /* ---------- 카드에서 나오는 질문 ----------
      f: 단어→뜻, r: 뜻→단어, c1 c2…: 빈칸 */
