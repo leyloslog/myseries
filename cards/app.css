@@ -153,6 +153,9 @@ details{margin-top:12px}summary{min-height:44px;display:flex;align-items:center;
 .ui-pill{display:flex;flex:1;min-width:0;padding:4px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:var(--float);pointer-events:auto}
 .ui-pill+.ui-pill{flex:none;width:52px}
 .ui-nav button{min-width:0;white-space:nowrap}
+.ui-dialog.pop{position:fixed;inset:auto;margin:0;width:max-content;min-width:190px;max-width:min(340px,calc(100vw - 32px));max-height:calc(100dvh - 160px);padding:6px 0;border-radius:20px;background:light-dark(#fff,#1c1c1e);box-shadow:0 0 0 .5px var(--line),0 8px 32px #0003}
+.ui-dialog.pop::backdrop{background:none}.ui-dialog.pop .list{margin:0}.ui-dialog.pop .row>span.in{min-height:48px}.ui-dialog.pop .v{display:none}
+.ui-pill:has([aria-expanded=true]){background:var(--faint)}
 .ui-pill.learn{flex:none;width:52px}.ui-nav:has(.learn){justify-content:center}
 .ui-pill.learn button{color:var(--ink)}.ui-pill.learn button:disabled{color:var(--dim)}
 .ui-dialog .row:disabled small,.ui-dialog .row:disabled .ui-ic{color:var(--dim)}.ui-dialog .row:disabled{opacity:.55}

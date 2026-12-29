@@ -380,7 +380,7 @@ screens.home = () => {
   <h2>${T`첫 단어장을 만들어 보세요`}</h2><p>${T`외운 카드는 잊을 때쯤 다시 보여 드립니다.`}</p><div class="acts"><button class="ui-main" data-a="ai">${ic('spark')}${T`AI로 만들기`}</button><button class="ui-soft" data-a="pickFile">${ic('file')}${T`파일 가져오기`}</button><button class="ui-link" data-a="sample">${T`예시 단어장 넣어 보기`}</button></div></div>`;
   const { p } = tally(), n = sum(p), ds = days(), today = ds[C.dayKey(Date.now())] || {}, cf = conf();
   return `${homeTop()}
-  <section class="today">${n ? `<p>${T`오늘 외울 카드`}</p><strong class="num">${num(n)}</strong><p>${T`새 카드 ${num(p.fresh.length)} · 복습 ${num(p.review.length + p.learn.length)}`}${today.n ? ` · ${T`오늘 ${num(today.n)}번 외움`}` : ''}</p><button class="ui-main" data-a="study">${T`외우기`}</button>`
+  <section class="today">${n ? `<p>${T`모든 단어장에서 오늘 볼 카드`}</p><strong class="num">${num(n)}</strong><p>${T`새 카드 ${num(p.fresh.length)} · 복습 ${num(p.review.length + p.learn.length)}`}${today.n ? ` · ${T`오늘 ${num(today.n)}번 외움`}` : ''}</p>${seg('mode', cf.mode, MODES, T`외우는 방법`)}<div class="acts"><button class="ui-main" data-a="study">${ic('cards')}${T`학습하기`}</button></div>`
     : `<p>${cards.size ? T`오늘 볼 카드를 다 봤어요` : T`아직 카드가 없어요`}</p><p>${today.n ? `${T`오늘 ${num(today.n)}번 외웠습니다.`} ` : ''}${cards.size ? nextDue() : T`아래 추가에서 카드를 넣어 주세요.`}</p>`}</section>
   <h2>${T`내 단어장`}</h2>${seg('view', cf.view, [['all', T`전체`], ['lang', T`언어별`], ['use', T`목적별`], ['tag', T`분류별`]], T`나눠 보기`)}<div class="view ${cf.view}">${sections()}</div>`;
 };
@@ -1026,7 +1026,18 @@ function askRestore(j) {
 
 /* ================= 아래에서 올라오는 창, 알림 ================= */
 let onYes = null, toastTimer = 0, onUndo = null;
-function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); }
+function openSheet(html) { unpop(); sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); }
+/** 누른 단추 바로 위에 뜨는 작은 창. 왼쪽 단추면 왼쪽으로, 오른쪽 단추면 오른쪽으로 펼치고 화면 밖으로는 나가지 않는다. */
+let popFrom = null;
+function openPop(b, label, rows) {
+  openSheet(list(rows)); popFrom = b; b.setAttribute('aria-expanded', 'true'); sheet.setAttribute('aria-label', label); sheet.classList.add('pop');
+  const r = b.parentElement.getBoundingClientRect(), w = Math.ceil(sheet.getBoundingClientRect().width), W = document.documentElement.clientWidth, mid = r.left + r.width / 2;
+  const side = Math.abs(mid - W / 2) >= 2 && mid < W / 2 ? 'right' : 'left', x = side === 'right' ? W - r.right : Math.abs(mid - W / 2) < 2 ? mid - w / 2 : r.left;
+  sheet.style[side] = Math.max(16, Math.min(x, W - 16 - w)) + 'px'; sheet.style.bottom = innerHeight - r.top + 8 + 'px';
+}
+function unpop() { if (!popFrom) return; popFrom.removeAttribute('aria-expanded'); popFrom = null; sheet.classList.remove('pop'); sheet.removeAttribute('aria-label'); sheet.removeAttribute('style'); }
+sheet.addEventListener('close', () => { if (!sheet.open) unpop(); });
+addEventListener('resize', () => { if (popFrom) sheet.close(); });
 function confirmSheet(t, say, yes, f) { onYes = f; openSheet(`<h2>${esc(t)}</h2><p class="note">${esc(say)}</p><div class="ui-acts"><button class="ui-main" data-a="yes">${esc(yes)}</button><button class="ui-soft" data-a="close">${T`취소`}</button></div>`); }
 function toast(t, undoIt) {
   onUndo = undoIt; toastEl.innerHTML = `<span>${esc(t)}</span>${undoIt ? `<button data-a="toastUndo">${T`되돌리기`}</button>` : ''}`; toastEl.hidden = false;
@@ -1110,17 +1121,17 @@ const act = {
   choose: v => { if (S.shown) return; const c = cards.get(S.cur.c); S.choice = +v; S.right = S.opts[v] === answerOf(c, S.cur.u); reveal(); },
   missed: () => { const list = S.miss.filter(x => cards.has(x.c)), kind = S.drill ? 'drill' : 'miss'; hush(); S = null; back(); startStudy(kind, null, list); },
   say: () => { const c = cards.get(S.cur.c); if (S.cur.u === 'r' && !S.shown || S.cur.u[0] === 'c' && !S.shown) return; if (S.cur.u[0] === 'v' && S.shown) return say(formOf(c, S.cur.u)[1], langOf(c)); sayCard(c); }, sayEx: v => { const c = cards.get(S.cur.c), e = (C.examples(c)[v] || [''])[0]; say(e, langOf(c, e)); }, nextEx: () => { S.exi++; const f = $('#face').scrollTop; render(); $('#face').scrollTop = f; },
-  learnMenu: () => {
+  learnMenu: (v, b) => {
     const mine = pool(), { p } = tally(mine), n = sum(p);
-    openSheet(`<h2>${T`학습`}</h2>${list([
-      row('study', T`학습하기`, { icon: 'cards', off: !n, next: !!n, note: n ? T`오늘 볼 카드 ${num(n)}장` : T`오늘은 다 봤어요` }),
-      row('cram', T`일정과 상관없이 학습하기`, { icon: 'undo', note: T`전체를 다시 봅니다. 복습 날짜는 바뀌지 않습니다` }),
-      mine.some(c => C.forms(c).length) ? row('drill', T`활용형 연습`, { icon: 'pen', note: T`과거형, 복수형 같은 꼴을 묻습니다` }) : ''])}`);
+    openPop(b, T`학습`, [
+      row('study', T`학습하기`, { icon: 'cards', off: !n, next: false, note: n ? T`오늘 볼 카드 ${num(n)}장` : T`오늘은 다 봤어요` }),
+      row('cram', T`일정과 상관없이 학습하기`, { icon: 'undo', next: false, note: T`전체를 다시 봅니다. 복습 날짜는 바뀌지 않습니다` }),
+      mine.some(c => C.forms(c).length) ? row('drill', T`활용형 연습`, { icon: 'pen', next: false, note: T`과거형, 복수형 같은 꼴을 묻습니다` }) : '']);
   },
-  addMenu: () => {
+  addMenu: (_, b) => {
     const v = `data-v="${V.id}"`, mine = pool(), L = lacking(mine).length;
-    openSheet(`<h2>${T`카드 추가`}</h2>${list([row('newCard', T`직접 쓰기`, { icon: 'pen', data: v }), row('ai', T`AI로 더 만들기`, { icon: 'spark', data: v }),
-      L && !mine.some(noMean) ? row('fill', T`빠진 내용 AI로 채우기`, { icon: 'check', data: v, note: T`${num(L)}장에 쓰는 상황, 활용형, 예문을 더합니다` }) : ''])}`);
+    openPop(b, T`카드 추가`, [row('newCard', T`직접 쓰기`, { icon: 'pen', data: v, next: false }), row('ai', T`AI로 더 만들기`, { icon: 'spark', data: v, next: false }),
+      L && !mine.some(noMean) ? row('fill', T`빠진 내용 AI로 채우기`, { icon: 'check', data: v, next: false, note: T`${num(L)}장에 쓰는 상황, 활용형, 예문을 더합니다` }) : '']);
   },
   drill: () => startStudy('drill'), weak: () => startStudy('weak', weakCards().slice(0, 20)), goal: v => { setConf({ goal: +v }); sheet.close(); render(); },
   goalMenu: () => openSheet(`<h2>${T`하루 목표`}</h2><p class="note">${T`답을 누른 횟수로 셉니다.`}</p>${seg('goal', goalOf(), [10, 20, 30, 50, 100].map(n => [n, T`${n}번`]), T`하루 목표`)}<div class="ui-acts"><button class="ui-soft" data-a="close">${T`닫기`}</button></div>`),
