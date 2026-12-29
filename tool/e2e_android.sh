@@ -26,7 +26,7 @@ mkdir -p build
 rm -f build/service_seen build/reminder_*
 
 check_reminder() {
-  adb shell cmd jobscheduler run -f com.soyellll.photo_tidy 7304 >&2
+  adb shell cmd jobscheduler run -f com.leylos.myphotos 7304 >&2
   sleep 4
   adb shell dumpsys notification --noredact | grep -o '새 사진 [0-9,]*장이 있어요' | head -1
 }
@@ -37,18 +37,18 @@ check_reminder() {
   while true; do
     # 앱을 나간 채로 정리하는 동안 서비스가 떠 있는지 보고, 끝나면 앱을 다시 연다.
     # (grep -q는 먼저 끝나 앞 명령을 실패로 만들 수 있어 개수로 센다.)
-    if [[ "$(adb shell dumpsys activity services com.soyellll.photo_tidy 2>/dev/null | grep -c 'isForeground=true')" != 0 ]]; then
+    if [[ "$(adb shell dumpsys activity services com.leylos.myphotos 2>/dev/null | grep -c 'isForeground=true')" != 0 ]]; then
       [[ $service == none ]] && service=seen && touch build/service_seen && echo "백그라운드 서비스 확인"
     elif [[ $service == seen ]]; then
       service=over
       adb exec-out screencap -p >build/dialog_background.png || true
-      adb shell am start -n com.soyellll.photo_tidy/.MainActivity >/dev/null
+      adb shell am start -n com.leylos.myphotos/.MainActivity >/dev/null
       echo "앱을 다시 염"
     fi
     # 앱이 알림을 맡겼으면, 하루에 한 번 도는 확인을 앞당겨 새 사진이 없을 때와 있을 때를 본다.
     # (flutter test가 끝나면 앱을 지우므로 그 전에 해야 한다.)
     if [[ ! -f build/reminder_after ]] &&
-      [[ "$(adb shell run-as com.soyellll.photo_tidy cat files/e2e_ready 2>/dev/null)" == 1 ]]; then
+      [[ "$(adb shell run-as com.leylos.myphotos cat files/e2e_ready 2>/dev/null)" == 1 ]]; then
       echo "알림 확인 시작"
       check_reminder >build/reminder_before || true
       for f in cat coffee bike; do adb push "test/fixtures/$f.jpg" "/sdcard/DCIM/Camera/new_$f.jpg" >/dev/null; done
@@ -78,7 +78,7 @@ trap 'kill $tapper 2>/dev/null || true; adb logcat -d -s photo_tidy' EXIT
 flutter build apk --debug --target integration_test/real_gallery_test.dart --target-platform android-x64
 adb install -r -g build/app/outputs/flutter-apk/app-debug.apk
 # 에뮬레이터는 영어라, 휴대폰 설정에서 이 앱만 한국어로 바꾼 것과 같게 한다. 앱과 알림이 따라와야 통과한다.
-adb shell cmd locale set-app-locales com.soyellll.photo_tidy --locales ko-KR
+adb shell cmd locale set-app-locales com.leylos.myphotos --locales ko-KR
 flutter test integration_test/real_gallery_test.dart -d emulator-5554
 
 [[ -f build/service_seen ]] || { echo "앱을 나간 동안 백그라운드 서비스가 보이지 않았다" >&2; exit 1; }

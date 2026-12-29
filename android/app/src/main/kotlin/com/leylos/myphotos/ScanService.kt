@@ -1,4 +1,4 @@
-package com.soyellll.photo_tidy
+package com.leylos.myphotos
 
 import android.app.Notification
 import android.app.NotificationChannel

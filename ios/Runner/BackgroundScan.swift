@@ -11,8 +11,8 @@ import UIKit
 final class BackgroundScan {
   static let shared = BackgroundScan()
 
-  private let continued = "com.soyellll.photoTidy.scan"
-  private let later = "com.soyellll.photoTidy.later"
+  private let continued = "com.leylos.myphotos.scan"
+  private let later = "com.leylos.myphotos.later"
   private var running = false
   private var done = 0
   private var total = 0

@@ -3,7 +3,7 @@
 # ML Kit은 시뮬레이터에서 돌지 않아, 앨범을 만들고 동영상을 여는 코드(AlbumWriter.swift, VideoFile.swift)만 작은 앱에 넣어 돌린다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-id=com.soyellll.albumscheck
+id=com.leylos.albumscheck
 app=build/ios_check/Check.app
 rm -rf build/ios_check && mkdir -p "$app"
 

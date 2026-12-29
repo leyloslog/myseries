@@ -5,7 +5,7 @@ import UserNotifications
 /// 하루에 한 번쯤, 마지막 정리 뒤에 생긴 사진을 세어 많이 쌓였으면 한 번만 알린다.
 /// 언제 세는지는 iOS가 정하므로 정확한 시각은 약속하지 못한다. 사진은 열지 않는다.
 enum NewPhotos {
-  private static let task = "com.soyellll.photoTidy.check"
+  private static let task = "com.leylos.myphotos.check"
   private static let store = UserDefaults.standard
 
   /// 앱이 켜지는 동안 한 번 부른다.

@@ -1,4 +1,4 @@
-package com.soyellll.photo_tidy
+package com.leylos.myphotos
 
 import android.Manifest
 import android.app.Activity

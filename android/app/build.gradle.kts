@@ -10,7 +10,7 @@ plugins {
 val releaseKey: File? = System.getenv("PHOTO_TIDY_KEY")?.let { File(it) }
 
 android {
-    namespace = "com.soyellll.photo_tidy"
+    namespace = "com.leylos.myphotos"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.soyellll.photo_tidy"
+        applicationId = "com.leylos.myphotos"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // 시스템 휴지통(복구 가능한 삭제)이 Android 11부터 있다.
