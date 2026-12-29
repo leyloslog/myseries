@@ -68,7 +68,7 @@ struct Glyph: View {
     }
 }
 
-/// 누르면 앱의 그 자리로 간다
+/// 누르면 앱의 그 자리로 간다. 링크 안의 .primary는 파란색이 되므로 색은 늘 Color.primary로 적는다
 struct Go<Content: View>: View {
     let to: String
     @ViewBuilder let content: Content
@@ -80,7 +80,7 @@ struct Go<Content: View>: View {
 struct Hint: View {
     let text: String
     var body: some View {
-        Text(text).font(.note(12)).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
+        Text(text).font(.note(12)).foregroundStyle(Color.secondary).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -136,13 +136,13 @@ struct Month: View {
         let cells = Day.month(now.today), weeks = (cells.count + 6) / 7
         VStack(spacing: big ? 2 : 1) {
             HStack {
-                Go(to: links ? "mynotes://cal" : "") { Text("\(Int(now.today.dropFirst(5).prefix(2)) ?? 0)월").font(.note(big ? 17 : 13, bold: true)).foregroundStyle(.primary) }
+                Go(to: links ? "mynotes://cal" : "") { Text("\(Int(now.today.dropFirst(5).prefix(2)) ?? 0)월").font(.note(big ? 17 : 13, bold: true)).foregroundStyle(Color.primary) }
                 Spacer()
-                if big, now.board.late(now.today) > 0 { Text("지난 것 \(now.board.late(now.today))").font(.note(12)).foregroundStyle(.secondary) }
+                if big, now.board.late(now.today) > 0 { Text("지난 것 \(now.board.late(now.today))").font(.note(12)).foregroundStyle(Color.secondary) }
             }
             HStack(spacing: 0) {
                 ForEach(["일", "월", "화", "수", "목", "금", "토"], id: \.self) { d in
-                    Text(d).font(.note(big ? 11 : 8)).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                    Text(d).font(.note(big ? 11 : 8)).foregroundStyle(Color.secondary).frame(maxWidth: .infinity)
                 }
             }
             .accessibilityHidden(true)
@@ -195,7 +195,7 @@ struct Upcoming: View {
                 HStack {
                     Text("다가오는 기한").font(.note(12, bold: true))
                     Spacer()
-                    if late > 0 { Text("지난 것 \(late)").font(.note(11)).foregroundStyle(.secondary) }
+                    if late > 0 { Text("지난 것 \(late)").font(.note(11)).foregroundStyle(Color.secondary) }
                 }
             }
             if l.isEmpty { Hint(text: "남은 기한이 없습니다").frame(maxHeight: head ? .infinity : 40) }
@@ -203,8 +203,8 @@ struct Upcoming: View {
                 Go(to: d.u) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(d.t).font(.note(12.5, bold: true)).foregroundStyle(.primary)
-                            Text(d.w).font(.note(10)).foregroundStyle(.secondary)
+                            Text(d.t).font(.note(12.5, bold: true)).foregroundStyle(Color.primary)
+                            Text(d.w).font(.note(10)).foregroundStyle(Color.secondary)
                         }
                         .lineLimit(1)
                         Spacer(minLength: 0)
@@ -228,7 +228,7 @@ struct Next: View {
                 Text(d.t).font(.note(13)).lineLimit(2)
             } else {
                 Text("캘린더").font(.note(13, bold: true)).widgetAccentable()
-                Text("남은 기한이 없습니다").font(.note(12)).foregroundStyle(.secondary)
+                Text("남은 기한이 없습니다").font(.note(12)).foregroundStyle(Color.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -300,7 +300,7 @@ struct Thumb: View {
     var body: some View {
         ZStack {
             Color(uiColor: .secondarySystemBackground)
-            if let i = picture(note.pic) { Image(uiImage: i).resizable().scaledToFill() } else { Glyph(ic: note.ic, size: width * 0.42).foregroundStyle(.primary) }
+            if let i = picture(note.pic) { Image(uiImage: i).resizable().scaledToFill() } else { Glyph(ic: note.ic, size: width * 0.42).foregroundStyle(Color.primary) }
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: 6))
@@ -314,8 +314,8 @@ struct Words: View {
     let lines: Int
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(note.t).font(.note(12.5, bold: true)).foregroundStyle(.primary).lineLimit(lines).multilineTextAlignment(.leading)
-            Text(note.w).font(.note(10)).foregroundStyle(.secondary).lineLimit(1)
+            Text(note.t).font(.note(12.5, bold: true)).foregroundStyle(Color.primary).lineLimit(lines).multilineTextAlignment(.leading)
+            Text(note.w).font(.note(10)).foregroundStyle(Color.secondary).lineLimit(1)
         }
     }
 }
@@ -361,10 +361,10 @@ struct MakeFace: View {
     private func button(_ m: Board.Make, _ size: CGFloat) -> some View {
         VStack(spacing: 8) {
             Glyph(ic: m.ic, size: size * 0.44)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
                 .frame(width: size, height: size)
                 .background { Circle().fill(Color(uiColor: .secondarySystemBackground)) }
-            Text(m.n).font(.note(12, bold: true)).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+            Text(m.n).font(.note(12, bold: true)).foregroundStyle(Color.primary).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 }
