@@ -10,11 +10,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-26-intel, macos-26]
+        mac: [macos-15, macos-26, macos-15-intel, macos-26-intel]
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: 실제 아이폰용 빌드 (서명 없이)
+        run: xcodebuild -version && xcodebuild -project ios/Bookshelf.xcodeproj -scheme Bookshelf -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build | tail -30 && exit ${PIPESTATUS[0]}
       - name: 시뮬레이터에서 써 보기
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out ca.pem -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth
@@ -24,13 +26,22 @@ jobs:
           xcrun simctl keychain "$ID" add-root-cert ca.pem
           set -o pipefail
           xcodebuild -project ios/Bookshelf.xcodeproj -target Widgets -target Bookshelf -showBuildSettings | grep -E ' PRODUCT_BUNDLE_IDENTIFIER'
-          xcodebuild test -only-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
+          xcodebuild test -skip-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
+      # 인텔 맥의 가상 아이폰은 홈 화면을 그리다 그래픽(SimMetalHost)이 꺼져서, 이 시험은 Apple 칩 맥에서 한다
+      - name: 홈 화면에 위젯 달아 보기 (Apple 칩 맥)
+        if: ${{ !contains(matrix.mac, 'intel') }}
+        run: |
+          ID=$(xcrun simctl list devices booted -j | python3 -c "import json,sys;print([x['udid'] for v in json.load(sys.stdin)['devices'].values() for x in v][0])")
+          set -o pipefail
+          xcodebuild test -only-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath home.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
       - name: 홈 화면이나 위젯이 꺼진 기록
         if: always()
         run: |
           python3 - <<'PY'
-          import json, glob, os
+          import json, glob, os, time
           for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/**/*.ips'), recursive=True)):
+              n = os.path.basename(f)
+              if time.time() - os.path.getmtime(f) > 7200 or not n.startswith(('SpringBoard', 'Widgets', 'Bookshelf', 'chronod', 'backboardd', 'SimMetalHost', 'SimRenderServer')): continue
               head, _, body = open(f, errors='replace').read().partition('\n')
               print('CRASH', os.path.basename(f), head[:300])
               try: d = json.loads(body)
@@ -53,15 +64,17 @@ jobs:
         run: find ~/Library/Developer/Xcode/DerivedData -name '*.xcent' | grep -v UITests | while read -r f; do echo "$f"; plutil -p "$f"; done
       - name: 화면 꺼내기
         if: always()
-        run: xcrun xcresulttool export attachments --path out.xcresult --output-path shots || true
+        run: for n in out home; do [ -d $n.xcresult ] && xcrun xcresulttool export attachments --path $n.xcresult --output-path shots-$n; done || true
       - name: 작은 화면을 기록에 남기기
         if: always()
         run: |
           python3 - <<'PY'
           import json, base64, subprocess, os
-          for t in json.load(open('shots/manifest.json')):
+          import glob
+          for d in glob.glob('shots-*/'):
+           for t in json.load(open(d + 'manifest.json')):
               for a in t['attachments']:
-                  f = 'shots/' + a['exportedFileName']
+                  f = d + a['exportedFileName']
                   if not f.endswith('.png'): continue
                   subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '--resampleWidth', '360', f, '--out', 'x.jpg'], capture_output=True)
                   print('IMG', a['suggestedHumanReadableName'].split('_')[0], base64.b64encode(open('x.jpg', 'rb').read()).decode())
@@ -70,4 +83,4 @@ jobs:
         if: always()
         with:
           name: shots-${{ matrix.mac }}
-          path: shots
+          path: shots-*
