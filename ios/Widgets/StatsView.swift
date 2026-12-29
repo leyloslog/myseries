@@ -91,7 +91,9 @@ struct StatsView: View {
             return film ? say("\(year)년 본 영화", "Films in \(year)", "\(year)年に観た映画", "\(year)年看过的电影")
                 : say("\(year)년 읽은 책", "Books in \(year)", "\(year)年に読んだ本", "\(year)年读过的书")
         case .month:
-            let name = Calendar(identifier: .gregorian).shortMonthSymbols[sum.month - 1]
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.locale = Locale(identifier: "en_US")
+            let name = calendar.shortMonthSymbols[sum.month - 1]
             return film ? say("\(sum.month)월 본 영화", "Films in \(name)", "\(sum.month)月に観た映画", "\(sum.month)月看过的电影")
                 : say("\(sum.month)월 읽은 책", "Books in \(name)", "\(sum.month)月に読んだ本", "\(sum.month)月读过的书")
         case .stars:

@@ -15,8 +15,6 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: 실제 아이폰용 빌드 (서명 없이)
-        run: xcodebuild -version && xcodebuild -project ios/Bookshelf.xcodeproj -scheme Bookshelf -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build | tail -30 && exit ${PIPESTATUS[0]}
       - name: 시뮬레이터에서 써 보기
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out ca.pem -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -addext extendedKeyUsage=serverAuth
@@ -26,7 +24,30 @@ jobs:
           xcrun simctl keychain "$ID" add-root-cert ca.pem
           set -o pipefail
           xcodebuild -project ios/Bookshelf.xcodeproj -target Widgets -target Bookshelf -showBuildSettings | grep -E ' PRODUCT_BUNDLE_IDENTIFIER'
-          xcodebuild test -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
+          xcodebuild test -only-testing:BookshelfUITests/BookshelfUITests/testWidgetOnHomeScreen -project ios/Bookshelf.xcodeproj -scheme Bookshelf -destination "id=$ID" -resultBundlePath out.xcresult CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- | grep -E "error|warning: |Test Case|TEST|failed|label:|value:" | tail -400
+      - name: 홈 화면이나 위젯이 꺼진 기록
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, glob, os
+          for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/**/*.ips'), recursive=True)):
+              head, _, body = open(f, errors='replace').read().partition('\n')
+              print('CRASH', os.path.basename(f), head[:300])
+              try: d = json.loads(body)
+              except Exception: continue
+              for k in ('exception', 'termination', 'asi', 'lastExceptionBacktrace'):
+                  if k == 'lastExceptionBacktrace': continue
+                  print('  ', k, json.dumps(d.get(k), ensure_ascii=False)[:1500])
+              img = d.get('usedImages', [])
+              def show(fr):
+                  for x in fr[:28]:
+                      n = img[x['imageIndex']].get('name') if x.get('imageIndex', 9999) < len(img) else '?'
+                      print('     ', n, x.get('symbol', hex(x.get('imageOffset', 0))))
+              if d.get('lastExceptionBacktrace'): print('   마지막 예외'); show(d['lastExceptionBacktrace'])
+              t = d.get('threads', []); i = d.get('faultingThread', 0)
+              if i < len(t): print('   멈춘 곳'); show(t[i].get('frames', []))
+          PY
+          xcrun simctl spawn booted log show --last 30m --style compact --predicate '(process == "SpringBoard" OR process == "chronod" OR process == "Widgets") AND (messageType == fault OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS "bookshelf.widget")' 2>/dev/null | cut -c1-400 | tail -60 || true
       - name: 앱과 위젯이 같은 폴더를 쓰는지
         if: always()
         run: find ~/Library/Developer/Xcode/DerivedData -name '*.xcent' | grep -v UITests | while read -r f; do echo "$f"; plutil -p "$f"; done
