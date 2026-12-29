@@ -27,7 +27,17 @@ const BASE_S = {
 // 홈 화면에서 숨긴 쓰임새. 자료는 그대로 있고 서재에서만 보이지 않는다
 const catOf = k => { const c = typeof k === 'string' ? Store.items.get(k) : null; return c?.kind === 'cat' ? c : null; }, made = new WeakMap();
 const cats = () => [...Store.items.values()].filter(c => c.kind === 'cat' && !c.del && !c.off).sort((a, b) => a.at - b.at);
-function catType(k) { const c = catOf(k); if (!c) return BASE_T.etc; if (!made.has(c)) made.set(c, { name: c.name, st: ['시작 전', '하는 중', '끝남'], ml: 0, mr: 220, paper: 'line', tabs: BASE_T.etc.tabs, bib: ['title', 'date'], p: c.p || [], f: c.f.map(([k, n, s]) => [k, n, '', s]) }); return made.get(c); }
+// 회의록과 업무일지는 칸을 나누지 않고 한 흐름으로 적는다(doc.js의 FLOW). 예전 틀의 칸이 다 있으면 흐름 칸 하나로 바꿔 보여 준다
+const OLDF = { meet: ['안건', '나눈 이야기', '정한 것', '할 일'], work: ['한 일', '문제와 해결', '다음 할 일'] }, isFlow = s => s === 'meet' || s === 'work';
+function catF(c) { const f = c?.f || []; if (f.some(x => isFlow(x[2]))) return f; for (const [m, l] of Object.entries(OLDF)) if (l.every(n => f.some(x => x[1] === n))) return [...(m === 'work' ? [['wtd', '오늘 할 일', 'todo']] : []), ['flow', m === 'meet' ? '회의 흐름' : '업무 흐름', m], ...f.filter(x => !l.includes(x[1]))]; return f; }
+const flowOf = k => { const c = catOf(k); return c ? catF(c).find(x => isFlow(x[2])) : undefined; };
+/** 예전 칸에 적어 둔 글을 흐름 칸으로 옮긴다. 원래 글은 f0에 남겨 둔다 */
+function adopt(i) {
+  const c = catOf(i.kind), t = !i.pt && flowOf(i.kind); if (!t || !i.f || i.f[t[0]]) return false; const nm = { ...c.fn, ...Object.fromEntries(c.f.map(x => [x[0], x[1]])) }, was = {}, get = n => { const k = Object.keys(i.f).find(k => nm[k] === n && i.f[k]); if (!k) return []; was[k] = i.f[k]; return Blocks.parse(i.f[k]).filter(b => b.v.trim() || b.t === 'pic'); }, as = (l, t) => l.map(b => ({ ...b, t: b.t === 'pic' ? 'pic' : t, n: 0 })), l = OLDF[t[2]].map(get); if (!l.some(x => x.length)) return false;
+  const body = t[2] === 'meet' ? [...l[1], ...as(l[2], 'dec'), ...as(l[3], 'todo')] : [...l[0], ...as(l[1], 'ask'), ...as(l[2], 'todo')], flat = body.map(b => b.t === 'h' || b.t === 'h2' || b.t === 'h3' ? { ...b, t: 'p' } : b), head = v => ({ t: 'h2', n: 0, v });
+  const ag = t[2] === 'meet' ? l[0] : []; i.f = { ...Object.fromEntries(Object.entries(i.f).filter(([k]) => !(k in was))), [t[0]]: Blocks.text(ag.length > 1 ? [...ag.map(b => ({ ...head(b.v), ...(b.d && { d: b.d }) })), ...(flat.length ? [head('나눈 이야기'), ...flat] : [])] : [{ ...head(ag[0]?.v || ''), ...(ag[0]?.d && { d: ag[0].d }) }, ...flat]) }; i.f0 = { ...i.f0, ...was }; Store.putItem(i); return true;
+}
+function catType(k) { const c = catOf(k); if (!c) return BASE_T.etc; if (!made.has(c)) made.set(c, { name: c.name, st: ['시작 전', '하는 중', '끝남'], ml: 0, mr: 220, paper: 'line', tabs: BASE_T.etc.tabs, bib: ['title', 'date'], p: c.p || [], f: catF(c).map(([k, n, s]) => [k, n, '', s]) }); return made.get(c); }
 // 모르는 종류(아직 덜 받아 온 카테고리 등)는 기타 자료로 보여 준다
 const TYPES = new Proxy(BASE_T, { get: (o, k) => Object.hasOwn(o, k) ? o[k] : catType(k) });
 const SPACES = new Proxy(BASE_S, { get: (o, k) => { if (Object.hasOwn(o, k)) return o[k]; const c = catOf(k); return c && !c.off && !c.del ? { name: c.name, ic: c.ic, kinds: [k] } : undefined; } });
@@ -42,7 +52,7 @@ function setKind(it, k) { it.kind = k; if (!TYPES[k].st.includes(it.st)) it.st =
 // 실험노트에는 되풀이해서 쓰는 방법(프로토콜)을 함께 둔다. 같은 카테고리의 자료이고 pt가 붙는다. proto.js 참고
 const PROTO_F = [['pm', '재료·시약', '', 'todo'], ['ps', '방법', '', 'num'], ['pc', '주의할 점', '', 'li'], ['pv', '이번 버전에서 바뀐 점', '']];
 const labOf = k => { const c = catOf(k); return !!c && (/실험|연구/.test(c.name + (c.f || []).map(x => x[1]).join()) || c.ic === 'flask'); }, isPt = i => !!i?.pt && labOf(i.kind);
-const fieldName = k => [...Object.values(BASE_T).flatMap(t => t.f), ...PROTO_F].find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || '메모';
+const fieldName = k => [...Object.values(BASE_T).flatMap(t => t.f), ...PROTO_F].find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || { flow: '흐름', wtd: '오늘 할 일' }[k] || '메모';
 const fieldsOf = i => { const f = isPt(i) ? PROTO_F : TYPES[i.kind].f; return [...f, ...Object.keys(i.f || {}).filter(k => i.f[k] && !f.some(x => x[0] === k)).map(k => [k, fieldName(k), ''])]; };
 // 과·교수처럼 값을 골라 넣는 정보. 자료의 p에 들어간다
 // 모양은 세 가지다: 하나 고르기(''), 여러 개 고르기('m'), 숫자('n')

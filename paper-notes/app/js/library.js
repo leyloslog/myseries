@@ -1,12 +1,12 @@
 'use strict';
 // 서재: 종류·주제·상태로 묶어 보기, 불러오기, PubMed 찾기
 const Lib = (() => {
-  const S = { by: 'none', byx: 'exam', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '', f: null, pt: 0 }, picked = new Set(); let picking = false, thumbs = new Map();
+  const S = { by: 'none', byx: 'exam', sort: 'open', ...pref.get('lib2', {}), topic: '', st: '', q: '', f: null }, picked = new Set(); let picking = false, thumbs = new Map();
   S.sp ||= 'all';
   const keep = () => pref.set('lib2', { sp: S.sp, by: S.by, byx: S.byx, sort: S.sort }), inSp = i => S.sp === 'all' ? shown().includes(spaceOf(i.kind)) : spaceOf(i.kind) === S.sp;
   const propBy = () => S.sp === 'all' ? [] : SPACES[S.sp].kinds.flatMap(k => TYPES[k].p || []).filter(p => p[3] !== 'n').map(([k, n]) => ['p:' + k, n + '별', n]), by = () => S.sp === 'exam' ? S.byx : S.by.startsWith('p:') && !propBy().some(x => x[0] === S.by) || S.by === 'month' && !catOf(S.sp) || S.by === 'key' && S.sp !== 'score' ? 'none' : S.by; // 기출은 처음부터 시험별로 묶는다
   const hay = i => [titleOf(i), i.ex?.name, i.ex?.round, i.ex?.subj, ...(i.bib?.authors || []), i.bib?.journal, i.bib?.year, i.bib?.abstract, ...(i.topics || []), ...(i.kind === 'score' ? [Song.text(i)] : []), Grp.of(i.id)?.t, ...Object.values(i.f || {}), ...Object.values(i.p || {}).flat(), i.bib?.doi, i.bib?.pmid].join(' ').toLowerCase();
-  const list = () => Store.live().filter(i => inSp(i) && (!labOf(S.sp) || S.q || isPt(i) === !!S.pt) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.f || Stat.vals(i, S.f.k).includes(S.f.v) && Stat.within(i, S.f.per)) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
+  const list = () => Store.live().filter(i => inSp(i) && (!labOf(S.sp) || S.q || picking || !isPt(i)) && (!S.topic || (i.topics || []).includes(S.topic)) && (!S.st || i.st === S.st) && (!S.f || Stat.vals(i, S.f.k).includes(S.f.v) && Stat.within(i, S.f.per)) && (!S.q || S.q.toLowerCase().split(/\s+/).every(w => hay(i).includes(w))))
     .sort((a, b) => S.sort === 'title' ? titleOf(a).localeCompare(titleOf(b), 'ko') : S.sort === 'year' ? (b.bib?.year || '').localeCompare(a.bib?.year || '') : S.sort === 'author' ? byOf(a).localeCompare(byOf(b), 'ko') : S.sort === 'add' ? b.at - a.at : (b.op || b.at) - (a.op || a.at));
   function groups(l) {
     const B = by(); if (B === 'none') return [['', l]]; const m = new Map(), put = (k, i) => { m.has(k) || m.set(k, []); m.get(k).push(i); };
@@ -16,7 +16,7 @@ const Lib = (() => {
   }
   const set = o => { Object.assign(S, o); keep(); render(); };
 
-  let seen; function select(k) { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '', f: null, pt: 0 }); $('.shelf').scrollTop = 0; }
+  let seen; function select(k) { if (picking) { picking = false; picked.clear(); } set({ sp: k, topic: '', st: '', f: null }); $('.shelf').scrollTop = 0; }
   // 아래 메뉴는 쓰임새 하나만 고른다. 쓰임새를 바꾸면 주제와 상태는 처음으로 돌아간다.
   function side() {
     const vis = shown(), tabs = vis.length > 1 ? ['all', ...vis] : vis; if (!tabs.includes(S.sp)) { S.sp = tabs[0]; S.topic = S.st = ''; } // 하나만 켜면 '전체'는 필요 없다
@@ -39,11 +39,11 @@ const Lib = (() => {
     $('#ltitle').textContent = S.sp === 'all' ? '나의 노트' : SPACES[S.sp].name; fill($('#sby'), [S.sp === 'exam' && ['exam', '시험별'], ['none', '묶지 않기'], ['topic', '주제별'], ['st', '상태별'], S.sp !== 'all' && catOf(S.sp) && ['month', '달별'], ['year', '연도별'], S.sp === 'score' && ['key', '키별'], ...propBy()].filter(Boolean).map(([v, n]) => h('option', { value: v }, n))); $('#sby').value = by(); $('#ssort').value = S.sort;
     const box = $('#items'), words = !picking && (S.sp === 'all' || shown().length === 1); $('.tools').hidden = !Store.live().length; $('#pickbar').hidden = !picking; if (picking) { $('#pickn').textContent = `${picked.size}개 고름`; const ps = [...picked].map(k => Store.items.get(k)); $('#pgrp').hidden = ps.length < 2 || !ps.every(i => catOf(i?.kind)); $('#pconti').hidden = !ps.length || !ps.every(i => i?.kind === 'score'); $('#pcmp').hidden = ps.length < 2 || !ps.every(i => i?.kind === 'paper'); $('#pexp').hidden = ![...picked].some(i => TYPES[Store.items.get(i)?.kind]?.cite); }
     if (!mine.length) return fill(box, Store.state.remote === 'wait' ? h('p', { class: 'dim' }, '서재를 불러오는 중') : welcome());
-    const top = !picking && !S.q && [S.sp === 'score' && Conti.bar(), !S.pt && Stat.bar(S.sp, log), S.f && h('button', { type: 'button', class: 'chip fchip', 'aria-label': '골라 보기 끝내기', onclick: () => set({ f: null }) }, `${S.f.n}: ${S.f.v}${Stat.PER[S.f.per] ? ' · ' + Stat.PER[S.f.per] : ''}`, icon('x'))];
-    const seen = mine.filter(i => i.kind === 'paper'), tools = !picking && !S.q && h('div', { class: 'hbar' }, words && Words.bar(), lab && hchip('clip', '프로토콜', mine.length - log.length, () => set({ pt: S.pt ? 0 : 1, f: null, st: '' }), !!S.pt), lab && S.pt > 0 && h('button', { type: 'button', class: 'chip plus', onclick: () => App.open(Proto.make(S.sp)) }, icon('plus'), '새 프로토콜'), !S.pt && Stat.chip(S.sp, log), Due.chip(S.sp), S.sp === 'paper' && seen.length > 1 && hchip('table', '비교표', 0, () => Papers.table(seen, S.topic)), S.sp === 'paper' && seen.some(i => i.hasPdf) && hchip('quote', '옮길 문장', 0, () => Papers.quotes(S.topic)));
-    if (!l.length && S.pt) return fill(box, tools, top, h('p', { class: 'empty' }, '되풀이해서 쓰는 방법을 적어 두면 실험 기록에서 불러 쓰고, 옆에 띄워 두고 볼 수 있습니다.'));
-    if (!l.length) return fill(box, tools, top, h('p', { class: 'empty' }, '조건에 맞는 자료가 없습니다.'));
-    fill(box, tools, top, groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), Grp.rows(a, row, picking || !!S.q)))); lazy();
+    const top = !picking && !S.q && [S.sp === 'score' && Conti.bar(), Stat.bar(S.sp, log), S.f && h('button', { type: 'button', class: 'chip fchip', 'aria-label': '골라 보기 끝내기', onclick: () => set({ f: null }) }, `${S.f.n}: ${S.f.v}${Stat.PER[S.f.per] ? ' · ' + Stat.PER[S.f.per] : ''}`, icon('x'))];
+    const seen = mine.filter(i => i.kind === 'paper'), tools = !picking && !S.q && h('div', { class: 'hbar' }, words && Words.bar(), Stat.chip(S.sp, log), Cal.chip(S.sp), S.sp === 'paper' && seen.length > 1 && hchip('table', '비교표', 0, () => Papers.table(seen, S.topic)), S.sp === 'paper' && seen.some(i => i.hasPdf) && hchip('quote', '옮길 문장', 0, () => Papers.quotes(S.topic)));
+    const protos = lab && !picking && !S.q && Proto.strip(S.sp, S.topic, rowMenu);
+    if (!l.length) return fill(box, tools, top, protos, h('p', { class: 'empty' }, log.length ? '조건에 맞는 자료가 없습니다.' : '아직 실험 기록이 없습니다.'));
+    fill(box, tools, top, protos, protos && by() === 'none' && h('h2', { class: 'gh' }, '실험 기록', h('small', {}, l.length)), groups(l).map(([g, a]) => h('section', {}, g && h('h2', { class: 'gh' }, g, h('small', {}, a.length), by() === 'exam' && dates(a)), Grp.rows(a, row, picking || !!S.q)))); lazy();
   }
   const dates = a => { const d = a.find(i => i.ex?.date)?.ex.date; return d ? h('span', { class: 'gd' }, h('b', { class: 'dd' }, Exam.dday(d)), Exam.day(d)) : null; };
   const todo = i => { const l = Object.values(i.f || {}).flatMap(v => Blocks.parse(v).filter(b => b.t === 'todo' && b.v.trim())); return l.length ? `할 일 ${l.filter(b => b.on).length}/${l.length}` : ''; };

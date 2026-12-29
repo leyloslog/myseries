@@ -47,7 +47,7 @@ const Exp = (() => {
   function notesText(i, quotes, memos, rf, wrote = []) {
     const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', i.kind === 'score' && Song.text(i) ? `- 키와 송폼:\n  - ${Song.text(i)}` : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
-    for (const [k, n] of fieldsOf(i)) L.push('## ' + n, '', Blocks.clean(i.f?.[k]) || '(비어 있음)', '');
+    for (const [k, n, , start] of fieldsOf(i)) L.push('## ' + n, '', ...Proto.texts4(i, k).flatMap(([t, s]) => [`(${t})`, '', Blocks.clean(s), '']), Blocks.clean(i.f?.[k], start) || '(비어 있음)', '');
     if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
     if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
     const ws = Words.cards().filter(c => c.all.some(w => w.i === i.id)).reverse(); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.n > 1 ? ` (${w.n}번)` : ''}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');

@@ -25,13 +25,22 @@ const Proto = (() => {
     wid = id; win.title(`${titleOf(p)} ${v}`, [h('b', {}, v), h('small', {}, '방법')]); fill($('.fbody', win.el), !fs.length && h('p', { class: 'empty' }, '아직 적은 내용이 없습니다.'), fs.map(([k, n]) => h('section', {}, h('h3', {}, n), Blocks.view(f[k]))), h('div', { class: 'link' }, btn('프로토콜 열기', () => { close(); App.open(p); }))); $('.fbody', win.el).scrollTop = 0; win.min(false);
   }
   function choose(it, after) {
-    const l = all(it.kind), done = p => { m.done(); link(it, p); const n = copy(it, p); after(); toast(n.length ? `${n.join(', ')}에 프로토콜을 넣었습니다` : `‘${titleOf(p)}’와 이었습니다`); view(p); }, m0 = into(it.kind), has = m0.ps && it.f?.[m0.ps];
+    const l = all(it.kind), done = p => { m.done(); link(it, p); after(); }, m0 = into(it.kind), has = m0.ps && it.f?.[m0.ps];
     const m = modal('프로토콜 고르기', [!l.length && h('p', { class: 'empty' }, '아직 프로토콜이 없습니다. 되풀이해서 쓰는 방법을 한 번 적어 두면 실험마다 불러 쓸 수 있습니다.'), h('div', { class: 'clist' }, l.map(p => h('button', { type: 'button', class: 'orow', onclick: () => done(p) }, h('span', {}, h('b', {}, titleOf(p)), h('small', {}, [vof(p), Blocks.plain(p.f?.ps).slice(0, 60)].filter(Boolean).join(' · '))), icon('chev'))))],
       [has && btn('이 기록으로 만들기', () => { m.done(); const p = make(it.kind, it); after(); toast('프로토콜을 만들었습니다', ['열기', () => App.open(p)]); }), btn('새 프로토콜', () => { m.done(); App.open(make(it.kind)); }, 'primary')].filter(Boolean));
   }
   function bump(it, after) {
     const v = vof(it), n = +(/\d+$/.exec(v)?.[0] || 1) + 1, i = h('input', { id: 'pver', value: v.replace(/\d*$/, '') + n, maxLength: 12, 'aria-label': '새 버전 이름' }), m = modal('새 버전', [h('p', { class: 'dim' }, `지금 글은 ${v}로 남겨 두고, 이어서 고치는 글이 새 버전이 됩니다.`), i], [btn('만들기', () => { const x = i.value.trim(); if (!x) return i.focus(); if (x === v || it.vs?.some(q => q.v === x)) return toast('이미 있는 버전입니다'); it.vs = [...it.vs || [], { v, d: today(), f: Object.fromEntries(KEYS.filter(k => it.f?.[k]).map(k => [k, it.f[k]])) }]; it.ver = x; it.f = { ...it.f, ps: untick(it.f?.ps), pv: '' }; Store.putItem(it); m.done(); after(); toast(`${x}입니다. 바뀐 점을 적어 두세요.`); }, 'primary')]);
   }
+  // 실험 기록의 재료와 방법 칸 옆에 고른 프로토콜을 나란히 보여 준다. 맞는 칸이 없으면 첫 칸에 모두 놓는다
+  const used = it => is(it) || !labOf(it.kind) ? [] : (it.pr || []).map(x => ({ x, p: Store.items.get(x.i) })).filter(q => q.p && !q.p.del);
+  function parts(it, k) { const m = into(it.kind), F = TYPES[it.kind].f, at = { pm: m.pm || m.ps || F[0]?.[0], ps: m.ps || m.pm || F[0]?.[0] }; return ['pm', 'ps', 'pc'].filter(q => (q === 'pm' ? at.pm : at.ps) === k); }
+  function texts4(it, k) { const ks = used(it).length ? parts(it, k) : []; return ks.length ? used(it).flatMap(({ x, p }) => { const f = texts(p, x.v); return ks.filter(q => f[q]).map(q => [`프로토콜 ${titleOf(p)} ${x.v}${q === 'pc' ? ' · 주의할 점' : ''}`, f[q]]); }) : []; }
+  function beside(it, k) {
+    const l = used(it), ks = l.length ? parts(it, k) : [], cards = ks.length ? l.map(({ x, p }) => { const f = texts(p, x.v), a = ks.filter(q => f[q]); return a.length > 0 && h('div', { class: 'pside' }, h('button', { type: 'button', class: 'pt', onclick: () => App.open(p) }, titleOf(p), h('small', {}, x.v)), a.map(q => [a.length > 1 && q !== a[0] && h('h4', {}, PROTO_F.find(y => y[0] === q)[1]), Blocks.view(f[q].replace(/^( *)- \[[ xX]?\] /gm, '$1- '))])); }).filter(Boolean) : []; return cards.length ? h('div', { class: 'psides' }, cards) : null;
+  }
+  /** 홈의 실험노트: 기록 위에 프로토콜을 작은 카드로 함께 보여 준다 */
+  const strip = (sp, topic, more) => h('section', { class: 'pstrip' }, h('h2', { class: 'gh' }, '프로토콜', h('small', {}, all(sp).length || '')), h('div', { class: 'pcards' }, all(sp).filter(p => !topic || p.topics?.includes(topic)).map(p => h('article', { data: { pt: p.id } }, h('button', { type: 'button', class: 'pcard', onclick: () => App.open(p) }, h('b', {}, titleOf(p)), h('small', {}, [vof(p), Blocks.plain(p.f?.ps || p.f?.pm).slice(0, 40)].filter(Boolean).join(' · '))), ibtn(titleOf(p) + ' 더 보기', 'more', e => more(e.currentTarget, p), 'tiny'))), h('button', { type: 'button', class: 'chip plus', onclick: () => App.open(make(sp)) }, icon('plus'), '새 프로토콜')));
   /** 정리 페이지와 정리 칸의 한 줄: 프로토콜이면 버전, 실험 기록이면 쓴 프로토콜 */
   function row(it, after) {
     if (!labOf(it.kind)) return null; const chip = (n, f, cls = '') => h('button', { type: 'button', class: 'chip ' + cls, onclick: f }, n);
@@ -39,5 +48,5 @@ const Proto = (() => {
     const l = (it.pr || []).map(x => ({ x, p: Store.items.get(x.i) })).filter(q => q.p && !q.p.del);
     return h('div', { class: 'prow' }, h('span', {}, '프로토콜'), h('div', { class: 'chips pch' }, l.map(({ x, p }) => h('span', { class: 'chip' }, h('button', { type: 'button', class: 'pn', onclick: () => view(p, x.v) }, titleOf(p), h('small', {}, x.v)), ibtn(titleOf(p) + ' 더 보기', 'more', e => menu(e.currentTarget, [{ label: '재료와 방법 넣기', do: () => { const n = copy(it, p, x.v, true); after(); toast(n.length ? `${n.join(', ')}에 이어 넣었습니다` : '넣을 내용이 없습니다'); } }, vof(p) !== x.v && { label: `지금 버전(${vof(p)})으로 바꾸기`, do: () => { link(it, p); after(); } }, { label: '프로토콜 열기', do: () => App.open(p) }, '-', { label: '빼기', do: () => { it.pr = it.pr.filter(q => q !== x); Store.putItem(it); after(); } }]), 'tiny'))), chip([icon('plus'), l.length ? '더 고르기' : '고르기'], () => { Doc.settle(); Panel.flush(); choose(it, after); }, 'plus')));
   }
-  return { is, all, make, turn, view, row, copy, close, vof };
+  return { is, all, make, turn, view, row, copy, close, vof, beside, texts4, strip };
 })();

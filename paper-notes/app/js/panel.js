@@ -32,7 +32,7 @@ const Panel = (() => {
       (propsOf(it).length > 0 || labOf(it.kind)) && h('section', { class: 'dprops' }, Doc.props(it, () => { info(); Doc.sync(); })),
       h('section', {}, h('h3', {}, '주제'), h('div', { class: 'chips' }, (it.topics || []).map(t => h('span', { class: 'chip' }, t, h('button', { type: 'button', 'aria-label': t + ' 빼기', onclick: () => { setTopics(it, it.topics.filter(x => x !== t)); info(); } }, '×'))), ti)),
       it.kind === 'score' && scoreTools(), it.kind === 'exam' && Exam.panel(it, later),
-      fieldsOf(it).map(([k, n, ph, start]) => h('section', {}, h('h3', {}, n), Blocks.edit({ value: it.f?.[k], ph, start, due: Due.on(it.kind), id: 'f-' + k, on: v => { (it.f ||= {})[k] = v; later(); } }))),
+      fieldsOf(it).map(([k, n, ph, start]) => h('section', { data: { f: k } }, h('h3', {}, n), !Doc.on(it) && Proto.beside(it, k), Blocks.edit({ value: it.f?.[k], ph, start, due: Due.on(it.kind), id: 'f-' + k, on: v => { (it.f ||= {})[k] = v; later(); } }))),
       T.tabs.includes('quote') && h('section', { class: 'link' }, btn(`옮길 문장 ${V.all('q').length}개`, () => go('quote')), T.tabs.includes('ref') && btn('참고문헌', () => go('ref'))),
       h('section', { class: 'bib' }, h('h3', {}, it.kind === 'paper' ? '서지 정보' : '자료 정보'), T.bib.map(k => {
         const v = k === 'authors' ? (it.bib?.authors || []).join('\n') : it.bib?.[k] || '', set = x => { it.bib ||= Bib.blank(); it.bib[k] = k === 'authors' ? x.split('\n').map(s => s.trim()).filter(Boolean) : x.trim(); if (k === 'pages' && it.kind === 'paper' && !it.first) it.first = firstPage(x); later(); if (k === 'title') App.title(); };

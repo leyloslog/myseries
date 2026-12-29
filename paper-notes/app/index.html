@@ -35,7 +35,7 @@
       <button type="button" class="ib" id="bback" aria-label="서재로"></button>
       <div class="rt"><h1 id="rtitle"></h1><button type="button" id="bpage" title="쪽 이동과 찾기"></button></div>
       <button type="button" class="tb" id="bundo" aria-label="되돌리기"></button><button type="button" class="tb" id="bredo" aria-label="다시 하기"></button>
-      <button type="button" class="tb" id="bnote" aria-label="노트" aria-haspopup="true"></button><button type="button" class="tb" id="bomr" aria-label="OMR" hidden></button><button type="button" class="tb" id="bmet" aria-label="메트로놈" hidden></button><button type="button" class="tb" id="bpanel" aria-label="정리 칸"></button><button type="button" class="tb" id="bmoreR" aria-label="더 보기" aria-haspopup="true"></button>
+      <button type="button" class="tb" id="bnote" aria-label="노트" aria-haspopup="true"></button><button type="button" class="tb" id="bomr" aria-label="OMR" hidden></button><button type="button" class="tb" id="bdue" aria-label="기한 달력" hidden></button><button type="button" class="tb" id="bmet" aria-label="메트로놈" hidden></button><button type="button" class="tb" id="bpanel" aria-label="정리 칸"></button><button type="button" class="tb" id="bmoreR" aria-label="더 보기" aria-haspopup="true"></button>
     </div>
     <div class="bar two"><div id="tools" role="toolbar" aria-label="도구"></div></div>
     <div id="flow" role="group" aria-label="곡의 흐름" hidden></div>
@@ -79,6 +79,7 @@
 <script src="js/song.js"></script>
 <script src="js/float.js"></script>
 <script src="js/metro.js"></script>
+<script src="js/cal.js"></script>
 <script src="js/cite.js"></script>
 <script src="js/cover.js"></script>
 <script src="js/toc.js"></script>
@@ -98,7 +99,7 @@
 <script src="js/main.js"></script>
 <script>
 for (const [i, n] of [['bback', 'back'], ['bzout', 'minus'], ['bzin', 'plus'], ['pclose', 'x']]) $('#' + i).append(icon(n));
-for (const [i, n, t] of [['bundo', 'undo', '되돌리기'], ['bredo', 'redo', '다시'], ['bnote', 'notes', '노트'], ['bomr', 'omr', 'OMR'], ['bmet', 'metro', '메트로놈'], ['bpanel', 'sum', '정리'], ['bmoreR', 'more', '더 보기']]) $('#' + i).append(icon(n), h('span', {}, t));
+for (const [i, n, t] of [['bundo', 'undo', '되돌리기'], ['bredo', 'redo', '다시'], ['bnote', 'notes', '노트'], ['bomr', 'omr', 'OMR'], ['bmet', 'metro', '메트로놈'], ['bdue', 'cal', '기한'], ['bpanel', 'sum', '정리'], ['bmoreR', 'more', '더 보기']]) $('#' + i).append(icon(n), h('span', {}, t));
 App.start();
 </script>
 </body>

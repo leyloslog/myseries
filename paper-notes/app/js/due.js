@@ -23,21 +23,16 @@ const Due = (() => {
   }
 
   // ───────── 모아 보기. 끝낸 할 일과, 날짜가 지난 '정한 것'은 빼고 센다
-  const rowsOf = (i, k, text) => { const l = Blocks.parse(text); return l.map((b, n) => ({ i, k, n, b })).filter(({ b }) => b.d && b.v.trim() && (b.t === 'todo' ? !b.on : left(b.d) >= 0)); };
-  const of = i => fieldsOf(i).flatMap(([k]) => rowsOf(i, k, i.f?.[k])), sort = l => l.sort((x, y) => left(x.b.d) - left(y.b.d)), all = sp => sort(Store.live().filter(i => spaceOf(i.kind) === sp).flatMap(of));
+  const rowsOf = (i, k, text) => { let a = ''; return Blocks.parse(text).map((b, n) => { if (b.t === 'h2') a = b.v; return { i, k, n, b, a: b.t === 'h2' ? '' : a }; }).filter(({ b }) => b.d && b.v.trim()); }, open = r => r.b.t === 'todo' ? !r.b.on : left(r.b.d) >= 0;
+  const of = i => fieldsOf(i).flatMap(([k]) => rowsOf(i, k, i.f?.[k])), sort = l => l.sort((x, y) => left(x.b.d) - left(y.b.d));
+  const todos = i => fieldsOf(i).flatMap(([k]) => Blocks.parse(i.f?.[k]).filter(b => b.t === 'todo' && b.v.trim()));
+  /** 다음 일지로 넘긴 할 일은 넘겨받은 쪽만 남긴다 */
+  function fresh(l) { const to = new Map(); for (const i of Store.live()) if (i.from) { const s = to.get(i.from) || new Set(); todos(i).forEach(b => s.add(b.v)); to.set(i.from, s); } return l.filter(r => r.b.t !== 'todo' || r.b.on || !to.get(r.i.id)?.has(r.b.v)); }
+  const all = sp => sort(fresh(Store.live().filter(i => spaceOf(i.kind) === sp).flatMap(of)).filter(open));
   /** 목록의 한 줄 소개에 적는 가장 가까운 기한 */
-  const next = i => { const r = sort(of(i))[0], n = r && left(r.b.d); return !r ? '' : n < 0 ? `기한 ${-n}일 지남` : n ? `기한 D-${n}` : '기한 오늘'; };
-  function tick(r) { const l = Blocks.parse(r.i.f[r.k]), b = l[r.n]; if (b?.v !== r.b.v) return false; b.on = true; r.i.f[r.k] = Blocks.text(l); Store.putItem(r.i); return true; }
-  async function open(sp) {
-    const box = h('div', { class: 'duel' }); let pages = []; const G = [[n => n < 0, '지난 것'], [n => n === 0, '오늘'], [n => n > 0 && n <= 7, '일주일 안'], [n => n > 7, '그 뒤']];
-    const line = r => h('div', { class: 'duer' }, r.b.t === 'todo' && r.k ? h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': 'false', 'aria-label': r.b.v + ' 끝냄', onclick: () => { if (tick(r)) toast('끝낸 일로 표시했습니다', ['되돌리기', () => { const l = Blocks.parse(r.i.f[r.k]); if (l[r.n]?.v === r.b.v) { l[r.n].on = false; r.i.f[r.k] = Blocks.text(l); Store.putItem(r.i); } if (box.isConnected) draw(); }]); draw(); } }) : h('i', {}),
-      h('button', { type: 'button', onclick: () => { m.done(); App.open(r.i, r.p ? { p: r.p, y: 0 } : { p: 'doc', y: 0 }); } }, h('b', {}, r.b.v), h('small', {}, `${say(r.b.d)} · ${titleOf(r.i)}`)));
-    const draw = () => { const l = sort([...all(sp), ...pages]); fill(box, !l.length && h('p', { class: 'empty' }, '남은 기한이 없습니다.'), G.map(([f, n]) => { const a = l.filter(r => f(left(r.b.d))); return a.length > 0 && h('section', {}, h('h3', {}, n), a.map(line)); })); };
-    const m = modal(`${SPACES[sp].name} 기한`, box, [], () => Lib.render()); draw();
-    // 글 노트에 적은 기한은 필기와 함께 저장되어 있어, 창을 연 뒤에 읽어 온다
-    for (const i of Store.live().filter(i => spaceOf(i.kind) === sp && i.blanks?.some(b => b.k === 'text'))) { const add = []; for (const [k, d] of await Store.readAnn(i.id)) if (k.startsWith('a~')) for (const o of d.o || []) if (o.t === 'b' && !o.x1 && o.v) add.push(...rowsOf(i, '', o.v).map(r => ({ ...r, p: k.split('~')[1] }))); if (!box.isConnected) return; if (add.length) { pages.push(...add); draw(); } }
-  }
-  const chip = sp => { const n = catOf(sp) ? all(sp).length : 0; return n > 0 && hchip('cal', '기한', n, () => open(sp)); };
-  return { cut, say, left, ends, on, pick, next, open, chip, all };
+  const next = i => { const r = sort(fresh(of(i)).filter(open))[0], n = r && left(r.b.d); return !r ? '' : n < 0 ? `기한 ${-n}일 지남` : n ? `기한 D-${n}` : '기한 오늘'; };
+  /** 바로 앞 일지에서 끝내지 못한 할 일 */
+  function undone(it) { const d = i => i.bib?.date || '', i = Store.live().filter(o => o.id !== it.id && o.kind === it.kind && (d(o) < d(it) || d(o) === d(it) && o.at < it.at)).sort((a, b) => d(b).localeCompare(d(a)) || b.at - a.at)[0]; return i && { i, l: todos(i).filter(b => !b.on) }; }
+  return { cut, say, left, ends, on, pick, next, all, of, rowsOf, fresh, undone };
 })();
 if (typeof module !== 'undefined') module.exports = Due;
