@@ -139,6 +139,19 @@ final class BookshelfUITests: XCTestCase {
         try sheet("c-quote", .light, sizes.map { ($0.1, $0.2, AnyView(QuoteView(quote: marked, cover: cover, size: $0.0))) })
         try sheet("d-quote-long", .dark, sizes.map { ($0.1, $0.2, AnyView(QuoteView(quote: long, cover: cover, size: $0.0))) })
         try sheet("e-posters", .light, sizes.map { ($0.1, $0.2, AnyView(PostersView(films: data.film, size: $0.0))) })
+        let day = try XCTUnwrap(Calendar(identifier: .gregorian).date(from: DateComponents(year: 2026, month: 12, day: 28)))
+        let books = StatsSum(data.s["book"], now: day), films = StatsSum(data.s["film"], now: day)
+        XCTAssertEqual(books.thisYear.count, data.s["book"]?.e.filter { $0.hasPrefix("2026-") }.count)
+        XCTAssertEqual(books.months.reduce(0, +), books.thisYear.count)
+        XCTAssertEqual(books.spread.reduce(0, +), books.rated.count)
+        XCTAssertEqual([books.blank, books.days], [1, 31], "2026년 12월 1일은 화요일")
+        // 해가 바뀌면 앱을 열지 않아도 0부터 다시 센다
+        let next = StatsSum(data.s["book"], now: day.addingTimeInterval(86400 * 5))
+        XCTAssertEqual([next.year, next.thisYear.count, next.lastMonth], [2027, 0, books.thisMonth.count])
+        for (name, page) in [("j-year", StatsPage.year), ("k-month", .month), ("l-stars", .stars)] {
+            try sheet(name, .light, sizes.map { ($0.1, $0.2, AnyView(StatsView(sum: books, film: false, page: page, size: $0.0))) })
+        }
+        try sheet("m-film-dark", .dark, sizes.map { ($0.1, $0.2, AnyView(StatsView(sum: films, film: true, page: .year, size: $0.0))) })
         try sheet("f-few", .light, [
             (158, 158, AnyView(SpinesView(books: [], size: .small))),
             (338, 158, AnyView(SpinesView(books: Array(data.book.prefix(2)), size: .medium))),
@@ -196,11 +209,37 @@ final class BookshelfUITests: XCTestCase {
         shot("h4-home")
         let book = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book'")).firstMatch
         XCTAssertTrue(book.waitForExistence(timeout: 20), "넣은 책이 위젯에 보여야 한다" + tree(home))
+        // 길게 눌러 영화로 바꿨다가 다시 책으로 돌린다
+        func choose(_ from: String, _ to: String) {
+            let hold = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Test Book' OR label CONTAINS 'Add a film'")).firstMatch
+            hold.press(forDuration: 1.5)
+            let edit = home.buttons["Edit Widget"]
+            XCTAssertTrue(edit.waitForExistence(timeout: 10), tree(home))
+            edit.tap()
+            sleep(2)
+            shot("h5-" + to)
+            let now = home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", from, from)).allElementsBoundByIndex.last { $0.isHittable }
+            XCTAssertNotNil(now, tree(home))
+            now?.tap()
+            sleep(1)
+            shot("h6-" + to)
+            let pick = home.descendants(matching: .any).matching(NSPredicate(format: "label == %@", to)).allElementsBoundByIndex.last { $0.isHittable }
+            XCTAssertNotNil(pick, tree(home))
+            pick?.tap()
+            sleep(1)
+            XCUIDevice.shared.press(.home)
+            sleep(4)
+        }
+        choose("Books", "Films")
+        shot("h7-films")
+        XCTAssertTrue(home.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Add a film'")).firstMatch.waitForExistence(timeout: 20), "영화로 바뀌어야 한다" + tree(home))
+        choose("Films", "Books")
+        XCTAssertTrue(book.waitForExistence(timeout: 20), "책으로 돌아와야 한다" + tree(home))
         app.terminate()
         book.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
         XCTAssertTrue(app.webViews.firstMatch.staticTexts["나의 책장"].waitForExistence(timeout: 60))
         sleep(2)
-        shot("h5-opened")
+        shot("h8-opened")
     }
 }

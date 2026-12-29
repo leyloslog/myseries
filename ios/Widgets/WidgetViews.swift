@@ -5,7 +5,7 @@ import WidgetKit
 /// 위젯 크기. 시험에서도 그대로 그려 볼 수 있게 WidgetKit과 떼어 놓았다.
 enum ShelfSize { case small, medium, large, lock }
 
-private func pretendard(_ size: CGFloat, bold: Bool = false) -> Font {
+func pretendard(_ size: CGFloat, bold: Bool = false) -> Font {
     .custom(bold ? "Pretendard-SemiBold" : "Pretendard-Regular", fixedSize: size)
 }
 

@@ -29,6 +29,26 @@ struct ShelfData: Codable {
     var film: [Picture] = []
     var q: [Quote] = []
     var c: [String: Picture] = [:]
+    var s: [String: Stats] = [:]
+
+    /// 다 읽은(본) 날의 목록. 해와 달이 바뀌어도 앱을 열지 않고 다시 셀 수 있게 날짜째로 둔다.
+    struct Stats: Codable {
+        /// 올해 목표
+        var g: Int
+        /// "2026-12-28,쪽수,별점"
+        var e: [String]
+    }
+
+    /// 앱을 새로 고친 뒤 처음에는 예전 모양의 파일이 있을 수 있어, 없는 칸은 비워 둔다
+    init() {}
+    init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        book = try box.decodeIfPresent([Picture].self, forKey: .book) ?? []
+        film = try box.decodeIfPresent([Picture].self, forKey: .film) ?? []
+        q = try box.decodeIfPresent([Quote].self, forKey: .q) ?? []
+        c = try box.decodeIfPresent([String: Picture].self, forKey: .c) ?? [:]
+        s = try box.decodeIfPresent([String: Stats].self, forKey: .s) ?? [:]
+    }
 
     /// 새로 받은 것이 대신 그린 그림이면, 전에 받아 둔 실제 사진을 계속 쓴다
     func keepingPhotos(from old: ShelfData?) -> ShelfData {

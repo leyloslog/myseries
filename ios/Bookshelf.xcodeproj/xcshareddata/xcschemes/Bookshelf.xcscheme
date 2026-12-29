@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "58FA4F3D52C57DF1B08FF9A9"
+               BlueprintIdentifier = "AA91D9BAC30B6B47A6926120"
                BuildableName = "Bookshelf.app"
                BlueprintName = "Bookshelf"
                ReferencedContainer = "container:Bookshelf.xcodeproj">
@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "C322FEFE8F703D4320A3EB39"
+               BlueprintIdentifier = "8E2D1A25C909E7A208708422"
                BuildableName = "BookshelfUITests.xctest"
                BlueprintName = "BookshelfUITests"
                ReferencedContainer = "container:Bookshelf.xcodeproj">
@@ -44,7 +44,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "58FA4F3D52C57DF1B08FF9A9"
+            BlueprintIdentifier = "AA91D9BAC30B6B47A6926120"
             BuildableName = "Bookshelf.app"
             BlueprintName = "Bookshelf"
             ReferencedContainer = "container:Bookshelf.xcodeproj">
@@ -55,7 +55,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "C322FEFE8F703D4320A3EB39"
+               BlueprintIdentifier = "8E2D1A25C909E7A208708422"
                BuildableName = "BookshelfUITests.xctest"
                BlueprintName = "BookshelfUITests"
                ReferencedContainer = "container:Bookshelf.xcodeproj">
@@ -77,7 +77,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "58FA4F3D52C57DF1B08FF9A9"
+            BlueprintIdentifier = "AA91D9BAC30B6B47A6926120"
             BuildableName = "Bookshelf.app"
             BlueprintName = "Bookshelf"
             ReferencedContainer = "container:Bookshelf.xcodeproj">
@@ -94,7 +94,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "58FA4F3D52C57DF1B08FF9A9"
+            BlueprintIdentifier = "AA91D9BAC30B6B47A6926120"
             BuildableName = "Bookshelf.app"
             BlueprintName = "Bookshelf"
             ReferencedContainer = "container:Bookshelf.xcodeproj">
