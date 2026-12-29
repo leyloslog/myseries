@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
-import '../data/gallery.dart';
 import '../data/tidy_model.dart';
 import 'home_screen.dart';
 import 'system_words.dart';
@@ -38,13 +37,7 @@ class _TidyAppState extends State<TidyApp> with WidgetsBindingObserver {
   late final _navigator = widget.navigatorKey ?? GlobalKey<NavigatorState>();
 
   // 다른 앱에서 사진을 찍거나 지우고 돌아오면 목록을 새로 맞춘다.
-  late final _lifecycle = AppLifecycleListener(onResume: _onResume);
-
-  Future<void> _onResume() async {
-    widget.model.access == GalleryAccess.denied
-        ? await widget.model.start()
-        : await widget.model.refresh();
-  }
+  late final _lifecycle = AppLifecycleListener(onResume: () => widget.model.refresh());
 
   @override
   void initState() {

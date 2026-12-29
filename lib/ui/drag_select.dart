@@ -28,6 +28,8 @@ class DragSelect extends StatefulWidget {
 class _DragSelectState extends State<DragSelect> {
   static const _edge = 72.0;
 
+  /// 끌기 시작할 때의 순서. 정리 중에는 끄는 사이에도 목록이 늘어난다.
+  var _ids = const <String>[];
   var _order = const <String, int>{};
   var _before = const <String>{};
   int? _from, _to;
@@ -45,7 +47,8 @@ class _DragSelectState extends State<DragSelect> {
   }
 
   void _start(DragStartDetails d) {
-    _order = {for (final (i, id) in widget.ids.indexed) id: i};
+    _ids = widget.ids;
+    _order = {for (final (i, id) in _ids.indexed) id: i};
     _before = {...ModelScope.read(context).marked};
     _from = _to = null;
     _finger = _box.globalToLocal(d.globalPosition);
@@ -104,11 +107,11 @@ class _DragSelectState extends State<DragSelect> {
     final m = ModelScope.read(context);
     if (_from == null) {
       _from = at;
-      _on = !_before.contains(widget.ids[at]);
+      _on = !_before.contains(_ids[at]);
     }
     _to = at;
     final (a, b) = _from! <= at ? (_from!, at) : (at, _from!);
-    final range = widget.ids.getRange(a, b + 1);
+    final range = _ids.getRange(a, b + 1);
     m.remark(_on ? {..._before, ...range} : _before.difference(range.toSet()));
     HapticFeedback.selectionClick();
   }

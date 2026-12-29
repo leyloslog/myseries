@@ -51,7 +51,15 @@ class FakeGallery implements Gallery {
   bool canRestore = true;
 
   @override
-  Future<GalleryAccess> requestAccess() async => access;
+  Future<GalleryAccess> requestAccess() async {
+    accessAsked++;
+    return access;
+  }
+
+  /// 권한을 묻는 창을 띄운 횟수.
+  int accessAsked = 0;
+  @override
+  Future<GalleryAccess> checkAccess() async => access;
   @override
   Future<void> openSettings() async {}
   @override
@@ -73,13 +81,16 @@ class FakeGallery implements Gallery {
 
   /// 휴대폰 갤러리에 만들어진 앨범.
   final made = <String, List<String>>{};
+
+  /// 앨범에 넣지 못하는 사진.
+  final stuck = <String>{};
   @override
-  Future<int> makeAlbums(List<Album> albums) async {
-    if (!approve) return 0;
+  Future<Set<String>> makeAlbums(List<Album> albums) async {
+    if (!approve) return {};
     for (final a in albums) {
-      made[a.name] = a.ids;
+      made[a.name] = a.ids.where((id) => !stuck.contains(id)).toList();
     }
-    return {for (final a in albums) ...a.ids}.length;
+    return {for (final a in albums) ...a.ids}.difference(stuck);
   }
 
   @override

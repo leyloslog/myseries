@@ -48,8 +48,14 @@ import Vision
         return
       }
       DispatchQueue.global(qos: .userInitiated).async {
-        let text = AppDelegate.recognizeText(in: data, language: language)
-        DispatchQueue.main.async { result(text) }
+        let answer: Any
+        do {
+          answer = try AppDelegate.recognizeText(in: data, language: language)
+        } catch {
+          // 글자가 없는 것과 구별해야 다음에 다시 읽는다(앱을 나가 있는 동안 막히는 일이 있다).
+          answer = FlutterError(code: "vision", message: error.localizedDescription, details: nil)
+        }
+        DispatchQueue.main.async { result(answer) }
       }
     }
 
@@ -94,8 +100,8 @@ import Vision
         }
         DispatchQueue.global(qos: .userInitiated).async {
           do {
-            let n = try AlbumWriter.write(albums)
-            DispatchQueue.main.async { result(n) }
+            let placed = try AlbumWriter.write(albums)
+            DispatchQueue.main.async { result(placed) }
           } catch {
             DispatchQueue.main.async {
               result(FlutterError(code: "albums", message: error.localizedDescription, details: nil))
@@ -106,16 +112,12 @@ import Vision
   }
 
   /// ML Kit의 iOS 플러그인은 로마자만 읽어 Apple Vision(iOS 16부터 한국어·일본어·중국어 지원)을 쓴다.
-  private static func recognizeText(in data: Data, language: String) -> String {
+  private static func recognizeText(in data: Data, language: String) throws -> String {
     let request = VNRecognizeTextRequest()
     request.recognitionLevel = .accurate
     request.recognitionLanguages = language == "en-US" ? [language] : [language, "en-US"]
     request.usesLanguageCorrection = false
-    do {
-      try VNImageRequestHandler(data: data, options: [:]).perform([request])
-    } catch {
-      return ""
-    }
+    try VNImageRequestHandler(data: data, options: [:]).perform([request])
     return (request.results ?? [])
       .compactMap { $0.topCandidates(1).first?.string }
       .joined(separator: "\n")

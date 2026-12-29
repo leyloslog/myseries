@@ -77,9 +77,11 @@ class MainActivity : FlutterActivity() {
 
     // ---- 앨범 만들기: Android의 앨범은 폴더라서 사진을 그 폴더로 옮긴다. ----
 
-    private class Moving(val batches: List<List<Pair<Uri, String>>>, val result: MethodChannel.Result) {
+    private class Target(val id: String, val uri: Uri, val folder: String)
+
+    private class Moving(val batches: List<List<Target>>, val result: MethodChannel.Result) {
         var next = 0
-        var moved = 0
+        val moved = mutableListOf<String>()
     }
 
     private var moving: Moving? = null
@@ -87,12 +89,14 @@ class MainActivity : FlutterActivity() {
     private fun startMoving(albums: List<Map<String, Any>>?, folder: String, result: MethodChannel.Result) {
         val targets = albums.orEmpty().flatMap { album ->
             // 폴더 이름에 쓸 수 없는 글자를 뺀다.
-            val name = (album["name"] as String).replace(Regex("""[\\/:*?"<>|]"""), " ").trim()
+            val name = (album["name"] as String).replace(Regex("""[\\/:*?"<>|]"""), " ")
+                // 점으로 시작하는 폴더는 갤러리에서 숨는다.
+                .trim { it == '.' || it.isWhitespace() }.ifEmpty { "_" }
             val video = album["video"] as List<*>
             (album["ids"] as List<*>).mapIndexed { i, id ->
                 val table = if (video[i] == true) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                 else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
-                ContentUris.withAppendedId(table, (id as String).toLong()) to "Pictures/$folder/$name/"
+                Target(id as String, ContentUris.withAppendedId(table, id.toLong()), "Pictures/$folder/$name/")
             }
         }
         // MediaStore는 한 번에 2,000개까지만 허락을 묻는다.
@@ -104,7 +108,7 @@ class MainActivity : FlutterActivity() {
         val m = moving ?: return
         if (m.next >= m.batches.size) return finishMoving()
         try {
-            val ask = MediaStore.createWriteRequest(contentResolver, m.batches[m.next].map { it.first })
+            val ask = MediaStore.createWriteRequest(contentResolver, m.batches[m.next].map { it.uri })
             startIntentSenderForResult(ask.intentSender, MOVE, null, 0, 0, 0)
         } catch (e: Exception) {
             moving = null
@@ -128,14 +132,14 @@ class MainActivity : FlutterActivity() {
         if (resultCode != Activity.RESULT_OK) return finishMoving()
         val batch = m.batches[m.next++]
         thread {
-            var ok = 0
-            for ((uri, folder) in batch) {
+            val ok = mutableListOf<String>()
+            for (target in batch) {
                 try {
-                    val to = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, folder) }
-                    if (contentResolver.update(uri, to, null, null) > 0) ok++
+                    val to = ContentValues().apply { put(MediaStore.MediaColumns.RELATIVE_PATH, target.folder) }
+                    if (contentResolver.update(target.uri, to, null, null) > 0) ok += target.id
                 } catch (e: Exception) {
                     // 그사이 지워졌거나 옮길 수 없는 사진은 제자리에 둔다.
-                    Log.w("photo_tidy", "옮기지 못함 $uri", e)
+                    Log.w("photo_tidy", "옮기지 못함 ${target.uri}", e)
                 }
             }
             Handler(Looper.getMainLooper()).post {

@@ -78,11 +78,12 @@ class Store {
 
   Future<Map<String, Verdict>> loadVerdicts() async => {
     await for (final json in _lines(_verdicts))
-      if (json case {'id': final String id, 'v': final String v}) id: Verdict.values.byName(v),
+      if (json case {'id': final String id, 'v': final String v})
+        id: ?Verdict.values.asNameMap()[v],
   };
 
-  Future<void> addVerdict(String id, Verdict v) => _verdicts.writeAsString(
-    '\n${jsonEncode({'id': id, 'v': v.name})}\n',
+  Future<void> addVerdicts(Iterable<String> ids, Verdict v) => _verdicts.writeAsString(
+    '\n${ids.map((id) => '${jsonEncode({'id': id, 'v': v.name})}\n').join()}',
     mode: FileMode.append,
     flush: true,
   );

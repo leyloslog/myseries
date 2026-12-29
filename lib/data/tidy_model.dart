@@ -88,31 +88,52 @@ class TidyModel extends ChangeNotifier {
 
   // ---- 불러오기 ----
 
+  bool _starting = false;
+
   Future<void> start() async {
-    access = await gallery.requestAccess();
-    if (access != GalleryAccess.denied) {
-      _analyses = await store.loadAnalyses();
-      final (moved, kept) = await store.loadChoices();
-      _moved = moved;
-      _kept = kept;
-      _book = await store.loadBook();
-      _verdicts = await store.loadVerdicts();
-      _texts = (await store.loadTexts()).map((id, t) => MapEntry(id, _plain(t)));
-      history = (await store.loadHistory()).reversed.toList();
-      await _reload();
+    if (_starting) return;
+    _starting = true;
+    try {
+      access = await gallery.requestAccess();
+      if (access != GalleryAccess.denied) {
+        _analyses = await store.loadAnalyses();
+        final (moved, kept) = await store.loadChoices();
+        _moved = moved;
+        _kept = kept;
+        _book = await store.loadBook();
+        _verdicts = await store.loadVerdicts();
+        _texts = (await store.loadTexts()).map((id, t) => MapEntry(id, _plain(t)));
+        history = (await store.loadHistory()).reversed.toList();
+        await _reload();
+      }
+    } finally {
+      // 목록을 못 읽었어도 빈 화면에 갇히지 않는다. 앱에 돌아올 때 다시 읽는다.
+      _starting = false;
+      loading = false;
+      notifyListeners();
     }
-    loading = false;
-    notifyListeners();
   }
 
   /// 시스템 삭제·복구 창이 떠 있는 동안. 창이 닫히며 생기는 복귀 이벤트와
   /// 삭제 결과 처리가 겹치지 않게 한다.
   bool _asking = false;
 
-  /// 다른 앱에서 사진을 찍거나 지우고 돌아왔을 때 목록을 맞춘다.
+  /// 정리하는 동안 앱에 돌아온 적이 있어, 정리가 끝나면 목록을 다시 읽어야 하는지.
+  bool _missed = false;
+
+  /// 다른 앱에서 사진을 찍거나 지우고, 또는 설정에서 권한을 바꾸고 돌아왔을 때 맞춘다.
+  /// 여기서 권한을 다시 묻지는 않는다. 묻는 창이 닫히는 것도 '돌아온 것'이라 끝없이 되풀이된다.
   Future<void> refresh() async {
-    if (loading || scanning || _asking || access == GalleryAccess.denied) return;
-    await _reload();
+    if (scanning) _missed = true;
+    if (loading || scanning || _asking || _starting) return;
+    final now = await gallery.checkAccess();
+    if (access == null || access == GalleryAccess.denied) {
+      if (now != GalleryAccess.denied) await start();
+      return;
+    }
+    if (scanning || _asking) return;
+    access = now;
+    if (now != GalleryAccess.denied) await _reload();
     notifyListeners();
   }
 
@@ -124,7 +145,8 @@ class TidyModel extends ChangeNotifier {
     _byId = {for (final p in items) p.id: p};
     marked.removeWhere((id) => !_byId.containsKey(id));
     // 일부 사진만 허용한 상태에서는 안 보이는 사진이 지워진 게 아니므로 기록을 남긴다.
-    if (access == GalleryAccess.full) {
+    // 한 장도 없다고 나오면 갤러리가 아직 준비되지 않은 것일 수 있어 그때도 남긴다.
+    if (access == GalleryAccess.full && items.isNotEmpty) {
       final before = _analyses.length;
       _analyses.removeWhere((id, _) => !_byId.containsKey(id));
       if (_analyses.length != before) {
@@ -180,7 +202,7 @@ class TidyModel extends ChangeNotifier {
   Future<void> _scan(List<PhotoItem> queue) async {
     if (scanning) return;
     scanning = true;
-    _stop = false;
+    _stop = _missed = false;
     scanDone = 0;
     scanTotal = queue.length;
     notifyListeners();
@@ -223,7 +245,7 @@ class TidyModel extends ChangeNotifier {
     try {
       await Future.wait([for (var i = 0; i < 3; i++) worker()]);
       await flush();
-      await _regroup();
+      await (_missed ? _reload() : _regroup());
     } finally {
       scanning = false;
       if (scanDone > 0) {
@@ -283,12 +305,20 @@ class TidyModel extends ChangeNotifier {
     }
   }
 
+  /// 정리 중에 지우면 묶는 일이 겹친다. 늦게 시작한 쪽의 결과만 쓴다.
+  int _turn = 0;
+
   Future<void> _regroup() async {
+    final turn = ++_turn;
     final input = [
       for (final p in items)
         if (_analyses[p.id] case final a?) (p, a),
     ];
-    _groups = input.length < 500 ? findDuplicates(input) : await compute(findDuplicates, input);
+    final groups = input.length < 500
+        ? findDuplicates(input)
+        : await compute(findDuplicates, input);
+    if (turn != _turn) return;
+    _groups = groups;
     _spots.clear();
     for (final (p, a) in input) {
       if (a.place case (final lat, final lng)) {
@@ -299,12 +329,14 @@ class TidyModel extends ChangeNotifier {
       _autoTrips = [];
     } else {
       final cities = _cities ??= await _loadCities();
-      _autoTrips = await compute(_findTrips, (
+      final found = await compute(_findTrips, (
         lang,
         [..._spots.values],
         cities,
         [for (final p in _book.notTrips) (p.lat, p.lng)],
       ));
+      if (turn != _turn) return;
+      _autoTrips = found;
     }
     _applyEdits();
   }
@@ -429,26 +461,31 @@ class TidyModel extends ChangeNotifier {
       _asking = false;
       return 0;
     }
-    final int n;
+    final Set<String> placed;
     try {
-      n = await gallery.makeAlbums(albums);
+      placed = await gallery.makeAlbums(albums);
     } finally {
       _asking = false;
     }
-    if (n > 0) {
+    if (placed.isNotEmpty) {
+      var made = 0;
       for (final a in albums) {
+        // 도중에 취소했거나 옮기지 못한 사진은 '더할 사진'에 계속 남는다.
+        final ids = a.ids.where(placed.contains).toList();
+        if (ids.isEmpty) continue;
+        made++;
         if (moves) {
           for (final others in _book.phone.values) {
-            others.removeAll(a.ids);
+            others.removeAll(ids);
           }
         }
-        (_book.phone[a.name] ??= {}).addAll(a.ids);
+        (_book.phone[a.name] ??= {}).addAll(ids);
       }
       await _saveBook();
-      await _log(HistoryEntry(at: _now(), deed: Deed.albums, photos: n, albums: albums.length));
+      await _log(HistoryEntry(at: _now(), deed: Deed.albums, photos: placed.length, albums: made));
       notifyListeners();
     }
-    return n;
+    return placed.length;
   }
 
   /// 용량이 큰 순서. 남기기로 한 것은 뺀다.
@@ -589,6 +626,9 @@ class TidyModel extends ChangeNotifier {
 
   List<NotTrip> get notTrips => _book.notTrips;
 
+  /// 찍은 곳을 아는 여행인지. 고친 여행은 사진을 다시 분석하기 전까지 모를 수 있다.
+  bool isPlaced(Trip t) => t.ids.any(_spots.containsKey);
+
   /// 회사나 본가처럼 여행이 아닌 곳으로 적어 두고, 앞으로도 그 근처는 여행으로 묶지 않는다.
   Future<NotTrip> markNotTrip(String name) async {
     final t = _trip(name);
@@ -680,7 +720,7 @@ class TidyModel extends ChangeNotifier {
     if (v == Verdict.seen && _verdicts.containsKey(id)) return;
     _verdicts[id] = v;
     notifyListeners();
-    await _save(() => store.addVerdict(id, v));
+    await _save(() => store.addVerdicts([id], v));
   }
 
   // ---- 내 선택 ----
@@ -751,6 +791,14 @@ class TidyModel extends ChangeNotifier {
       ];
       gone.forEach(_byId.remove);
       marked.removeAll(gone);
+      // 휴대폰 휴지통에서 되살리면 같은 사진으로 돌아온다. 그때 또 '지울 사진'에 들어가지 않게 한다.
+      final done = gone.where((id) => _verdicts[id] == Verdict.toss).toList();
+      if (done.isNotEmpty) {
+        for (final id in done) {
+          _verdicts[id] = Verdict.keep;
+        }
+        await _save(() => store.addVerdicts(done, Verdict.keep));
+      }
       await _log(
         HistoryEntry(at: _now(), deed: Deed.trash, photos: gone.length, bytes: result.bytes),
       );
@@ -781,10 +829,6 @@ class TidyModel extends ChangeNotifier {
         await store.append([for (final (a, _) in known) a]);
         if (texts.isNotEmpty) await store.appendTexts(texts);
       });
-      // 되돌린 사진은 '지울 사진'에서도 뺀다.
-      for (final id in back) {
-        if (_verdicts[id] == Verdict.toss) await judge(id, Verdict.keep);
-      }
       await _log(HistoryEntry(at: _now(), deed: Deed.restore, photos: back.length));
       await _reload();
       notifyListeners();

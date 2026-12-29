@@ -22,11 +22,17 @@ class DeviceGallery implements Gallery {
 
   @override
   Future<GalleryAccess> requestAccess() async =>
-      switch (await PhotoManager.requestPermissionExtend(requestOption: _permission)) {
-        PermissionState.authorized => GalleryAccess.full,
-        PermissionState.limited => GalleryAccess.limited,
-        _ => GalleryAccess.denied,
-      };
+      _access(await PhotoManager.requestPermissionExtend(requestOption: _permission));
+
+  @override
+  Future<GalleryAccess> checkAccess() async =>
+      _access(await PhotoManager.getPermissionState(requestOption: _permission));
+
+  static GalleryAccess _access(PermissionState s) => switch (s) {
+    PermissionState.authorized => GalleryAccess.full,
+    PermissionState.limited => GalleryAccess.limited,
+    _ => GalleryAccess.denied,
+  };
 
   @override
   Future<void> openSettings() => PhotoManager.openSetting();
@@ -159,8 +165,8 @@ class DeviceGallery implements Gallery {
   bool get albumsMoveFiles => Platform.isAndroid;
 
   @override
-  Future<int> makeAlbums(List<Album> albums) async =>
-      await _albums.invokeMethod<int>('make', {
+  Future<Set<String>> makeAlbums(List<Album> albums) async =>
+      (await _albums.invokeListMethod<String>('make', {
         'folder': tr('사진정리'),
         // 다른 언어로 쓰던 때 만든 폴더가 있으면 거기에 이어서 넣는다.
         'folders': ['사진정리', ...?words['사진정리']],
@@ -172,6 +178,6 @@ class DeviceGallery implements Gallery {
               'video': [for (final id in a.ids) _entities[id]?.type == AssetType.video],
             },
         ],
-      }) ??
-      0;
+      }))?.toSet() ??
+      {};
 }

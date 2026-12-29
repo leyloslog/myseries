@@ -50,10 +50,12 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
 
   void _toss() {
     if (_at >= _deck.length) return;
+    // 밀려나는 사이에 옆으로 넘어가도 민 사진을 지운다.
+    final at = _at, id = _deck[at];
     flyOut(() {
-      ModelScope.read(context).judge(_deck[_at], Verdict.toss);
+      ModelScope.read(context).judge(id, Verdict.toss);
       // 밀려난 사진 뒤에 다음 사진이 이미 보이므로 넘기는 움직임은 필요 없다.
-      _pages.jumpToPage(_at + 1);
+      if (_at == at) _pages.jumpToPage(at + 1);
     });
   }
 
@@ -194,13 +196,18 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
 Future<void> reviewTossed(BuildContext context) async {
   final m = ModelScope.read(context);
   final ids = m.tossed;
-  m.mark(ids);
+  // 다른 화면에서 골라 둔 사진이 함께 지워지지 않게 잠시 치워 둔다.
+  final others = m.marked.difference(ids.toSet());
+  m.remark(ids.toSet());
   await Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => const ReviewScreen(stay: true)));
   for (final id in ids) {
     if (m.item(id) != null && !m.marked.contains(id)) m.judge(id, Verdict.keep);
   }
-  m.unmark(ids);
+  m.remark({
+    for (final id in others)
+      if (m.item(id) != null) id,
+  });
 }
 
 /// 잘못 올린 사진을 지울 사진에서 뺀다. 이미 모은 사진을 볼 때만 보인다.

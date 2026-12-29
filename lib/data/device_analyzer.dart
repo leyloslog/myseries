@@ -83,7 +83,8 @@ class DeviceAnalyzer implements Analyzer {
 
   Future<String> _readText(String id) async {
     final large = await _gallery.thumbnail(id, 1600);
-    if (large == null) return '';
+    // 글자 없이 저장하면 다시 읽지 않으므로, 실패로 두어 다음에 다시 하게 한다.
+    if (large == null) throw StateError('글자를 읽을 큰 사진을 받지 못함');
     if (Platform.isIOS) {
       return await _vision.invokeMethod<String>('recognizeText', {
             'image': large,

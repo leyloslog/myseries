@@ -142,12 +142,13 @@ Future<void> openAlbumMenu(
               note: tr('합치거나 나누고 바꾼 이름을 취소해요'),
               icon: Ic.undo,
             ),
-          (
-            value: _Do.notTrip,
-            title: tr('여행이 아니에요'),
-            note: tr('회사나 본가처럼 자주 가는 곳이면, 앞으로 이 근처는 여행으로 묶지 않아요'),
-            icon: Ic.work,
-          ),
+          if (m.isPlaced(t))
+            (
+              value: _Do.notTrip,
+              title: tr('여행이 아니에요'),
+              note: tr('회사나 본가처럼 자주 가는 곳이면, 앞으로 이 근처는 여행으로 묶지 않아요'),
+              icon: Ic.work,
+            ),
         ],
       ])
         MenuRow(r.title, () => Navigator.pop(menu, r.value), icon: r.icon, note: r.note),

@@ -108,10 +108,11 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
 
   void _flickUp() {
     _zoom.value = Matrix4.identity();
-    final next = _next;
+    // 밀려나는 사이에 옆으로 넘어가도 민 사진을 고른다.
+    final at = _at, id = _ids[at], next = _next;
     flyOut(() {
-      _pick(_ids[_at]);
-      if (next != null) _pages.jumpToPage(next);
+      _pick(id);
+      if (next != null && _at == at) _pages.jumpToPage(next);
     });
   }
 

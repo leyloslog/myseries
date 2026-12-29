@@ -6,20 +6,35 @@ import '../core/lang.dart';
 import '../core/models.dart';
 import 'style.dart';
 
+typedef _Key = (String id, int size, DateTime? modified);
+
 /// 최근에 본 썸네일만 메모리에 둔다.
 class ThumbCache {
-  static const _max = 600;
-  static final _data = <(String, int), Future<Uint8List?>>{};
+  /// 크게 보는 사진은 한 장이 격자 사진 수십 장만큼 커서 몇 장만 둔다.
+  static const _maxSmall = 600, _maxLarge = 24;
+  static final _small = <_Key, Future<Uint8List?>>{}, _large = <_Key, Future<Uint8List?>>{};
 
-  static Future<Uint8List?> get(BuildContext context, String id, int size) {
-    final key = (id, size);
-    final hit = _data.remove(key) ?? ModelScope.read(context).thumbnail(id, size);
-    _data[key] = hit;
-    if (_data.length > _max) _data.remove(_data.keys.first);
+  /// 다른 앱에서 사진을 고치면 [modified]가 달라져 새로 읽는다.
+  static Future<Uint8List?> get(BuildContext context, String id, int size, DateTime? modified) {
+    final data = size > 480 ? _large : _small;
+    final key = (id, size, modified);
+    var hit = data.remove(key);
+    if (hit == null) {
+      final read = hit = ModelScope.read(context).thumbnail(id, size);
+      // 못 읽은 것은 기억하지 않는다(iCloud에서 아직 못 받은 사진).
+      read.then((bytes) {
+        if (bytes == null && identical(data[key], read)) data.remove(key);
+      }).ignore();
+    }
+    data[key] = hit;
+    if (data.length > (size > 480 ? _maxLarge : _maxSmall)) data.remove(data.keys.first);
     return hit;
   }
 
-  static void clear() => _data.clear();
+  static void clear() {
+    _small.clear();
+    _large.clear();
+  }
 }
 
 class PhotoThumb extends StatefulWidget {
@@ -34,13 +49,19 @@ class PhotoThumb extends StatefulWidget {
 }
 
 class _ThumbState extends State<PhotoThumb> {
-  late Future<Uint8List?> _bytes = ThumbCache.get(context, widget.id, widget.size);
+  DateTime? get _stamp => ModelScope.read(context).item(widget.id)?.modifiedAt;
+
+  late var _modified = _stamp;
+  late Future<Uint8List?> _bytes = ThumbCache.get(context, widget.id, widget.size, _modified);
 
   @override
   void didUpdateWidget(PhotoThumb old) {
     super.didUpdateWidget(old);
-    if (old.id != widget.id || old.size != widget.size) {
-      _bytes = ThumbCache.get(context, widget.id, widget.size);
+    // 방금 지운 사진은 사라질 때까지 보던 그림을 그대로 둔다.
+    final stamp = _stamp ?? _modified;
+    if (old.id != widget.id || old.size != widget.size || stamp != _modified) {
+      _modified = stamp;
+      _bytes = ThumbCache.get(context, widget.id, widget.size, stamp);
     }
   }
 

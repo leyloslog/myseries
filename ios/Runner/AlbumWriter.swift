@@ -7,8 +7,8 @@ enum AlbumWriter {
   static var folderName = "사진정리"
   static var folderNames = ["사진정리"]
 
-  /// 앨범에 들어 있는 사진 수(여러 앨범에 있으면 한 번만 센다).
-  static func write(_ albums: [(name: String, ids: [String])]) throws -> Int {
+  /// 앨범에 들어 있는 사진.
+  static func write(_ albums: [(name: String, ids: [String])]) throws -> [String] {
     let folder = try findFolder() ?? makeFolder()
     var existing: [String: PHAssetCollection] = [:]
     PHCollection.fetchCollections(in: folder, options: nil).enumerateObjects { c, _, _ in
@@ -44,7 +44,7 @@ enum AlbumWriter {
         PHAssetCollectionChangeRequest(for: album)?.addAssets(missing as NSArray)
       }
     }
-    return placed.count
+    return Array(placed)
   }
 
   static func findFolder() -> PHCollectionList? {

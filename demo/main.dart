@@ -203,6 +203,8 @@ class _DemoGallery implements Gallery {
   @override
   Future<GalleryAccess> requestAccess() async => GalleryAccess.full;
   @override
+  Future<GalleryAccess> checkAccess() async => GalleryAccess.full;
+  @override
   Future<void> openSettings() async {}
   @override
   Future<List<PhotoItem>> load() async =>
@@ -219,15 +221,15 @@ class _DemoGallery implements Gallery {
   bool get albumsMoveFiles => false;
 
   @override
-  Future<int> makeAlbums(List<Album> albums) async {
-    final n = {for (final a in albums) ...a.ids}.length;
+  Future<Set<String>> makeAlbums(List<Album> albums) async {
+    final ids = {for (final a in albums) ...a.ids};
     return await _ask(
           tr('사진 앱에 앨범 {0}개를 만들까요?', [albums.length]),
           yes: tr('만들기'),
           note: tr('체험판이라 실제로 만들지는 않아요.'),
         )
-        ? n
-        : 0;
+        ? ids
+        : {};
   }
 
   @override
@@ -343,7 +345,7 @@ class _MemoryStore implements Store {
   @override
   Future<Map<String, Verdict>> loadVerdicts() async => {};
   @override
-  Future<void> addVerdict(String id, Verdict v) async {}
+  Future<void> addVerdicts(Iterable<String> ids, Verdict v) async {}
   @override
   Future<AlbumBook> loadBook() async => AlbumBook();
   @override

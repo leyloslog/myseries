@@ -44,9 +44,9 @@ func run() {
   let before = all.count
   check(before >= 4, "사진 \(before)장")
   let ids = (0..<4).map { all.object(at: $0).localIdentifier }
-  check(try AlbumWriter.write([("27나고야", Array(ids[0..<3])), ("카페", Array(ids[2..<4]))]) == 4, "네 장을 넣음")
+  check(try AlbumWriter.write([("27나고야", Array(ids[0..<3])), ("카페", Array(ids[2..<4]))]).count == 4, "네 장을 넣음")
   check(albums() == ["27나고야": 3, "카페": 2], "폴더 안에 앨범 두 개, 한 장은 양쪽에")
-  check(try AlbumWriter.write([("27나고야", ids)]) == 4, "다시 만들기")
+  check(try AlbumWriter.write([("27나고야", ids)]).count == 4, "다시 만들기")
   check(albums() == ["27나고야": 4, "카페": 2], "같은 앨범에 빠진 사진만 더해짐")
   check(PHAsset.fetchAssets(with: nil).count == before, "사진이 복사되거나 지워지지 않음")
   print("통과")

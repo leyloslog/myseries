@@ -10,6 +10,9 @@ typedef Album = ({String name, List<String> ids});
 /// 휴대폰 갤러리. 테스트에서는 가짜로 바꿔 끼운다.
 abstract interface class Gallery {
   Future<GalleryAccess> requestAccess();
+
+  /// 묻는 창을 띄우지 않고 지금 허용된 정도만 본다.
+  Future<GalleryAccess> checkAccess();
   Future<void> openSettings();
 
   /// 최신순 전체 목록.
@@ -34,8 +37,8 @@ abstract interface class Gallery {
   bool get albumsMoveFiles;
 
   /// 휴대폰 갤러리에 앨범을 만들고 사진을 넣는다. 이미 만든 앨범이면 빠진 사진만 넣는다.
-  /// 앨범에 들어가 있는 사진 수를 돌려준다. 사용자가 취소하면 0.
-  Future<int> makeAlbums(List<Album> albums);
+  /// 실제로 앨범에 들어가 있는 사진을 돌려준다. 사용자가 취소하면 빈 목록.
+  Future<Set<String>> makeAlbums(List<Album> albums);
 }
 
 /// 사진 한 장에서 신호를 읽는다. 사진은 기기 밖으로 나가지 않는다.
