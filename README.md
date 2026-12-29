@@ -95,8 +95,9 @@ tool/build_demo.sh wheels/scikit_image-*.whl wheels/scikit_learn-*.whl fonts/
 
 정리 과정을 보여주던 전체 화면 애니메이션 버전은 커밋 `98882bb`에 남아 있다.
 
-## 개인정보 처리방침
+## 아이콘과 개인정보 처리방침
 
+- 앱 아이콘 원본은 `tool/icon.svg`. `python3 tool/make_icons.py`로 크기별 파일을 다시 만든다.
 - 개인정보 처리방침은 `docs/privacy.html`(5개 언어). 출시 전에 시행일과 문의 이메일을 채우고, 읽거나 저장하는 정보가 바뀌면 함께 고친다.
 
 ## 스토어 자료
