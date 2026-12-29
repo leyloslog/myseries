@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">写真整理</string>
+    <string name="app_name">マイフォト</string>
     <string name="scan_channel">写真の整理</string>
     <string name="scan_title">写真を整理しています</string>
     <string name="scan_progress">%1$,d / %2$,d枚</string>

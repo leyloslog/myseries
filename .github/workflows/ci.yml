@@ -77,7 +77,7 @@ jobs:
       - name: 언어별 앱 이름과 알림 문구가 들어갔는지
         run: |
           cd build/ios/iphoneos/Runner.app
-          for want in en:'Photo Tidy' ko:사진정리 ja:写真整理 zh-Hans:照片整理 zh-Hant:照片整理; do
+          for want in en:'My Photos' ko:'나의 사진' ja:マイフォト zh-Hans:我的照片 zh-Hant:我的照片; do
             l=${want%%:*}
             [ "$(plutil -extract CFBundleDisplayName raw "$l.lproj/InfoPlist.strings")" = "${want#*:}" ]
             plutil -extract 'scan\.title' raw "$l.lproj/Localizable.strings"

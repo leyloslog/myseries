@@ -4,7 +4,7 @@ import json, sys
 # 이름: 이미 다른 앱이 쓰는 이름이면 애플이 거절하므로 설명을 붙여 두었다. 휴대폰 화면에 보이는 이름은 그대로다.
 L = {}
 L['ko'] = dict(
-    name='사진정리 - 앨범 분류와 사진 삭제', subtitle='여행별, 종류별로 나누는 갤러리 정리',
+    name='나의 사진 - 사진 정리와 앨범 분류', subtitle='여행별, 종류별로 나누는 갤러리 정리',
     promo='사진을 여행별, 종류별로 나누고 비슷한 사진과 흔들린 사진을 찾아 드려요. 지우기 전에는 꼭 한 번 더 확인해요.',
     keywords='갤러리,스크린샷,비슷한사진,중복사진,용량정리,저장공간,캡처정리,영수증',
     short='사진을 여행별, 종류별로 나누고 비슷한 사진과 흔들린 사진을 골라 지워요.',
@@ -18,7 +18,7 @@ L['ko'] = dict(
     albums=['나눈 앨범을 사진 앱에도 만들 수 있어요. 사진은 원래 자리에 그대로 있어요.', '나눈 앨범을 갤러리에도 만들 수 있어요. 이때 사진 파일이 그 앨범으로 옮겨져요.'],
     outro='자동 분류는 틀릴 수 있어요. 잘못 나뉜 사진은 다른 앨범으로 옮길 수 있고, 앱이 확인 없이 사진을 지우는 일은 없어요.', new='첫 버전이에요.')
 L['en'] = dict(
-    name='Photo Tidy: Album Organizer', subtitle='Sort by trip, clear clutter',
+    name='My Photos: Album Organizer', subtitle='Sort by trip, clear clutter',
     promo='Sort your photos by trip and type, and find similar or blurry shots. You always get one more look before anything is deleted.',
     keywords='gallery,cleaner,duplicate,similar,screenshot,storage,cleanup,swipe,delete,blurry,receipt,sorter',
     short='Sort photos by trip and type, then clear out similar and blurry shots.',
@@ -32,7 +32,7 @@ L['en'] = dict(
     albums=['Create the sorted albums in the Photos app too. Your photos stay where they are.', 'Create the sorted albums in your gallery too. The photo files are moved into those albums.'],
     outro='Automatic sorting can make mistakes. You can move a photo to another album, and the app never deletes photos without your confirmation.', new='This is the first version.')
 L['ja'] = dict(
-    name='写真整理 - アルバム分類と写真の削除', subtitle='旅行別・種類別に分けて、すっきり',
+    name='マイフォト - 写真整理とアルバム分類', subtitle='旅行別・種類別に分けて、すっきり',
     promo='写真を旅行別・種類別に分け、似た写真やブレた写真を見つけます。削除の前には必ずもう一度確認できます。',
     keywords='ギャラリー,重複写真,類似写真,スクショ,容量整理,ストレージ',
     short='写真を旅行別・種類別に分け、似た写真やブレた写真を選んで削除できます。',
@@ -46,7 +46,7 @@ L['ja'] = dict(
     albums=['分類したアルバムを写真アプリにも作成できます。写真は元の場所に残ります。', '分類したアルバムをギャラリーにも作成できます。このとき写真ファイルはそのアルバムへ移動します。'],
     outro='自動分類は間違えることがあります。間違って分類された写真は別のアルバムに移せます。確認なしに写真を削除することはありません。', new='最初のバージョンです。')
 L['hans'] = dict(
-    name='照片整理 - 相簿分类与照片清理', subtitle='按旅行和类型分类，轻松清理照片',
+    name='我的照片 - 照片整理与相簿分类', subtitle='按旅行和类型分类，轻松清理照片',
     promo='按旅行和类型整理照片，找出相似和模糊的照片。删除之前，一定会让你再确认一次。',
     keywords='图库清理,重复照片,相似照片,截图整理,存储空间,释放空间,照片删除',
     short='按旅行和类型整理照片，挑出相似和模糊的照片并删除。',
@@ -60,7 +60,7 @@ L['hans'] = dict(
     albums=['也可以在“照片”App 中创建分好的相簿，照片仍保留在原处。', '也可以在相册中创建分好的相簿，照片文件会移到这些相簿中。'],
     outro='自动分类可能会出错。分错的照片可以移到其他相簿，App 绝不会未经确认就删除照片。', new='这是第一个版本。')
 L['hant'] = dict(
-    name='照片整理 - 相簿分類與照片清理', subtitle='依旅行和類型分類，輕鬆清理照片',
+    name='我的照片 - 照片整理與相簿分類', subtitle='依旅行和類型分類，輕鬆清理照片',
     promo='依旅行和類型整理照片，找出相似和模糊的照片。刪除之前，一定會讓你再確認一次。',
     keywords='圖庫清理,重複照片,相似照片,截圖整理,儲存空間,釋放空間,照片刪除',
     short='依旅行和類型整理照片，挑出相似和模糊的照片並刪除。',

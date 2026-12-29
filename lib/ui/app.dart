@@ -79,7 +79,7 @@ class _TidyAppState extends State<TidyApp> with WidgetsBindingObserver {
   Widget build(BuildContext context) => ModelScope(
     model: widget.model,
     child: MaterialApp(
-      title: tr('사진정리'),
+      title: tr('나의 사진'),
       debugShowCheckedModeBanner: false,
       localizationsDelegates: systemWords,
       locale: lang.locale,

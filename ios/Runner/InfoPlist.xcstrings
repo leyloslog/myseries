@@ -7,31 +7,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Photo Tidy"
+            "value": "My Photos"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "사진정리"
+            "value": "나의 사진"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "写真整理"
+            "value": "マイフォト"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "照片整理"
+            "value": "我的照片"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "照片整理"
+            "value": "我的照片"
           }
         }
       }

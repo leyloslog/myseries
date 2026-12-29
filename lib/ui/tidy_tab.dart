@@ -426,7 +426,7 @@ class _Settings extends StatelessWidget {
         ),
       MenuRow(
         tr('오픈소스 라이선스'),
-        () => go(() => showLicensePage(context: button, applicationName: tr('사진정리'))),
+        () => go(() => showLicensePage(context: button, applicationName: tr('나의 사진'))),
       ),
     ];
   });

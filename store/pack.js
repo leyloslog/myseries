@@ -3,7 +3,7 @@
 const {chromium} = require('playwright'), fs = require('fs'), path = require('path');
 const [shots, data, listing, out] = process.argv.slice(2), root = path.join(__dirname, '..');
 const NAME = {ko: '한국어', en: '영어', ja: '일본어', hans: '중국어_간체', hant: '중국어_번체'};
-const APP = {ko: '사진정리', en: 'Photo Tidy', ja: '写真整理', hans: '照片整理', hant: '照片整理'};
+const APP = {ko: '나의 사진', en: 'My Photos', ja: 'マイフォト', hans: '我的照片', hant: '我的照片'};
 const SIZES = {iphone: [['애플_아이폰_큰화면', 1320, 2868], ['애플_아이폰_중간화면', 1206, 2622]], ipad: [['애플_아이패드', 2064, 2752]], android: [['구글_휴대폰', 1080, 1920]]};
 const caps = JSON.parse(fs.readFileSync(path.join(__dirname, 'captions.json'))), text = JSON.parse(fs.readFileSync(listing));
 const url = (f, t) => `data:${t};base64,${fs.readFileSync(f).toString('base64')}`;

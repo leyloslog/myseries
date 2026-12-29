@@ -9,7 +9,7 @@ BRANCH=claude/eloquent-johnson-5i1g7f
 HOME_DIR="$HOME/photo-tidy"
 APP="$HOME_DIR/app"
 KEY_DIR="$HOME/photo-tidy-key"
-OUT="$HOME/Desktop/사진정리_구글플레이.aab"
+OUT="$HOME/Desktop/나의사진_구글플레이.aab"
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 stop() { printf '\n\033[1m멈췄어요.\033[0m %s\n' "$*" >&2; exit 1; }
@@ -88,7 +88,7 @@ else
     KEY_PASS=$(openssl rand -hex 16)
     export KEY_PASS
     "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KEY_DIR/new.jks" -storetype PKCS12 \
-      -alias upload -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=Photo Tidy" \
+      -alias upload -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=My Photos" \
       -storepass:env KEY_PASS -keypass:env KEY_PASS 2>/dev/null
     printf 'storePassword=%s\nkeyAlias=upload\n' "$KEY_PASS" > "$PHOTO_TIDY_KEY"
     mv "$KEY_DIR/new.jks" "$KEY_DIR/upload.jks"

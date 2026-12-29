@@ -196,9 +196,9 @@ class DeviceGallery implements Gallery {
   @override
   Future<Set<String>> makeAlbums(List<Album> albums) async =>
       (await _albums.invokeListMethod<String>('make', {
-        'folder': tr('사진정리'),
+        'folder': tr('나의 사진'),
         // 다른 언어로 쓰던 때 만든 폴더가 있으면 거기에 이어서 넣는다.
-        'folders': ['사진정리', ...?words['사진정리']],
+        'folders': ['나의 사진', ...?words['나의 사진']],
         'albums': [
           for (final a in albums)
             {

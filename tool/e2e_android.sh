@@ -83,8 +83,8 @@ flutter test integration_test/real_gallery_test.dart -d emulator-5554
 
 [[ -f build/service_seen ]] || { echo "앱을 나간 동안 백그라운드 서비스가 보이지 않았다" >&2; exit 1; }
 # 앱의 기억이 아니라 파일 위치로 확인한다.
-adb shell ls -R /sdcard/Pictures/사진정리
-[[ "$(adb shell 'ls /sdcard/Pictures/사진정리/26나고야' | grep -c trip_)" == 5 ]]
+adb shell 'ls -R "/sdcard/Pictures/나의 사진"'
+[[ "$(adb shell 'ls "/sdcard/Pictures/나의 사진/26나고야"' | grep -c trip_)" == 5 ]]
 
 [[ "$(cat build/reminder_before)" == "" ]] || { echo "새 사진이 없는데 알렸다" >&2; exit 1; }
 [[ "$(cat build/reminder_after)" == "새 사진 3장이 있어요" ]]

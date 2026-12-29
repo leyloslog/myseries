@@ -162,11 +162,11 @@ final words = <String, List<String>>{
     '照片中的文字、相簿、旅行',
     '照片中的文字、相簿、旅行',
   ],
-  '사진 앱에 ‘사진정리’ 폴더가 생기고 그 안에 앨범이 만들어져요. 사진은 원래 자리에도 그대로 있고, 용량도 늘지 않아요.': [
-    'A “Photo Tidy” folder is added to the Photos app with the albums inside. Your photos stay where they are, and no extra storage is used.',
-    '写真アプリに「写真整理」フォルダが追加され、その中にアルバムが作られます。写真は元の場所にも残り、容量も増えません。',
-    '将在“照片”App 中新建“照片整理”文件夹，并在其中创建相簿。照片仍保留在原处，也不会占用更多空间。',
-    '將在「照片」App 中新增「照片整理」檔案夾，並在其中建立相簿。照片仍保留在原處，也不會佔用更多空間。',
+  '사진 앱에 ‘나의 사진’ 폴더가 생기고 그 안에 앨범이 만들어져요. 사진은 원래 자리에도 그대로 있고, 용량도 늘지 않아요.': [
+    'A “My Photos” folder is added to the Photos app with the albums inside. Your photos stay where they are, and no extra storage is used.',
+    '写真アプリに「マイフォト」フォルダが追加され、その中にアルバムが作られます。写真は元の場所にも残り、容量も増えません。',
+    '将在“照片”App 中新建“我的照片”文件夹，并在其中创建相簿。照片仍保留在原处，也不会占用更多空间。',
+    '將在「照片」App 中新增「我的照片」檔案夾，並在其中建立相簿。照片仍保留在原處，也不會佔用更多空間。',
   ],
   '사진 앱의 ‘최근 삭제된 항목’을 비우면': [
     'Empty Recently Deleted in the Photos app',
@@ -177,7 +177,7 @@ final words = <String, List<String>>{
   '사진 없음': ['No Photos', '写真がありません', '没有照片', '沒有照片'],
   '사진에 접근할 수 없음': ['No Access to Photos', '写真にアクセスできません', '无法访问照片', '無法取用照片'],
   '사진을 정리하는 중': ['Tidying your photos', '写真を整理しています', '正在整理照片', '正在整理照片'],
-  '사진정리': ['Photo Tidy', '写真整理', '照片整理', '照片整理'],
+  '나의 사진': ['My Photos', 'マイフォト', '我的照片', '我的照片'],
   '삭제': ['Delete', '削除', '删除', '刪除'],
   '삭제할 사진': ['Photos to Delete', '削除する写真', '要删除的照片', '要刪除的照片'],
   '새 사진 {0}장': ['{0} New Photo{s0}', '新しい写真{0}枚', '{0} 张新照片', '{0} 張新照片'],
