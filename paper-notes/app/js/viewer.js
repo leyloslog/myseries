@@ -349,7 +349,7 @@ const VM = new Map(); // 메모 요소
     el.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); const c = p.objs.get(id), x = e.clientX, y = e.clientY; let n = null;
       const mv = q => { n = { ...c, ...f(c, (q.clientX - x) / V.z, (q.clientY - y) / V.z) }; p.objs.set(id, n); redraw(p); live?.(c, n); };
-      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); live1 = null; if (n) { p.objs.set(id, c); V.apply([{ p, id, b: c, a: n }, ...(more?.(c, n) || [])]); } };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); if (live) unshadow(); if (n) { p.objs.set(id, c); V.apply([{ p, id, b: c, a: n }, ...(more?.(c, n) || [])]); } };
       el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     });
   }
@@ -408,11 +408,13 @@ const VM = new Map(); // 메모 요소
   V.goBack = () => { const b = V.back.pop(); $('#goback').hidden = !V.back.length; if (!b) return; if (b.i !== V.it.id) V.openItem(b.i, b); else V.goto(b); };
   function flash(p, a) { if (!a || !p.over) return; const m = [...p.objs.values()].find(o => o.t === 'n' && Math.abs(o.x - a[0]) < 1), me = m && VM.get(m.id); if (me) { me.classList.add('hit'); setTimeout(() => me.classList.remove('hit'), 1400); return; } const near = (p.text || []).filter(r => !r.rot && r.s.trim() && a[1] > r.y - 3 && a[1] < r.y + r.h + 3 && Math.abs(r.x + r.w / 2 - a[0]) < p.w * .32), x0 = near.length ? Math.min(...near.map(r => r.x)) : a[0] - 60, x1 = near.length ? Math.max(...near.map(r => r.x + r.w)) : a[0] + 60, y = near.length ? near[0].y : a[1] - 8, H = near.length ? near[0].h : 18, e = h('div', { class: 'flash', style: `left:${(V.ml + x0 - 3) * V.z}px;top:${mapY(p, y) - 2 * V.z}px;width:${(x1 - x0 + 6) * V.z}px;height:${(H + 4) * V.z}px` }); p.over.append(e); setTimeout(() => e.remove(), 1400); }
   V.jump = (key, y, x) => { V.goto({ p: key, y: Math.max(0, y - 90), x }, true); const p = V.page(key); if (p) Promise.resolve(p.n ? V.text(p.n) : 0).catch(() => 0).then(() => flash(p, [x ?? p.w / 2, y])); };
-  function startLink(p, x, y, name = '') { V.pending = { i: V.it.id, p: p.key, x, y, name }; $('#linkbar').hidden = false; }
+  function startLink(p, x, y, name = '') { V.pending = { i: V.it.id, p: p.key, x, y, name }; bar2(); }
+  const LB = '연결할 자리를 누르세요'; function bar2(t) { const e = $('#linkbar'); $('span', e).textContent = t || LB; e.hidden = false; }
   V.startLink = startLink;
   V.cancelLink = () => { V.pending = null; $('#linkbar').hidden = true; };
   async function endLink(p, x, y) {
-    const s = V.pending, here = { i: V.it.id, p: p.key, y: +y.toFixed(1), x: +x.toFixed(1) }; V.cancelLink();
+    const s = V.pending; if (s.move) { V.cancelLink(); const q = V.holds(s.move); if (q) pinTo(q, q.objs.get(s.move), { p, x, y }); else toast('이 자료 안에서만 옮길 수 있습니다'); return; }
+    const here = { i: V.it.id, p: p.key, y: +y.toFixed(1), x: +x.toFixed(1) }; V.cancelLink();
     const other = s.i !== V.it.id, src = Store.items.get(s.i), name = i => (i?.bib?.title || i?.title || '').slice(0, 22);
     const a = { t: 'k', x: s.x, y: s.y, to: here, v: (other ? name(V.it) + ' ' : '') + pl(p.key) }, b = V.make(p, { t: 'k', ret: 1, x, y, to: { i: s.i, p: s.p, y: s.y, x: s.x }, v: (other ? name(src) + ' ' : '') + pl(s.p) });
     if (!other) { const q = V.page(s.p), m = V.make(q, a); V.apply([{ p: q, id: m.id, b: null, a: m }, { p, id: b.id, b: null, a: b }]); }
@@ -422,16 +424,41 @@ const VM = new Map(); // 메모 요소
   // 짝: 서로를 가리키는 두 표시. 전에 만든 것은 이름표가 없어서 자리로 찾는다
   const pl = k => k[0] === 'b' ? '빈 쪽' : k.slice(1) + '쪽', twin = (p, o, i = V.it.id) => m => m.t === 'k' && m.to.i === i && m.to.p === p.key && Math.abs(m.to.x - o.x) < .3 && Math.abs(m.to.y - o.y) < .3;
   const mate = (p, o) => { if (o.to.i !== V.it.id) return null; const q = V.page(o.to.p), f = twin(p, o), l = q ? [...q.objs.values()].filter(m => m !== o && f(m)) : []; const m = l.find(m => Math.abs(m.x - o.to.x) < .3 && Math.abs(m.y - o.to.y) < .3) || l[0]; return m ? { q, m } : null; };
-  // 표시 바로 옆의 글 상자는 그 연결의 설명으로 보고 함께 움직인다. 따로 움직이게 한 표시(fr)는 뺀다
-  const noteOf = (p, o, any) => { if (o.fr && !any) return null; let r = null, D = 26; for (const b of p.objs.values()) if (b.t === 't') { const d = Math.hypot(Math.max(b.x - o.x - 46, 0, o.x - b.x - b.w), Math.max(b.y - o.y - 24, 0, o.y - b.y - (b.h || 24))); if (d < D) { D = d; r = b; } } return r; };
-  const pinsOf = (p, b) => [...p.objs.values()].filter(o => o.t === 'k' && noteOf(p, o)?.id === b.id);
-  /** 글 상자를 옮길 때 그 옆의 표시도 같은 만큼 옮기는 일 */
-  function carry(p, b, a, skip = []) {
-    const l = pinsOf(p, b).filter(o => !skip.includes(o.id)); if (!l.length || a.x === b.x && a.y === b.y) return []; const s = settle([{ p, id: b.id, b, a }]).find(x => x.a); return pinOps(l.map(o => ({ p, o, q: s.p, x: s.a.x + o.x - b.x, y: s.a.y + o.y - b.y })));
+  // ───────── 연결 표시와 그 설명. 표시 하나에 글 상자·손글씨가 묶여 함께 움직인다. 시작과 끝은 서로 묶이지 않는다
+  // 묶음은 손으로 정한 것(g)이 먼저고, 없으면 바로 옆의 것을 저절로 고른다. 따로 움직이게 한 표시(fr)는 묶음이 없다
+  const bx = o => o.t === 's' ? Ink.pts(o).box : o.t === 'g' ? Music.box(o) : [o.x, o.y, o.x + (o.w || 30), o.y + (o.h || 24)], gapTo = (k, b) => Math.hypot(Math.max(b[0] - k.x - 46, 0, k.x - b[2]), Math.max(b[1] - k.y - 24, 0, k.y - b[3])), GLUE = 26, ties = o => 'stgin'.includes(o.t) && !(o.t === 'i' && V.holds(o.id)?.txt);
+  // 겹쳐 있으면 더 가까운 것, 거리가 같으면 왼쪽 위 모서리가 가까운 것
+  const rank = (k, b) => gapTo(k, b) + Math.hypot(b[0] - k.x, b[1] - k.y) / 1e3;
+  function members(p, k, any) {
+    if (k.fr && !any) return []; if (k.g) return k.g.map(id => { const q = V.holds(id); return q && { p: q, o: q.objs.get(id) }; }).filter(Boolean);
+    const all = [...p.objs.values()], pins = all.filter(o => o.t === 'k' && (!o.fr || o === k) && !o.g), took = new Set(all.filter(o => o.t === 'k' && o.g).flatMap(o => o.g)), mine = b => { const d = rank(k, b); return gapTo(k, b) <= GLUE && !pins.some(o => o !== k && o.id !== k.id && rank(o, b) < d); };
+    const out = [], box = all.filter(o => o.t === 't' && !took.has(o.id) && gapTo(k, bx(o)) <= GLUE).sort((a, b) => rank(k, bx(a)) - rank(k, bx(b)))[0]; if (box && mine(bx(box))) out.push(box);
+    // 손글씨: 표시 옆에서 시작해 이어진 획까지. PDF 본문에 한 표시와, 너무 큰 덩어리(쪽 전체의 필기)는 저절로 묶지 않는다
+    const ink = all.filter(o => o.t === 's' && o.k !== 'h' && !took.has(o.id)).map(o => [o, bx(o)]).filter(([, b]) => !p.n || (b[0] + b[2]) / 2 < 0 || (b[0] + b[2]) / 2 > p.w), got = new Set(ink.filter(([, b]) => mine(b))), todo = [...got];
+    while (todo.length) { const [, a] = todo.pop(); for (const e of ink) if (!got.has(e) && Math.max(e[1][0] - a[2], a[0] - e[1][2]) < 22 && Math.max(e[1][1] - a[3], a[1] - e[1][3]) < 12) { got.add(e); todo.push(e); } }
+    if (got.size) { const l = [...got].map(e => e[1]), H = Math.max(...l.map(b => b[3])) - Math.min(...l.map(b => b[1])); if (H < 180) out.push(...[...got].map(e => e[0])); } return out.map(o => ({ p, o }));
   }
-  V.carry = carry;
-  // 끄는 동안 표시와 선이 따라오게 한다
-  V.follow = (p, b, n) => { p.objs.set(b.id, b); const l = pinsOf(p, b); p.objs.set(b.id, n); ride(p, l, (n.x - b.x) * V.z, (n.y - b.y) * V.z); };
+  /** 이것이 묶인 표시 */
+  function tiedTo(p, id) { for (const q of V.pages) for (const k of q.objs.values()) if (k.t === 'k' && (q === p || k.g)) { const l = members(q, k); if (l.some(m => m.o.id === id)) return { q, k, l }; } return null; }
+  const slide = (p, o, dx, dy) => o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: n1(o.x + dx), y: +(o.y + dy).toFixed(2) };
+  /** 표시와 묶인 것들을 옮기는 일. 표시는 묶음의 맨 위 것을 따라 쪽을 넘는다. skip은 이미 옮기고 있는 것 [{p, b, a}] */
+  function haul(q, k, l, dx, dy, skip) {
+    const ops = l.filter(m => m.o.id !== skip?.id).map(({ p, o }) => ({ p, id: o.id, b: o, a: slide(p, o, dx, dy) })), top = [...ops, ...(skip ? [skip] : [])].filter(m => m.p === q).sort((a, b) => bx(a.b)[1] - bx(b.b)[1])[0];
+    if (!top) return [...ops, ...pinOps([{ p: q, o: k, q, x: k.x + dx, y: clamp(k.y + dy, 2, q.h - 2) }])]; const s = settle([top]).find(x => x.a), a = bx(top.b), z = bx(s.a); return [...ops, ...pinOps([{ p: q, o: k, q: s.p, x: z[0] + k.x - a[0], y: clamp(z[1] + k.y - a[1], 2, s.p.h - 2) }])];
+  }
+  // 글 상자를 끌 때 같은 묶음도 옮긴다
+  V.carry = (p, b, a) => { const t = tiedTo(p, b.id); return t && (a.x !== b.x || a.y !== b.y) ? haul(t.q, t.k, t.l, a.x - b.x, a.y - b.y, { p, id: b.id, b, a }) : []; };
+  let foll = null; V.follow = (p, b, n) => { if (foll?.b !== b) { p.objs.set(b.id, b); const t = tiedTo(p, b.id); p.objs.set(b.id, n); foll = { b, t: t && { ...t, l: t.l.filter(m => m.o.id !== b.id) } }; } const t = foll.t; if (t) shadow(t.q, t.k, t.l, (n.x - b.x) * V.z, (n.y - b.y) * V.z); };
+  // 끄는 동안 묶음이 따라오는 모습
+  function shadow(q, k, l, dx, dy) {
+    ride(q, [k], dx, dy); for (const { p, o } of l) { const e = p.el && $(`.tbox[data-id="${o.id}"],.memo[data-id="${o.id}"],.pbox[data-pic="${o.id}"],.pic[data-pic="${o.id}"]`, p.el); if (e) e.style.translate = `${dx}px ${dy}px`; }
+    const ink = l.filter(m => m.p === q && 'sg'.includes(m.o.t)); if (ink.length) liveIn(q, bx(ink[0].o)[1], g => { g.globalAlpha = .6; g.translate(dx / V.z, dy / V.z); ink.forEach(m => m.o.t === 's' ? Ink.draw(g, m.o) : Music.draw(g, m.o)); g.globalAlpha = 1; });
+  }
+  function unshadow() { live1 = null; foll = null; clearLive(); $$('#content .tbox,#content .memo,#content .pin,#content [data-pic]').forEach(e => { if (e.style.translate) e.style.translate = ''; }); }
+  /** 고른 것을 표시에 묶거나 푼다 */
+  function tie(q, k, ids, on) { const cur = members(q, k).map(m => m.o.id), g = on ? [...new Set([...cur, ...ids])] : cur.filter(i => !ids.includes(i)), ops = [{ p: q, id: k.id, b: k, a: { ...k, g, fr: 0 } }]; if (on) for (const p of V.pages) for (const o of p.objs.values()) if (o.t === 'k' && o.id !== k.id && o.g?.some(i => ids.includes(i))) ops.push({ p, id: o.id, b: o, a: { ...o, g: o.g.filter(i => !ids.includes(i)) } }); V.apply(ops); toast(on ? '묶었습니다. 연결 표시와 함께 움직입니다' : '묶음에서 뺐습니다', ['되돌리기', () => V.undo()]); }
+  // 고른 것 옆의(또는 함께 고른) 표시
+  const pinFor = (p, os) => { const l = os.filter(ties); if (!l.length) return null; const b = boxOf(l), ks = [...p.objs.values()].filter(o => o.t === 'k'), sel = ks.filter(k => os.includes(k)); return (sel.length ? sel : ks.filter(k => gapTo(k, b) < 120)).sort((a, c) => rank(a, b) - rank(c, b))[0] || null; };
   function ride(p, l, dx, dy) { live1 = new Map(l.map(o => [o.id, [p.left + (V.ml + o.x) * V.z + dx, p.top + mapY(p, o.y) + dy]])); for (const o of l) { const e = $(`.pin[data-id="${o.id}"]`, p.over); if (e) e.style.translate = `${dx}px ${dy}px`; } wires(); }
   /** 이 자료 안에서 이어진 두 곳을 연한 선으로 잇는다. live는 끄는 동안의 자리 */
   let live1 = null, wireT = 0;
@@ -446,18 +473,20 @@ const VM = new Map(); // 메모 요소
     }
     let s = $('#wires'); if (!d.length) return s?.remove(); if (!s) { s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.id = 'wires'; s.setAttribute('aria-hidden', 'true'); c.append(s); } const n = s.children; while (n.length > d.length) n[n.length - 1].remove(); d.forEach((v, i) => { const e = n[i] || s.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')); if (e.getAttribute('d') !== v) e.setAttribute('d', v); });
   }
-  // 연결 표시를 끌어서 옮긴다. 짝이 가리키는 자리와 쪽 번호, 옆의 글 상자도 함께 바뀐다. 길게 누르면 메뉴
+  // 연결 표시를 끌어서 옮긴다. 누른 표시와 거기 묶인 것만 움직이고, 짝은 가리키는 자리만 바뀐다. 길게 누르면 메뉴
   function pinDrag(e, p, o) {
-    if (e.button > 0) return; e.stopPropagation(); const b = e.currentTarget, x = e.clientX, y = e.clientY, s = screen(p, o.x, o.y), box = noteOf(p, o), l = box ? pinsOf(p, box) : [o], be = box && $(`.tbox[data-id="${box.id}"]`, p.over); let on = false; b.setPointerCapture(e.pointerId); b.went = false;
-    const eat = () => { b.went = true; setTimeout(() => { b.went = false; }, 60); }; let held = false; const hold = setTimeout(() => { if (on) return; held = true; pinMore(b, p, o); }, 550);
-    const mv = q => { const dx = q.clientX - x, dy = q.clientY - y; if (held || !on && Math.hypot(dx, dy) < 7) return; if (!on) { on = true; clearTimeout(hold); hidePop(); b.classList.add('go'); be?.classList.add('go'); } ride(p, l, dx, dy); if (be) be.style.translate = `${dx}px ${dy}px`; };
+    if (e.button > 0) return; e.stopPropagation(); const b = e.currentTarget, x = e.clientX, y = e.clientY, s = screen(p, o.x, o.y), l = members(p, o); let on = false, held = false; b.setPointerCapture(e.pointerId); b.went = false;
+    const eat = () => { b.went = true; setTimeout(() => { b.went = false; }, 60); }, hold = setTimeout(() => { if (on) return; held = true; pinMore(b, p, o); }, 550);
+    const mv = q => { const dx = q.clientX - x, dy = q.clientY - y; if (!on && Math.hypot(dx, dy) < (held ? 14 : 7)) return; if (!on) { on = true; if (held) { held = false; closeMenu(); } clearTimeout(hold); hidePop(); b.classList.add('go'); } shadow(p, o, l, dx, dy); };
     const up = q => {
-      clearTimeout(hold); for (const n of ['pointermove', 'pointerup', 'pointercancel']) b.removeEventListener(n, n === 'pointermove' ? mv : up); live1 = null; if (held) return eat(); if (!on) return; eat(); be?.classList.remove('go'); if (be) be.style.translate = ''; if (q.type === 'pointercancel') { l.forEach(m => { const e = $(`.pin[data-id="${m.id}"]`, p.over); if (e) e.style.translate = ''; }); b.classList.remove('go'); return wires(); }
-      if (box) { const c = p.objs.get(box.id), a = { ...c, x: n1(clamp(c.x + (q.clientX - x) / V.z, -V.ml, p.w + V.mr - 30)), y: V.reach(p, c.y + (q.clientY - y) / V.z, 0, p.h - 12) }; V.apply([{ p, id: c.id, b: c, a }, ...carry(p, c, a)]); if ((pref.get('tipPin') || 0) < 3) { pref.set('tipPin', (pref.get('tipPin') || 0) + 1); toast('옆의 글 상자도 함께 옮겼습니다', ['따로 옮기기', () => { V.undo(); apart(o.id, 1); }]); } return; }
-      const t = locate(s[0] + q.clientX - x, s[1] + q.clientY - y); if (t) V.apply(pinOps([{ p, o, q: t.p, x: clamp(t.x, -V.ml + 2, t.p.w + V.mr - 12), y: clamp(t.y, 2, t.p.h - 2) }])); else redraw(p);
+      clearTimeout(hold); for (const n of ['pointermove', 'pointerup', 'pointercancel']) b.removeEventListener(n, n === 'pointermove' ? mv : up); if (held) return eat(); if (!on) return; eat(); unshadow(); b.classList.remove('go'); if (q.type === 'pointercancel') return wires();
+      let dx = (q.clientX - x) / V.z, dy = (q.clientY - y) / V.z; const here = l.filter(m => m.p === p);
+      if (here.length) { const B = here.map(m => bx(m.o)), L = Math.min(...B.map(a => a[0])), T = Math.min(...B.map(a => a[1])); dx = clamp(L + dx, Math.min(L, -V.ml), Math.max(L, p.w + V.mr - 30)) - L; dy = V.reach(p, T + dy, Math.min(0, T), Math.max(T, p.h - 12)) - T; V.apply(haul(p, o, l, dx, dy)); if (!o.g && (pref.get('tipPin') || 0) < 3) { pref.set('tipPin', (pref.get('tipPin') || 0) + 1); toast('옆의 설명도 함께 옮겼습니다', ['따로 옮기기', () => { V.undo(); apart(o.id, 1); }]); } return; }
+      const t = locate(s[0] + q.clientX - x, s[1] + q.clientY - y); if (t) pinTo(p, o, t); else redraw(p);
     };
     b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }
+  const pinTo = (p, o, t) => V.apply(pinOps([{ p, o, q: t.p, x: clamp(t.x, -V.ml + 2, t.p.w + V.mr - 12), y: clamp(t.y, 2, t.p.h - 2) }]));
   const apart = (id, fr) => { const p = V.holds(id), o = p?.objs.get(id); if (o) V.edit(p, o, { fr }); };
   /** 표시들을 새 자리로 옮기는 일. 짝이 가리키는 자리도 고친다. 둘 다 옮겨도 맞는다 */
   function pinOps(l) {
@@ -470,7 +499,10 @@ const VM = new Map(); // 메모 요소
     const f = twin(p, o), id = o.to.i; for (const [k, d] of await Store.readAnn(id)) if (k.startsWith(`a~${o.to.p}~`)) { const m = (d.o || []).find(f); if (m) return Store.writeAnn(id, k, { u: Date.now(), o: [{ ...m, to: { ...m.to, ...to }, v: name(m.v), u: Date.now() }] }); }
   }
   const jumpPin = o => o.to.i === V.it.id ? V.jump(o.to.p, o.to.y, o.to.x) : V.goto({ ...o.to, y: Math.max(0, o.to.y - 60) }, true);
-  function pinMore(b, p, o) { menu(b, [{ label: '이동하기', do: () => jumpPin(o) }, noteOf(p, o, true) && { label: '옆의 글 상자와 함께 움직이기', on: !o.fr, do: () => apart(o.id, o.fr ? 0 : 1) }, '-', { label: '연결 표시 지우기', danger: true, do: () => V.remove(p, o) }]); }
+  function pinMore(b, p, o) {
+    const l = members(p, o, true), here = l.filter(m => m.p === p).map(m => m.o); if (here.length && !o.fr) { const q = boxOf(here); liveIn(p, q[1], g => { g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(q[0] - 4, q[1] - 4, q[2] - q[0] + 8, q[3] - q[1] + 8); }); setTimeout(() => { if (!V.sel) clearLive(); }, 2500); } // 함께 움직이는 것을 잠깐 보여 준다
+    menu(b, [{ label: '이동하기', do: () => jumpPin(o) }, { label: '새 자리 누르기', do: () => { V.pending = { move: o.id }; bar2('이 표시를 옮길 자리를 누르세요'); } }, '-', l.length > 0 && { label: '설명과 함께 움직이기', on: !o.fr, do: () => apart(o.id, o.fr ? 0 : 1) }, { label: '함께 움직일 것 고르기', do: () => { V.tool = 'lasso'; V.binding = o.id; V.ontool?.(); toast('글 상자나 손글씨를 둘러싸세요'); } }, '-', { label: '연결 표시 지우기', danger: true, do: () => V.remove(p, o) }]);
+  }
   function pinMenu(e, p, o) { if (V.tool === 'eraser' || V.tool === 'lasso') return pinMore(e.currentTarget, p, o); jumpPin(o); }
 
   // ───────── 글자 읽기·고르기
@@ -728,7 +760,7 @@ const VM = new Map(); // 메모 요소
     pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, k.n + '번')), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
       h('div', { class: 'acts' }, w ? [act('단어 보기', () => Words.show()), act('또 모름', () => Words.again(w.id)), act('단어 빼기', () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
         canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
-        AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
+        AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('목차', () => Toc.text(p, s)), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
         hasWords() && Words.can(s.x) && Words.dict(s.x),
         h('a', { href: 'https://translate.google.com/?sl=auto&tl=ko&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, '구글 번역')));
   }
@@ -743,17 +775,20 @@ const VM = new Map(); // 메모 요소
   function pickSel(p, poly) {
     clearLive(); if (!poly || poly.length < 4) return; const inn = (p, poly) => [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'g' ? (b => Ink.inside((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly))(Music.box(o)) : o.t === 'i' ? !p.txt && Ink.inside(o.x + o.w / 2, o.y + o.h / 2, poly) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 't' ? Ink.inside(o.x + Math.min(o.w / 2, 40), o.y + (o.h || 24) / 2, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly)); let os = inn(p, poly); if (!os.length) for (const [q, x, y] of around(p, 0, 0).slice(1)) { const l = poly.map(a => [a[0] + x, a[1] + y]), r = inn(q, l); if (r.length) { p = q; poly = l; os = r; break; } } // 앞 쪽에서 넘어온 것
     const X = poly.map(q => q[0]), Y = poly.map(q => q[1]), b = [Math.max(-V.ml, Math.min(...X)), Math.max(0, Math.min(...Y)), Math.min(p.w + V.mr, Math.max(...X)), Math.min(p.h, Math.max(...Y))].map(v => +v.toFixed(1)), cap = p.n && V.pdf && b[2] - b[0] > 10 && b[3] - b[1] > 10 && b[2] > 0 && b[0] < p.w ? b : null; // 두른 네모를 캡처한다
+    if (V.binding) { const id = V.binding, q = V.holds(id), l = os.filter(ties); V.binding = null; if (q && l.length) { V.tool = 'hand'; V.ontool?.(); return tie(q, q.objs.get(id), l.map(o => o.id), true); } return toast('묶을 글 상자나 손글씨가 없습니다'); }
     if (!os.length && !cap) return; V.sel = { p, ids: os.map(o => o.id), box: os.length ? boxOf(os) : cap, cap }; drawSel(0, 0); selPop();
   }
   const selObjs = () => V.sel.ids.map(i => V.sel.p.objs.get(i)).filter(Boolean);
   function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) { g.globalAlpha = .6; selObjs().forEach(o => o.t === 's' ? Ink.draw(g, o) : o.t === 'g' && Music.draw(g, o)); } g.globalAlpha = 1; g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
   const hideOnly = () => { $('#pop').hidden = true; };
-  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { const os = selObjs(), ks = os.filter(o => o.t === 'k'), rest = os.filter(o => o.t !== 'k'), go = rest.map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: V.reach(p, o.y + dy, 0, p.h - 5) } })), pins = [...ks.map(o => ({ p, o, q: p, x: o.x + dx, y: clamp(o.y + dy, 2, p.h - 2) }))]; for (const g of go) if (g.b.t === 't') for (const o of pinsOf(p, g.b)) if (!V.sel.ids.includes(o.id)) { const s = settle([g]).find(x => x.a); pins.push({ p, o, q: s.p, x: s.a.x + o.x - g.b.x, y: s.a.y + o.y - g.b.y }); } V.apply([...go, ...pinOps(pins)]); const q = V.holds(V.sel.ids[0]); if (q) V.sel.p = q; V.sel.box = boxOf(selObjs()); } if (!selObjs().length) { V.sel = null; return clearLive(); } drawSel(0, 0); selPop(); }
+  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { const os = selObjs(), ks = os.filter(o => o.t === 'k'), rest = os.filter(o => o.t !== 'k'), go = rest.map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: V.reach(p, o.y + dy, 0, p.h - 5) } })), pins = ks.map(o => ({ p, o, q: p, x: o.x + dx, y: clamp(o.y + dy, 2, p.h - 2) })), ids = new Set(V.sel.ids), more = [...p.objs.values()].filter(o => o.t === 'k' && !ids.has(o.id)).map(k => [k, members(p, k)]).filter(([, l]) => l.length && l.every(m => ids.has(m.o.id))).flatMap(([k, l]) => haul(p, k, l, dx, dy).filter(x => !ids.has(x.id))); V.apply([...go, ...pinOps(pins), ...more]); const q = V.holds(V.sel.ids[0]); if (q) V.sel.p = q; V.sel.box = boxOf(selObjs()); } if (!selObjs().length) { V.sel = null; return clearLive(); } drawSel(0, 0); selPop(); }
+  // 고른 것을 옆의 연결 표시에 묶는 단추. 이미 묶였으면 푼다
+  function tieBtn(p, end) { const os = selObjs(), k = pinFor(p, os); if (!k) return null; const ids = os.filter(ties).map(o => o.id), cur = members(p, k).map(m => m.o.id), on = !ids.every(i => cur.includes(i)); return h('button', { type: 'button', onclick: end(() => tie(p, k, ids, on)) }, on ? '연결에 묶기' : '연결에서 풀기'); }
   function selPop() {
     const s = V.sel, p = s.p, [x, y] = screen(p, (s.box[0] + s.box[2]) / 2, clamp(s.box[3], 0, p.h)), end = f => () => { hideOnly(); f(); V.sel = null; clearLive(); };
     const cut = s.cap && [h('button', { type: 'button', onclick: end(() => captureMemo(p, s.cap)) }, '메모에 붙이기'), h('button', { type: 'button', onclick: end(() => captureCopy(p, s.cap)) }, '캡처 복사')]; if (!s.ids.length) return pop(x, y, h('div', { class: 'acts' }, cut));
     pop(x, y, h('div', { class: 'sw' }, V.colors('pen').map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: end(() => V.apply(selObjs().filter(o => 'stg'.includes(o.t)).map(o => ({ p, id: o.id, b: o, a: { ...o, c } })))) }))),
-      h('div', { class: 'acts' }, h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => { const n = V.make(p, { ...o, id: uid(), s: p.big, ...(o.t === 's' ? { d: Ink.move(o, 14, 14) } : o.t === 'g' ? { x: o.x + 14 } : { x: o.x + 14, y: o.y + 14 }) }); return { p, id: n.id, b: null, a: n }; }))) }, '복제'), cut, h('button', { type: 'button', onclick: end(() => startLink(p, s.box[2], s.box[1])) }, '연결'), Toc.can(selObjs()) && h('button', { type: 'button', onclick: () => { const os = selObjs(); end(() => Toc.pick(p, os))(); } }, '목차'), h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: null })))) }, '지우기')));
+      h('div', { class: 'acts' }, h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => { const n = V.make(p, { ...o, id: uid(), s: p.big, ...(o.t === 's' ? { d: Ink.move(o, 14, 14) } : o.t === 'g' ? { x: o.x + 14 } : { x: o.x + 14, y: o.y + 14 }) }); return { p, id: n.id, b: null, a: n }; }))) }, '복제'), cut, h('button', { type: 'button', onclick: end(() => startLink(p, s.box[2], s.box[1])) }, '연결'), tieBtn(p, end), Toc.can(selObjs()) && h('button', { type: 'button', onclick: () => { const os = selObjs(); end(() => Toc.pick(p, os))(); } }, '목차'), h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: null })))) }, '지우기')));
   }
 
   // ───────── 두 손가락: 확대·이동, 접기 도구에서는 꼬집어 접기, 톡 치면 되돌리기

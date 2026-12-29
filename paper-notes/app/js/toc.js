@@ -4,7 +4,7 @@
 const Toc = (() => {
   const LV = { h: 0, h2: 1, h3: 2 }, first = s => String(s || '').split('\n').map(x => x.trim()).find(Boolean) || '', parse = p => Blocks.parse(p.objs.get('body')?.v);
   // 표시해 둔 줄 찾기: 글이 같은 줄, 없으면 같은 차례의 줄이 앞부분이라도 닮았을 때
-  const find = (o, bs) => { let i = bs.findIndex((b, j) => b.v === o.x0 && j === o.n); if (i < 0) i = bs.findIndex(b => b.v === o.x0); if (i < 0 && bs[o.n]?.v && [...bs[o.n].v].slice(0, 3).join('') === [...o.x0].slice(0, 3).join('')) i = o.n; return i; };
+  const find = (o, bs) => { let i = bs.findIndex((b, j) => b.v === o.x0 && j === o.n); if (i < 0) i = bs.findIndex(b => b.v === o.x0); if (i < 0 && bs[o.n]?.v && [...bs[o.n].v].slice(0, 3).join('') === [...o.x0].slice(0, 3).join('')) i = o.n; if (i < 0 && o.q) i = bs.findIndex(b => b.v.includes(o.q)); return i; };
   const lineY = (p, i, n) => { const e = p.sheet && $('.tx', p.sheet), r = e && $$('.bkl>*', e)[i]; return r ? (r.getBoundingClientRect().top - p.sheet.getBoundingClientRect().top) / V.z : p.h * i / Math.max(n, 12); };
   /** 이 노트의 목차. 보이는 차례대로 */
   function list() {
@@ -13,8 +13,9 @@ const Toc = (() => {
       if (p.txt) { const bs = parse(p); bs.forEach((b, i) => { if (b.t in LV && b.v.trim()) out.push({ v: b.v, l: LV[b.t], p, y: lineY(p, i, bs.length), i }); }); }
       for (const o of p.objs.values()) {
         if (o.t !== 'o') continue;
-        if (o.ref === 'body') { const bs = parse(p), i = find(o, bs); if (i >= 0 && !(bs[i].t in LV)) out.push({ v: o.v || bs[i].v, l: o.l || 0, p, y: lineY(p, i, bs.length), i, o, op: p }); continue; }
-        if (o.ref) { const q = V.holds(o.ref), c = q?.objs.get(o.ref); if (c) out.push({ v: o.v || first(c.v), l: o.l || 0, p: q, y: c.y, x: c.x, o, op: p }); continue; }
+        if (o.ref === 'body') { const bs = parse(p), i = find(o, bs); if (i >= 0 && !(bs[i].t in LV)) out.push({ v: o.v || o.q || bs[i].v, l: o.l || 0, p, y: lineY(p, i, bs.length), i, o, op: p }); continue; }
+        if (o.at) { out.push({ v: o.v, l: o.l || 0, p, y: o.y, x: o.x, o, op: p }); continue; }
+        if (o.ref) { const q = V.holds(o.ref), c = q?.objs.get(o.ref); if (c) out.push({ v: o.v || o.q || first(c.v), l: o.l || 0, p: q, y: c.y + Math.max(0, c.v.slice(0, o.q ? Math.max(0, c.v.indexOf(o.q0 || o.q)) : 0).split('\n').length - 1) * c.s * 1.5, x: c.x, o, op: p }); continue; }
         const q = V.pages.find(q => o.ids.some(k => q.objs.has(k))), ss = q ? o.ids.map(k => q.objs.get(k)).filter(Boolean) : []; if (!ss.length) continue; const bx = ss.map(s => s.t === 's' ? Ink.pts(s).box : [s.x, s.y, s.x + 20, s.y + 20]); out.push({ v: o.v, l: o.l || 0, p: q, y: Math.min(...bx.map(b => b[1])), x: Math.min(...bx.map(b => b[0])), o, op: p, ss, w: Math.max(...bx.map(b => b[2])), h: Math.max(...bx.map(b => b[3])) });
       }
     }
@@ -39,13 +40,25 @@ const Toc = (() => {
     const ms = [...p.objs.values()].filter(o => o.t === 'o' && o.ref === 'body'); if (!ms.length) return []; const a = Blocks.parse(was), b = Blocks.parse(now), eq = (x, y) => x && y && x.v === y.v; let s = 0, e = 0; while (s < a.length && s < b.length && eq(a[s], b[s])) s++; while (e < a.length - s && e < b.length - s && eq(a.at(-1 - e), b.at(-1 - e))) e++;
     return ms.map(o => { const i = find(o, a); if (i < 0) return null; let j = i < s ? i : i >= a.length - e ? b.length - a.length + i : a.length === b.length ? i : Math.min(i, b.length - e - 1); if (i >= s && i < a.length - e) { for (let k = s; k < b.length - e; k++) if (b[k].v === a[i].v) { j = k; break; } if (!b[j]?.v && b[j + 1]?.v && j + 1 < b.length - e) j++; } return b[j]?.v && (j !== o.n || b[j].v !== o.x0) ? { p, id: o.id, b: o, a: { ...o, n: j, x0: b[j].v } } : null; }).filter(Boolean);
   }
-  /** 쓰고 있는 글 상자. 다시 누르면 뺀다 */
-  function box(p, id) { const c = p.objs.get(id), r = has(o => o.ref === id); if (r) { V.remove(r.p, r.o); return done('목차에서 뺐습니다', true); } if (!first(c?.v)) return toast('글을 쓴 다음 누르세요'); V.add(p, { t: 'o', x: 0, y: 0, ref: id, l: 0, v: '' }); done('목차에 넣었습니다', true); }
-  /** 글 노트에서 쓰고 있는 줄 */
-  const line = p => ({ on: (b, i) => b.t in LV || !!has((o, q) => q === p && o.ref === 'body' && find(o, parse(p)) === i), put: (b, i) => { if (b.t in LV) return toast('제목은 목차에 저절로 들어갑니다'); const r = has((o, q) => q === p && o.ref === 'body' && find(o, parse(p)) === i); if (r) { V.remove(r.p, r.o); return done('목차에서 뺐습니다', true); } if (!b.v.trim()) return toast('글을 쓴 다음 누르세요'); V.add(p, { t: 'o', x: 0, y: 0, ref: 'body', n: i, x0: b.v, l: 0, v: '' }); done('목차에 넣었습니다', true); } });
+  // 쓰고 있는 글 칸과 거기서 선택한 글
+  function here() {
+    const e = document.activeElement; if (e?.tagName !== 'TEXTAREA') return null; const box = e.closest('.tbox'), tx = e.closest('.tx'), p = V.pages.find(p => p.el?.contains(e)); if (!p || !box && !tx) return null; const a = e.selectionStart, z = e.selectionEnd, raw = e.value.slice(a, z), o = { p, a, z, raw, q: raw.replace(/\s+/g, ' ').trim() };
+    if (box) return { ...o, ref: box.dataset.id, val: e.value }; const i = [...$('.bkl', tx).children].findIndex(r => r.contains(e)); return { ...o, ref: 'body', i, val: e.value, b: parse(p)[i] };
+  }
+  /** 선택한 글(없으면 커서)이 걸친, 이미 넣은 항목 */
+  function at(c = here()) { if (!c) return null; if (c.b && c.b.t in LV) return { auto: 1 }; return has((o, p) => { if (o.ref !== c.ref || c.ref === 'body' && (p !== c.p || find(o, parse(p)) !== c.i)) return false; const k = o.q0 || o.q, i = k ? c.val.indexOf(k) : 0, e = k ? i + k.length : c.val.length; return i >= 0 && (c.a === c.z ? c.a >= i && c.a <= e : c.a < e && c.z > i); }); }
+  /** 선택한 글만 목차에 넣는다. 이미 넣은 곳에서 누르면 뺀다 */
+  function press() {
+    const c = here(); if (!c) return; const r = at(c); if (r?.auto) return toast('제목은 목차에 저절로 들어갑니다'); if (r) { V.remove(r.p, r.o); show(); return done('목차에서 뺐습니다', true); } if (!c.q) return toast('목차에 넣을 글을 먼저 선택하세요');
+    V.add(c.p, { t: 'o', x: 0, y: 0, ref: c.ref, q: c.q.slice(0, 200), ...(c.raw.trim() !== c.q && { q0: c.raw.trim() }), ...(c.ref === 'body' && { n: c.i, x0: c.val }), l: 0, v: '' }); show(); done('목차에 넣었습니다', true);
+  }
+  const show = () => $$('#tbar [data-t=toc]').forEach(b => b.setAttribute('aria-pressed', !!at()));
+  if (typeof document !== 'undefined') document.addEventListener('selectionchange', () => { if (!$('#tbar')?.hidden) show(); });
+  /** PDF에서 고른 글 */
+  function text(p, s) { V.add(p, { t: 'o', at: 1, x: s.r[0][0], y: s.r[0][1], l: 0, v: s.x.replace(/\s+/g, ' ').trim().slice(0, 200) }); done('목차에 넣었습니다', true); }
   const go = e => { V.jump(e.p.key, e.y, e.x); if (e.i != null) setTimeout(() => { if (V.pages.includes(e.p)) V.goto({ p: e.p.key, y: Math.max(0, lineY(e.p, e.i, 1) - 90) }); }, 350); };
   function rows(leave, edit) {
     return list().map(e => h('div', { class: 'tr', style: `--l:${e.l}` }, h('button', { type: 'button', class: 'tl', onclick: () => leave(() => go(e)) }, e.v ? h('span', {}, e.v) : mini(e), h('small', {}, V.name(e.p))), edit && e.o && ibtn('목차 항목 고치기', 'more', q => menu(q.currentTarget, [{ label: '이름과 단계', do: () => dlg('목차 고치기', { ...e, ink: !!e.ss }, (v, l) => { V.edit(e.op, e.o, { v, l }); Panel.toc(); }) }, { label: '목차에서 빼기', do: () => { V.remove(e.op, e.o); done('목차에서 뺐습니다', true); } }]), 'tiny')));
   }
-  return { list, rows, track, pick, can, box, line, on: id => !!has(o => o.ref === id) };
+  return { list, rows, track, pick, can, at, press, text };
 })();
