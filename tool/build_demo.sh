@@ -8,6 +8,22 @@ flutter build web --release -t demo/main.dart --no-web-resources-cdn --no-wasm-d
 sed -i '/<base href/d' build/web/index.html
 rm -rf build/web/assets/demo
 python3 tool/demo_photos.py "$1" "$2" build/web/assets/demo
+# 예시 동영상: 그림을 천천히 훑는 짧은 영상과 잔잔한 소리(ffmpeg).
+python3 - <<'PY'
+import base64, json, subprocess
+at = 'build/web/assets/demo/'
+for p in json.load(open(at + 'photos.json')):
+    if not p.get('video'):
+        continue
+    n = min(p['seconds'], 12)
+    subprocess.run(
+        ['ffmpeg', '-v', 'error', '-y', '-f', 'mjpeg', '-loop', '1', '-framerate', '25', '-i', '-',
+         '-f', 'lavfi', '-i', f'sine=220:duration={n}', '-t', str(n),
+         '-vf', f"scale=1440:-2,zoompan=z='1+0.25*on/{n * 25}':x='(iw-iw/zoom)*on/{n * 25}':y='(ih-ih/zoom)/2':d=1:fps=25:s=540x{round(540 * p['h'] / p['w'] / 2) * 2}",
+         '-af', 'volume=0.15', '-c:v', 'libx264', '-crf', '30', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '48k',
+         '-movflags', '+faststart', f"{at}{p['id']}.mp4"],
+        input=base64.b64decode(p['data']), check=True)
+PY
 dart run tool/demo_metrics.dart build/web/assets/demo/photos.json
 # 중국어 화면에 나올 수 있는 한자만 담은 글꼴(pip install fonttools).
 for w in Regular Bold; do

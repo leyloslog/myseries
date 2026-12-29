@@ -20,6 +20,7 @@ abstract final class Ic {
   static const close = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
   static const back = 'M14.5 5l-7 7 7 7';
   static const next = 'M9.5 5l7 7-7 7';
+  static const play = 'M8.5 5.5l10 6.5-10 6.5z';
   static const undo = 'M8.5 5L4 9.5 8.5 14M4.5 9.5H15a5 5 0 0 1 0 10h-5';
   static const trash = 'M4.5 7h15M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10.5 10.5v6M13.5 10.5v6';
   static const folder = 'M4 6h5.5l2 2.5H20V19H4z';

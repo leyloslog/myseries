@@ -8,6 +8,7 @@ import 'flick.dart';
 import 'style.dart';
 import 'swipe_screen.dart' show UntossButton, reviewTossed;
 import 'thumb.dart';
+import 'video_play.dart';
 
 /// 크게 보기. 옆으로 넘기고, 위로 밀어 지울 사진에 모으고, 분류가 틀렸으면 앨범을 바꾼다.
 /// 휴지통 버튼도 위로 미는 것과 같다. 실제로 지우는 것은 확인 화면에서 한꺼번에 한다.
@@ -138,8 +139,21 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
     });
   }
 
+  bool _isVideo(int i) => ModelScope.read(context).item(_ids[i])?.isVideo ?? false;
+
   Widget _photo(int i) => SizedBox.expand(
-    child: PhotoThumb(_ids[i], key: ValueKey(_ids[i]), size: 1600, fit: BoxFit.contain),
+    child: _isVideo(i)
+        ? VideoPlay(_ids[i], key: ValueKey(_ids[i]), live: false)
+        : PhotoThumb(_ids[i], key: ValueKey(_ids[i]), size: 1600, fit: BoxFit.contain),
+  );
+
+  /// 벌려서 확대할 수 있는 그림.
+  Widget _zoomable(Widget picture) => MediaQuery(
+    // 확대하지 않았을 때 한 손가락 움직임은 넘기기와 밀기에 양보한다. 그러지 않으면
+    // 빠르게 튕길 때 확대 기능이 먼저 가져가 아무 일도 일어나지 않는다.
+    data: MediaQuery.of(context)
+        .copyWith(gestureSettings: _zoomed ? null : const DeviceGestureSettings(touchSlop: 1e6)),
+    child: InteractiveViewer(transformationController: _zoom, maxScale: 5, child: picture),
   );
 
   @override
@@ -187,18 +201,9 @@ class _PhotoScreenState extends State<PhotoScreen> with SingleTickerProviderStat
           return flickable(
             // 확대한 동안에는 미는 것이 사진을 둘러보는 동작이다.
             enabled: !_zoomed,
-            // 확대하지 않았을 때 한 손가락 움직임은 넘기기와 밀기에 양보한다. 그러지 않으면
-            // 빠르게 튕길 때 확대 기능이 먼저 가져가 아무 일도 일어나지 않는다.
-            photo: MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                gestureSettings: _zoomed ? null : const DeviceGestureSettings(touchSlop: 1e6),
-              ),
-              child: InteractiveViewer(
-                transformationController: _zoom,
-                maxScale: 5,
-                child: ColoredBox(color: context.paper, child: _photo(i)),
-              ),
-            ),
+            photo: item.isVideo
+                ? VideoPlay(id, key: ValueKey(id), wrap: _zoomable)
+                : _zoomable(ColoredBox(color: context.paper, child: _photo(i))),
             behind: switch (_next) {
               final n? => _photo(n),
               null => null,

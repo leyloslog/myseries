@@ -6,6 +6,7 @@ import 'flick.dart';
 import 'review_screen.dart';
 import 'style.dart';
 import 'thumb.dart';
+import 'video_play.dart';
 
 /// 한 장씩 정리. 위로 밀면 삭제, 옆으로 넘기면 남기기.
 /// 여기서는 '지울 사진'에 모으기만 하고, 확인 화면에서 한꺼번에 지운다.
@@ -145,7 +146,7 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
   Widget _card(int i) {
     if (i != _at) return _photo(i);
     return flickable(
-      photo: _photo(i),
+      photo: _photo(i, live: true),
       behind: i + 1 < _deck.length ? _photo(i + 1) : null,
       label: tr('삭제'),
       onUp: _toss,
@@ -153,17 +154,14 @@ class _SwipeScreenState extends State<SwipeScreen> with SingleTickerProviderStat
     );
   }
 
-  Widget _photo(int i) {
-    final item = ModelScope.of(context).item(_deck[i]);
+  Widget _photo(int i, {bool live = false}) {
+    final id = _deck[i];
     return ColoredBox(
       color: context.paper,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          PhotoThumb(_deck[i], key: ValueKey(_deck[i]), size: 1600, fit: BoxFit.contain),
-          if (item?.isVideo ?? false)
-            Align(alignment: Alignment(0, 0.94), child: PhotoTag(tr('동영상'))),
-        ],
+      child: SizedBox.expand(
+        child: ModelScope.of(context).item(id)?.isVideo ?? false
+            ? VideoPlay(id, key: ValueKey(id), live: live)
+            : PhotoThumb(id, key: ValueKey(id), size: 1600, fit: BoxFit.contain),
       ),
     );
   }

@@ -70,7 +70,7 @@ flutter run --release
 ```
 flutter test                 # 분류·중복·삭제 흐름
 ./tool/e2e_android.sh        # 에뮬레이터의 실제 갤러리에서 분석·삭제·복구 (실기기에서는 멈춘다)
-./tool/ios_albums_check.sh    # 맥: 시뮬레이터 사진 앱에 앨범이 만들어지는지
+./tool/ios_albums_check.sh    # 맥: 시뮬레이터 사진 앱에 앨범이 만들어지고 동영상이 열리는지
 ```
 
 ## 구조

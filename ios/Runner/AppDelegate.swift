@@ -84,6 +84,17 @@ import Vision
         result(nil)
       }
 
+    FlutterMethodChannel(name: "photo_tidy/video", binaryMessenger: registrar.messenger())
+      .setMethodCallHandler { call, result in
+        switch call.method {
+        case "open": VideoFile.open(call.arguments as? String ?? "") { result($0) }
+        case "close":
+          VideoFile.close()
+          result(nil)
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
+
     FlutterMethodChannel(name: "photo_tidy/albums", binaryMessenger: registrar.messenger())
       .setMethodCallHandler { call, result in
         guard call.method == "make", let values = call.arguments as? [String: Any],

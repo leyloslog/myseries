@@ -19,6 +19,7 @@ for _ in $(seq 60); do
 done
 for f in "${camera[@]}"; do adb push "test/fixtures/$f.jpg" /sdcard/DCIM/Camera/ >/dev/null; done
 for f in "${shots[@]}"; do adb push "test/fixtures/$f.jpg" /sdcard/DCIM/Screenshots/ >/dev/null; done
+adb push test/fixtures/clip.mp4 /sdcard/DCIM/Camera/ >/dev/null
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null
 
 mkdir -p build

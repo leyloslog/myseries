@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# 아이폰 시뮬레이터의 사진 앱에 앨범이 실제로 만들어지는지 확인한다(맥에서만 돈다).
-# ML Kit은 시뮬레이터에서 돌지 않아, 앨범을 만드는 코드(AlbumWriter.swift)만 작은 앱에 넣어 돌린다.
+# 아이폰 시뮬레이터의 사진 앱에 앨범이 실제로 만들어지고 동영상이 열리는지 확인한다(맥에서만 돈다).
+# ML Kit은 시뮬레이터에서 돌지 않아, 앨범을 만들고 동영상을 여는 코드(AlbumWriter.swift, VideoFile.swift)만 작은 앱에 넣어 돌린다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 id=com.soyellll.albumscheck
@@ -8,6 +8,7 @@ app=build/ios_check/Check.app
 rm -rf build/ios_check && mkdir -p "$app"
 
 cat >build/ios_check/main.swift <<'SWIFT'
+import AVFoundation
 import Photos
 import UIKit
 
@@ -49,6 +50,36 @@ func run() {
   check(try AlbumWriter.write([("27나고야", ids)]).count == 4, "다시 만들기")
   check(albums() == ["27나고야": 4, "카페": 2], "같은 앨범에 빠진 사진만 더해짐")
   check(PHAsset.fetchAssets(with: nil).count == before, "사진이 복사되거나 지워지지 않음")
+
+  // 앱과 똑같이 글자로 된 주소만 넘겨받아 재생해 본다.
+  var clips = PHAsset.fetchAssets(with: .video, options: nil)
+  for _ in 0..<60 where clips.count < 1 {
+    Thread.sleep(forTimeInterval: 1)
+    clips = PHAsset.fetchAssets(with: .video, options: nil)
+  }
+  check(clips.count > 0, "동영상 \(clips.count)개")
+  let opened = DispatchSemaphore(value: 0)
+  var address: String?, player: AVPlayer?
+  DispatchQueue.main.async {
+    VideoFile.open(clips.firstObject!.localIdentifier) { address = $0; opened.signal() }
+  }
+  check(opened.wait(timeout: .now() + 60) == .success && address != nil, "동영상 주소 \(address ?? "없음")")
+  DispatchQueue.main.async {
+    player = AVPlayer(url: URL(string: address!)!)
+    player!.isMuted = true
+    player!.play()
+  }
+  var at = 0.0
+  for _ in 0..<60 where at < 1 {
+    Thread.sleep(forTimeInterval: 0.5)
+    at = DispatchQueue.main.sync { player!.currentTime().seconds }
+  }
+  check(at >= 1, "동영상이 \(at)초까지 재생됨")
+  DispatchQueue.main.sync { VideoFile.close() }
+  let missing = DispatchSemaphore(value: 0)
+  var none: String? = "?"
+  DispatchQueue.main.async { VideoFile.open("없는 사진") { none = $0; missing.signal() } }
+  check(missing.wait(timeout: .now() + 10) == .success && none == nil, "없는 동영상은 열지 않음")
   print("통과")
   exit(0)
  } catch {
@@ -84,13 +115,13 @@ cat >"$app/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 xcrun --sdk iphonesimulator swiftc -target "$(uname -m)-apple-ios16.0-simulator" \
-  ios/Runner/AlbumWriter.swift build/ios_check/main.swift -o "$app/Check"
+  ios/Runner/AlbumWriter.swift ios/Runner/VideoFile.swift build/ios_check/main.swift -o "$app/Check"
 codesign -s - "$app"
 
 phone=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
 xcrun simctl boot "$phone" || true
 xcrun simctl bootstatus "$phone" -b >/dev/null
-xcrun simctl addmedia "$phone" test/fixtures/{cat,coffee,bike,rocket}.jpg
+xcrun simctl addmedia "$phone" test/fixtures/{cat,coffee,bike,rocket}.jpg test/fixtures/clip.mp4
 xcrun simctl install "$phone" "$app"
 xcrun simctl privacy "$phone" grant photos "$id"
 tcc="$HOME/Library/Developer/CoreSimulator/Devices/$phone/data/Library/TCC/TCC.db"

@@ -93,6 +93,35 @@ class DeviceGallery implements Gallery {
     }
   }
 
+  // iOS의 동영상 주소(VideoFile.swift).
+  static const _video = MethodChannel('photo_tidy/video');
+  File? _copied;
+  Future<void> _closing = Future.value();
+
+  @override
+  Future<Uri?> openVideo(String id, {bool copy = false}) async {
+    await _closing;
+    if (Platform.isIOS && !copy) {
+      final url = await _video.invokeMethod<String>('open', id);
+      return url == null ? null : Uri.parse(url);
+    }
+    // 앱이 꺼지며 남은 복사본이 있으면 먼저 비운다.
+    if (copy) await PhotoManager.clearFileCache();
+    final url = await _entities[id]?.getMediaUrl();
+    if (url == null) return null;
+    final uri = Uri.parse(url);
+    if (copy && uri.isScheme('file')) _copied = File.fromUri(uri);
+    return uri;
+  }
+
+  @override
+  Future<void> closeVideo() => _closing = () async {
+    if (Platform.isIOS) await _video.invokeMethod<void>('close');
+    final copied = _copied;
+    _copied = null;
+    if (copied != null && await copied.exists()) await copied.delete();
+  }().catchError((_) {});
+
   @override
   Future<int> bytesOf(String id) async {
     try {

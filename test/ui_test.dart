@@ -642,6 +642,7 @@ void main() {
       Ic.close,
       Ic.back,
       Ic.next,
+      Ic.play,
       Ic.undo,
       Ic.trash,
       Ic.folder,

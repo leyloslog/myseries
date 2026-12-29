@@ -71,6 +71,21 @@ class FakeGallery implements Gallery {
   @override
   Future<int> bytesOf(String id) async => sizes[id] ?? 2 << 20;
 
+  /// 재생하려고 연 동영상과 닫은 횟수.
+  final opened = <(String, bool)>[];
+  int closed = 0;
+
+  /// 원본을 바로 못 여는 동영상.
+  final onlyCopy = <String>{};
+  @override
+  Future<Uri?> openVideo(String id, {bool copy = false}) async {
+    opened.add((id, copy));
+    return onlyCopy.contains(id) && !copy ? null : Uri.parse('file:///$id.mov');
+  }
+
+  @override
+  Future<void> closeVideo() async => closed++;
+
   final sizes = <String, int>{};
   final places = <String, (double, double)>{};
   @override

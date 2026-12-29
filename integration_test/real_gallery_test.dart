@@ -1,10 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
+import 'package:flutter/widgets.dart' show AppLifecycleState, Navigator, WidgetsBinding;
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart' show Scaffold;
 import 'package:path_provider/path_provider.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:photo_tidy/core/models.dart';
@@ -16,7 +17,9 @@ import 'package:photo_tidy/data/reminder.dart';
 import 'package:photo_tidy/data/store.dart';
 import 'package:photo_tidy/data/tidy_model.dart';
 import 'package:photo_tidy/ui/app.dart';
+import 'package:photo_tidy/ui/photo_screen.dart';
 import 'package:photo_tidy/ui/scan.dart';
+import 'package:video_player/video_player.dart';
 
 /// 진짜 갤러리·진짜 ML Kit으로 돌린다. tool/e2e_android.sh 가 사진을 넣고,
 /// 시스템 삭제 확인 창의 "허용"을 눌러 준다. 갤러리 사진을 지우므로
@@ -25,7 +28,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('실제 갤러리에서 분석하고, 지우고, 되돌린다', (t) async {
-    const expected = 17;
+    const expected = 18;
     final dir = await (await getTemporaryDirectory()).createTemp('e2e');
     final gallery = DeviceGallery();
     final analyzer = DeviceAnalyzer(gallery);
@@ -92,6 +95,28 @@ void main() {
     final group = model.duplicates.firstWhere((g) => g.ids.contains(id('cat')));
     expect(group.keep, id('cat'));
     expect(group.extras.keys, [id('cat_small')]);
+
+    // 진짜 동영상을 크게 열어 눌러 재생한다.
+    final clip = id('clip');
+    expect(model.item(clip)!.isVideo, isTrue);
+    expect(model.categoryOf(clip), PhotoCategory.video);
+    PhotoScreen.open(t.element(find.byType(Scaffold).first), clip, [clip]);
+    await t.pumpAndSettle();
+    await t.tapAt(t.getCenter(find.byType(PhotoScreen)));
+    for (var i = 0; i < 40 && find.byType(VideoPlayer).evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 250));
+    }
+    final video = t.widget<VideoPlayer>(find.byType(VideoPlayer)).controller;
+    for (var i = 0; i < 40 && video.value.position < const Duration(seconds: 1); i++) {
+      await t.pump(const Duration(milliseconds: 250));
+    }
+    // ignore: avoid_print
+    print('E2E 동영상: ${video.value}');
+    expect(video.value.position, greaterThanOrEqualTo(const Duration(seconds: 1)));
+    expect(video.value.duration.inSeconds, 5);
+    expect(video.value.size, const Size(360, 640));
+    Navigator.of(t.element(find.byType(PhotoScreen))).pop();
+    await t.pumpAndSettle();
 
     // 시스템 확인 창 → 허용
     final target = {id('cat_small'), id('bike_blurry')};

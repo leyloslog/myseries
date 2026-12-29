@@ -213,6 +213,11 @@ class _DemoGallery implements Gallery {
   @override
   Future<Uint8List?> thumbnail(String id, int size) async => _samples[id]?.data;
   @override
+  Future<Uri?> openVideo(String id, {bool copy = false}) async =>
+      Uri.base.resolve('assets/demo/$id.mp4');
+  @override
+  Future<void> closeVideo() async {}
+  @override
   Future<int> bytesOf(String id) async => _samples[id]?.bytes ?? 0;
   @override
   Future<(double, double)?> placeOf(String id) async => _samples[id]?.place;

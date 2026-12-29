@@ -22,6 +22,12 @@ abstract interface class Gallery {
   Future<Uint8List?> thumbnail(String id, int size);
   Future<int> bytesOf(String id);
 
+  /// 동영상을 재생할 주소. 못 열면 null. [copy]면 복사본을 만들어 연다(원본을 바로 못 읽을 때).
+  Future<Uri?> openVideo(String id, {bool copy = false});
+
+  /// 다 봤다. 복사본이 있으면 지운다.
+  Future<void> closeVideo();
+
   /// 찍은 곳(위도, 경도). 기록이 없으면 null.
   Future<(double, double)?> placeOf(String id);
 
