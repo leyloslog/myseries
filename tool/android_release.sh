@@ -24,10 +24,8 @@ fetch() {
 xcode-select -p >/dev/null 2>&1 || stop "앱스토어에서 Xcode를 설치한 뒤 다시 실행해 주세요."
 
 case "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" in
-  1) jdk=aarch64 jdk_sum=59422c2292ae4e76b87e00d8808dbe49cffa39af731e08bb0292ddb0af4e0261
-     sdk=arm64 sdk_sum=5b48dd166df0f8c1fd468a2420f1b763df069a9c ;;
-  *) jdk=x64 jdk_sum=0ceaf7060b2c9dbbe8ecc4fb9351c6b4cf24e4350d58772c9656589933a4fdeb
-     sdk=x86_64 sdk_sum=cb496b3939f2e07eb999cf766d5201641c485d2f ;;
+  1) jdk=aarch64 jdk_sum=59422c2292ae4e76b87e00d8808dbe49cffa39af731e08bb0292ddb0af4e0261 ;;
+  *) jdk=x64 jdk_sum=0ceaf7060b2c9dbbe8ecc4fb9351c6b4cf24e4350d58772c9656589933a4fdeb ;;
 esac
 
 say "1/4 도구와 앱 코드 받기"
@@ -56,8 +54,9 @@ export ANDROID_HOME="$HOME_DIR/android-sdk"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 if [ ! -x "$sdkmanager" ]; then
-  fetch "https://dl.google.com/android/repository/commandlinetools-mac_${sdk}-17093898_latest.zip" \
-    "$HOME_DIR/sdk.zip" 1 "$sdk_sum"
+  # 더 새 도구(24)는 사용 조건을 묻지도, 동의를 기록하지도 않아 앱 만들기가 멈춘다.
+  fetch https://dl.google.com/android/repository/commandlinetools-mac-14742923_latest.zip \
+    "$HOME_DIR/sdk.zip" 1 cc27cca4b84bfdbc7df17e3d0a01d0c640d8ee71
   rm -rf "$ANDROID_HOME/cmdline-tools"; mkdir -p "$ANDROID_HOME/cmdline-tools"
   unzip -q "$HOME_DIR/sdk.zip" -d "$ANDROID_HOME/cmdline-tools"
   mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
@@ -67,10 +66,10 @@ fi
 say "2/4 구글 사용 조건"
 if [ ! -f "$ANDROID_HOME/licenses/android-sdk-license" ]; then
   if [ -n "${ACCEPT_LICENSES:-}" ]; then
-    yes 2>/dev/null | "$sdkmanager" --licenses >/dev/null || true
+    echo y | "$sdkmanager" platform-tools >/dev/null
   else
-    echo "안드로이드 도구의 사용 조건이 나와요. 읽어 보고 동의하면 y를 누르고 엔터를 누르세요(여러 번 나와요)."
-    "$sdkmanager" --licenses </dev/tty
+    echo "안드로이드 도구의 사용 조건이 나와요. 읽어 보고 동의하면 y를 누르고 엔터를 누르세요."
+    "$sdkmanager" platform-tools </dev/tty || true
   fi
   [ -f "$ANDROID_HOME/licenses/android-sdk-license" ] || stop "사용 조건에 동의해야 이어서 할 수 있어요."
 fi
