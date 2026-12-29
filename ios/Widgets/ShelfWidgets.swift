@@ -6,6 +6,7 @@ import WidgetKit
 struct ShelfWidgets: WidgetBundle {
     var body: some Widget {
         ShelfWidget()
+        FilmsWidget()
         QuoteWidget()
         StatsWidget()
     }
@@ -106,7 +107,6 @@ struct ShelfEntry: TimelineEntry {
 struct ShelfProvider: AppIntentTimelineProvider {
     private func entry(_ choice: ShelfChoice) -> ShelfEntry {
         let data = ShelfStore.load() ?? ShelfData(), film = choice.kind?.id == "film"
-        NSLog("CHOICE shelf %@", choice.kind?.id ?? "nil")
         return ShelfEntry(film: film, items: film ? data.film : data.book)
     }
 
@@ -127,6 +127,30 @@ struct ShelfWidget: Widget {
         }
         .configurationDisplayName(say("내 책장", "My shelf", "わたしの本棚", "我的书架"))
         .description(say("최근 읽은 책의 책등이나 최근 본 영화의 포스터를 보여 줍니다. 길게 눌러 책과 영화 중에 고릅니다.", "Spines of recent books or posters of recent films. Touch and hold to choose.", "最近読んだ本の背表紙か、最近観た映画のポスターを表示します。長押しで選べます。", "显示最近读过的书的书脊或最近看过的电影海报。长按即可选择。"))
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+// MARK: 영화
+
+/// 길게 눌러 고른 값이 전달되지 않는 iOS(26.5)에서도 영화를 볼 수 있게 따로 둔다
+struct FilmsProvider: TimelineProvider {
+    private var entry: ShelfEntry { ShelfEntry(film: true, items: ShelfStore.load()?.film ?? []) }
+
+    func placeholder(in context: Context) -> ShelfEntry { ShelfEntry(film: true) }
+    func getSnapshot(in context: Context, completion: @escaping (ShelfEntry) -> Void) { completion(entry) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<ShelfEntry>) -> Void) {
+        completion(Timeline(entries: [entry], policy: .never))
+    }
+}
+
+struct FilmsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "films", provider: FilmsProvider()) { entry in
+            Sized { PostersView(films: entry.items, size: $0) }.widgetURL(ShelfLink.url("film", ""))
+        }
+        .configurationDisplayName(say("내 영화", "My films", "わたしの映画", "我的电影"))
+        .description(say("최근 본 영화의 포스터를 보여 줍니다.", "Posters of recent films.", "最近観た映画のポスターを表示します。", "显示最近看过的电影海报。"))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
