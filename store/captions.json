@@ -1,0 +1,38 @@
+{
+ "ko": {
+  "home": ["읽은 책이\n책등으로 꽂히는 책장", "쪽수만큼 두꺼워지는 나만의 책장"],
+  "book": ["표지 위에 붙이는\n포스트잇과 메모", "별점, 한줄평, 구절까지 한 권에"],
+  "fast": ["한 줄만 적으면\n기록이 끝나요", "제목, 날짜, 별점을 알아서 나눠 넣어요"],
+  "film": ["영화도 나란히\n나의 영화관", "본 영화와 보고 싶은 영화를 한곳에"],
+  "report": ["올해 읽은 책을\n한눈에 정산", "권수, 쪽수, 별점을 월별로"],
+  "lists": ["내 마음대로 묶는\n컬렉션", "얼마나 읽었는지도 함께 보여요"],
+  "share": ["한 해의 기록을\n이미지 한 장으로", "표지 모음과 정산을 그대로 저장해요"]
+ },
+ "en": {
+  "home": ["Your books, standing\nspine by spine", "More pages, thicker spine"],
+  "book": ["Sticky notes\nright on the cover", "Ratings, reviews, and lines in one place"],
+  "fast": ["One line,\nand it’s logged", "Title, date, and rating sorted for you"],
+  "film": ["Your films get\na shelf too", "Watched and want to watch, side by side"],
+  "report": ["Your reading year\nat a glance", "Books, pages, and ratings by month"],
+  "lists": ["Collections,\nyour way", "See how far through each one you are"],
+  "share": ["Your year\nin one image", "Save your covers or your report"]
+ },
+ "ja": {
+  "home": ["読んだ本が\n背表紙で並ぶ本棚", "ページ数の分だけ厚くなります"],
+  "book": ["表紙に貼れる\n付せんとメモ", "評価も感想も文章も、1冊にまとめて"],
+  "fast": ["1行書くだけで\n記録完了", "タイトル、日付、評価を自動で振り分け"],
+  "film": ["映画も並べて\nわたしの映画館", "観た映画も、観たい映画もひとつに"],
+  "report": ["今年読んだ本を\nひと目でまとめ", "冊数、ページ数、評価を月ごとに"],
+  "lists": ["自由にまとめる\nコレクション", "どこまで読んだかもわかります"],
+  "share": ["1年の記録を\n1枚の画像に", "表紙一覧もまとめも保存できます"]
+ },
+ "hans": {
+  "home": ["读过的书，\n以书脊排满书架", "页数越多，书脊越厚"],
+  "book": ["便利贴和笔记，\n贴在封面上", "评分、短评和摘录，都在一本书里"],
+  "fast": ["写一行，\n就记录好了", "自动识别书名、日期和评分"],
+  "film": ["电影也有\n自己的架子", "看过的和想看的，放在一起"],
+  "report": ["今年读的书，\n一目了然", "按月查看本数、页数和评分"],
+  "lists": ["随心整理\n收藏集", "还能看到读完了多少"],
+  "share": ["一年的记录，\n一张图片", "封面合集和统计都能保存"]
+ }
+}

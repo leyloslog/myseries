@@ -159,8 +159,9 @@ export default {
         if (url.pathname === '/api/films') return await films((url.searchParams.get('q') || '').trim(), url.searchParams.get('id') || '', env.KOBIS_API_KEY);
         if (url.pathname === '/api/cover') return await cover(url.searchParams.get('id'), url.searchParams.get('part'));
       }
-      if (url.pathname !== '/') return new Response('없는 주소입니다', { status: 404 });
-      const page = await fetch(PAGE, { cf: { cacheTtl: 300, cacheEverything: true } });
+      const policy = url.pathname === '/privacy'; // 스토어에 적을 개인정보 처리방침 주소
+      if (url.pathname !== '/' && !policy) return new Response('없는 주소입니다', { status: 404 });
+      const page = await fetch(policy ? PAGE.replace('index.html', 'docs/privacy.html') : PAGE, { cf: { cacheTtl: 300, cacheEverything: true } });
       if (!page.ok) return new Response('책장 화면을 불러오지 못했습니다', { status: 502 });
       const html = (await page.text()).replace('<html lang="ko">', '<html lang="ko" data-api="1">');
       return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } });
