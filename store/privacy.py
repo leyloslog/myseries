@@ -1,10 +1,10 @@
 """개인정보 처리방침(4개 언어) 페이지를 만든다. 글꼴은 쓰인 글자만 담아 한 파일로 만든다.
    python3 store/privacy.py <PretendardJP-Regular.otf, -Bold.otf가 있는 폴더> [시행일] [문의 이메일]
-출시 전에 시행일(예: 2027-01-15)과 문의 이메일을 넣어 다시 만든다."""
+시행일이나 문의 이메일이 바뀌면 값을 넣어 다시 만든다."""
 import base64, io, os, sys
 from fontTools import subset
 
-fonts, date, mail = sys.argv[1], (sys.argv[2:] + ['0000-00-00'])[0], (sys.argv[3:] + ['contact@example.com'])[0]
+fonts, date, mail = sys.argv[1], (sys.argv[2:] + ['2027-01-01'])[0], (sys.argv[3:] + ['leyloslog@gmail.com'])[0]
 A = lambda u, t: f'<a href="{u}">{t}</a>'
 CF, GG, WM, JD = 'https://www.cloudflare.com/privacypolicy/', 'https://policies.google.com/privacy', 'https://foundation.wikimedia.org/wiki/Policy:Privacy_policy', 'https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net'
 # (언어, 버튼 이름, 제목, 앱 이름, 시행일, 요약, [(소제목, [문단 또는 목록])])
