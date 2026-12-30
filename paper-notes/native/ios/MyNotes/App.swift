@@ -37,6 +37,8 @@ final class NoteController: UIViewController {
         config.setURLSchemeHandler(NoteFiles(store), forURLScheme: "note")
         config.allowsInlineMediaPlayback = true
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "note")
+        // 앱 안의 이름도 홈 화면에 보이는 이름과 같은 언어로
+        config.userContentController.addUserScript(WKUserScript(source: "window.appLang = '\(Bundle.main.preferredLocalizations.first ?? "en")'", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         for name in ["pubmed", "bridge", "widget"] {
             guard let url = Bundle.main.url(forResource: name, withExtension: "js", subdirectory: "web"),
                   let source = try? String(contentsOf: url, encoding: .utf8) else { fatalError("web/\(name).js가 앱에 없습니다") }

@@ -15,7 +15,7 @@ const Zip = (() => {
   }
   // 이름 → 그 파일을 꺼내는 함수. 큰 파일을 한꺼번에 읽지 않는다
   async function open(f) {
-    const bad = () => new Error('파일이 깨졌거나 나의 노트에서 만든 백업이 아닙니다.'), view = async (a, b) => new DataView(await f.slice(a, b).arrayBuffer()), base = Math.max(0, f.size - 65557), e = await view(base, f.size); let p = e.byteLength - 22; while (p >= 0 && e.getUint32(p, true) !== 0x06054b50) p--; if (p < 0) throw bad();
+    const bad = () => new Error(`파일이 깨졌거나 ${APPNAME}에서 만든 백업이 아닙니다.`), view = async (a, b) => new DataView(await f.slice(a, b).arrayBuffer()), base = Math.max(0, f.size - 65557), e = await view(base, f.size); let p = e.byteLength - 22; while (p >= 0 && e.getUint32(p, true) !== 0x06054b50) p--; if (p < 0) throw bad();
     const n = e.getUint16(p + 10, true), at = e.getUint32(p + 16, true), d = await view(at, at + e.getUint32(p + 12, true)), m = new Map(); let q = 0;
     for (let i = 0; i < n; i++) {
       if (d.getUint32(q, true) !== 0x02014b50 || d.getUint16(q + 10, true)) throw bad(); const z = d.getUint32(q + 20, true), k = d.getUint16(q + 28, true), h0 = d.getUint32(q + 42, true), name = new TextDecoder().decode(new Uint8Array(d.buffer, q + 46, k)), l = await view(h0, h0 + 30), s = h0 + 30 + l.getUint16(26, true) + l.getUint16(28, true);
@@ -27,7 +27,7 @@ const Zip = (() => {
 })();
 const Exp = (() => {
   let dl = null;
-  const safe = s => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 80) || '나의 노트';
+  const safe = s => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 80) || APPNAME;
   async function save(filename, data) {
     if (!dl) { if (typeof data === 'string') return copyText(data); return toast('이 화면에서는 파일로 저장할 수 없습니다'); }
     try { await dl.save({ filename, data }); } catch (e) { if (e?.code !== 'declined') toast(e?.code === 'host_unavailable' ? '이 앱에서는 파일을 저장할 수 없습니다. 브라우저에서 열어 주세요.' : '저장하지 못했습니다: ' + (e?.message || e?.code || '')); throw e; }
@@ -42,7 +42,7 @@ const Exp = (() => {
     const fmt = f => async () => { try { if (f === 'ris') await save(safe(name) + '.txt', '\uFEFF' + Bib.toRIS(list)); else await save(safe(name) + ' bibtex.txt', Bib.toBibTeX(list)); m.done(); } catch { /* 안내는 위에서 했다 */ } };
     const m = modal(`문헌 ${list.length}개 내보내기`, h('div', { class: 'steps' }, h('p', {}, 'EndNote에서 여는 법'), h('ol', {}, h('li', {}, '저장한 .txt 파일을 EndNote가 있는 컴퓨터로 옮깁니다.'), h('li', {}, 'File ▸ Import ▸ File을 엽니다.'), h('li', {}, 'Import Option은 Reference Manager (RIS), Text Translation은 Unicode (UTF-8)로 고릅니다.')), h('p', { class: 'dim' }, '정리 칸의 내용은 Notes에, 주제는 Keywords에 들어갑니다.')), [btn('RIS 글 복사', () => copyText(Bib.toRIS(list))), btn('BibTeX', fmt('bib')), btn('EndNote용 RIS 저장', fmt('ris'), 'primary')]);
   }
-  async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : '나의 노트 문헌 ' + today()); }
+  async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : `${APPNAME} 문헌 ` + today()); }
 
   function notesText(i, quotes, memos, rf, wrote = []) {
     const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', i.kind === 'score' && Song.text(i) ? `- 키와 송폼:\n  - ${Song.text(i)}` : '', ''];
@@ -118,14 +118,14 @@ const Exp = (() => {
   // ── 백업: 서지·정리·필기는 json 하나. PDF까지 담으면 그 json과 원본을 zip으로 묶는다(이미 압축된 파일이라 그대로 담는다)
   async function backup(full) {
     const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat', 'grp', 'conti'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
-    const name = `나의 노트 백업 ${today()}`, text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
+    const name = `${APPNAME} 백업 ${today()}`, text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
     const list = o.items.filter(i => i.hasPdf), files = [['backup.json', new Blob([text])]]; let miss = 0;
     for (const [n, i] of list.entries()) { toast(`PDF를 모으는 중 (${n + 1}/${list.length})`); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }
     for (const i of o.items) for (const m of i.media || []) { const b = await Store.getMedia(i, m.f).catch(() => null); if (b) files.push([`media/${m.f}`, b]); else miss++; }
     try { await save(name + '.zip', await Zip.pack(files)); if (miss) modal('파일 일부가 빠졌습니다', h('p', {}, `원본이 이 기기에 없는 PDF와 동영상 ${miss}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.`)); } catch (e) { if (e?.code === 'zip') toast(e.message); }
   }
   async function restoreZip(f) {
-    const m = await Zip.open(f), j = m.get('backup.json'); if (!j) throw new Error('나의 노트에서 만든 백업이 아닙니다.');
+    const m = await Zip.open(f), j = m.get('backup.json'); if (!j) throw new Error(`${APPNAME}에서 만든 백업이 아닙니다.`);
     await restore(JSON.parse(await j().text())); const list = [...m.keys()].filter(k => k.startsWith('pdf/')); let n = 0;
     for (const k of list) { const it = Store.items.get(k.slice(4, -4)); if (!it || it.del || await Store.getPDF(it).catch(() => null)) continue; toast(`PDF를 넣는 중 (${++n}/${list.length})`); await Store.putPDF(it, await m.get(k)().arrayBuffer()); }
     for (const it of Store.live()) for (const q of it.media || []) { const f = m.get('media/' + q.f); if (f && !await Store.misc.get('blobs', q.f).catch(() => null)) await Store.putMedia(it, q.f, await f(), q.m); }

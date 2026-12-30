@@ -29,11 +29,11 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
     if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } let b = fs.readFileSync(f); if (u === '/index.html') b = String(b).replace(/https:\/\/cdn\.jsdelivr\.net\S+?\.css/, '_native/fonts/pretendard.css'); r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/pdf' }); r.end(b);
   }); await new Promise(r => web.listen(8151, r)); await new Promise(r => server.listen(8152, r));
   const b = await chromium.launch(), out = [], errors = [];
-  let ctx, owner;
+  let ctx, owner, lang = 'ko';
   const launch = async () => { // 같은 휴대폰이면 껐다 켠 것이고, 새 휴대폰이면 빈 앱이다
     if (owner !== phone) { ctx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }); owner = phone; } const p = await ctx.newPage(); p.setDefaultTimeout(5000); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await p.route(u => u.hostname !== 'localhost', r => { const u = r.request().url(); out.push(u); if (u.includes('esearch')) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"esearchresult":{"idlist":["35486828"]}}' }); if (u.includes('efetch')) return r.fulfill({ contentType: 'text/xml', headers: { 'access-control-allow-origin': '*' }, body: XML }); return r.abort(); });
-    await p.exposeFunction('__phone', m => phone.on(m)); await p.addInitScript(() => { window.webkit = { messageHandlers: { note: { postMessage: m => window.__phone(m) } } }; });
+    await p.exposeFunction('__phone', m => phone.on(m)); await p.addInitScript(l => { window.appLang = l; }, lang); await p.addInitScript(() => { window.webkit = { messageHandlers: { note: { postMessage: m => window.__phone(m) } } }; });
     for (const f of ['pubmed', 'bridge', 'widget']) await p.addInitScript(fs.readFileSync(path.join(W, f + '.js'), 'utf8')); // App.swift와 같은 차례
     await p.goto('http://localhost:8151/index.html'); await p.waitForFunction(() => Store.state.remote === 'off'); return p;
   };
@@ -41,6 +41,12 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
   let p = await launch(), pdf;
 
   await step('첫 화면: 앱에 담긴 글꼴, 인터넷 없이 열린다', async () => { assert(await p.evaluate(async () => (await document.fonts.load('600 16px "Pretendard Variable"', '가')).length > 0)); assert.deepEqual(out, []); assert.match(await p.textContent('#sync'), /이 기기에만 저장됨/); await shot(p, 'home'); });
+  await step('이름: 휴대폰 언어를 따르고, 다섯 언어가 아니면 영어다. 아이폰의 홈 화면 이름과 같다', async () => {
+    const X = JSON.parse(fs.readFileSync(path.join(__dirname, '../native/ios/InfoPlist.xcstrings'))).strings.CFBundleDisplayName.localizations, was = phone;
+    assert.deepEqual(await p.evaluate(() => [['ko-KR'], ['en-GB'], ['ja'], ['zh-CN'], ['zh-Hant-HK'], ['zh-TW'], ['fr', 'de'], ['fr', 'ja'], []].map(nameFor)), ['나의 노트', 'My Notes', 'マイノート', '我的笔记', '我的筆記', '我的筆記', 'My Notes', 'マイノート', 'My Notes']);
+    for (const l of Object.keys(X)) { lang = l; phone = new Phone(); const q = await launch(); assert.deepEqual(await q.evaluate(() => [$('#ltitle').textContent, document.title]), Array(2).fill(X[l].stringUnit.value)); if (l === 'ja') { await q.evaluate(() => Exp.backup(false)); await until(q, () => true); for (let k = 0; !phone.shared.length && k < 40; k++) await q.waitForTimeout(80); assert.match(phone.shared[0].name, /^マイノート 백업/); } await q.context().close(); }
+    lang = 'ko'; phone = was; owner = was; ctx = p.context();
+  });
   await step('PDF를 넣고 쓰면 파일로 남는다', async () => {
     pdf = Buffer.from(await p.evaluate(async () => { const d = await PDFLib.PDFDocument.create(), g = d.addPage([400, 560]); g.drawText('Angelica test page', { x: 40, y: 480 }); return [...await d.save()]; })); const big = Buffer.concat([pdf, Buffer.from('\n%' + 'x'.repeat(7e6) + '\n')]); pdf = big; // 3MB씩 나누는 자리도 지난다
     await p.setInputFiles('#file', { name: '한글 자료.pdf', mimeType: 'application/pdf', buffer: big }); await p.click('.modal footer .primary'); await until(p, () => V.pages[0]?.ink); await shot(p, 'read');

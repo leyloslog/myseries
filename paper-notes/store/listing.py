@@ -1,0 +1,114 @@
+"""스토어 소개 글(5개 언어)을 한곳에 두고, 글자 수와 기기별로 맞지 않는 말을 검사한 뒤 JSON으로 저장한다.
+   python3 store/listing.py <listing.json>
+'@'로 시작하는 줄은 [애플, 구글]의 말이 다르다. 비어 있으면 그 스토어에서는 뺀다(안드로이드 앱에는 아직 위젯이 없다)."""
+import json, sys
+
+L = {}
+L['ko'] = dict(
+    app='나의 노트', name='나의 노트 - 공부와 연구', subtitle='논문, 임상노트, 악보, 회의록, 실험노트',
+    promo='논문을 읽고, 임상에서 배운 것을 남기고, 악보에 연습을 적고, 회의와 실험을 기록하세요. 하는 일마다 그 일에 맞는 노트가 열려요.',
+    keywords='손글씨,노트필기,논문정리,참고문헌,수술기록,간호기록,메트로놈,연구노트',
+    short='논문, 임상노트, 악보, 회의록, 실험노트를 한곳에서 읽고 쓰고 정리해요.',
+    intro='논문, 임상노트, 악보, 회의록, 실험노트. 하는 일마다 그 일에 맞는 노트가 열려요. 읽고, 쓰고, 정리하는 일을 한 앱에서 하세요.',
+    parts=[('논문', ['자료 옆 여백에 노트를 쓰고, 본문과 메모를 선으로 이어요.', '두 편을 나란히 놓고 보고, 여러 편을 표로 비교해요.', 'PubMed에서 저자와 학술지 정보를 찾아 채우고, 참고문헌으로 내보내요.', '모르는 단어를 읽으면서 모아요.']),
+           ('임상노트', ['준비, 과정, 소견, 배운 점, 다음에 주의할 점을 칸마다 나눠 적어요.', '수술·시술, 진료, 병동, 검사, 실습처럼 종류와 과별로 모아 보고 몇 건인지 세어 봐요.', '배운 것을 남기는 개인 공부 노트예요. 환자를 알아볼 수 있는 정보는 적지 마세요.']),
+           ('악보', ['악보에 쓰면서 메트로놈을 켜요.', '키와 곡의 순서를 적어 두고 연습해요.']),
+           ('회의록', ['안건마다 이야기, 정한 것, 할 일을 나눠 적고 기한을 달아요.', '회의록과 업무일지에 적은 기한이 캘린더 하나에 모여요.']),
+           ('실험노트', ['되풀이하는 방법은 프로토콜로 적어 두고, 실험하면서 옆에 띄워 봐요.', '어느 버전의 프로토콜로 했는지 기록에 남아요.']),
+           ('쓰기', ['@pen', '글, 체크리스트, 사진, 동영상을 함께 넣어요.', '중요한 부분만 남기고 사이를 접어서 봐요.']),
+           ('이런 것도 있어요', ['기출문제를 답안지와 타이머를 띄워 놓고 풀고 바로 채점해요.', '@widget']),
+           ('내 기기 안에', ['회원 가입도 광고도 없고, 노트는 기기에 저장돼요.', '자료까지 담은 백업 파일로 저장해 둘 수 있어요.'])],
+    pen=['Apple Pencil이나 손가락으로 쓰고, 형광펜과 올가미를 써요.', '펜이나 손가락으로 쓰고, 형광펜과 올가미를 써요.'], widget=['캘린더, 최근 노트, 바로 쓰기를 홈 화면 위젯으로 봐요.', ''],
+    outro='PubMed 검색, 유튜브 영상 보기, 바깥 링크 열기에는 인터넷이 필요해요.', new='첫 버전이에요.')
+L['en'] = dict(
+    app='My Notes', name='My Notes - Study & Research', subtitle='Papers, clinical, labs & music',
+    promo='Read papers, keep what you learn in clinic, mark up your scores, and record meetings and experiments. Each one opens in a note made for it.',
+    keywords='handwriting,notebook,annotate,highlighter,medical,surgery,nursing,citation,minutes,metronome',
+    short='Papers, clinical notes, scores, meeting minutes and lab notes in one place.',
+    intro='Papers, clinical notes, sheet music, meeting minutes and lab notes. Each one opens in a note made for it, so you can read, write and organize in one app.',
+    parts=[('Papers', ['Take notes in the margin and draw a line from the text to your memo.', 'Read two papers side by side, and compare several in a table.', 'Fill in author and journal details from PubMed, and export your references.', 'Collect unfamiliar words as you read.']),
+           ('Clinical notes', ['Separate fields for preparation, steps, findings, what you learned and what to watch for next time.', 'Browse and count your notes by type and specialty, such as procedures, ward, tests or rotations.', 'Made for your own learning. Please don’t enter information that could identify a patient.']),
+           ('Sheet music', ['Mark up your score with the metronome running.', 'Note the key and the order of the song as you practice.']),
+           ('Meeting minutes', ['For each agenda item, write the discussion, decisions and tasks, and add due dates.', 'Due dates from your minutes and work logs come together in one calendar.']),
+           ('Lab notes', ['Save methods you repeat as protocols and keep them open beside your experiment.', 'Your record shows which version of the protocol you used.']),
+           ('Writing', ['@pen', 'Add text, checklists, photos and videos.', 'Fold away the parts you don’t need and keep what matters in view.']),
+           ('Also included', ['Solve past exams with an answer sheet and timer on screen, then grade right away.', '@widget']),
+           ('Stays on your device', ['No account and no ads. Your notes are stored on your device.', 'Save a backup file that includes your documents.'])],
+    pen=['Write with Apple Pencil or your finger, with a highlighter and lasso.', 'Write with a stylus or your finger, with a highlighter and lasso.'], widget=['Add widgets for your calendar, recent notes and quick start.', ''],
+    outro='Searching PubMed, watching YouTube videos and opening links need an internet connection.\n\nThe app’s menus and buttons are currently in Korean. You can write your notes in any language.', new='This is the first version.')
+L['ja'] = dict(
+    app='マイノート', name='マイノート - 勉強と研究', subtitle='論文、臨床ノート、楽譜、議事録、実験ノート',
+    promo='論文を読み、臨床で学んだことを残し、楽譜に練習を書き込み、会議と実験を記録。やることごとに、ぴったりのノートが開きます。',
+    keywords='手書き,文献管理,メトロノーム,看護実習,解答用紙,参考文献,メモ帳',
+    short='論文、臨床ノート、楽譜、議事録、実験ノートを、1か所で読んで書いて整理できます。',
+    intro='論文、臨床ノート、楽譜、議事録、実験ノート。やることごとに、ぴったりのノートが開きます。読む、書く、整理するを1つのアプリで。',
+    parts=[('論文', ['資料の横の余白にノートを書き、本文とメモを線でつなげます。', '2本を並べて読み、複数の論文を表で比べられます。', 'PubMedから著者や雑誌の情報を取り込み、参考文献として書き出せます。', '読みながら、知らない単語を集められます。']),
+           ('臨床ノート', ['準備、手順、所見、学んだこと、次に注意することを項目ごとに書けます。', '手術・処置、診療、病棟、検査、実習などの種類や診療科ごとに見て、件数も数えられます。', '学んだことを残す個人の学習用ノートです。患者さんを特定できる情報は書かないでください。']),
+           ('楽譜', ['楽譜に書き込みながらメトロノームを使えます。', 'キーと曲の構成を書いておけます。']),
+           ('議事録', ['議題ごとに、話した内容、決まったこと、やることを分けて書き、期限を付けられます。', '議事録と業務日誌の期限が1つのカレンダーに集まります。']),
+           ('実験ノート', ['繰り返す方法はプロトコルとして保存し、実験中に横に開いておけます。', 'どの版のプロトコルを使ったかが記録に残ります。']),
+           ('書く', ['@pen', 'テキスト、チェックリスト、写真、動画も入れられます。', '大事な部分だけを残して、間を折りたためます。']),
+           ('こんな機能も', ['過去問を、解答用紙とタイマーを開いたまま解いて、すぐに採点できます。', '@widget']),
+           ('端末の中に保存', ['会員登録も広告もありません。ノートは端末に保存されます。', '資料も含めたバックアップファイルを保存できます。'])],
+    pen=['Apple Pencilや指で書き、蛍光ペンと投げなわも使えます。', 'ペンや指で書き、蛍光ペンと投げなわも使えます。'], widget=['カレンダー、最近のノート、すぐに書くをホーム画面のウィジェットに置けます。', ''],
+    outro='PubMedの検索、YouTube動画の再生、外部リンクを開くにはインターネット接続が必要です。\n\nアプリのメニューとボタンは、現在韓国語で表示されます。ノートは何語でも書けます。', new='最初のバージョンです。')
+L['hans'] = dict(
+    app='我的笔记', name='我的笔记 - 学习与研究', subtitle='论文、临床笔记、乐谱、会议记录、实验笔记',
+    promo='读论文，记下临床所学，在乐谱上标注练习，记录会议和实验。每件事都会打开适合它的笔记。',
+    keywords='手写笔记,参考文献,节拍器,答题卡,护理记录,科研笔记,会议纪要',
+    short='论文、临床笔记、乐谱、会议记录和实验笔记，在一处阅读、书写和整理。',
+    intro='论文、临床笔记、乐谱、会议记录、实验笔记。每件事都会打开适合它的笔记，阅读、书写和整理都在一个 App 里完成。',
+    parts=[('论文', ['在资料旁的页边写笔记，用线把正文和批注连起来。', '两篇并排阅读，多篇用表格对比。', '从 PubMed 查找作者和期刊信息，并导出参考文献。', '边读边收集生词。']),
+           ('临床笔记', ['准备、过程、所见、心得和下次注意事项，分栏填写。', '按手术与操作、门诊、病房、检查、实习等类型和科室查看，并统计数量。', '这是记录所学的个人学习笔记。请勿填写可以识别患者身份的信息。']),
+           ('乐谱', ['一边在乐谱上标注，一边打开节拍器。', '记下调号和段落顺序，方便练习。']),
+           ('会议记录', ['每个议题下分别记录讨论、决定和待办，并加上期限。', '会议记录和工作日志里的期限会汇总到同一个日历。']),
+           ('实验笔记', ['把重复使用的方法存成实验方案，实验时放在旁边对照。', '记录中会保留所用实验方案的版本。']),
+           ('书写', ['@pen', '还可以加入文字、清单、照片和视频。', '只留下重要部分，把中间折叠起来。']),
+           ('还有这些', ['做真题时把答题卡和计时器放在屏幕上，做完马上评分。', '@widget']),
+           ('保存在设备上', ['无需注册，没有广告，笔记保存在你的设备上。', '可以保存包含资料的备份文件。'])],
+    pen=['用 Apple Pencil 或手指书写，还有荧光笔和套索。', '用手写笔或手指书写，还有荧光笔和套索。'], widget=['可以在主屏幕添加日历、最近笔记和快速书写小组件。', ''],
+    outro='搜索 PubMed、观看 YouTube 视频和打开外部链接需要联网。\n\nApp 的菜单和按钮目前为韩语。笔记可以用任何语言书写。', new='这是第一个版本。')
+L['hant'] = dict(
+    app='我的筆記', name='我的筆記 - 學習與研究', subtitle='論文、臨床筆記、樂譜、會議紀錄、實驗筆記',
+    promo='讀論文，記下臨床所學，在樂譜上標註練習，記錄會議和實驗。每件事都會打開適合它的筆記。',
+    keywords='手寫筆記,參考文獻,節拍器,答案卡,護理紀錄,研究筆記,考古題',
+    short='論文、臨床筆記、樂譜、會議紀錄和實驗筆記，在一處閱讀、書寫和整理。',
+    intro='論文、臨床筆記、樂譜、會議紀錄、實驗筆記。每件事都會打開適合它的筆記，閱讀、書寫和整理都在一個 App 裡完成。',
+    parts=[('論文', ['在資料旁的頁邊寫筆記，用線把內文和註記連起來。', '兩篇並排閱讀，多篇用表格比較。', '從 PubMed 查找作者和期刊資訊，並匯出參考文獻。', '邊讀邊收集生字。']),
+           ('臨床筆記', ['準備、過程、所見、心得和下次注意事項，分欄填寫。', '依手術與處置、門診、病房、檢查、實習等類型和科別檢視，並統計數量。', '這是記錄所學的個人學習筆記。請勿填寫可以識別病患身分的資訊。']),
+           ('樂譜', ['一邊在樂譜上標註，一邊打開節拍器。', '記下調號和段落順序，方便練習。']),
+           ('會議紀錄', ['每個議題下分別記錄討論、決定和待辦，並加上期限。', '會議紀錄和工作日誌裡的期限會彙整到同一個行事曆。']),
+           ('實驗筆記', ['把重複使用的方法存成實驗步驟，實驗時放在旁邊對照。', '紀錄中會保留所用實驗步驟的版本。']),
+           ('書寫', ['@pen', '還可以加入文字、清單、照片和影片。', '只留下重要部分，把中間摺疊起來。']),
+           ('還有這些', ['寫考古題時把答案卡和計時器放在螢幕上，寫完馬上評分。', '@widget']),
+           ('儲存在裝置上', ['無需註冊，沒有廣告，筆記儲存在你的裝置上。', '可以儲存包含資料的備份檔案。'])],
+    pen=['用 Apple Pencil 或手指書寫，還有螢光筆和套索。', '用手寫筆或手指書寫，還有螢光筆和套索。'], widget=['可以在主畫面加入行事曆、最近筆記和快速書寫小工具。', ''],
+    outro='搜尋 PubMed、觀看 YouTube 影片和開啟外部連結需要網路連線。\n\nApp 的選單和按鈕目前為韓文。筆記可以用任何語言書寫。', new='這是第一個版本。')
+
+
+def body(t, k):
+    """k: 0 = 애플, 1 = 구글"""
+    line = lambda s: t[s[1:]][k] if s[0] == '@' else s
+    return '\n\n'.join([t['intro'], *(f'[{h}]\n' + '\n'.join('• ' + x for x in map(line, rows) if x) for h, rows in t['parts']), t['outro']])
+
+
+def main():
+    out, bad = {}, 0
+    for lang, t in L.items():
+        apple = dict(name=t['name'], subtitle=t['subtitle'], promo=t['promo'], keywords=t['keywords'], description=body(t, 0), new=t['new'])
+        google = dict(name=t['name'], short=t['short'], description=body(t, 1), new=t['new'])
+        out[lang] = dict(app=t['app'], apple=apple, google=google)
+        checks = [('애플 이름', len(t['name']), 30), ('부제', len(t['subtitle']), 30), ('홍보 문구', len(t['promo']), 170), ('검색어(바이트)', len(t['keywords'].encode()), 100),
+                  ('애플 설명', len(apple['description']), 4000), ('구글 이름', len(t['name']), 30), ('짧은 설명', len(t['short']), 80), ('구글 설명', len(google['description']), 4000), ('새 기능', len(t['new']), 500)]
+        words = t['keywords'].split(',')
+        wrong = [w for w in words if len(w) < 3 or w.lower() in (t['name'] + t['subtitle']).lower()] + (['검색어가 겹침'] if len(set(words)) != len(words) else [])
+        wrong += [w for w in ['Android', '안드로이드', 'Google Play'] if w in str(apple)] + [w for w in ['iPhone', 'iPad', 'iCloud', 'Apple', '위젯', 'widget', 'ウィジェット', '小组件', '小工具'] if w in str(google)]
+        wrong += [k for k in t if isinstance(t[k], str) and not t[k].strip()]
+        bad += sum(n > m for _, n, m in checks) + len(wrong)
+        print(lang, *(f'{a} {n}/{m}{"  넘침!" if n > m else ""}' for a, n, m in checks), wrong or '', sep=' | ')
+    json.dump(out, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1)
+    sys.exit(bad > 0)
+
+
+if __name__ == '__main__':
+    main()

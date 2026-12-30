@@ -72,3 +72,26 @@ node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (p
 - 자료는 앱 안의 파일(`Application Support/notes`)에 한 항목씩 저장한다. Claude의 계정 저장소와는 이어지지 않고, 백업 파일로 옮긴다.
 - 번역·요약(AI 탭)은 Claude 안에서만 되므로 앱에서는 보이지 않는다.
 - GitHub의 맥에서 빌드하고 시뮬레이터로 써 본다: `.github/workflows/notes-ios.yml`, `native/ios/check.sh`.
+
+## 이름과 스토어 자료 (`store/`, `docs/`)
+
+| 언어 | 앱 이름 | 스토어 이름 |
+|---|---|---|
+| 한국어 | 나의 노트 | 나의 노트 - 공부와 연구 |
+| 영어 | My Notes | My Notes - Study & Research |
+| 일본어 | マイノート | マイノート - 勉強と研究 |
+| 중국어 간체 | 我的笔记 | 我的笔记 - 学习与研究 |
+| 중국어 번체 | 我的筆記 | 我的筆記 - 學習與研究 |
+
+앱 이름은 `app/js/util.js`의 `NAMES`와 `native/ios/InfoPlist.xcstrings`에 있고, 둘이 같은지 `test/native.js`가 확인한다. 소개 글은 `store/listing.py`, 화면 사진 설명은 `store/captions.json`, 예시 자료는 `store/demo.js`에 있다. 고친 뒤 다시 만든다. `sc`, `tc`, `verovio`는 npm의 `@expo-google-fonts/noto-sans-sc`, `@expo-google-fonts/noto-sans-tc`, `verovio`를 푼 폴더다.
+
+```bash
+python3 store/listing.py out/listing.json    # 글자 수도 검사한다
+python3 store/cjk.py sc tc out/fonts         # 중국어 설명에 쓰는 글꼴
+VEROVIO=verovio node store/shots.js out/fonts out/shots ko,en,ja,hans,hant iphone,ipad
+node store/pack.js out/shots out/fonts out/listing.json out/올릴것
+```
+
+개인정보 처리방침은 `docs/privacy.html` 한 장에 다섯 언어가 있다. 글을 고치면 `docs/fonts`의 글꼴도 다시 줄인다: `python3 -m fontTools.subset ../assets/fonts/Pretendard-Regular.otf --text-file=docs/privacy.html --flavor=woff2 --output-file=docs/fonts/regular.woff2` (bold, jp-regular, jp-bold도 같다). 시행일과 문의 주소는 비워 두었다. 새로 밖으로 보내는 정보가 생기면 3번을 고친다.
+
+안드로이드 앱은 아직 없어 구글 화면 사진은 없다. 소개 글과 그림만 있다.

@@ -4,6 +4,11 @@ const $ = (s, r = document) => r ? r.querySelector(s) : null;
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 7);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+// 앱 이름은 휴대폰 언어를 따른다. 다섯 언어가 아니면 영어. 아이폰 앱에서는 홈 화면 이름을 고른 언어(appLang)를 그대로 쓴다
+const NAMES = { ko: '나의 노트', en: 'My Notes', ja: 'マイノート', hans: '我的笔记', hant: '我的筆記' };
+const nameFor = l => NAMES[l.map(x => (x = String(x).toLowerCase(), x.startsWith('zh') ? (/hant|-tw|-hk|-mo/.test(x) ? 'hant' : 'hans') : x.slice(0, 2))).find(x => NAMES[x]) || 'en'];
+const APPNAME = nameFor(globalThis.appLang ? [globalThis.appLang] : globalThis.navigator?.languages?.length ? navigator.languages : [globalThis.navigator?.language || 'ko']);
+document.title = APPNAME;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function h(tag, props, ...kids) {

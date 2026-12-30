@@ -14,7 +14,7 @@ why() { # 실패했을 때: 화면, 앱이 살아 있는지, 꺼진 기록
 }
 run() { # 이름, 자바스크립트, 있어야 할 결과
   xcrun simctl terminate "$dev" $id 2>/dev/null
-  SIMCTL_CHILD_NOTES_JS="$until $2" xcrun simctl launch --stdout="$PWD/shots/$1.txt" --stderr="$PWD/shots/$1.err" "$dev" $id || exit 1
+  SIMCTL_CHILD_NOTES_JS="$until $2" xcrun simctl launch --stdout="$PWD/shots/$1.txt" --stderr="$PWD/shots/$1.err" "$dev" $id ${lang:+-AppleLanguages "($lang)"} || exit 1
   for i in $(seq ${wait:-60}); do grep -q CHECK "shots/$1.txt" 2>/dev/null && break; sleep 1; done
   sleep 2; xcrun simctl io "$dev" screenshot "shots/$1.png" >/dev/null 2>&1
   echo "$1: $(grep CHECK "shots/$1.txt" | cut -c1-900)"
@@ -35,6 +35,12 @@ run 7-widget 'await until(() => !document.querySelector("#library").hidden || V.
 box=$(xcrun simctl get_app_container "$dev" $id groups | awk '{print $2}' | head -1); ls -l "$box/widget.json" || { echo "::error::위젯 자료가 없음"; why; exit 1; }
 python3 -c "import json,sys; w=json.load(open(sys.argv[1])); print('위젯 자료', len(w['due']), len(w['recent']), [m['n'] for m in w['make']]); assert len(w['due'])==2 and w['recent'] and w['make']" "$box/widget.json" || exit 1
 SIMCTL_CHILD_NOTES_URL="mynotes://cal" run 8-link 'await until(() => document.querySelector("#calw")); return "link " + document.querySelector("#calw").textContent.includes("시료 정리");' 'link true'
+# 이름: 휴대폰 언어마다 홈 화면 이름과 앱 안의 제목이 같은지. 다섯 언어가 아니면 영어
+name() { # 언어, 폴더, 이름
+  for b in "$app" "$app/PlugIns/MyNotesWidget.appex"; do got=$(plutil -extract CFBundleDisplayName raw "$b/$2.lproj/InfoPlist.strings"); [ "$got" = "$3" ] || { echo "::error::$1 이름이 다름: $got"; exit 1; }; done
+  lang="$1" run "9-name-$1" 'await until(() => !document.querySelector("#library").hidden || V.pages[0]); if (V.pages[0]) { document.querySelector("#bback").click(); await until(() => !document.querySelector("#library").hidden); } return "name " + document.querySelector("#ltitle").textContent + " " + document.title;' "name $3 $3"
+}
+name ko ko "나의 노트"; name en en "My Notes"; name ja ja "マイノート"; name zh-Hans zh-Hans "我的笔记"; name zh-Hant-TW zh-Hant "我的筆記"; name fr en "My Notes"
 here="$(cd "$(dirname "$0")" && pwd)"; snap=shots/Snap.app; mkdir -p $snap; cp "$here"/MyNotesWidget/fonts/*.otf $snap/
 printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.leylos.snap</string><key>CFBundleExecutable</key><string>Snap</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string><key>UILaunchScreen</key><dict/><key>UIAppFonts</key><array><string>Pretendard-Regular.otf</string><string>Pretendard-SemiBold.otf</string></array></dict></plist>' > $snap/Info.plist
 xcrun -sdk iphonesimulator swiftc -swift-version 5 -D SNAP -parse-as-library -target "$(uname -m)-apple-ios17.5-simulator" "$here"/MyNotesWidget/*.swift "$here"/snap/Snap.swift -o $snap/Snap && codesign -s - -f $snap && xcrun simctl install "$dev" $snap || exit 1
