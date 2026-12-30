@@ -29,7 +29,7 @@ const Lib = (() => {
   // '추가'와 '설정'의 목록은 어느 카테고리에서 눌러도 같다. 논문을 꺼 두면 논문 전용 두 줄만 빠진다
   const paper = () => shown().includes('paper');
   const addMenu = e => menu(e.currentTarget, [{ label: $t('PDF 불러오기'), do: () => pick('application/pdf,.pdf') }, { label: $t('사진 불러오기'), do: () => Media.photos(take) }, { label: $t('빈 노트 만들기'), do: blankDlg }, paper() && '-', paper() && PM.on() && { label: $t('PubMed에서 논문 찾기'), do: () => pubmed() }, paper() && { label: $t('EndNote 파일 불러오기'), do: pick }]);
-  const setMenu = e => menu(e.currentTarget, [{ label: $t('카테고리 편집'), do: Cats.settings }, { label: $t('모은 단어'), do: Words.open }, '-', { label: $t('백업'), do: () => Exp.backupDlg(pick, paper() && papersOut) }, { label: $t('언어') + (LANG === 'en' ? '' : ' (Language)'), sub: [['', `${$t('시스템 언어')} (${LANGS[SYSLANG][0]})`], ...Object.entries(LANGS).map(([k, v]) => [k, v[0]])].map(([k, n]) => ({ label: n, on: k === MYLANG, do: () => speak(k) })) }, { label: $t('사용법'), do: App.help }]);
+  const setMenu = e => menu(e.currentTarget, [{ label: $t('카테고리 편집'), do: Cats.settings }, { label: $t('모은 단어'), do: Words.open }, '-', { label: $t('백업'), do: () => Exp.backupDlg(pick, paper() && papersOut) }, { label: $t('사용법'), do: App.help }, '-', h('label', { class: 'mrow' }, h('span', {}, $t('언어')), h('select', { id: 'lang', onchange: e => speak(e.target.value) }, [['', $t('시스템 설정 따름')], ...Object.entries(LANGS).map(([k, v]) => [k, v[0]])].map(([k, n]) => h('option', { value: k, selected: k === MYLANG }, n))))]);
   // 문구는 화면을 만들 때 정해지므로, 언어를 바꾸면 저장을 마치고 화면을 다시 연다
   const speak = async k => { if (k === MYLANG) return; pref.set('lang', k); for (let i = 0; i < 50 && Store.state.pending; i++) await sleep(100); location.reload(); };
   // 논문이나 전체를 보고 있으면 지금 보이는 논문만, 다른 카테고리에서는 모든 논문
