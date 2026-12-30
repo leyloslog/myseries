@@ -36,10 +36,10 @@ say "2/5 앱 코드와 Flutter 받기"
 mkdir -p "$HOME_DIR"
 if [ -d "$APP/.git" ]; then
   # Xcode에서 고른 팀은 그대로 둔다.
-  git -C "$APP" remote set-url origin https://github.com/leyloslog/-
+  git -C "$APP" remote set-url origin https://github.com/leyloslog/myphotos
   git -C "$APP" pull --quiet --autostash --ff-only
 else
-  git clone --quiet --branch "$BRANCH" https://github.com/leyloslog/- "$APP"
+  git clone --quiet --branch "$BRANCH" https://github.com/leyloslog/myphotos "$APP"
 fi
 if [ "$(git -C "$HOME_DIR/flutter" describe --tags --exact-match 2>/dev/null || true)" != "$FLUTTER_VERSION" ]; then
   rm -rf "$HOME_DIR/flutter"
