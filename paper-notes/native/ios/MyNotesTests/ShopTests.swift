@@ -19,13 +19,16 @@ final class ShopTests: XCTestCase {
         print("SHOP 값", price["price"] ?? "없음")
         XCTAssertTrue((price["price"] as? String ?? "").contains("9,900"), "값")
 
+        fflush(stdout)
         let bought = await shop.answer("buy")
         XCTAssertEqual(bought["own"] as? Bool, true, "산 뒤 \(bought)")
+        print("SHOP 샀음"); fflush(stdout)
         own = await Shop().owned()
         XCTAssertTrue(own, "앱을 다시 켠 뒤")
         let back = await Shop().answer("restore")
         XCTAssertEqual(back["own"] as? Bool, true, "구매 복원")
 
+        print("SHOP 복원함"); fflush(stdout)
         let told = expectation(description: "환불을 앱이 알게 됨")
         told.assertForOverFulfill = false
         shop.watch { if !$0 { told.fulfill() } }

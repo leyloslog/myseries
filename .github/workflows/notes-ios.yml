@@ -34,11 +34,11 @@ jobs:
       - name: 켜서 PDF 넣고 쓰기, 다시 켜서 남아 있는지 보기
         run: bash paper-notes/native/ios/check.sh iPhone
       - name: 평생 이용권 사고, 되살리고, 환불해 보기
-        timeout-minutes: 25
+        timeout-minutes: 15
         run: |
           set -o pipefail
           dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone')][-1])")
-          xcodebuild test -project paper-notes/native/ios/MyNotes.xcodeproj -scheme MyNotes -destination "id=$dev" -derivedDataPath build CODE_SIGN_IDENTITY=- | grep -E "error:|SHOP|Test Case|Testing|TEST"
+          xcodebuild test -project paper-notes/native/ios/MyNotes.xcodeproj -scheme MyNotes -destination "id=$dev" -derivedDataPath build CODE_SIGN_IDENTITY=- | grep --line-buffered -E "error:|SHOP|Test Case|Testing|TEST"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
