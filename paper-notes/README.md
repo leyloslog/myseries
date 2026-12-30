@@ -84,6 +84,12 @@ node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (p
 - 번역·요약(AI 탭)은 Claude 안에서만 되므로 앱에서는 보이지 않는다.
 - GitHub의 맥에서 빌드하고 시뮬레이터로 써 본다: `.github/workflows/notes-ios.yml`, `native/ios/check.sh`.
 
+## 평생 이용권 (앱내 결제)
+
+- 한 번 사는 상품 하나(`com.leylos.mynotes.lifetime`, 9,900원)다. 무료 한도는 `app/js/pro.js`의 `FREE`: 논문 비교 3편, 새 카테고리 2개, 홈 화면 카테고리 4개, 콘티 5개.
+- 한도는 새로 더할 때만 본다. 이미 있는 자료, 백업, 내보내기는 막지 않는다. 앱스토어가 없는 곳(브라우저)에는 한도도 메뉴도 없다.
+- 사고, 되살리고, 환불을 아는 일은 `native/ios/MyNotes/Shop.swift`가 하고, `native/ios/MyNotesTests`가 `MyNotes.storekit`으로 시험한다. 한도와 창은 `test/native.js`가 본다.
+
 ## 이름과 스토어 자료 (`store/`, `docs/`)
 
 | 언어 | 앱 이름 | 스토어 이름 |

@@ -8,7 +8,7 @@ const SIZES = {iphone: [['애플_아이폰_큰화면', 1320, 2868], ['애플_아
 const text = JSON.parse(fs.readFileSync(listing)), policy = path.join(root, 'docs/privacy.html');
 const url = (f, t) => `data:${t};base64,${fs.readFileSync(f).toString('base64')}`;
 const icon = url(path.join(root, 'native/ios/MyNotes/Assets.xcassets/AppIcon.appiconset/icon.png'), 'image/png');
-const LABEL = {name: '이름', subtitle: '부제', promo: '홍보 문구', keywords: '검색어', short: '짧은 설명', description: '설명', new: '새로운 기능'};
+const LABEL = {name: '이름', subtitle: '부제', promo: '홍보 문구', keywords: '검색어', short: '짧은 설명', description: '설명', new: '새로운 기능', item: '앱내 구입 이름', itemtext: '앱내 구입 설명'};
 (async () => {
   const b = await chromium.launch();
   const draw = async (w, h, html, file, type) => {
