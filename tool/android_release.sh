@@ -31,10 +31,10 @@ esac
 say "1/4 도구와 앱 코드 받기"
 mkdir -p "$HOME_DIR"
 if [ -d "$APP/.git" ]; then
-  git -C "$APP" remote set-url origin https://github.com/leyloslog/myphotos
+  git -C "$APP" remote set-url origin https://github.com/leyloslog/myseries
   git -C "$APP" pull --quiet --autostash --ff-only
 else
-  git clone --quiet --branch "$BRANCH" https://github.com/leyloslog/myphotos "$APP"
+  git clone --quiet --branch "$BRANCH" https://github.com/leyloslog/myseries "$APP"
 fi
 if [ "$(git -C "$HOME_DIR/flutter" describe --tags --exact-match 2>/dev/null || true)" != "$FLUTTER_VERSION" ]; then
   rm -rf "$HOME_DIR/flutter"
