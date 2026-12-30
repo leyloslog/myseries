@@ -11,6 +11,7 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 | `packs.js` | 기본 제공 단어장 13개. `packs/`의 글 파일을 고치고 `packs/build.py`로 다시 만든다. 내용을 바꾸면 `VERSION`과 `app.js`의 `PACKV`를 함께 올린다. 그러면 이미 추가한 단어장에 '새 내용 받기'가 나온다 |
 | `hant.js` | 중국어 번체의 화면 글과 AI 요청문. `hant.py`가 만든다 |
 | `texts.js` | 언어마다 다른 AI 요청문, 칸 이름, 예시 단어장 |
+| `store/`, `docs/privacy.html` | 스토어 소개 글과 화면 사진을 만드는 도구, 개인정보 처리방침 |
 | `ios/` | 아이폰 앱(Xcode 프로젝트). 위의 웹 파일을 그대로 담아 띄운다 |
 | `vendor/` | ts-fsrs 5.4.2, fflate 0.8.2, fzstd 0.1.1, sql.js 1.13.0 (`LICENSES.txt`) |
 
@@ -87,3 +88,18 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 node --test test/core.test.js
 PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & PART=4 node test/app.test.js & PART=5 node test/app.test.js & wait   # playwright 필요
 ```
+
+## 스토어 자료
+
+소개 글(`store/listing.py`), 화면 사진 설명(`store/captions.json`), 화면 속 예시 단어장(`store/demo.json`)을 고친 뒤 다시 만든다. 화면 사진은 아이폰 앱과 같은 다리(`ios/MyCards/bridge.js`)로 실제 앱을 띄워 찍는다.
+
+```bash
+python3 store/listing.py out/listing.json                       # 글자 수도 검사한다
+for d in iphone ipad; do for l in ko,en,ja hans,hant; do node store/shots.js out/shots $l $d & done; done; wait
+node store/pack.js out/shots out/listing.json out/올릴것
+```
+
+- 일본어와 중국어 글자에는 Noto Sans JP·SC·TC(400, 500, 700)가 컴퓨터에 깔려 있어야 한다(npm의 `@expo-google-fonts/noto-sans-*`).
+- 안드로이드 앱이 없어 안드로이드 화면 사진은 만들지 않는다. 구글용 소개 글, 대표 그림, 아이콘은 나중에 쓰려고 만들어 둔다. 위젯 이야기는 애플에만 넣는다(`listing.py`의 `@위젯`).
+- `docs/privacy.html`은 아이폰 앱 기준이다. 올리기 전에 시행일(0000-00-00)과 문의 메일(contact@example.com)을 언어마다 채운다. claude.ai에서 여는 웹판은 내 Claude 계정에 저장하므로 이 방침에 들어 있지 않다.
+- 앱이 정보를 새로 저장하거나 밖으로 보내게 되면 처리방침과 소개 글을 함께 고친다.

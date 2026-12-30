@@ -1,0 +1,101 @@
+"""스토어 소개 글(5개 언어). 실행하면 글자 수를 검사하고 listing.json을 만든다: python3 store/listing.py <출력 파일>"""
+import json, sys
+
+# 이름: 이미 다른 앱이 쓰는 이름이면 애플이 거절하므로 설명을 붙여 두었다. 휴대폰 화면에 보이는 이름(app)은 짧게 둔다.
+# '@위젯' 줄은 애플에만 넣는다.
+L = {}
+L['ko'] = dict(
+    app='나의 단어장', name='나의 단어장 - 단어 암기 카드', subtitle='잊을 때쯤 다시 보는 간격 반복 학습',
+    promo='외운 카드는 잊을 때쯤 다시 보여 드려요. 영어, 일본어, 중국어, 프랑스어, 한국사 단어장이 들어 있고, 내 단어도 표나 AI로 한꺼번에 넣을 수 있어요.',
+    keywords='플래시카드,영어단어,일본어,히라가나,간격반복,외국어공부,한국사',
+    short='외운 카드는 잊을 때쯤 다시. 단어, 예문, 발음을 카드로 외우는 단어장이에요.',
+    intro='단어와 뜻, 예문을 카드로 만들고 외워요. 얼마나 잘 외웠는지에 따라 카드마다 다음에 볼 날을 정해 드려요.',
+    parts=[('잊을 때쯤 다시', ['답을 보고 ‘몰라요, 헷갈려요, 알아요, 쉬워요’ 가운데 하나를 고르면 다음에 볼 날이 정해져요.', '오늘 볼 카드만 모아서 볼 수 있어요.', '자꾸 잊는 카드는 ‘자주 틀림’에 따로 모여요.']),
+           ('원하는 방법으로', ['뒤집기, 쓰기, 고르기, 듣기, 읽기 가운데 고르거나 자동에 맡겨요.', '용어 단어장은 핵심 낱말을 가린 빈칸 문제로도 외울 수 있어요.', '과거형이나 복수형 같은 활용형만 따로 연습할 수 있어요.']),
+           ('카드 한 장에 다 있어요', ['뜻, 발음, 예문, 쓰는 상황, 활용형, 함께 쓰는 말을 적을 수 있어요.', '사진과 소리 파일도 넣을 수 있어요.', '발음은 기기의 목소리로 들어요. 목소리와 속도를 고를 수 있어요.']),
+           ('바로 시작해요', ['토익 빈출 동사, 여행 영어, 일상 영어, 여행 일본어, 일상 일본어, 여행 중국어, 여행 프랑스어, 한국사 핵심 주제가 들어 있어요.', '히라가나, 가타카나, 프랑스어 알파벳은 글자표를 눌러 소리를 들으며 배워요.']),
+           ('내 단어를 넣어요', ['엑셀, CSV, JSON, apkg 파일을 가져오거나 표를 붙여넣어요.', '주제를 적으면 AI에게 줄 요청문을 만들어요. 쓰던 AI에 붙여넣고 받은 답을 가져오면 카드가 돼요. 앱이 AI에 직접 보내지는 않아요.']),
+           ('기록을 봐요', ['이어서 외운 날, 외운 횟수, 기억률을 주, 달, 년으로 볼 수 있어요.', '하루, 한 달, 한 해 기록을 이미지로 저장할 수 있어요.', '@위젯']),
+           ('내 기기에만', ['카드와 기록은 기기에 저장하고 개발자에게 보내지 않아요.', '회원 가입과 광고가 없어요.', '백업 파일로 내보내고 다시 불러올 수 있어요.'])],
+    widget='홈 화면 위젯으로 단어와 오늘 목표를 볼 수 있어요.',
+    outro='기본 제공 단어장의 예문과 AI가 만든 내용에는 틀린 것이 있을 수 있어요. 카드에서 바로 고칠 수 있어요. 기본 제공 단어장은 시험 출제 기관이 만든 자료가 아니에요.', new='첫 버전이에요.')
+L['en'] = dict(
+    app='My Words', name='My Words: Flashcards & Vocab', subtitle='Spaced repetition study cards',
+    promo='Each card comes back around the time you’d forget it. Start with Hangul and travel Korean, or bring in your own words from a spreadsheet or an AI reply.',
+    keywords='language,learning,memorize,korean,hangul,quiz,exam,terms,review,csv,apkg,deck,streak,learn,japanese',
+    short='Flashcards that come back when you’re about to forget. Words, examples, audio.',
+    intro='Turn words, meanings, and example sentences into cards. The app picks the next review day for each card based on how well you know it.',
+    parts=[('Back when you need it', ['Check the answer, then choose Again, Hard, Good, or Easy to set the next review.', 'Study just the cards due today.', 'Cards you keep forgetting are collected in one place.']),
+           ('Study your way', ['Flip, type, choose, listen, or read, or let Auto decide.', 'Decks of terms can hide the key words as fill-in-the-blanks.', 'Practice word forms such as past tense and plurals on their own.']),
+           ('Everything on one card', ['Add meanings, pronunciation, examples, usage, word forms, and collocations.', 'Add photos and audio files too.', 'Hear words in your device’s own voice, and pick the voice and speed.']),
+           ('Ready to start', ['Two Korean decks are included: the 40 letters of Hangul and 100 words for travel.', 'Tap letters on the chart to hear them.']),
+           ('Bring your own words', ['Import Excel, CSV, JSON, or apkg files, or paste a table.', 'Write a topic and get a prompt for your AI. Paste it there yourself, then bring the reply back to make cards. The app never contacts an AI on its own.']),
+           ('See your progress', ['View streaks, review counts, and recall by week, month, or year.', 'Save your day, month, or year as an image.', '@widget']),
+           ('Stays on your device', ['Cards and records are stored on your device and never sent to the developer.', 'No account and no ads.', 'Export a backup file and load it again any time.'])],
+    widget='See words and today’s goal in Home Screen widgets.',
+    outro='Example sentences in the included decks and anything made by AI may contain mistakes. You can correct any card right away.', new='This is the first version.')
+L['ja'] = dict(
+    app='マイ単語帳', name='マイ単語帳 - 単語カードと暗記', subtitle='忘れる頃にもう一度、間隔反復の暗記カード',
+    promo='覚えたカードは、忘れる頃にもう一度出てきます。ハングルと旅行の韓国語の単語帳つき。自分の単語も、表やAIの答えからまとめて追加できます。',
+    keywords='フラッシュカード,英単語,韓国語,ハングル,語学学習,復習管理,記憶術',
+    short='覚えたカードを忘れる頃にもう一度。単語、例文、発音をカードで覚える単語帳です。',
+    intro='単語と意味、例文をカードにして覚えます。どれだけ覚えたかに合わせて、カードごとに次の復習日を決めます。',
+    parts=[('忘れる頃にもう一度', ['答えを見て「忘れた、あいまい、覚えた、簡単」から選ぶと、次に見る日が決まります。', '今日見るカードだけをまとめて学習できます。', 'よく忘れるカードは1か所に集まります。']),
+           ('好きな方法で', ['めくる、書く、選ぶ、聞く、読むから選ぶか、自動に任せられます。', '用語の単語帳は、キーワードを隠した穴埋めでも覚えられます。', '過去形や複数形などの活用形だけを練習できます。']),
+           ('1枚のカードにまとめて', ['意味、発音、例文、使う場面、活用形、よく使う組み合わせを書けます。', '写真や音声ファイルも入れられます。', '発音は端末の音声で聞けます。声と速さを選べます。']),
+           ('すぐに始められる', ['ハングル40文字と、旅行の韓国語100語の単語帳が入っています。', '文字表をタップして、音を聞きながら覚えられます。']),
+           ('自分の単語を追加', ['Excel、CSV、JSON、apkgファイルの読み込みや、表の貼り付けができます。', 'テーマを書くと、AIへの依頼文を作ります。いつものAIに自分で貼り付け、答えを取り込むとカードになります。アプリがAIに直接送ることはありません。']),
+           ('記録を見る', ['連続日数、回数、記憶率を週、月、年で見られます。', '1日、1か月、1年の記録を画像で保存できます。', '@widget']),
+           ('データは端末の中', ['カードと記録は端末に保存し、開発者に送ることはありません。', '会員登録も広告もありません。', 'バックアップファイルの書き出しと読み込みができます。'])],
+    widget='ホーム画面のウィジェットで、単語と今日の目標を見られます。',
+    outro='付属の単語帳の例文やAIが作った内容には、間違いが含まれることがあります。カードはいつでも直せます。', new='最初のバージョンです。')
+L['hans'] = dict(
+    app='我的单词本', name='我的单词本 - 单词卡与间隔复习', subtitle='快忘记时再出现的记忆卡片',
+    promo='背过的卡片会在快要忘记时再次出现。内置韩语字母和旅游韩语单词本，也可以用表格或 AI 的回答一次添加自己的单词。',
+    keywords='背单词,记忆卡片,抽认卡,韩语字母,外语学习,间隔重复,英语单词,日语单词',
+    short='背过的卡片在快忘记时再次出现。用卡片记单词、例句和发音。',
+    intro='把单词、释义和例句做成卡片来背。App 会根据你的记忆程度，为每张卡片安排下一次复习的日期。',
+    parts=[('快忘记时再出现', ['看完答案，选择“忘了、模糊、记得、简单”，就会定下次复习的日期。', '可以只看今天该看的卡片。', '经常忘记的卡片会集中在一处。']),
+           ('用喜欢的方式背', ['翻卡、拼写、选择、听力、读音任你选，也可以交给自动。', '术语类单词本还可以隐藏关键词，用填空来背。', '可以单独练习过去式、复数等词形变化。']),
+           ('一张卡片全写下', ['可以写释义、发音、例句、使用场景、词形变化和常用搭配。', '也可以加入照片和音频文件。', '用设备自带的语音听发音，可选择语音和语速。']),
+           ('马上开始', ['内置 40 个韩文字母和 100 个旅游韩语单词。', '点一下字母表就能边听边学。']),
+           ('添加自己的单词', ['可以导入 Excel、CSV、JSON、apkg 文件，或粘贴表格。', '写下主题，就会生成给 AI 的提示词。自己粘贴到常用的 AI，再把回答带回来，就能做成卡片。App 不会直接向 AI 发送内容。']),
+           ('查看记录', ['按周、月、年查看连续天数、背诵次数和记忆率。', '可以把一天、一个月、一年的记录存为图片。', '@widget']),
+           ('只留在你的设备里', ['卡片和记录保存在设备上，不会发送给开发者。', '无需注册，没有广告。', '可以导出备份文件，随时再载入。'])],
+    widget='在主屏幕小组件上查看单词和今日目标。',
+    outro='内置单词本的例句和 AI 生成的内容可能有错。可以随时在卡片中修改。', new='这是第一个版本。')
+L['hant'] = dict(
+    app='我的單字本', name='我的單字本 - 單字卡與間隔複習', subtitle='快忘記時再出現的記憶卡片',
+    promo='背過的卡片會在快要忘記時再次出現。內建韓語字母和旅遊韓語單字本，也可以用表格或 AI 的回答一次新增自己的單字。',
+    keywords='背單字,記憶卡片,抽認卡,韓語字母,外語學習,間隔重複,英文單字,日文單字',
+    short='背過的卡片在快忘記時再次出現。用卡片記單字、例句和發音。',
+    intro='把單字、釋義和例句做成卡片來背。App 會依你的記憶程度，為每張卡片安排下一次複習的日期。',
+    parts=[('快忘記時再出現', ['看完答案，選擇「忘了、模糊、記得、簡單」，就會定下次複習的日期。', '可以只看今天該看的卡片。', '經常忘記的卡片會集中在一處。']),
+           ('用喜歡的方式背', ['翻卡、拼寫、選擇、聽力、讀音任你選，也可以交給自動。', '術語類單字本還可以隱藏關鍵詞，用填空來背。', '可以單獨練習過去式、複數等詞形變化。']),
+           ('一張卡片全寫下', ['可以寫釋義、發音、例句、使用場景、詞形變化和常用搭配。', '也可以加入照片和音訊檔案。', '用裝置內建的語音聽發音，可選擇語音和語速。']),
+           ('馬上開始', ['內建 40 個韓文字母和 100 個旅遊韓語單字。', '點一下字母表就能邊聽邊學。']),
+           ('新增自己的單字', ['可以匯入 Excel、CSV、JSON、apkg 檔案，或貼上表格。', '寫下主題，就會產生給 AI 的提示詞。自己貼到常用的 AI，再把回答帶回來，就能做成卡片。App 不會直接向 AI 傳送內容。']),
+           ('查看記錄', ['依週、月、年查看連續天數、背誦次數和記憶率。', '可以把一天、一個月、一年的記錄存為圖片。', '@widget']),
+           ('只留在你的裝置裡', ['卡片和記錄儲存在裝置上，不會傳送給開發者。', '無需註冊，沒有廣告。', '可以匯出備份檔案，隨時再載入。'])],
+    widget='在主畫面小工具上查看單字和今日目標。',
+    outro='內建單字本的例句和 AI 產生的內容可能有錯。可以隨時在卡片中修改。', new='這是第一個版本。')
+
+
+def body(t, apple):
+    rows = lambda r: [t['widget'] if s[0] == '@' else s for s in r if apple or s[0] != '@']
+    return '\n\n'.join([t['intro'], *(f'[{h}]\n' + '\n'.join('• ' + s for s in rows(r)) for h, r in t['parts']), t['outro']])
+
+
+out, bad = {}, 0
+for lang, t in L.items():
+    apple = dict(name=t['name'], subtitle=t['subtitle'], promo=t['promo'], keywords=t['keywords'], description=body(t, 1), new=t['new'])
+    google = dict(name=t['name'], short=t['short'], description=body(t, 0), new=t['new'])
+    out[lang] = dict(app=t['app'], apple=apple, google=google)
+    checks = [('애플 이름', len(t['name']), 30), ('부제', len(t['subtitle']), 30), ('홍보 문구', len(t['promo']), 170), ('검색어(바이트)', len(t['keywords'].encode()), 100),
+              ('애플 설명', len(apple['description']), 4000), ('구글 이름', len(t['name']), 30), ('짧은 설명', len(t['short']), 80), ('구글 설명', len(google['description']), 4000), ('새 기능', len(t['new']), 500)]
+    words = t['keywords'].split(',')
+    wrong = [w for w in words if len(w) < 3 or w.lower() in t['name'].lower()] + [w for w in ('Android', 'Google') if w in str(apple)] + [w for w in ('iPhone', 'iPad', 'iCloud', t['widget'], '@') if w in str(google)]
+    bad += sum(n > m for _, n, m in checks) + len(wrong) + (not t['name'].startswith(t['app']))
+    print(lang, *(f'{a} {n}/{m}{"  넘침!" if n > m else ""}' for a, n, m in checks), wrong or '', sep=' | ')
+json.dump(out, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1)
+sys.exit(bad > 0)

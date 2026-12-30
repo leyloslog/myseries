@@ -74,6 +74,7 @@ body{overflow-x:clip;overflow-wrap:anywhere}
 #app{border-top:var(--top) solid transparent;outline:0}
 :lang(ja){font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif}
 :lang(zh){font-family:"PingFang SC","Noto Sans SC","Noto Sans CJK SC",sans-serif}
+:lang(zh-TW){font-family:"PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif}
 button,input,select,textarea{letter-spacing:inherit;word-spacing:inherit}
 button,a{-webkit-touch-callout:none}
 button:active{opacity:.6}
@@ -175,6 +176,7 @@ html.app body:not(:has(.study))::before{content:"";position:fixed;inset:0 0 auto
 /* 중국어·일본어는 띄어쓰기가 없어 글자 사이에서 줄을 바꾸고, 그 나라 글꼴로 쓴다 */
 html:is(:lang(zh),:lang(ja)) body{word-break:normal;overflow-wrap:anywhere;letter-spacing:0}
 html:lang(zh) body{font-family:"Pretendard Variable",Pretendard,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif}
+html:lang(zh-TW) body{font-family:"Pretendard Variable",Pretendard,"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC",sans-serif}
 html:lang(ja) body{font-family:"Pretendard Variable",Pretendard,"Hiragino Sans","Yu Gothic",Meiryo,"Noto Sans CJK JP","Noto Sans JP",sans-serif}
 html:lang(en) body{overflow-wrap:break-word}
 .pick{position:fixed;left:50%;bottom:calc(16px + var(--bot));transform:translateX(-50%);display:flex;align-items:center;justify-content:space-around;width:min(340px,calc(100% - 48px));height:52px;padding:4px;border-radius:99px;background:var(--glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:var(--float);z-index:10}
