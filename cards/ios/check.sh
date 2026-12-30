@@ -37,4 +37,4 @@ for l in ko ja; do
 done
 card=$(sed -n 's/.*id=\([^ ]*\) f=.*/\1/p' shots/5-ko.txt | head -1); word=$(sed -n 's/.* f=\(.*\))$/\1/p' shots/5-ko.txt | head -1)
 SIMCTL_CHILD_CARDS_OPEN="mycards://card/$card" run 7-open ko "$wait await until(() => document.querySelector('#k-f')); return 'opened=' + document.querySelector('#k-f').value" "opened=$word"
-xcrun simctl spawn "$dev" pluginkit -m -p com.apple.widgetkit-extension 2>&1 | grep mycards | head -2 | while read -r l; do echo "::notice title=pluginkit::$l"; done
+xcrun simctl spawn "$dev" pluginkit -m -p com.apple.widgetkit-extension 2>&1 | grep -F "$id" | head -2 | while read -r l; do echo "::notice title=pluginkit::$l"; done

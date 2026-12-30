@@ -1,6 +1,6 @@
 #!/bin/bash
 # 나의 단어장을 받아(다시 실행하면 최신 버전으로 바꿔) Xcode로 연다. 전에 고른 서명 팀과 앱 번호는 그대로 쓴다.
-# 앱 번호를 바꾸려면 뒤에 적는다:  bash open.sh com.내이름.mycards
+# 앱 번호를 바꾸려면 뒤에 적는다:  bash open.sh com.내이름.mywords
 set -euo pipefail
 main() {
   local dir="${CARDS_DIR:-$HOME/MyCards}" from="${CARDS_FROM:-https://github.com/leyloslog/-.git}" branch=claude/confident-hypatia-b4n3rt

@@ -17,7 +17,7 @@ struct Snapshot: Codable {
     let decks: [Deck]
     let t: Texts
 
-    /// com.….mycards와 com.….mycards.widget이 같은 이름을 얻는다. MyCards.entitlements의 이름과 같아야 한다.
+    /// com.….mywords와 com.….mywords.widget이 같은 이름을 얻는다. MyCards.entitlements의 이름과 같아야 한다.
     static let group: String = {
         let id = Bundle.main.bundleIdentifier ?? ""
         return "group." + (id.hasSuffix(".widget") ? String(id.dropLast(7)) : id)
