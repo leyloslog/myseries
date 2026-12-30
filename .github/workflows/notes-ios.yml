@@ -37,7 +37,13 @@ jobs:
         timeout-minutes: 15
         run: |
           set -o pipefail
-          dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('iPhone')][-1])")
+          # iOS 26.3~26.5 시뮬레이터는 명령줄 시험에서 시험용 상품을 비워 돌려준다(애플 FB22237318). 그 밖의 가장 새 버전에서 시험한다
+          read -r os dev < <(xcrun simctl list devices available -j | python3 -c "
+          import json, re, sys
+          got = [([int(n) for n in re.findall(r'\d+', r.split('iOS-')[1])], d['udid']) for r, l in json.load(sys.stdin)['devices'].items() if 'iOS-' in r for d in l if d['name'].startswith('iPhone')]
+          v, dev = max(x for x in got if not [26, 3] <= x[0][:2] <= [26, 5])
+          print('.'.join(map(str, v)), dev)")
+          echo "SHOP iOS $os"
           xcodebuild test -project paper-notes/native/ios/MyNotes.xcodeproj -scheme MyNotes -destination "id=$dev" -derivedDataPath build CODE_SIGN_IDENTITY=- | grep --line-buffered -E "error:|SHOP|Test Case|Testing|TEST"
       - uses: actions/upload-artifact@v4
         if: always()

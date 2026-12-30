@@ -17,9 +17,10 @@ final class ShopTests: XCTestCase {
         XCTAssertFalse(own, "사기 전")
         let price = await shop.answer("price")
         print("SHOP 값", price["price"] ?? "없음")
-        XCTAssertTrue((price["price"] as? String ?? "").contains("9,900"), "값")
-
         fflush(stdout)
+        // 상품이 없으면 뒤의 구매 복원이 앱스토어 로그인 창을 기다리며 멈추므로 여기서 끝낸다
+        guard (price["price"] as? String ?? "").contains("9,900") else { return XCTFail("시험용 상품을 불러오지 못함") }
+
         let bought = await shop.answer("buy")
         XCTAssertEqual(bought["own"] as? Bool, true, "산 뒤 \(bought)")
         print("SHOP 샀음"); fflush(stdout)
