@@ -25,7 +25,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "わたしの単語帳"
+            "value": "マイ単語帳"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的單字本"
           }
         }
       }
@@ -54,7 +60,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "わたしの単語帳"
+            "value": "マイ単語帳"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的單字本"
           }
         }
       }
@@ -85,6 +97,12 @@
             "state": "translated",
             "value": "カードに入れる写真を撮るときに使います。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用於拍攝放入卡片的照片。"
+          }
         }
       }
     },
@@ -113,6 +131,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "記録の画像を写真に保存するときに使います。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用於將統計圖片儲存到照片。"
           }
         }
       }

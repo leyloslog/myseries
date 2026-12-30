@@ -196,8 +196,8 @@ const cloudMock = store => ({
   });
   const zip = o => Buffer.from(require('../vendor/fflate.js').zipSync(o));
   const SQL = await require('../vendor/sql-asm.js')();
-  await step('요청문: 네 언어 모두 지킬 것과 형식이 있고, 형식대로 온 답을 그대로 읽는다', async () => {
-    for (const [locale, l] of [['ko-KR', 'ko'], ['en-US', 'en'], ['zh-CN', 'zh'], ['ja-JP', 'ja']]) {
+  await step('요청문: 다섯 언어 모두 지킬 것과 형식이 있고, 형식대로 온 답을 그대로 읽는다', async () => {
+    for (const [locale, l] of [['ko-KR', 'ko'], ['en-US', 'en'], ['zh-CN', 'zh'], ['zh-TW', 'hant'], ['ja-JP', 'ja']]) {
       const q = await open({ locale }), { page } = q; await q.tap('tab', 'add'); await q.tap('ai'); const own = await page.evaluate(l => TEXTS[l].sampleLang, l);
       for (const lang of ['same', 'other', 'none']) {
         await page.selectOption('#k-lang', lang === 'same' ? own : lang === 'none' ? 'none' : 'fr-FR'); await page.fill('#k-topic', 'x'); await q.tap('copyPrompt'); await page.waitForSelector('dialog[open]');
@@ -490,17 +490,17 @@ const cloudMock = store => ({
   part = 5;
   await step('화면 언어: 시스템 언어를 따르고 설정에서 바꾼다', async () => {
     const lang = q => q.page.evaluate(() => document.documentElement.lang), nav = q => q.page.innerText('#nav');
-    for (const [sys, tab, l] of [['zh-TW', '单词本', 'zh-CN'], ['ja', '単語帳', 'ja-JP'], ['en-GB', 'Decks', 'en-US'], ['fr-FR', 'Decks', 'en-US'], ['ko', '단어장', 'ko-KR']]) { const q = await open({ locale: sys }); assert((await nav(q)).startsWith(tab), sys); assert.equal(await lang(q), l); await q.ctx.close(); }
+    for (const [sys, tab, l] of [['zh-TW', '單字本', 'zh-TW'], ['zh-Hant-HK', '單字本', 'zh-TW'], ['zh-CN', '单词本', 'zh-CN'], ['ja', '単語帳', 'ja-JP'], ['en-GB', 'Decks', 'en-US'], ['fr-FR', 'Decks', 'en-US'], ['ko', '단어장', 'ko-KR']]) { const q = await open({ locale: sys }); assert((await nav(q)).startsWith(tab), sys); assert.equal(await lang(q), l); await q.ctx.close(); }
     const q = await open({ locale: 'ja-JP' }); await q.tap('settings'); assert.equal(await q.page.inputValue('#k-ui'), ''); await q.page.selectOption('#k-ui', 'en'); await has(q, 'Settings', 'App language', 'New cards a day'); await q.page.waitForTimeout(300);
     await q.page.reload(); await q.page.waitForFunction(() => document.querySelector('#nav').innerText.startsWith('Decks')); await q.tap('settings'); await q.page.selectOption('#k-ui', 'ko'); await has(q, '화면 언어'); await q.page.selectOption('#k-ui', ''); await has(q, '表示言語'); await q.ctx.close();
   });
-  await step('영어, 중국어, 일본어 화면에 한국어가 남지 않고 넘치지 않음', async () => {
-    const csv = { en: 'Word,Meaning,Deck\nrun,to move fast,Basics', zh: '单词,释义,单词本\nrun,跑,基础', ja: '単語,意味,単語帳\nrun,走る,基本' };
-    await Promise.all([['en', 393], ['en', 320], ['zh', 393], ['ja', 393], ['ja', 320], ['en', 1200], ['ja', 1200], ['zh', 1200]].map(async ([l, w]) => {
+  await step('영어, 중국어 간체·번체, 일본어 화면에 한국어가 남지 않고 넘치지 않음', async () => {
+    const csv = { en: 'Word,Meaning,Deck\nrun,to move fast,Basics', zh: '单词,释义,单词本\nrun,跑,基础', ja: '単語,意味,単語帳\nrun,走る,基本', 'zh-TW': '單字,釋義,單字本\nrun,跑,基礎' };
+    await Promise.all([['en', 393], ['en', 320], ['zh', 393], ['ja', 393], ['ja', 320], ['zh-TW', 393], ['zh-TW', 320], ['en', 1200], ['ja', 1200], ['zh', 1200]].map(async ([l, w]) => {
       const q = await open({ locale: l, viewport: { width: w, height: 852 } }), t = (a, v) => q.tap(a, v);
       const see = async n => {
         const left = await q.page.evaluate(() => { const H = /[ㄱ-ㅎ가-힣]/, skip = e => e.closest('#k-ui'), o = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (H.test(w.currentNode.data) && !/SCRIPT/.test(w.currentNode.parentElement.tagName) && !skip(w.currentNode.parentElement)) o.push(w.currentNode.data); for (const e of document.querySelectorAll('*')) for (const a of ['aria-label', 'placeholder', 'title', 'alt']) if (H.test(e.getAttribute(a) || '')) o.push(a + ': ' + e.getAttribute(a)); return [...o, ...(/\{\d\}|undefined|NaN|\[\w*\|/.test(document.body.innerText) ? ['끼워 넣기 실패: ' + document.body.innerText] : [])]; });
-        assert.deepEqual(left, [], l + ' ' + n); await q.wide(l + n); const cut = await clipped(q); assert.deepEqual(cut, [], l + w + " " + n + cut.join("\n")); await q.shot(`7-${l}${w}-${n}`);
+        assert.deepEqual(left, [], l + ' ' + n); if (l === 'zh-TW') assert.deepEqual(await q.page.evaluate(() => (document.body.innerText.replace('简体中文', '').match(/.{0,4}[单词释习设图发读写语记录开关闭选择类张还这么个们为时应该].{0,4}/g) || []).filter(x => /[单词释习设图发读写语记录开关闭选择类张还这么个们为时应该]/.test(x) && x !== '')), [], '간체가 남음 ' + n); await q.wide(l + n); const cut = await clipped(q); assert.deepEqual(cut, [], l + w + " " + n + cut.join("\n")); await q.shot(`7-${l}${w}-${n}`);
       };
       await see('00처음'); await t('sample'); await see('01단어장'); await t('deckMenu'); await see('02단어장설정'); await t('close'); await t('study'); await see('03앞'); await t('show'); await see('04답'); await t('studyMenu'); await see('05이카드'); await t('partMenu'); await see('06보여줄것'); await q.page.locator('dialog [data-a=close]').click(); await t('soundMenu'); await see('07발음'); await t('close'); await t('grade', 3); await t('quit');
       for (const m of ['type', 'choice', 'listen']) { await t('mode', m); await t('study'); await see('08' + m); if (m === 'choice') { await t('choose', 0); await see('09고른뒤'); } await t('quit'); } await t('mode', 'flip');
@@ -509,7 +509,7 @@ const cloudMock = store => ({
       await t('settings'); await see('12설정'); await q.page.evaluate(() => scrollTo(0, 1e6)); await see('13설정아래'); await t('back');
       for (const n of ['stats', 'add', 'find']) { await t('tab', n); await see('14' + n); } await t('goalMenu').catch(() => 0); await t('filter', 'hard'); await see('15자주틀림'); await t('filter', '').catch(() => 0); await t('tab', 'find'); await t('select'); await t('pick'); await see('16고르기'); await t('bulk', 'move'); await see('17옮기기'); await t('moveTo'); await see('18옮김');
       await t('card'); await see('19카드'); await t('back'); await t('tab', 'stats'); await t('goalMenu'); await see('20목표'); await t('close'); await t('tab', 'add'); await t('newDeck'); await see('21새단어장'); await t('close'); await t('newCard'); await see('22새카드'); await t('back');
-      await t('ai'); await see('23AI'); await t('topic').catch(() => 0); await t('copyPrompt'); await q.page.waitForSelector('dialog[open]'); await see('24요청문'); const pr = await q.page.inputValue('dialog textarea'); assert(pr.includes({ en: 'English-speaking learners', zh: '中文母语学习者', ja: '日本語話者の学習者' }[l]) && pr.includes(csv[l].split(',')[0])); await t('close'); await t('back');
+      await t('ai'); await see('23AI'); await t('topic').catch(() => 0); await t('copyPrompt'); await q.page.waitForSelector('dialog[open]'); await see('24요청문'); const pr = await q.page.inputValue('dialog textarea'); assert(pr.includes({ en: 'English-speaking learners', zh: '中文母语学习者', ja: '日本語話者の学習者', 'zh-TW': '中文母語學習者' }[l]) && pr.includes(csv[l].split(',')[0])); await t('close'); await t('back');
       await t('ai'); await t('paste'); await see('25붙여넣기'); await q.page.fill('#k-text', csv[l]); await t('readPaste'); await see('26확인'); await t('doImport'); await see('27넣음'); assert.equal(await q.page.evaluate(() => [...__cards.cards.values()].filter(c => c.f === 'run' && c.b).length), 1);
       await t('back'); await t('tab', 'home'); await t('settings'); const [dl] = await Promise.all([q.page.waitForEvent('download', { timeout: 15000 }), q.page.evaluate(() => document.querySelector('[data-a=csv]').click())]), body = fs.readFileSync(await dl.path(), 'utf8'); assert(!/[가-힣]/.test(body.split('\n')[0]) && !/[가-힣]/.test(dl.suggestedFilename())); await see('28내보냄');
       const n = await q.page.evaluate(b => { const L = Core.toCards(Core.readText(b)); return [L.length, L.filter(c => c.f && c.b && c.g).length, __cards.cards.size]; }, body); assert(n[0] === n[1] && n[1] === n[2], '내보낸 파일을 다시 읽지 못함 ' + n); await q.ctx.close();

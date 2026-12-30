@@ -1,20 +1,21 @@
-/* 화면 글의 번역. 앱의 글은 한국어로 적고 T`…`로 감싼다. 여기서 [한국어, 영어, 중국어, 일본어]를 찾아 바꾼다.
+/* 화면 글의 번역. 앱의 글은 한국어로 적고 T`…`로 감싼다. 여기서 [한국어, 영어, 중국어(간체), 일본어]를 찾아 바꾼다. 중국어 번체는 hant.py가 간체에서 만든 hant.js를 쓴다.
    {0}은 끼워 넣는 값, [card|cards]는 앞의 값이 1인지에 따라 고르는 말([1:a|b]는 {1}을 본다).
    단어장 이름과 카드 내용은 사용자의 것이라 옮기지 않는다. 언어마다 다른 AI 요청문과 예시 단어장은 texts.js에 있다. */
-const LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', ja: 'ja-JP' };
+const LOCALE = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN', hant: 'zh-TW', ja: 'ja-JP' };
 const WORDS = {};
 const T = (s, ...a) => {
   const key = s.map((t, i) => (i ? `{${i - 1}}` : '') + t).join(''), i = T.order.indexOf(T.lang);
-  const out = i > 0 && WORDS[key] ? WORDS[key][i - 1] : key;
+  const out = T.ui === 'hant' && HANT.words[key] || (i > 0 && WORDS[key] ? WORDS[key][i - 1] : key);
   return out.replace(/\[(?:(\d):)?([^[\]|]*)\|([^[\]|]*)\]/g, (_, n, one, many) => String(a[n || 0]) === '1' ? one : many).replace(/\{(\d)\}/g, (_, n) => a[n]);
 };
 T.order = ['ko', 'en', 'zh', 'ja'];
-T.langs = { ko: '한국어', en: 'English', zh: '中文', ja: '日本語' };
-T.lang = 'ko';
+T.langs = { ko: '한국어', en: 'English', ja: '日本語', zh: '简体中文', hant: '繁體中文' };
+/** lang은 번역의 칸(번체도 zh), ui는 고른 화면 언어(번체는 hant) */
+T.lang = T.ui = 'ko';
 /** 언어가 바뀌면 다시 만들 것들 */
 const langJobs = [];
 const onLang = f => { langJobs.push(f); f(); };
-T.set = l => { T.lang = l; langJobs.forEach(f => f()); };
+T.set = l => { T.ui = l; T.lang = l === 'hant' ? 'zh' : l; langJobs.forEach(f => f()); };
 
 for (const [k, ...v] of [
 /* 말과 목적 */
@@ -56,7 +57,7 @@ for (const [k, ...v] of [
 ['찾기', 'Search', '查找', '検索'],
 ['통계', 'Stats', '统计', '統計'],
 ['추가', 'Add', '添加', '追加'],
-['나의 단어장', 'My Words', '我的单词本', 'わたしの単語帳'],
+['나의 단어장', 'My Words', '我的单词本', 'マイ単語帳'],
 ['메뉴', 'Menu', '菜单', 'メニュー'],
 ['뒤로', 'Back', '返回', '戻る'],
 ['설정', 'Settings', '设置', '設定'],

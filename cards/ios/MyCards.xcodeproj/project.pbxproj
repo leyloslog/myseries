@@ -22,6 +22,7 @@
 		CA2D50000000000000000028 /* lang.js in Resources */ = {isa = PBXBuildFile; fileRef = CA2D50000000000000000014; };
 		CA2D500000000000000000F2 /* packs.js in Resources */ = {isa = PBXBuildFile; fileRef = CA2D500000000000000000F1; };
 		CA2D50000000000000000029 /* texts.js in Resources */ = {isa = PBXBuildFile; fileRef = CA2D50000000000000000015; };
+		CA2D500000000000000000A9 /* hant.js in Resources */ = {isa = PBXBuildFile; fileRef = CA2D500000000000000000A5; };
 		CA2D5000000000000000002A /* vendor in Resources */ = {isa = PBXBuildFile; fileRef = CA2D50000000000000000016; };
 		CA2D5000000000000000002B /* offline in Resources */ = {isa = PBXBuildFile; fileRef = CA2D50000000000000000017; };
 		CA2D5000000000000000002C /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CA2D50000000000000000009; };
@@ -52,6 +53,7 @@
 		CA2D50000000000000000014 /* lang.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "lang.js"; path = "../lang.js"; sourceTree = "<group>"; };
 		CA2D500000000000000000F1 /* packs.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "packs.js"; path = "../packs.js"; sourceTree = "<group>"; };
 		CA2D50000000000000000015 /* texts.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "texts.js"; path = "../texts.js"; sourceTree = "<group>"; };
+		CA2D500000000000000000A5 /* hant.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = "hant.js"; path = "../hant.js"; sourceTree = "<group>"; };
 		CA2D50000000000000000016 /* vendor */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "vendor"; path = "../vendor"; sourceTree = "<group>"; };
 		CA2D50000000000000000017 /* offline */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "offline"; sourceTree = "<group>"; };
 		CA2D50000000000000000018 /* MyCards.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MyCards.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -261,6 +263,7 @@
 				en,
 				ja,
 				"zh-Hans",
+				"zh-Hant",
 				Base,
 			);
 			mainGroup = CA2D50000000000000000032;
