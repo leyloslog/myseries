@@ -1,0 +1,33 @@
+'use strict';
+// 평생 이용권: 무료로 쓸 수 있는 수를 넘으면 살지 묻는다. 결제와 확인은 앱스토어가 한다(native/ios/MyNotes/Shop.swift).
+// 앱스토어가 없는 곳(브라우저)에서는 제한이 없다. 이미 만든 자료는 잠그지 않고, 새로 더할 때만 묻는다.
+const Pro = (() => {
+  const FREE = { cmp: 3, cat: 2, home: 4, conti: 5 }, shop = window.nativeNote?.shop;
+  const WHAT = [['cmp', $t('논문 비교'), $t('{0}편'), $t('무료로는 논문을 {0}편까지 비교할 수 있습니다.')], ['cat', $t('새 카테고리'), $t('{0}개'), $t('무료로는 새 카테고리를 {0}개까지 만들 수 있습니다.')],
+    ['home', $t('홈 화면에 켜 둘 카테고리'), $t('{0}개'), $t('무료로는 홈 화면에 카테고리를 {0}개까지 켤 수 있습니다. 다른 것을 끄면 바꿔 켤 수 있습니다.')], ['conti', $t('콘티'), $t('{0}개'), $t('무료로는 콘티를 {0}개까지 만들 수 있습니다.')]];
+  let own = !shop, sells = !!shop, sheet = null; // sheet: 열려 있는 구매 창 { m, draw, go }
+  // 산 것이 확인되거나 환불되면 앱이 알려 준다
+  function set(v) { if (!shop || own === !!v) return; own = !!v; if (sheet) { const { m, go } = sheet; if (own) { m.done(); toast($t('이제 제한 없이 쓸 수 있습니다')); go?.(); } else sheet.draw(); } }
+  window.__shop = set;
+  const ready = (async () => { if (shop) own = true, set((await shop('state').catch(() => { sells = false; return null; }))?.own ?? true); })(); // 답을 듣기 전에는 막지 않는다
+  const full = () => own, ok = (k, n) => own || n < FREE[k];
+
+  /** 구매 창. k: 무엇에서 막혔는지, go: 사고 나서 이어서 할 일 */
+  function open(k, go) {
+    const box = h('div', { class: 'pro' }), why = WHAT.find(w => w[0] === k); let price = null, busy = false;
+    const say = t => typeof t === 'string' && t.replace('{0}', FREE[k]);
+    const run = async act => {
+      if (busy) return; busy = true; draw(); const r = await shop(act).catch(() => ({ fail: 1 })); busy = false; if (!m.isConnected) return set(r.own); draw();
+      if (r.own) return set(true); if (r.stop) return; if (r.wait) return toast($t('승인을 기다리고 있습니다. 승인되면 바로 열립니다.')); if (r.fail) return toast($t('앱스토어에 연결하지 못했습니다. 잠시 뒤에 다시 해 주세요.')); if (act === 'restore') toast($t('이 Apple 계정으로 산 기록이 없습니다'));
+    };
+    const buy = btn('', () => run('buy'), 'primary'), back = btn($t('구매 복원'), () => run('restore'));
+    const draw = () => {
+      fill(box, why && !own && h('p', {}, h('b', {}, say(why[3]))), own && h('p', {}, h('b', {}, $t('평생 이용권을 쓰고 있습니다.'))),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th'), h('th', {}, $t('무료')), h('th', {}, $t('평생 이용권')))), h('tbody', {}, WHAT.map(([q, n, u]) => h('tr', { class: q === k ? 'now' : '' }, h('th', {}, n), h('td', {}, u.replace('{0}', FREE[q])), h('td', {}, $t('제한 없음')))))),
+        !own && h('p', { class: 'dim' }, $t('한 번만 결제하면 계속 쓸 수 있습니다. 구독이 아닙니다. 이미 만든 자료는 사지 않아도 그대로 쓸 수 있습니다.')));
+      buy.hidden = back.hidden = own; buy.disabled = back.disabled = busy; fill(buy, h('span', {}, price ? $t('{0}에 구매', price) : $t('구매')));
+    };
+    const m = modal($t('평생 이용권'), box, [back, buy], () => { sheet = null; }); sheet = { m, draw, go }; draw(); if (!own) shop('price').then(r => { price = r?.price || null; draw(); }, () => {});
+  }
+  return { FREE, ready, ok, open, full, get sells() { return sells; } };
+})();

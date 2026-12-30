@@ -24,6 +24,7 @@ struct NoteScreen: UIViewControllerRepresentable {
 final class NoteController: UIViewController {
     private var web: WKWebView!
     private let store = NoteStore()
+    private let shop = Shop()
     private var player: VideoPanel?
     private static weak var shown: NoteController?
     private static var link: URL?
@@ -64,6 +65,7 @@ final class NoteController: UIViewController {
         pencil.delegate = self
         view.addInteraction(pencil)
         web.load(URLRequest(url: URL(string: "note://app/index.html")!))
+        shop.watch { [weak self] own in self?.web.evaluateJavaScript("window.__shop && __shop(\(own))") }
         NotificationCenter.default.addObserver(self, selector: #selector(leave), name: UIApplication.didEnterBackgroundNotification, object: nil)
     }
 
@@ -157,6 +159,9 @@ extension NoteController: WKScriptMessageHandlerWithReply {
                 view.addSubview(panel); player = panel
             }
             reply(true, nil)
+        case "shop":
+            let act = s("act")
+            Task { @MainActor in reply(await shop.answer(act), nil) }
         case "peek":
             guard VideoPanel.valid(id) else { return reply(nil, "bad id") }
             Task { @MainActor in reply(await VideoPanel.peek(id), nil) }

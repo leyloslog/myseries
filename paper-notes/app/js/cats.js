@@ -20,12 +20,13 @@ const Cats = (() => {
   function settings() {
     const box = h('div', { class: 'cats' }), draw = () => { const on = shown(); fill(box,
       h('p', { class: 'dim' }, $t('켜 둔 것만 홈 화면에 보입니다. 꺼도 자료와 필기는 지워지지 않습니다.')),
-      parts().map(s => { const y = on.includes(s), n = count(s); return h('div', { class: 'crow' }, toggle(SPACES[s].name, y, () => { Store.putItem({ ...Store.settings(), hide: parts().filter(x => x === s ? y : !on.includes(x)) }); draw(); Lib.render(); }, $t('자료 {0}개{1}', n, y ? '' : $t(' · 숨김')), y && on.length === 1), BASE_S[s] ? h('i') : ibtn($t('{0} 고치기', SPACES[s].name), 'pen', () => edit(Store.items.get(s), draw), 'tiny')); }),
+      parts().map(s => { const y = on.includes(s), n = count(s); return h('div', { class: 'crow' }, toggle(SPACES[s].name, y, () => { if (!y && !Pro.ok('home', on.length)) return Pro.open('home', draw); Store.putItem({ ...Store.settings(), hide: parts().filter(x => x === s ? y : !on.includes(x)) }); draw(); Lib.render(); }, $t('자료 {0}개{1}', n, y ? '' : $t(' · 숨김')), y && on.length === 1), BASE_S[s] ? h('i') : ibtn($t('{0} 고치기', SPACES[s].name), 'pen', () => edit(Store.items.get(s), draw), 'tiny')); }),
       h('div', { class: 'link' }, btn($t('새 카테고리 만들기'), () => edit(null, () => m.done()), 'primary'))); };
     const m = modal($t('카테고리 편집'), box); draw();
   }
 
   function edit(c, after, start) {
+    if (!c && !Pro.ok('cat', cats().length)) return Pro.open('cat', () => edit(null, after, start));
     let name = c?.name || '', ic = c?.ic || 'folder', f = c ? catF(c).map(x => [...x]) : [[uid(), $t('내용'), '']], ps = (c?.p || []).map(([k, n, o, w]) => [k, n, (o || []).join(', '), w || '']), form = c ? -1 : 0; const box = h('div', { class: 'cats' });
     const row = x => h('div', { class: 'inline' }, h('input', { class: 'cf', value: x[1], maxLength: LANG === 'en' ? 30 : 20, placeholder: $t('칸 이름'), 'aria-label': $t('칸 이름'), oninput: e => { x[1] = e.target.value; } }), h('select', { 'aria-label': $t('쓰는 모양'), onchange: e => { x[2] = e.target.value; } }, START.map(([v, n]) => h('option', { value: v, selected: v === (x[2] || '') }, n))), ibtn($t('칸 빼기'), 'x', () => { f = f.filter(y => y !== x); draw(); }, 'tiny'));
     const prow = x => h('div', { class: 'inline' }, h('input', { class: 'cp', value: x[1], maxLength: LANG === 'en' ? 24 : 12, placeholder: $t('예: 교수'), 'aria-label': $t('정보 이름'), oninput: e => { x[1] = e.target.value; } }), h('input', { class: 'co', value: x[2], disabled: x[3] === 'n', placeholder: x[3] === 'n' ? $t('숫자를 적습니다') : $t('고를 값 (쉼표로 구분, 비워도 됩니다)'), 'aria-label': $t('{0}에서 고를 값', x[1] || $t('정보')), oninput: e => { x[2] = e.target.value; } }), h('select', { 'aria-label': $t('{0} 고르는 방법', x[1] || $t('정보')), onchange: e => { x[3] = e.target.value; draw(); } }, HOW.map(([v, n]) => h('option', { value: v, selected: v === (x[3] || '') }, n))), ibtn($t('정보 빼기'), 'x', () => { ps = ps.filter(y => y !== x); draw(); }, 'tiny'));
@@ -38,7 +39,7 @@ const Cats = (() => {
     const save = () => {
       name = name.trim(); f = f.map(([k, n, s]) => [k, n.trim(), s || '']).filter(x => x[1]); const p = ps.map(([k, n, o, w]) => [k, n.trim(), w === 'n' ? [] : split(o), ...(w ? [w] : [])]).filter(x => x[1]); if (!name) { toast($t('이름을 적어 주세요')); return nm.focus(); }
       if (parts().some(s => s !== c?.id && SPACES[s].name === name) || name === $t('전체')) { toast($t('같은 이름의 카테고리가 있습니다')); return nm.focus(); } if (!f.length) f = [[uid(), $t('내용'), '']];
-      const id = c?.id || 'cat' + uid(); Store.putItem({ ...(c || { id, kind: 'cat', at: Date.now() }), name, ic, f, p, fn: { ...c?.fn, ...Object.fromEntries(c ? c.f : []), ...Object.fromEntries(f) } }); m.done(); after?.(); if (!c) { Lib.select(id); toast($t('‘{0}’ 카테고리를 만들었습니다', name)); } else Lib.render();
+      const id = c?.id || 'cat' + uid(), over = !c && !Pro.ok('home', shown().length); if (over) Store.putItem({ ...Store.settings(), hide: [...(Store.settings().hide || []), id] }); Store.putItem({ ...(c || { id, kind: 'cat', at: Date.now() }), name, ic, f, p, fn: { ...c?.fn, ...Object.fromEntries(c ? c.f : []), ...Object.fromEntries(f) } }); m.done(); after?.(); if (over) { Lib.render(); settings(); toast($t('‘{0}’ 카테고리를 만들었습니다. 홈 화면에 보이려면 다른 것을 끄고 켜세요.', name)); } else if (!c) { Lib.select(id); toast($t('‘{0}’ 카테고리를 만들었습니다', name)); } else Lib.render();
     };
     const m = modal(c ? $t('카테고리 고치기') : $t('새 카테고리'), box, [c && btn($t('지우기'), () => remove(c, () => { m.done(); after?.(); })), btn(c ? $t('저장') : $t('만들기'), save, 'primary')].filter(Boolean));
   }

@@ -35,6 +35,8 @@ run 7-widget 'await until(() => !document.querySelector("#library").hidden || V.
 box=$(xcrun simctl get_app_container "$dev" $id groups | awk '{print $2}' | head -1); ls -l "$box/widget.json" || { echo "::error::위젯 자료가 없음"; why; exit 1; }
 python3 -c "import json,sys; w=json.load(open(sys.argv[1])); print('위젯 자료', len(w['due']), len(w['recent']), [m['n'] for m in w['make']]); assert len(w['due'])==2 and w['recent'] and w['make']" "$box/widget.json" || exit 1
 SIMCTL_CHILD_NOTES_URL="mynotes://cal" run 8-link 'await until(() => document.querySelector("#calw")); return "link " + document.querySelector("#calw").textContent.includes("시료 정리");' 'link true'
+# 평생 이용권: 사지 않은 앱에서는 한도를 넘을 때 구매 창이 뜨고, 상품을 못 받아도 앱이 멈추지 않는지
+run 91-shop 'await Pro.ready; await until(() => !document.querySelector("#library").hidden || V.pages[0]); if (V.pages[0]) document.querySelector("#bback").click(); for (let i = 0; i < 5; i++) Store.putItem({ id: "ct" + i, kind: "conti", at: i + 1, t: "콘티 " + i, d: "2027-01-01", l: [] }); Conti.make([]); await new Promise(r => setTimeout(r, 2500)); const d = document.querySelector("dialog"); return "shop full=" + Pro.full() + " " + d.querySelector("h2").textContent + " " + d.querySelector("footer").textContent;' 'shop full=false 평생 이용권'
 # 이름: 휴대폰 언어마다 홈 화면 이름과 앱 안의 제목이 같은지. 다섯 언어가 아니면 영어
 name() { # 언어, 폴더, 이름
   for b in "$app" "$app/PlugIns/MyNotesWidget.appex"; do got=$(plutil -extract CFBundleDisplayName raw "$b/$2.lproj/InfoPlist.strings"); [ "$got" = "$3" ] || { echo "::error::$1 이름이 다름: $got"; exit 1; }; done

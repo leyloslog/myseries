@@ -18,6 +18,8 @@
     video: v => ask({ op: 'video', ...(v || { id: '' }) }),
     peek: id => ask({ op: 'peek', id }),
     paste: () => ask({ op: 'paste' }),
+    // 평생 이용권: 'state' 샀는지, 'price' 값, 'buy' 사기, 'restore' 되살리기
+    shop: act => ask({ op: 'shop', act }),
     store: {
       async get(s, k) {
         if (s === 'blobs') { if (!await ask({ op: 'has', store: s, key: k })) return undefined; const r = await fetch('/_file/blobs/' + encodeURIComponent(k)); return r.arrayBuffer(); }
