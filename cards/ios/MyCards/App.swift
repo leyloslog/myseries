@@ -208,7 +208,7 @@ extension CardsController: WKNavigationDelegate, WKUIDelegate {
     #endif
 }
 
-/// 한 번 사면 계속 쓰는 상품(비소모성). 화면에서는 전체 이용권을 full, 단어장 하나를 toeic, ja-travel처럼 부른다.
+/// 한 번 사면 계속 쓰는 상품(비소모성). 화면에서는 평생 이용권(기능만 연다)을 full, 단어장 하나를 toeic, ja-travel처럼 부른다.
 /// 상품 번호에는 -를 쓸 수 없어 _로 바꾼다. 샀는지는 애플이 기기에 남긴 영수증으로 확인한다.
 @MainActor
 enum Shop {

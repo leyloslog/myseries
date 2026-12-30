@@ -609,13 +609,13 @@ function history(c) {
 }
 
 /* ---------- 이용권 ----------
-   전체 이용권 하나와, 유료 기본 제공 단어장마다 하나씩. 모두 한 번 사면 계속 쓴다. 아이폰 앱에서만 묻고 웹에서는 모두 열려 있다.
-   pro: null은 모름(잠그지 않는다), false는 무료, true는 전체 이용권. own에는 산 것('full', 단어장 번호)이 모두 있다.
+   평생 이용권(기능 제한을 푼다)과, 유료 기본 제공 단어장마다 하나씩. 이용권이 있어도 단어장은 따로 산다. 모두 한 번 사면 계속 쓴다. 아이폰 앱에서만 묻고 웹에서는 모두 열려 있다.
+   pro: null은 모름(잠그지 않는다), false는 무료, true는 평생 이용권. own에는 산 것('full', 단어장 번호)이 모두 있다.
    지우는 것은 없다. 환불하거나 백업을 되살려 한도를 넘으면 넘은 만큼 잠그고, 다시 사면 그대로 열린다. */
 const FREE = { decks: 3, cards: 50, packs: ['kana-hira', 'fr-abc', 'hangul', 'en-travel'] };
 let pro = null, own = new Set(), shutNow = null; const price = {}, NONE = new Set();
 const locked = () => pro === false;
-const hasPack = id => !locked() || FREE.packs.includes(id) || own.has(id);
+const hasPack = id => pro === null || FREE.packs.includes(id) || own.has(id);
 /** 무료 한도로 세는 단어장: 기본 제공과 예시는 빼고, 먼저 만든 순서로 */
 const mineDecks = () => [...decks.values()].filter(d => !d.pk && !d.eg).sort((a, b) => made(a) - made(b) || (a.id < b.id ? -1 : 1));
 const room = () => locked() ? Math.max(0, FREE.decks - mineDecks().length) : Infinity;
@@ -623,12 +623,12 @@ const room = () => locked() ? Math.max(0, FREE.decks - mineDecks().length) : Inf
 const cap = d => FREE.cards + (d.pk ? d.n || 121 : 0);
 /** 지금 잠긴 단어장과 카드의 번호. 카드를 바꾸면(save) 다시 센다. */
 function shut() {
-  if (!locked()) return NONE;
+  if (pro === null) return NONE;
   if (shutNow) return shutNow;
-  const out = shutNow = new Set([...mineDecks().slice(FREE.decks), ...[...decks.values()].filter(d => d.pk && !hasPack(d.pk))].map(d => d.id)), by = new Map();
+  const out = shutNow = new Set([...(pro ? [] : mineDecks().slice(FREE.decks)), ...[...decks.values()].filter(d => d.pk && !hasPack(d.pk))].map(d => d.id)), by = new Map();
   for (const c of cards.values()) by.has(c.d) ? by.get(c.d).push(c) : by.set(c.d, [c]);
   for (const [id, L] of by) {
-    const d = decks.get(id), n = !d || out.has(id) ? 0 : cap(d);
+    const d = decks.get(id), n = !d || out.has(id) ? 0 : pro ? Infinity : cap(d);
     if (L.length > n) for (const c of L.sort((a, b) => a.c - b.c || (a.id < b.id ? -1 : 1)).slice(n)) out.add(c.id);
   }
   queueMicrotask(() => { shutNow = null; });
@@ -637,7 +637,7 @@ function shut() {
 const live = () => { const x = shut(); return x.size ? [...cards.values()].filter(c => !x.has(c.id)) : [...cards.values()]; };
 const usable = () => sorted().filter(d => !shut().has(d.id));
 /** 그 단어장에 더 넣을 수 있는 장수. d가 없으면 새 단어장 */
-const space = d => !locked() ? Infinity : !d ? FREE.cards : shut().has(d.id) ? 0 : Math.max(0, cap(d) - [...cards.values()].filter(c => c.d === d.id).length);
+const space = d => d && shut().has(d.id) ? 0 : !locked() ? Infinity : !d ? FREE.cards : Math.max(0, cap(d) - [...cards.values()].filter(c => c.d === d.id).length);
 /** 넣을 카드 가운데 들어갈 자리가 있는 것만 */
 function fit(list) {
   if (!locked() || V.pk || V.eg) return list;
@@ -655,19 +655,18 @@ async function askPrice(ids) {
   ids = ids.filter(id => !price[id]); if (ids.length) Object.assign(price, await native.price(ids).catch(() => ({})));
   const b = sheet.open && sheet.querySelector('[data-a=buy]'), v = b && price[b.dataset.v]; if (!b) return;
   if (v) { b.disabled = false; b.textContent = T`${v}에 구매`; } else if (ids.includes(b.dataset.v)) b.textContent = T`가격을 불러오지 못했습니다`;
-  const n = sheet.querySelector('[data-a=shop] .v'); if (n && price.full) n.firstChild.nodeType === 3 ? n.firstChild.data = price.full : n.prepend(price.full);
 }
 function shopSheet(why = '') {
-  openSheet(`<div class="shop"><h2>${T`전체 이용권`}</h2>${why ? `<p class="note">${why}</p>` : ''}<dl class="facts">${[[T`직접 만든 단어장`, T`개수 제한 없음`], [T`단어장마다 넣는 카드`, T`장수 제한 없음`], [T`기본 제공 단어장`, T`모든 단어장`], [T`통계`, T`달, 해, 지난 기록까지`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
-  <p class="note">${pro ? T`전체 이용권을 쓰고 있습니다.` : T`한 번만 결제하면 계속 쓸 수 있습니다. 환불하면 무료 범위를 넘는 단어장과 카드는 잠깁니다.`}</p>${buyActs(pro ? '' : 'full')}</div>`);
+  openSheet(`<div class="shop"><h2>${T`평생 이용권`}</h2>${why ? `<p class="note">${why}</p>` : ''}<dl class="facts">${[[T`직접 만든 단어장`, T`개수 제한 없음`], [T`단어장마다 넣는 카드`, T`장수 제한 없음`], [T`통계`, T`달, 해, 지난 기록까지`], [T`기본 제공 단어장`, T`하나씩 따로 구매`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
+  <p class="note">${pro ? T`평생 이용권을 쓰고 있습니다.` : T`한 번만 결제하면 계속 쓸 수 있습니다. 환불하면 무료 범위를 넘는 단어장과 카드는 잠깁니다.`}</p>${buyActs(pro ? '' : 'full')}</div>`);
   if (!pro) askPrice(['full']);
 }
-/** 유료 단어장 하나: 무엇이 들었는지 단어 다섯 개만 보여 주고, 이것만 사거나 전체 이용권으로 간다. */
+/** 유료 단어장 하나: 무엇이 들었는지 단어 다섯 개만 보여 주고, 나머지가 몇 장인지 적는다. */
 function packSheet(p) {
   const [name, note] = packName(p), L = lang2(p.lang), all = packCards(p), step = Math.floor(all.length / 5);
   openSheet(`<div class="shop"><h2>${name}</h2><p class="note">${T`${num(p.cards.length)}장`} · ${note}</p><ul class="prev">${[0, 1, 2, 3, 4].map(i => all[i * step]).map(c => `<li><b ${L}>${esc(C.bare(c.f))}</b><small>${esc(C.bare(c.b).split('\n')[0]).slice(0, 80)}</small></li>`).join('')}</ul>
-  ${list([row('shop', T`전체 이용권`, { note: T`이 단어장까지 모두 열립니다`, v: esc(price.full || '') })])}${buyActs(p.id)}</div>`);
-  askPrice([p.id, 'full']);
+  <p class="note more">${T`나머지 ${num(all.length - 5)}장은 구매하면 볼 수 있습니다.`}</p>${buyActs(p.id)}</div>`);
+  askPrice([p.id]);
 }
 /** 산 것의 목록이 바뀌었을 때: 처음 켤 때, 샀을 때, 복원, 환불 */
 function setPro(ids) {
@@ -681,13 +680,12 @@ window.__shop = setPro;
 /* ---------- 추가 ---------- */
 screens.add = () => `<div class="ui-top"><h1 class="ui-title">${T`추가`}</h1></div>${list([
   row('ai', T`AI로 만들기`, { icon: 'spark', note: T`뜻, 발음, 예문까지 채웁니다. 나의 노트에서 모은 단어를 붙여넣을 수도 있습니다.` }),
-  row('packs', T`기본 제공 단어장`, { icon: 'cards', note: T.lang === 'ko' ? T`외국어 글자와 여행 회화, 토익, 한국사. 고르면 바로 외울 수 있습니다` : T`한글과 여행 한국어. 고르면 바로 외울 수 있습니다` }),
+  row('packs', T`기본 제공 단어장`, { icon: 'cards', note: T.lang === 'ko' ? T`외국어 글자와 여행 회화, 토익, 한국사. 고르면 바로 외울 수 있습니다` : T`외국어 글자, 여행 회화, 자주 쓰는 말. 고르면 바로 외울 수 있습니다` }),
   row('pickFile', T`파일 가져오기`, { icon: 'file', note: T`엑셀, CSV, JSON, zip, 안키 덱(apkg)` }),
   row('newCard', T`직접 쓰기`, { icon: 'pen' }), row('newDeck', T`빈 단어장 만들기`, { icon: 'plus' })])}
   <h2>${T`파일은 이렇게 만들면 됩니다`}</h2><div class="ui-box"><p class="note">${T`첫 줄에 ${`<b>${T`단어, 뜻, 발음, 예문, 예문뜻, 분류`}</b>`}를 적고 한 줄에 한 단어씩 넣습니다. 단어와 뜻만 있어도 됩니다. 칸 이름이 달라도 넣기 전에 맞출 수 있습니다.`}</p>
   <p class="note" style="margin-top:6px">${T`그림과 소리도 넣으려면 ${`<b>${T`그림`}</b>, <b>${T`소리`}</b>`} 칸에 파일 이름(cat.jpg, cat.mp3)을 적고, 표와 그 파일들을 한꺼번에 고르거나 zip 하나로 묶어 넣으세요.`}</p></div>`;
 /* ---------- 기본 제공 단어장 ---------- */
-/** 뜻이 한국어라 한국어 화면에서만 보인다. */
 const PACKV = 3; // packs/build.py 의 VERSION 과 같게
 const oldPack = d => d && d.pk && (d.pv || 1) < PACKV;
 /** 글자 단어장을 처음 열면 무엇이고 왜 배우는지 한 번 알려 준다. */
@@ -707,17 +705,22 @@ function showIntro(pk) {
 const tr = x => typeof x === 'string' ? x : han(x[T.lang] || x.en);
 screens.chart = () => {
   const d = decks.get(V.id), p = window.PACKS.find(x => x.id === d.pk), by = new Map(inDeck(d).map(c => [c.f, c])), c = by.get(V.at), ex = c && C.examples(c)[0], cell = V.at && p.chart.flatMap(g => g.c).find(x => x && x[0] === V.at), L = lang2(d.lang);
-  return head(T`글자표`) + `<p class="note">${T`누르면 소리가 납니다. 굵은 글자는 이미 외운 글자입니다.`}</p>` + p.chart.map(g => `<h2>${esc(tr(g.t))}</h2>${g.s ? `<p class="note">${esc(tr(g.s))}</p>` : ''}<div class="chart" style="--n:${g.n}" ${L}>${g.c.map(x => !x ? '<i></i>' : `<button data-a="cell" data-v="${esc(x[0])}" aria-pressed="${x[0] === V.at}" class="${by.has(x[0]) && !learning(by.get(x[0]), 'f') ? 'done' : ''}"><b>${esc(x[0])}</b><small>${esc(x[1])}</small></button>`).join('')}</div>`).join('')
-  + (cell ? `<div class="chart-now" role="status"><b ${L}>${esc(V.at)}</b><div><p>${esc(c ? c.b : cell[1])}</p>${ex ? `<p class="note"><span ${L}>${lineOf(ex[0], c, d.lang)}</span>${readAs(ex[2], d.lang) ? ` ${esc(readAs(ex[2], d.lang))}` : ''} · ${esc(ex[1])}</p>` : ''}</div>${c ? `<button class="text" data-a="card" data-v="${c.id}">${T`카드`}</button>` : ''}</div>` : '');
+  return head(T`글자표`) + `<p class="note">${T`누르면 소리가 납니다. 굵은 글자는 이미 외운 글자입니다.`}</p>` + p.chart.map(g => `<h2>${esc(tr(g.t))}</h2>${g.s ? `<p class="note">${esc(tr(g.s))}</p>` : ''}<div class="chart" style="--n:${g.n}" ${L}>${g.c.map(x => !x ? '<i></i>' : `<button data-a="cell" data-v="${esc(x[0])}" aria-pressed="${x[0] === V.at}" class="${by.has(x[0]) && !learning(by.get(x[0]), 'f') ? 'done' : ''}"><b>${esc(x[0])}</b><small>${esc(tr(x[1]))}</small></button>`).join('')}</div>`).join('')
+  + (cell ? `<div class="chart-now" role="status"><b ${L}>${esc(V.at)}</b><div><p>${esc(c ? c.b : tr(cell[1]))}</p>${ex ? `<p class="note"><span ${L}>${lineOf(ex[0], c, d.lang)}</span>${readAs(ex[2], d.lang) ? ` ${esc(readAs(ex[2], d.lang))}` : ''} · ${esc(ex[1])}</p>` : ''}</div>${c ? `<button class="text" data-a="card" data-v="${c.id}">${T`카드`}</button>` : ''}</div>` : '');
 };
-/** 뜻이 여러 언어로 된 단어장은 화면 언어에 맞는 것을 꺼낸다. */
-const packCards = p => p.cards.map(({ L, ...c }) => L ? { ...c, ...han(L[T.lang] || L.en) } : c);
+/** 화면 언어에 맞는 뜻을 꺼낸다. 카드 겉에는 한국어 뜻이, L에는 다른 언어가 있다(한국어 단어장은 L에만 있다). */
+const packCards = p => p.cards.map(({ L, ...c }) => {
+  const t = L && (L[T.lang] || !c.b && L.en); if (!t) return c;
+  return { ...(c.b ? { f: c.f, e: c.e, i: c.i, img: c.img } : c), ...han(t) };
+});
+/** 화면 언어와 같은 말의 단어장은 보이지 않는다. 한국사는 한국어 화면에만 있다. */
+const packHere = p => T.lang === 'ko' ? p.lang !== 'ko-KR' || !p.names : !!(p.names || {})[T.lang];
 const packName = p => han((p.names || {})[T.lang] || [p.name, p.note]);
 const packDeck = id => [...decks.values()].find(d => d.pk === id);
 /** 글자, 언어, 시험 차례로 묶는다. */
 const packKind = p => LETTERS.test(p.id) ? 'abc' : p.id === 'history' ? 'exam' : p.lang;
-screens.packs = () => head(T`기본 제공 단어장`) + (locked() ? list([row('shop', T`전체 이용권`, { note: T`자물쇠가 있는 단어장을 모두 엽니다. 하나씩 살 수도 있습니다.`, v: esc(price.full || '') })]) : '') + [...new Set(['abc', ...window.PACKS.map(packKind)])].map(k => [k, window.PACKS.filter(p => (T.lang === 'ko' || p.names) && packKind(p) === k)]).filter(g => g[1].length).map(([k, ps]) => `<h2>${USES[k] || esc(LANGS[k].replace(/ ?[(（].*/, ''))}</h2>` + list(ps.map(p => { const d = packDeck(p.id), [name, note] = packName(p); return row(d ? 'deck' : 'pack', name, { data: `data-v="${d ? d.id : p.id}"`, note, next: hasPack(p.id), v: hasPack(p.id) ? d ? T`추가됨` : T`${num(p.cards.length)}장` : (price[p.id] ? esc(price[p.id]) : T`${num(p.cards.length)}장`) + ic('lock') }); }))).join('')
-  + `<p class="tail" style="margin-top:14px">${T.lang === 'ko' ? T`영어, 일본어, 중국어는 공개된 단어 목록(토익 TSL, NGSL, JLPT, HSK)과 맞춰 보고 골랐습니다. 단어와 예문은 AI가 썼으니 틀린 곳이 보이면 카드에서 고치세요. 시험 주관 기관의 자료가 아닙니다.` : T`단어와 예문은 AI가 썼으니 틀린 곳이 보이면 카드에서 고치세요.`}</p>`;
+screens.packs = () => head(T`기본 제공 단어장`) + (window.PACKS.some(p => packHere(p) && !hasPack(p.id)) ? `<p class="note">${T`자물쇠가 있는 단어장은 하나씩 구매합니다. 한 번 사면 계속 쓸 수 있습니다.`}</p>` : '') + [...new Set(['abc', ...window.PACKS.map(packKind)])].map(k => [k, window.PACKS.filter(p => packHere(p) && packKind(p) === k)]).filter(g => g[1].length).map(([k, ps]) => `<h2>${USES[k] || esc(LANGS[k].replace(/ ?[(（].*/, ''))}</h2>` + list(ps.map(p => { const d = packDeck(p.id), [name, note] = packName(p); return row(d ? 'deck' : 'pack', name, { data: `data-v="${d ? d.id : p.id}"`, note, next: hasPack(p.id), v: hasPack(p.id) ? d ? T`추가됨` : T`${num(p.cards.length)}장` : (price[p.id] ? esc(price[p.id]) : T`${num(p.cards.length)}장`) + ic('lock') }); }))).join('')
+  + `<p class="tail" style="margin-top:14px">${T.lang !== 'en' ? T`영어, 일본어, 중국어는 공개된 단어 목록(토익 TSL, NGSL, JLPT, HSK)과 맞춰 보고 골랐습니다. 단어와 예문은 AI가 썼으니 틀린 곳이 보이면 카드에서 고치세요. 시험 주관 기관의 자료가 아닙니다.` : T`단어와 예문은 AI가 썼으니 틀린 곳이 보이면 카드에서 고치세요.`}</p>`;
 /** AI에게 받을 칸. 용어는 칸이 다르고, 일본어와 중국어는 예문마다 읽는 법이 붙는다. */
 const cols = () => { const X = TEXTS[T.ui]; return V.lang === 'none' ? X.colsT : !readable2(V.lang) ? X.cols : X.cols.flatMap((c, i) => i > 4 && i < 10 && i % 2 ? [c, X.exRead + (T.lang === 'en' ? ' ' : '') + (i - 3) / 2] : [c]); }, topics = () => TEXTS[T.ui].topics;
 const useFor = v => v.use || C.guessUse(v.topic || '');
@@ -1253,7 +1256,7 @@ const took = ms => { const m = Math.round(ms / 6e4); return m < 60 ? T`${m}분` 
 const mover = (a, P) => `<div class="mover"><button class="ico" data-a="${a}" data-v="1" aria-label="${T`이전 기간`}">${ic('back')}</button><b class="num">${P.name}</b><button class="ico" data-a="${a}" data-v="-1" aria-label="${T`다음 기간`}"${P.off ? '' : ' disabled'}>${ic('next')}</button></div>`;
 function spanBox(ds) {
   const k = V.span || 'w', P = span(k, V.off || 0, ds), g = goalOf(), today = C.dayStart();
-  if (locked() && (k !== 'w' || V.off > 1)) return `<h2>${T`기간별 기록`}</h2>${seg('span', k, SPAN(), T`기간`)}${mover('off', P)}<div class="ui-box upd"><p>${T`이번 주와 지난주는 무료로 볼 수 있습니다.`}</p><p class="note">${T`전체 이용권이 있으면 달과 해, 그 전 기록까지 볼 수 있습니다. 기록은 지금도 빠짐없이 쌓이고 있습니다.`}</p><button class="ui-main" data-a="shop">${T`구매 화면 보기`}</button></div>`;
+  if (locked() && (k !== 'w' || V.off > 1)) return `<h2>${T`기간별 기록`}</h2>${seg('span', k, SPAN(), T`기간`)}${mover('off', P)}<div class="ui-box upd"><p>${T`이번 주와 지난주는 무료로 볼 수 있습니다.`}</p><p class="note">${T`평생 이용권이 있으면 달과 해, 그 전 기록까지 볼 수 있습니다. 기록은 지금도 빠짐없이 쌓이고 있습니다.`}</p><button class="ui-main" data-a="shop">${T`구매 화면 보기`}</button></div>`;
   const bars = (a, name, label) => { const top = Math.max(1, ...a); return `<div class="bars still" style="--n:${a.length}" role="img" aria-label="${esc(P.name)}, ${T`${num(P.n)}번`}">${a.map((v, i) => `<span title="${name(i)} ${T`${num(v)}번`}"><i style="height:${v ? Math.max(3, v / top * 96) : 0}px"></i><em>${label(i)}</em></span>`).join('')}</div>`; };
   const plot = k === 'w' ? `<div class="week" role="img" aria-label="${esc(P.name)}, ${T`외운 날`} ${T`${num(P.on)}일`}">${P.list.map((d, i) => `<span class="${d.n >= g ? 'full' : d.n ? 'some' : ''}${C.dayKey(d.t + 36e5) === C.dayKey(today + 36e5) ? ' now' : ''}"><i>${d.n >= g ? ic('check') : d.n ? num(d.n) : ''}</i>${WD[i]}</span>`).join('')}</div>`
     : k === 'm' ? bars(P.list.map(d => d.n || 0), i => dayName(P.list[i].t), i => i % 7 ? '' : i + 1) : bars(P.months, i => T`${i + 1}월`, i => i + 1);
@@ -1389,7 +1392,7 @@ const setBox = (title, rows, note = '') => `<h2>${title}</h2><ul class="setbox">
 screens.settings = () => {
   const cf = conf(), h = cf.hide || {}, langs = [...new Set([...decks.values()].map(d => d.lang).filter(Boolean))], on = SHOWN().filter(p => !h[p[0]]).length;
   const where = cloudOk ? dirty.size ? T`계정에 저장하고 있습니다` : T`내 Claude 계정에 저장했습니다. 다른 기기에서 열어도 이어집니다.` : cloudSay || (window.claude && claude.use ? T`계정에 연결하고 있습니다. 지금은 이 기기에 저장합니다.` : native ? T`이 휴대폰에 저장합니다. 앱을 지우면 함께 사라지니 가끔 백업해 주세요.` : idb ? T`이 브라우저에만 저장합니다. 가끔 백업해 주세요.` : T`이 브라우저가 저장을 막고 있어 닫으면 사라집니다. 백업 파일을 저장해 주세요.`);
-  return head(T`설정`) + (native && pro !== null ? setBox(T`이용권`, [setGo('shop', T`전체 이용권`, pro ? T`이용 중` : '')]) : '') + setBox(T`화면 언어`, [setSel(T`언어`, 'data-s="ui" id="k-ui"', [['', T`시스템 언어`], ...Object.entries(T.langs)], cf.ui || '')])
+  return head(T`설정`) + (native && pro !== null ? setBox(T`이용권`, [setGo('shop', T`평생 이용권`, pro ? T`이용 중` : '')]) : '') + setBox(T`화면 언어`, [setSel(T`언어`, 'data-s="ui" id="k-ui"', [['', T`시스템 언어`], ...Object.entries(T.langs)], cf.ui || '')])
   + setBox(T`외우기`, [setSel(T`하루 새 카드`, 'data-s="day" id="k-day"', [5, 10, 15, 20, 30, 50, 100].map(n => [n, T`${n}장`]), cf.day), setSel(T`목표 기억률`, 'data-s="keep" id="k-keep"', [[.8, T`80% (적게 보기)`], [.85, '85%'], [.9, T`90% (보통)`], [.95, T`95% (자주 보기)`]], cf.keep), setSel(T`예문`, 'data-s="ex" id="k-ex"', EXS(), cf.ex || 'one'), setGo('partMenu', T`답에 보여 줄 것`, on === SHOWN().length ? T`모두` : T`${on}가지`)], T`하루 새 카드는 앞으로 만들 단어장에 쓰입니다. 이미 있는 단어장은 그 단어장의 설정에서 바꿉니다.`)
   + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), speedRow(), ...(langs.some(readable2) ? [readRow()] : []), ...(langs.length ? langs : [TEXTS[T.ui].sampleLang]).map(voiceRow)], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
   + setBox(T`저장`, [setGo('backup', T`백업 파일 저장`, '', T`카드, 외운 기록, 그림, 소리를 모두 담습니다`), setGo('pickFile', T`백업 파일 불러오기`, ''), cards.size ? setGo('csv', T`카드를 CSV로 내보내기`, '', T`엑셀이나 안키에서 열 수 있습니다`) : ''], where)
@@ -1464,7 +1467,7 @@ const act = {
     const r = await native.buy(v).catch(() => 'fail'); if (r === 'cancel') { b.disabled = false; return; }
     if (sheet.open) sheet.close();
     if (r === 'done') { setPro([...own, v]); if (v !== 'full' && !packDeck(v)) act.pack(v); }
-    toast(r === 'done' ? v === 'full' ? T`전체 이용권을 쓸 수 있습니다` : T`단어장을 구매했습니다` : r === 'pending' ? T`승인을 기다리고 있습니다. 승인되면 자동으로 열립니다` : T`결제하지 못했습니다. 잠시 뒤 다시 시도해 주세요`);
+    toast(r === 'done' ? v === 'full' ? T`평생 이용권을 쓸 수 있습니다` : T`단어장을 구매했습니다` : r === 'pending' ? T`승인을 기다리고 있습니다. 승인되면 자동으로 열립니다` : T`결제하지 못했습니다. 잠시 뒤 다시 시도해 주세요`);
   },
   rebuy: async () => {
     const r = await native.restore().catch(() => []); if (sheet.open) sheet.close(); if (r.length) setPro(r);
@@ -1535,7 +1538,7 @@ const act = {
       if (!c) { if (p.id === 'history') made.push(n); continue; }
       // 앞 판에서 틀렸던 칸: 사용자가 고치지 않았을 때만 바꾼다. 예문·뜻·읽기는 줄이 맞도록 함께 바꾼다.
       const fix = {}, wrong = (p.was || {})[n.f], src = p.cards.find(x => x.f === n.f);
-      if (wrong) for (const l of src.L ? Object.keys(src.L) : ['']) {
+      if (wrong) for (const l of src.L && !src.b ? Object.keys(src.L) : ['']) {
         const now = l ? { ...src, ...han(src.L[l]) } : n, was = { ...now, ...wrong, ...(l ? han((wrong.L || {})[l] || {}) : {}) };
         for (const g of [['e', 'x', 'r'], ...'bopkyhwv'].map(g => [].concat(g))) if (g.some(k => (was[k] || '') !== (now[k] || '')) && g.every(k => (c[k] || '') === (was[k] || ''))) for (const k of g) fix[k] = now[k] || '';
       }
@@ -1557,7 +1560,7 @@ const act = {
   },
   packs: async () => {
     try { await loadJs('packs.js'); } catch (e) { return toast(e.message); }
-    go('packs'); if (locked()) askPrice(['full', ...window.PACKS.map(p => p.id).filter(id => !hasPack(id))]).then(() => { if (V.n === 'packs' && !sheet.open) render(); });
+    go('packs'); const ids = window.PACKS.map(p => p.id).filter(id => !hasPack(id)); if (ids.length) askPrice(ids).then(() => { if (V.n === 'packs' && !sheet.open) render(); });
   },
   pack: async v => {
     try { await loadJs('packs.js'); } catch (e) { return toast(e.message); }
@@ -1591,7 +1594,7 @@ const act = {
   stFlag: () => { sheet.close(); const c = cards.get(S.cur.c); saveCard({ ...c, fl: c.fl ? 0 : 1 }); S.next = null; render(); toast(c.fl ? T`별표를 뗐습니다` : T`별표를 달았습니다`); },
   stSkip: () => { sheet.close(); take(); render(true); voiceIt(); }, stRest: () => { sheet.close(); saveCard({ ...cards.get(S.cur.c), z: 1 }); S.undo = []; take(); render(true); voiceIt(); toast(T`이 카드를 쉬게 했습니다`); },
   span: v => { V.span = v; V.off = 0; render(); }, off: v => { V.off = Math.max(0, (V.off || 0) + +v); render(); }, allDecks: () => { V.allDecks = 1; render(); },
-  story: () => { ST = { k: 'day', off: 0, dark: 0, seed: 1 }; storySheet(); }, stKind: v => { ST.k = v; ST.off = 0; storySheet(); }, stTone: v => { ST.dark = +v; storySheet(); }, stOff: v => { if (locked() && ST.off + +v > 0) return shopSheet(T`지난 기록의 이미지는 전체 이용권으로 만들 수 있습니다. 이번 달과 올해는 무료입니다.`); ST.off = Math.max(0, ST.off + +v); storySheet(); }, stMix: () => { ST.seed++; storySheet(); }, stSave: () => ST.png && download(ST.file, ST.png, 'image/png'),
+  story: () => { ST = { k: 'day', off: 0, dark: 0, seed: 1 }; storySheet(); }, stKind: v => { ST.k = v; ST.off = 0; storySheet(); }, stTone: v => { ST.dark = +v; storySheet(); }, stOff: v => { if (locked() && ST.off + +v > 0) return shopSheet(T`지난 기록의 이미지는 평생 이용권으로 만들 수 있습니다. 이번 달과 올해는 무료입니다.`); ST.off = Math.max(0, ST.off + +v); storySheet(); }, stMix: () => { ST.seed++; storySheet(); }, stSave: () => ST.png && download(ST.file, ST.png, 'image/png'),
   heat: v => { V.h = +v; render(); }, due: v => { V.b = +v; render(); },
   tryVoice: l => say(VOICE_TRY[l.split('-')[0]] || 'Hello', l),
   backup: async () => { const media = await allMedia(); download(T`단어장 백업 ${C.dayKey(Date.now())}.json`, JSON.stringify({ app: 'my-cards', v: 1, docs: Object.fromEntries(docs), media }), 'application/json'); },

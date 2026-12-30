@@ -221,20 +221,80 @@ def hangul():
     """글자|소리|일본어로 적은 소리|낱말|영어|중국어|일본어|갈래"""
     for f, b, j, e, *x, g in rows('hangul', 8):
         yield dict(f=f, e=e, r=rr(e), L={l: dict(b=b if l == 'en' else f'{b}（{j}）' if l == 'ja' else re.sub(', (as|like|sounds like) .*', '', b).replace('silent, -ng at the end', '不发音，收音为 -ng').replace(' with a puff of air', '（送气）').replace(' (tense)', '（紧音）').replace(', with round lips', '（圆唇）').replace(', lips spread', '（展唇）'), x=x[n], t=HT[g][n], **({'h': HH[g][n]} if g in HH else {})) for n, l in enumerate(LG)})
+# ---------- 외국어 화면. 자기 나라 말을 뺀 단어장의 뜻과 예문 번역은 tr/ 에 있다 ----------
+# tr/단어장.언어.txt: 단어|뜻|예문 뜻 1|2|3,  tr/fr-travel.txt: 단어|(뜻|예문 뜻|예문 뜻) 영·중·일
+# tr/kana.txt: 히라가나|영어 낱말|영어 낱말(가타카나)|중국어|중국어,  tr/fr-abc.txt: 글자|소리(영)|발음 기호|뜻(영)|뜻(중)|소리(일)|뜻(일)
+TAGS = {k: v.split('/') for k, v in (x.split('=') for x in """예약=Reservations/预订/予約;문서=Documents/文件/書類;회의=Meetings/会议/会議;서비스=Service/服务/サービス;채용=Hiring/招聘/採用;주문=Orders/订购/注文;경영=Management/经营/経営;시설=Facilities/设施/施設
+공항=Airport/机场/空港;돈=Money/钱/お金;숙소=Hotel/住宿/宿泊;식당=Food/餐厅/食事;교통=Transport/交通/交通;길=Directions/问路/道案内;길찾기=Directions/问路/道案内;관광=Sightseeing/观光/観光;쇼핑=Shopping/购物/買い物;긴급=Emergency/紧急情况/緊急;바로쓰는말=Useful phrases/常用句/すぐ使える表現;인사=Greetings/问候/あいさつ
+자주쓰는말=Common words/常用词/よく使う言葉;생각=Thinking/想法/考え;기분=Feelings/心情/気持ち;하루=Daily routine/日常/一日;집=Home/家/家;행동=Actions/动作/行動;약속=Plans/约会/約束;날씨·몸=Weather and body/天气和身体/天気と体;시간=Time/时间/時間;사람=People/人/人;일과약속=Work and plans/工作和约会/仕事と約束;몸과날씨=Body and weather/身体和天气/体と天気
+기본글자=Basic characters/基本字/基本の文字;탁음=Voiced sounds/浊音/濁音;요음=Combined sounds/拗音/拗音;알파벳=Alphabet/字母/アルファベット;부호=Accent marks/符号/記号;모음묶음=Vowel groups/元音组合/母音の組み合わせ;콧소리=Nasal sounds/鼻音/鼻に抜ける音;자음묶음=Consonant groups/辅音组合/子音の組み合わせ""".replace('\n', ';').split(';'))}
+TAGS.update({'모음 묶음': TAGS['모음묶음'], '자음 묶음': TAGS['자음묶음']})
+WORD = {k: v.split('/') for k, v in (x.split('=') for x in """동사=verb/动词/動詞;명사=noun/名词/名詞;형용사=adjective/形容词/形容詞;부사=adverb/副词/副詞;표현=phrase/常用语/表現;남성 명사=masculine noun/阳性名词/男性名詞;여성 명사=feminine noun/阴性名词/女性名詞;접속사=conjunction/连词/接続詞
+3인칭 단수=He, she, it/第三人称单数/三人称単数;과거형=Past/过去式/過去形;과거분사=Past participle/过去分词/過去分詞;진행형=-ing/进行式/進行形;미래형=Future/将来时/未来形;복수형=Plural/复数/複数形;비교급=Comparative/比较级/比較級;최상급=Superlative/最高级/最上級;부정형=Negative/否定形/否定形;부사형=Adverb form/副词形/副詞形;여성형=Feminine/阴性/女性形;다른 꼴=Other form/其他形式/ほかの形
+나 (je)=I (je)/我（je）/私 (je);당신 (vous)=You (vous)/您（vous）/あなた (vous);우리 (on)=We (on)/我们（on）/私たち (on);ます형=ます form/ます形/ます形;て형=て form/て形/て形;ない형=ない form/ない形/ない形;비슷=Similar/近义/類義;반대=Opposite/反义/反対""".replace('\n', ';').split(';'))}
+HAN = re.compile('[가-힣]')
+def abroad(id, cards):
+    """카드마다 L[언어]를 붙인다. 한국어로 적은 쓰는 상황과 도움말은 넣지 않고, 함께 쓰는 말은 한국어 풀이를 뺀다."""
+    cards = list(cards); T = {}
+    if id in ('kana-hira', 'kana-kata'):
+        k = id == 'kana-kata'; src = open('kana.txt', encoding='utf-8').read().splitlines(); own = rows('tr/kana', 5); assert [l.split('|')[0] for l in src] == [l[0] for l in own]
+        for c, l, m in zip(cards, src, own):
+            r = l.split('|')
+            for n, g in enumerate(('en', 'zh')): T[c['f'], g] = dict(b=r[3], x=m[1 + 2 * n + k], h=(('Hiragana: ', '平假名：')[n] if k else ('Katakana: ', '片假名：')[n]) + r[1 - k])
+            assert all(bool(m[1 + 2 * n + k]) == bool(c['e']) for n in (0, 1)), l
+    elif id == 'fr-abc':
+        for f, e, ipa, xe, xz, j, xj in rows('tr/fr-abc', 7): T[f, 'en'], T[f, 'zh'], T[f, 'ja'] = dict(b=e, x=xe), dict(b=f'/{ipa}/', x=xz), dict(b=j, x=xj)
+    elif id == 'fr-travel':
+        for r in rows('tr/fr-travel', 10):
+            for n, g in enumerate(LG): T[r[0], g] = dict(b=r[1 + 3 * n], x='\n'.join(r[2 + 3 * n:4 + 3 * n]))
+    else:
+        for g in LG:
+            if os.path.exists(f'tr/{id}.{g}.txt'):
+                for r in rows(f'tr/{id}.{g}', 5): T[r[0], g] = dict(b=r[1], x='\n'.join(r[2:]))
+    langs = {g for _, g in T}; assert len(T) == len(cards) * len(langs), (id, len(T))
+    for c in cards:
+        L = {}
+        for n, g in enumerate(LG):
+            if g not in langs: continue
+            o = T[c['f'], g]; assert o['b'] and (o['x'].count('\n') == c['e'].count('\n')), (id, c['f'], g)
+            if c.get('o'): o['o'] = WORD[c['o']][n]
+            if c.get('t'): o['t'] = TAGS[c['t']][n]
+            if c.get('v'): o['v'] = ' | '.join(f"{WORD[a][n]}: {re.sub(' ?[(][^)]*[가-힣][^)]*[)]', '', b)}" for a, b in (z.split(': ', 1) for z in c['v'].split(' | ')))
+            if c.get('y'): o['y'] = ' / '.join(z for z in (re.sub('^(비슷|반대) ', lambda m: WORD[m[1]][n] + ' ', z) for z in c['y'].split(' / ')) if not HAN.search(z))
+            if id == 'fr-travel': o['p'] = '/' + c['p'].split(' /')[1]
+            elif c.get('p'): o['p'] = c['p']
+            if c.get('k'): o['k'] = re.sub(r' ?\S*[가-힣].*', '', c['k']); assert o['k'], c['k']
+            if c.get('r') and not HAN.search(c['r']): o['r'] = c['r']
+            assert not HAN.search(json.dumps(o, ensure_ascii=False)), (id, c['f'], g, o)
+            L[g] = {k: v for k, v in o.items() if v}
+        c['L'] = L
+    return cards
 # ---------- 처음 안내와 글자표 ----------
 INTRO = json.load(open('intro.json', encoding='utf-8'))
+say4 = lambda ko, en, zh, ja='': dict(ko=ko, en=en, zh=zh, **({'ja': ja} if ja else {}))
 def kchart(k):
-    R = [l.split('|') for l in open('kana.txt', encoding='utf-8').read().splitlines()]; c = [[r[k], r[2].split(' ')[0]] for r in R]
+    R = [l.split('|') for l in open('kana.txt', encoding='utf-8').read().splitlines()]; c = [[r[k], say4(r[2].split(' ')[0], r[3], r[3])] for r in R]
     a = c[:35] + [c[35], 0, c[36], 0, c[37]] + c[38:43] + [c[43], 0, 0, 0, c[44], c[45]]
-    return [dict(t='기본 글자', n=5, s='맨 왼쪽 줄을 위에서 아래로 ‘아카사타나 하마야라와’로 외우면, 나머지는 옆으로 ‘아이우에오’만 붙이면 됩니다.', c=a), dict(t='탁음', n=5, s='점 두 개(゛)나 동그라미(゜)를 붙이면 소리가 바뀝니다.', c=c[46:71]), dict(t='요음', n=3, s='い단 글자 뒤에 작은 ゃ, ゅ, ょ를 붙여 한 소리로 읽습니다.', c=c[71:])]
+    return [dict(t=say4('기본 글자', 'Basic characters', '基本字'), n=5, s=say4('맨 왼쪽 줄을 위에서 아래로 ‘아카사타나 하마야라와’로 외우면, 나머지는 옆으로 ‘아이우에오’만 붙이면 됩니다.', 'Learn the first column from top to bottom, then read across: a, i, u, e, o.', '先从上到下记住最左边一列，再横着读 a、i、u、e、o。'), c=a), dict(t=say4('탁음', 'Voiced sounds', '浊音'), n=5, s=say4('점 두 개(゛)나 동그라미(゜)를 붙이면 소리가 바뀝니다.', 'Two dots (゛) or a small circle (゜) change the sound.', '加上两点（゛）或圆圈（゜），读音就会改变。'), c=c[46:71]), dict(t=say4('요음', 'Combined sounds', '拗音'), n=3, s=say4('い단 글자 뒤에 작은 ゃ, ゅ, ょ를 붙여 한 소리로 읽습니다.', 'A small ゃ, ゅ or ょ after a character from the i column makes one sound.', '在い段字后面加上小写的 ゃ、ゅ、ょ，合读成一个音。'), c=c[71:])]
 def frchart():
-    R = rows('fr-abc', 7); return [dict(t=t, n=n, c=[[r[0], r[1] if t == '부호' else r[1].split(' (')[0]] for r in R if r[2] == t]) for t, n in (('알파벳', 5), ('부호', 4), ('모음 묶음', 3), ('콧소리', 3), ('자음 묶음', 3))]
+    R = rows('fr-abc', 7); X = {l[0]: l for l in rows('tr/fr-abc', 7)}; cut = lambda a: re.split('[ （]', a)[0]
+    return [dict(t=say4(t, *TAGS[t]), n=n, c=[[r[0], say4(r[1] if t == '부호' else r[1].split(' (')[0], cut(X[r[0]][1]), '/' + X[r[0]][2] + '/', cut(X[r[0]][5]))] for r in R if r[2] == t]) for t, n in (('알파벳', 5), ('부호', 4), ('모음 묶음', 3), ('콧소리', 3), ('자음 묶음', 3))]
 def hchart():
     R = rows('hangul', 8); tr = lambda a: dict(zip(('en', 'zh', 'ja'), a)); C5 = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'; V6 = 'ㅏㅓㅗㅜㅡㅣ'
     out = [dict(t=tr(HT[g]), n=5, c=[[r[0], re.split('[, ]', r[1])[0].replace('silent', '-')] for r in R if r[7] == g]) for g in 'vcatw']
     return out + [dict(t=dict(en='Consonant + vowel', zh='辅音 + 元音', ja='子音 + 母音'), n=6, c=[[x, rr(x)] for a in C5 for b in V6 for x in [chr(0xac00 + CHO.index(a) * 588 + JUNG.index(b) * 28)]])]
 CHART = {'kana-hira': kchart(0), 'kana-kata': kchart(1), 'fr-abc': frchart(), 'hangul': hchart()}
-NAMES = {'hangul': dict(en=('Korean Hangul', 'The 40 letters of the Korean alphabet. Start here'), zh=('韩语字母', '40 个韩文字母，初学者从这里开始'), ja=('韓国語の文字', '文字は40個。初めての方はここから')),
+NAMES = {'toeic': dict(zh=('托业高频动词', '题目中常见的动词及其变化形式'), ja=('TOEIC 頻出動詞', '問題によく出る動詞と活用形')),
+         'en-travel': dict(zh=('旅游英语', '机场、住宿、餐厅、问路、紧急情况'), ja=('旅行の英語', '空港、宿泊、食事、道案内、緊急')),
+         'en-daily': dict(zh=('日常英语', '每天的事、心情和聊天常用词'), ja=('日常の英語', '毎日のこと、気持ち、会話でよく使う言葉')),
+         'kana-hira': dict(en=('Japanese Hiragana', 'The basic script. Start here'), zh=('日语平假名', '最先要学的文字')),
+         'kana-kata': dict(en=('Japanese Katakana', 'For words from other languages. After hiragana'), zh=('日语片假名', '用来写外来语，学完平假名再学')),
+         'ja-travel': dict(en=('Japanese for Travel', 'Airport, transport, food, shopping, emergencies'), zh=('旅游日语', '机场、交通、餐厅、购物、紧急情况')),
+         'ja-daily': dict(en=('Everyday Japanese', 'Basic verbs, adjectives, and common words'), zh=('日常日语', '基础动词、形容词和常用词')),
+         'zh-travel': dict(en=('Chinese for Travel', 'Airport, transport, food, shopping, emergencies'), ja=('旅行の中国語', '空港、交通、食事、買い物、緊急')),
+         'fr-abc': dict(en=('French Alphabet', 'How to read letters, accents, and letter groups'), zh=('法语字母', '字母、符号和字母组合的读法'), ja=('フランス語の文字', 'アルファベット、記号、文字の組み合わせの読み方')),
+         'fr-travel': dict(en=('French for Travel', 'Greetings, transport, hotel, food, shopping, emergencies'), zh=('旅游法语', '问候、交通、住宿、餐厅、购物、紧急情况'), ja=('旅行のフランス語', 'あいさつ、交通、宿泊、食事、買い物、緊急')),
+         'hangul': dict(en=('Korean Hangul', 'The 40 letters of the Korean alphabet. Start here'), zh=('韩语字母', '40 个韩文字母，初学者从这里开始'), ja=('韓国語の文字', '文字は40個。初めての方はここから')),
          'ko-travel': dict(en=('Korean for Travel', 'Transport, directions, food, shopping, emergencies'), zh=('旅游韩语', '交通、问路、餐厅、购物、紧急情况'), ja=('旅行の韓国語', '交通、道案内、食事、買い物、緊急'))}
 PACKS = [
     ('toeic', '토익 빈출 동사', 'en-US', 'exam', '지문과 문제에 자주 나오는 동사와 활용형', en('toeic')),
@@ -253,7 +313,7 @@ PACKS = [
 ]
 # 앞 판에서 틀렸던 내용 {단어장: {단어: {칸: 옛 내용}}}. 사용자가 고치지 않은 칸만 '새 내용 받기'로 바뀐다
 WAS = json.load(open('was.json', encoding='utf-8'))
-out = [dict(id=i, name=n, lang=l, use=u, note=m, cards=[{k: v for k, v in c.items() if v} for c in cs], **({'names': NAMES[i]} if i in NAMES else {}), **({'was': WAS[i]} if i in WAS else {}), **({'intro': INTRO[i], 'chart': CHART[i]} if i in INTRO else {})) for i, n, l, u, m, cs in PACKS]
+out = [dict(id=i, name=n, lang=l, use=u, note=m, cards=[{k: v for k, v in c.items() if v} for c in (abroad(i, cs) if i in NAMES and l != 'ko-KR' else cs)], **({'names': NAMES[i]} if i in NAMES else {}), **({'was': WAS[i]} if i in WAS else {}), **({'intro': INTRO[i], 'chart': CHART[i]} if i in INTRO else {})) for i, n, l, u, m, cs in PACKS]
 with open('../packs.js', 'w', encoding='utf-8') as w:
     w.write('/* packs/build.py 가 만든 파일. 고치려면 packs/*.txt 를 고치고 다시 만든다. */\nwindow.PACKV = ' + str(VERSION) + ';\nwindow.PACKS = [\n' + ',\n'.join('{' + ', '.join(f'"{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in p.items() if k != 'cards') + ', "cards": [\n' + ',\n'.join(json.dumps(c, ensure_ascii=False) for c in p['cards']) + ']}' for p in out) + '];\n')
 print([(p['name'], len(p['cards'])) for p in out])
