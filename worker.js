@@ -2,7 +2,7 @@
 // 영화 검색은 영화진흥위원회 KOBIS 공식 API로 대신 물어봅니다. 포스터는 가져오지 않고 화면에서 직접 넣습니다.
 // 인증키는 이 파일에 적지 말고 Cloudflare 설정의 비밀 값에 넣으세요. 책: YES24_API_KEY, 영화: KOBIS_API_KEY
 // 한국어가 아닌 화면의 책 검색: GOOGLE_BOOKS_API_KEY (없으면 예스24로 검색합니다)
-const PAGE = 'https://raw.githubusercontent.com/leyloslog/-/claude/awesome-cray-xw9wqj/index.html';
+const PAGE = 'https://raw.githubusercontent.com/leyloslog/myseries/claude/awesome-cray-xw9wqj/index.html';
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 const toBook = b => ({
