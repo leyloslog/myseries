@@ -20,7 +20,7 @@ const Store = (() => {
   // 아이폰은 앱이 뒤에 있는 동안 저장소 연결을 끊는다. 끊겼으면 다시 잇고 한 번 더 한다
   let fix = null; const reopen = () => fix ||= openIDB().then(d => { if (d) idb = d; fix = null; });
   const tx = (s, mode, f) => once(s, mode, f).catch(async e => { if (e?.name === 'QuotaExceededError' || e?.name === 'DataCloneError') throw e; await reopen(); return once(s, mode, f); });
-  const once = (s, mode, f) => new Promise((res, rej) => { const t = idb.transaction(s, mode), q = f(t.objectStore(s)); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error); });
+  const once = (s, mode, f) => new Promise((res, rej) => { const t = idb.transaction(s, mode), q = f(t.objectStore(s)); t.oncomplete = () => res(q?.result); t.onerror = t.onabort = () => rej(t.error); if (mode === 'readwrite') t.commit?.(); }); // 쓰기는 바로 확정한다. 그러지 않으면 쓰자마자 닫을 때 마지막 필기가 사라진다
   const L = native || {
     get: (s, k) => idb ? tx(s, 'readonly', o => o.get(k)) : Promise.resolve(mem[s].get(k)),
     set: (s, k, v) => idb ? tx(s, 'readwrite', o => o.put(v, k)) : Promise.resolve(void mem[s].set(k, v)),

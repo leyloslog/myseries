@@ -43,6 +43,19 @@ const Floats = (() => {
   // 휴대폰에서는 한 번에 하나만 펴 둔다. 나머지는 동그라미로 접힌다
   const alone = me => { if (NAR()) all.filter(q => q !== me && !q.small).forEach(q => q.min(true)); };
   addEventListener('resize', () => all.forEach(f => f.place()));
+  // 창 밖을 톡 누르면 동그라미로 접는다. 넘기거나 펜슬로 쓰는 동안, 글 칸이나 단추를 누를 때, 화면을 반씩 나눠 볼 때는 그대로 둔다
+  let tap = null; const open1 = () => all.filter(f => !f.small && !f.big && !f.half), BUSY = 'button,a,input,select,textarea,label,summary,[contenteditable],dialog,.menu,.fwin,.fball,#pop,#toast';
+  addEventListener('pointerdown', e => {
+    const t = e.target; if (tap || !e.isPrimary) return void (tap = null);
+    if (e.shut || e.button > 0 || e.pointerType === 'pen' || V.pending || !open1().length || !t.closest || t.closest(BUSY) && !t.closest('#items .main')) return;
+    tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), sc: t.closest('#sc') && V.tool !== 'hand' };
+  }, true);
+  addEventListener('pointercancel', () => { tap = null; }, true);
+  addEventListener('pointerup', e => {
+    const d = tap; tap = null; if (!d || e.pointerId !== d.id || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 500) return;
+    if (d.sc) { e.stopPropagation(); $('#sc').dispatchEvent(new PointerEvent('pointercancel', { pointerId: d.id, pointerType: e.pointerType, isPrimary: true, bubbles: true, clientX: d.x, clientY: d.y })); } // 접으려고 누른 자리에 필기가 남지 않게
+    open1().forEach(f => f.min(true));
+  }, true);
   /** 종이 위의 작은 카드(기출 타이머, 메트로놈). 잡아서 옮기고 자리를 기억한다. skip에 맞는 단추를 누르면 끌지 않는다 */
   function card(e, key, skip) {
     let pos = pref.get(key, null), d = null; const w = $('#vwrap');

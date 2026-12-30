@@ -688,7 +688,7 @@ const VM = new Map(); // 메모 요소
   function up(e) {
     touches.delete(e.pointerId);
     if (!G || e.pointerId !== G.id) return;
-    const g = G; G = null; clearTimeout(g.hold); if (e.type === 'pointercancel' && g.type === 'touch') { restoreErase(g); shown(g); clearLive(); return; }
+    const g = G; G = null; clearTimeout(g.hold); if (e.type === 'pointercancel' && g.type !== 'pen') { restoreErase(g); shown(g); clearLive(); return; }
     if (!g.act) { if (!g.moved && performance.now() - g.t < 500) { if (g.type === 'touch' && V.gest.dbl && !V.it.turn && up.t && performance.now() - up.t < 320 && Math.hypot(g.cx - up.x, g.cy - up.y) < 34) { up.t = 0; hidePop(); V.fitState().off ? V.fit() : zoomAt(V.z * 1.8, g.cx, g.cy); return; } Object.assign(up, { t: performance.now(), x: g.cx, y: g.cy }); tap(g, e); } return; }
     const p = g.p, t = g.tool;
     if (t === 'linkend') { if (!g.moved) endLink(p, g.x, g.y); }

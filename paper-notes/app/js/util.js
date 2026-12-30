@@ -110,10 +110,12 @@ function popover(at, kids, role) {
 }
 addEventListener('pointerdown', e => {
   if (!popEl || popEl.contains(e.target) || subEl?.contains(e.target) || isAt(e.target)) return;
-  closeMenu(); if (e.target.closest?.('#sc')) e.stopPropagation(); // 창을 닫으려고 누른 자리에 점이 찍히지 않게
+  e.shut = true; closeMenu(); if (e.target.closest?.('#sc')) e.stopPropagation(); // 창을 닫으려고 누른 자리에 점이 찍히지 않게
 }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { closeMenu(); e.stopPropagation(); } }, true);
 addEventListener('resize', closeMenu);
+// 굴리면 닫는다. 목록이 길어 그 안에서 굴릴 것이 있을 때만 그대로 둔다
+addEventListener('wheel', e => { if (!popEl) return; const m = e.target.closest?.('.menu'); if (!m || m.scrollHeight <= m.clientHeight + 1) closeMenu(); }, { capture: true, passive: true });
 const rows = items => items.filter(Boolean).filter((i, k) => k || i !== '-').map(i => i === '-' ? h('hr') : i instanceof Node ? i : i.sub ?
   h('button', { type: 'button', role: 'menuitem', class: 'more', 'aria-haspopup': 'true', 'aria-expanded': 'false', onclick: e => submenu(e.currentTarget, i.sub) }, h('span', {}, i.label), icon('chev')) :
   h('button', { type: 'button', role: 'menuitem', onclick: () => { closeMenu(); i.do(); } }, i.on != null ? h('b', { class: 'tick' }, i.on ? '✓' : '') : null, i.label));
