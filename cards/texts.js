@@ -52,7 +52,7 @@ ${word ? `- 단어: 사전에 실린 기본형. 표현이면 표현 그대로.
 - 품사: 동사, 명사, 형용사, 표현처럼 한국어로.
 - 발음: ${read}.
 - 예문1·2·3: 그 단어가 꼭 들어간 자연스러운 문장 세 개. 서로 다른 상황으로 쓰고, 동사는 시제나 꼴도 서로 다르게 쓴다. 단어의 뜻이 문맥에서 드러나고 너무 길지 않게(15단어 안팎).
-- 예문뜻1·2·3: 같은 번호 예문의 자연스러운 한국어 번역.${{ ja: `\n- 예문발음1·2·3: 같은 번호 예문을 처음부터 끝까지 히라가나로 말마디마다 띄어 쓴다. 예: これは いくらですか。`, zh: `\n- 예문발음1·2·3: 같은 번호 예문을 처음부터 끝까지 성조 부호를 붙인 병음으로 낱말마다 띄어 쓴다. 예: Zhège duōshǎo qián?` }[(/일본/.test(l) ? 'ja' : /중국/.test(l) ? 'zh' : '')] || ''}
+- 예문뜻1·2·3: 같은 번호 예문의 자연스러운 한국어 번역.${{ ja: `\n- 예문발음1·2·3: 같은 번호 예문을 처음부터 끝까지 히라가나로 말마디마다 띄어 쓴다. 예: これは いくらですか。`, zh: `\n- 예문발음1·2·3: 같은 번호 예문을 처음부터 끝까지 성조 부호를 붙인 병음으로 낱말마다 띄어 쓴다. 예: Zhège duōshao qián?` }[(/일본/.test(l) ? 'ja' : /중국/.test(l) ? 'zh' : '')] || ''}
 - 쓰는 상황: 누가 어디서 언제 주로 쓰는지, 말투가 격식 있는지 편한지 한두 문장으로. 예: 회사 메일과 공지에서 자주 쓰는 격식 있는 말. 친구 사이에는 get을 더 쓴다.
 - 활용형: '이름: 꼴'을 | 로 이어서 한 칸에 쓴다. ${FORMS}. 활용이 없는 말이나 표현이면 비운다.
 - 함께 쓰는 말: 실제로 자주 붙어 다니는 말 2~3개를 뜻과 함께. 예: submit a report 보고서를 제출하다
@@ -75,7 +75,7 @@ ${word ? `- 예문은 그 말을 모국어로 쓰는 사람이 실제로 할 만
 - 활용형은 사전에 있는 꼴만 쓴다. 불규칙한 꼴을 규칙대로 지어내지 않는다. 셀 수 없는 명사의 복수형이나 비교할 수 없는 형용사의 비교급은 쓰지 않는다.
 - 비슷한 말은 품사가 같고 이 뜻으로 바꿔 쓸 수 있는 것만 쓴다. 함께 쓰는 말은 실제로 굳어진 짝만 쓴다.
 - 어원이 확실하지 않으면 도움말에 쓰지 않는다. 다른 단어와의 차이나 문법 주의점으로 대신한다.` : `- 정의는 그 분야의 교과서에서 쓰는 뜻과 맞아야 한다. 연도, 이름, 숫자, 공식은 확실한 것만 쓴다.
-- 답을 읽고 질문의 답이 하나로 정해지는지 본다. 질문 안에 답을 흘리지 않는다.
+- 핵심 내용만 읽었을 때 떠오르는 용어가 하나로 정해지게 쓴다. 헷갈리는 점과 함께 볼 것에는 용어 이름이 나와도 된다.
 - 한국어 맞춤법과 띄어쓰기를 지킨다.`}
 - 출처 표시([1] 같은 것), 링크, ${word ? '별표나 샵 같은 꾸밈 기호' : '꾸밈 기호(핵심 내용의 핵심어에 붙이는 별표는 괜찮다)'}, '위와 같음', '이하 생략'을 칸에 넣지 않는다.
 
@@ -91,11 +91,11 @@ layover,"경유, 잠깐 머무름",명사,/ˈleɪoʊvər/,We have a three-hour l
 aisle seat,통로 쪽 자리,명사,/ˈaɪl siːt/,"Could I get an aisle seat, please?",통로 쪽 자리로 주시겠어요?,I always choose an aisle seat.,저는 언제나 통로 쪽 자리를 골라요.,The aisle seats were all taken.,통로 쪽 자리는 모두 찼어요.,항공권을 예약하거나 체크인하면서 자리를 고를 때.,복수형: aisle seats,,반대 window seat,aisle의 s는 소리 내지 않습니다.,💺,공항
 declare,"신고하다, 선언하다",동사,/dɪˈkler/,Do you have anything to declare?,신고할 물건이 있습니까?,She declared two bottles of wine.,그녀는 와인 두 병을 신고했다.,He is declaring the camera at customs.,그는 세관에서 카메라를 신고하고 있다.,"세관에서는 물건을 신고할 때, 뉴스에서는 공식적으로 선언할 때 쓰는 격식 있는 말.","3인칭 단수: declares | 과거형: declared | 과거분사: declared | 진행형: declaring | 미래형: will declare | 명사: declaration(신고서, 선언)",declare goods 물품을 신고하다,,세관에서 듣는 질문입니다. 없으면 Nothing to declare.,🛃,공항
 itinerary,여행 일정,명사,/aɪˈtɪnəreri/,Here is a copy of our itinerary.,여기 저희 일정표 사본이에요.,The itinerary changed at the last minute.,일정이 막판에 바뀌었다.,I will email you the itinerary tonight.,오늘 밤 일정표를 메일로 보내 드릴게요.,"여행사, 출장 메일, 입국 심사에서 쓴다. 편한 말로는 plan을 쓴다.",복수형: itineraries,a travel itinerary 여행 일정표,비슷 schedule,,🗓️,여행준비
-vacancy,빈방,명사,/ˈveɪkənsi/,Do you have any vacancies tonight?,오늘 밤 빈방이 있나요?,The sign said no vacancy.,간판에 빈방 없음이라고 적혀 있었다.,There were no vacancies in the whole town.,온 동네에 빈방이 하나도 없었다.,숙소에서 빈방을 물을 때. 회사에서는 빈 일자리를 뜻한다.,복수형: vacancies | 형용사: vacant(비어 있는),,반대 no vacancy 빈방 없음,'비어 있는'이라는 뜻의 vacant에서 온 말입니다.,🛏️,숙소
+vacancy,빈방,명사,/ˈveɪkənsi/,Do you have any vacancies tonight?,오늘 밤 빈방이 있나요?,The sign said no vacancy.,간판에 빈방 없음이라고 적혀 있었다.,There were no vacancies in the whole town.,온 동네에 빈방이 하나도 없었다.,숙소에서 빈방을 물을 때. 회사에서는 빈 일자리를 뜻한다.,복수형: vacancies | 형용사: vacant(비어 있는),,,'비어 있는'이라는 뜻의 vacant에서 온 말입니다.,🛏️,숙소
 complimentary,무료로 제공되는,형용사,/ˌkɑːmplɪˈmentəri/,Breakfast is complimentary.,아침 식사는 무료입니다.,We offer complimentary shuttle service.,저희는 무료 셔틀을 운행합니다.,The drinks were complimentary.,음료는 무료였다.,호텔과 항공사 안내문에서 쓰는 격식 있는 말. 일상에서는 free라고 한다.,명사: compliment(칭찬),complimentary breakfast 무료 아침 식사,비슷 free,complementary(서로 보완하는)와 철자가 다릅니다.,🎁,숙소
 deposit,보증금,명사,/dɪˈpɑːzɪt/,The deposit will be refunded at checkout.,보증금은 체크아웃할 때 돌려드립니다.,We paid a deposit last week.,지난주에 보증금을 냈다.,You will lose your deposit if you cancel.,취소하면 보증금을 돌려받지 못합니다.,"호텔 체크인, 렌터카, 집을 빌릴 때. 은행에서는 입금을 뜻한다.",복수형: deposits | 동사 과거형: deposited(입금했다),pay a deposit 보증금을 내다,,,💰,숙소
 receipt,영수증,명사,/rɪˈsiːt/,"Can I have a receipt, please?",영수증 주시겠어요?,She kept all the receipts.,그녀는 영수증을 모두 보관했다.,I will send the receipt by email.,영수증을 메일로 보내 드리겠습니다.,"가게에서 계산할 때, 회사에서 비용을 처리할 때.",복수형: receipts | 동사: receive(받다),keep the receipt 영수증을 보관하다,,p는 소리 내지 않습니다.,🧾,쇼핑
-refund,환불,명사,/ˈriːfʌnd/,I would like a refund.,환불받고 싶어요.,They refunded my ticket yesterday.,어제 표를 환불받았다.,The store will refund the full amount.,가게에서 전액을 환불해 줄 것이다.,물건을 돌려주거나 예약을 취소할 때.,복수형: refunds | 동사 과거형: refunded | 형용사: refundable(환불되는),get a refund 환불받다,,물건을 바꾸는 것은 exchange입니다.,💸,쇼핑
+refund,환불,명사,/ˈriːfʌnd/,I would like a refund.,환불받고 싶어요.,I got a full refund yesterday.,어제 전액 환불을 받았다.,The refund will take three days.,환불은 사흘 걸릴 것이다.,물건을 돌려주거나 예약을 취소할 때.,복수형: refunds | 동사 과거형: refunded | 형용사: refundable(환불되는),get a refund 환불받다,,물건을 바꾸는 것은 exchange입니다.,💸,쇼핑
 allergic,알레르기가 있는,형용사,/əˈlɜːrdʒɪk/,I am allergic to peanuts.,저는 땅콩 알레르기가 있어요.,He was allergic to the cat.,그는 고양이 알레르기가 있었다.,Are you allergic to any food?,알레르기가 있는 음식이 있나요?,식당에서 주문하거나 병원에서 말할 때.,명사: allergy(알레르기),be allergic to ~에 알레르기가 있다,,뒤에 to를 씁니다.,🥜,식당
 fare,교통 요금,명사,/fer/,How much is the bus fare?,버스 요금이 얼마예요?,Bus fares went up last month.,지난달에 버스 요금이 올랐다.,The taxi fare will be about ten dollars.,택시 요금은 10달러쯤 나올 거예요.,"버스, 택시, 비행기처럼 탈것에 내는 돈을 말할 때.",복수형: fares,bus fare 버스 요금,,fee는 서비스나 입장에 내는 돈입니다.,🚌,교통`,
 };
@@ -152,7 +152,7 @@ ${word ? `- Word: the dictionary form. If it is an expression, the expression as
 - Part of speech: in English, such as verb, noun, adjective, phrase.
 - Pronunciation: ${read}.
 - Example 1, 2, 3: three natural sentences that contain the word. Use different situations and, for verbs, different tenses or forms. The context should show the meaning, at about 15 words or fewer.
-- Example meaning 1, 2, 3: a natural English translation of the example with the same number.${{ ja: `\n- Example reading 1, 2, 3: the whole example with the same number in hiragana, with a space between phrases. Example: これは いくらですか。`, zh: `\n- Example reading 1, 2, 3: the whole example with the same number in pinyin with tone marks, with a space between words. Example: Zhège duōshǎo qián?` }[k] || ''}
+- Example meaning 1, 2, 3: a natural English translation of the example with the same number.${{ ja: `\n- Example reading 1, 2, 3: the whole example with the same number in hiragana, with a space between phrases. Example: これは いくらですか。`, zh: `\n- Example reading 1, 2, 3: the whole example with the same number in pinyin with tone marks, with a space between words. Example: Zhège duōshao qián?` }[k] || ''}
 - Usage: one or two sentences in English on who uses it, where and when, and whether it is formal or casual.
 - Forms: 'Name: form' joined with | in one cell. ${forms}. Leave empty for words or expressions without forms.
 - Collocations: 2 or 3 words it often goes with, with their meaning in English.
@@ -171,11 +171,11 @@ ${word ? `- Word: the dictionary form. If it is an expression, the expression as
 ${word ? `- Examples must be sentences a native speaker would really say, not word-for-word translations from English. Check articles, singular and plural, gender, agreement, prepositions or particles, tense and word order, sentence by sentence.
 - Use the word in the example with the part of speech and meaning you wrote. Example 1 shows the first meaning; show other meanings in Example 2 or 3. Keep the rest of the sentence easier than the word being learned.
 - Example meanings keep the subject, tense and any negation of the example. Leave nothing out, add nothing, and write correct English.
-- The pronunciation is that of the part of speech you wrote (watch out for words whose stress or sound changes with it). Do not spell sounds out in English letters.
+- The pronunciation is that of the part of speech you wrote (watch out for words whose stress or sound changes with it). Use only the notation given above, never homemade English spellings.
 - Write only forms found in a dictionary. Do not build irregular forms by rule. No plurals for uncountable nouns, no comparatives for adjectives that cannot be compared.
 - Synonyms must be the same part of speech and able to replace the word in this meaning. Collocations must be fixed, real combinations.
 - If you are not sure of an origin, leave it out of the tip. Give a difference from another word or a grammar point instead.` : `- Definitions must agree with textbooks of the field. Write years, names, numbers and formulas only when you are sure.
-- Check that each question has exactly one answer, and do not give the answer away in the question.
+- Write the key points so that they fit only one term. The term itself may appear in the other columns, but not in the key points.
 - Write correct English.`}
 - Never put citation marks such as [1], links, ${word ? 'markdown symbols, ' : 'markdown symbols (except the asterisks around key words in Key points), '}'same as above' or 'and so on' into a field.
 
@@ -248,7 +248,7 @@ ${word ? `- 单词：词典收录的原形。如果是短语，照原样写。
 - 词性：用中文写，如动词、名词、形容词、短语。
 - 发音：${read}。
 - 例句1、2、3：三个包含该单词的自然句子。场景各不相同，动词还要使用不同的时态或形式。要能从上下文看出意思，不要太长（15 个词左右）。
-- 例句释义1、2、3：对应编号例句的自然中文翻译。${{ ja: `\n- 例句读音1、2、3：把对应编号的例句全部写成平假名，按词组空格。例：これは いくらですか。`, zh: `\n- 例句读音1、2、3：把对应编号的例句全部写成带声调的拼音，按词空格。例：Zhège duōshǎo qián?` }[k] || ''}
+- 例句释义1、2、3：对应编号例句的自然中文翻译。${{ ja: `\n- 例句读音1、2、3：把对应编号的例句全部写成平假名，按词组空格。例：これは いくらですか。`, zh: `\n- 例句读音1、2、3：把对应编号的例句全部写成带声调的拼音，按词空格。例：Zhège duōshao qián?` }[k] || ''}
 - 使用场景：用一两句话说明谁在哪里、什么时候常用，语气是正式还是随意。
 - 词形变化：把“名称: 形式”用 | 连接写在一格里。${forms}。没有变化的词或短语留空。
 - 常用搭配：2~3 个实际常用的搭配，并附意思。
@@ -271,7 +271,7 @@ ${word ? `- 例句必须是母语者真的会说的句子，不要写逐字翻�
 - 词形变化只写词典里有的形式。不规则变化不要按规则编造。不写不可数名词的复数，也不写不能比较的形容词的比较级。
 - 近义词只写词性相同、在这个意思上可以替换的词。常用搭配只写实际固定的搭配。
 - 词源没有把握时，不要写进提示，改写与其他词的区别或语法注意点。` : `- 定义要与该领域教科书的说法一致。年份、人名、数字、公式只写有把握的。
-- 检查每个问题的答案是否唯一，不要在问题里透露答案。
+- 要点要写到只对应一个术语。术语本身可以出现在其他列，但不要出现在要点里。
 - 中文要通顺，没有错别字。`}
 - 单元格里不要写 [1] 之类的引用标记、链接、${word ? '星号或井号等格式符号' : '格式符号（要点中关键词的星号除外）'}，也不要写“同上”“以下省略”。
 
@@ -292,7 +292,7 @@ vacancy¦空房¦名词¦/ˈveɪkənsi/¦Do you have any vacancies tonight?¦今
 complimentary¦免费赠送的¦形容词¦/ˌkɑːmplɪˈmentəri/¦Breakfast is complimentary.¦早餐免费。¦We offer complimentary shuttle service.¦我们提供免费班车。¦The drinks were complimentary.¦饮料是免费的。¦酒店和航空公司的正式用语，平时说 free。¦名词: compliment(称赞)¦complimentary breakfast 免费早餐¦近 free¦注意与 complementary（互补的）拼写不同。¦🎁¦住宿
 deposit¦押金¦名词¦/dɪˈpɑːzɪt/¦The deposit will be refunded at checkout.¦押金会在退房时退还。¦We paid a deposit last week.¦我们上周付了押金。¦You will lose your deposit if you cancel.¦如果取消，押金不退。¦入住酒店、租车、租房时使用，在银行指存款。¦复数: deposits | 动词过去式: deposited(存入了)¦pay a deposit 付押金¦¦¦💰¦住宿
 receipt¦收据，小票¦名词¦/rɪˈsiːt/¦Can I have a receipt, please?¦可以给我小票吗？¦She kept all the receipts.¦她保留了所有收据。¦I will send the receipt by email.¦我会用邮件发送收据。¦在商店付款或公司报销时使用。¦复数: receipts | 动词: receive(收到)¦keep the receipt 保留收据¦¦p 不发音。¦🧾¦购物
-refund¦退款¦名词¦/ˈriːfʌnd/¦I would like a refund.¦我想退款。¦They refunded my ticket yesterday.¦他们昨天退了我的票款。¦The store will refund the full amount.¦商店会全额退款。¦退货或取消预订时使用。¦复数: refunds | 动词过去式: refunded | 形容词: refundable(可退款的)¦get a refund 得到退款¦¦换货是 exchange。¦💸¦购物
+refund¦退款¦名词¦/ˈriːfʌnd/¦I would like a refund.¦我想退款。¦I got a full refund yesterday.¦我昨天拿到了全额退款。¦The refund will take three days.¦退款需要三天。¦退货或取消预订时使用。¦复数: refunds | 动词过去式: refunded | 形容词: refundable(可退款的)¦get a refund 得到退款¦¦换货是 exchange。¦💸¦购物
 allergic¦过敏的¦形容词¦/əˈlɜːrdʒɪk/¦I am allergic to peanuts.¦我对花生过敏。¦He was allergic to the cat.¦他对那只猫过敏。¦Are you allergic to any food?¦您对什么食物过敏吗？¦在餐厅点餐或在医院说明情况时使用。¦名词: allergy(过敏)¦be allergic to 对……过敏¦¦后面接 to。¦🥜¦餐厅
 fare¦车费，票价¦名词¦/fer/¦How much is the bus fare?¦公交车费多少钱？¦Bus fares went up last month.¦上个月公交车费涨了。¦The taxi fare will be about ten dollars.¦出租车费大约十美元。¦指乘坐公交、出租车、飞机等交通工具的费用。¦复数: fares¦bus fare 公交车费¦¦fee 指服务费或入场费。¦🚌¦交通
 `);
@@ -346,13 +346,13 @@ ${word ? `- 単語：辞書に載っている基本形。表現なら表現の�
 - 品詞：動詞、名詞、形容詞、表現のように日本語で。
 - 発音：${read}。
 - 例文1・2・3：その単語が必ず入った自然な文を三つ。違う場面で書き、動詞は時制や形も変える。文脈から意味がわかり、長すぎないように（15語前後）。
-- 例文訳1・2・3：同じ番号の例文の自然な日本語訳。${{ ja: `\n- 例文読み1・2・3：同じ番号の例文を最初から最後までひらがなで、文節ごとに空けて書く。`, zh: `\n- 例文読み1・2・3：同じ番号の例文を最初から最後まで声調記号を付けたピンインで、単語ごとに空けて書く。例：Zhège duōshǎo qián?` }[k] || ''}
+- 例文訳1・2・3：同じ番号の例文の自然な日本語訳。${{ ja: `\n- 例文読み1・2・3：同じ番号の例文を最初から最後までひらがなで、文節ごとに空けて書く。`, zh: `\n- 例文読み1・2・3：同じ番号の例文を最初から最後まで声調記号を付けたピンインで、単語ごとに空けて書く。例：Zhège duōshao qián?` }[k] || ''}
 - 使う場面：だれがどこでいつよく使うか、丁寧かくだけた言い方かを一、二文で。
 - 活用形：「名前: 形」を | でつないで一つのセルに書く。${forms}。活用のない語や表現なら空ける。
 - よく使う組み合わせ：実際によく一緒に使う言葉を2〜3個、意味と一緒に。
 - 類義語：似た言葉と反対の言葉を1〜2個ずつ。例：類 hand in / 反 withdraw。適当なものがなければ空ける。
 - ヒント：覚えるのに本当に役立つことを一つだけ、一文で。語源、まぎらわしい単語との違い、文法上の注意から選ぶ。` : `- 用語：覚える名前を一つ。できごと、人物、制度、概念など、短く（20字以内）。いくつものことを一枚にまとめない。
-- 年：年や時代。例：1868年、1603~1605年在職、19世紀。年代のない分野や、確かでない場合は空ける。
+- 年：年や時代。例：1867年、1603~1605年在職、19世紀。年代のない分野や、確かでない場合は空ける。
 - ポイント：それだけで何のことか当てられる事実を2~4個、' / ' で区切って短く。試験で問われる重要語の前後にアスタリスクを二つずつ付ける。用語そのものはここに書かない。例：**徳川慶喜**が政権を朝廷に返す / 江戸幕府が終わる / 続いて**王政復古の大号令**が出る
 - 混同しやすい点：よく混同される用語との違いを一文で。なければ空ける。
 - 関連用語：一緒に覚える人物、書物、できごと、用語を2~3個。`}
@@ -365,11 +365,11 @@ ${word ? `- 単語：辞書に載っている基本形。表現なら表現の�
 ${word ? `- 例文は、その言葉を母語とする人が実際に言いそうな文にする。日本語をそのまま置き換えた不自然な文は書かない。冠詞、単数と複数、主語と動詞の一致、前置詞や助詞、時制、語順を一文ずつ確かめる。
 - 例文の中の単語は、書いた品詞と意味で使う。例文1は最初の意味で使い、ほかの意味は例文2か3で見せる。例文の残りの言葉は、覚える単語よりやさしいものにする。
 - 例文訳は、例文の主語、時制、肯定と否定をそのまま生かす。足したり省いたりせず、正しい日本語で書く。一枚の中で文体を混ぜない。
-- 発音は、書いた品詞の発音にする（品詞で強勢や音が変わる単語に注意する）。カタカナで音を書かない。
+- 発音は、書いた品詞の発音にする（品詞で強勢や音が変わる単語に注意する）。${k === 'ko' ? '' : 'カタカナで音を書かない。'}
 - 活用形は辞書にある形だけを書く。不規則な形を規則どおりに作り上げない。数えられない名詞の複数形や、比べられない形容詞の比較級は書かない。
 - 類義語は、品詞が同じで、この意味で置き換えられるものだけを書く。よく使う組み合わせは、実際に決まった形で使うものだけを書く。
 - 語源が確かでなければヒントに書かない。ほかの単語との違いや文法上の注意に替える。` : `- 定義は、その分野の教科書の意味と合わせる。年号、名前、数字、公式は確かなものだけを書く。
-- 質問の答えが一つに決まるかを確かめる。質問の中で答えを漏らさない。
+- ポイントは、当てはまる用語が一つに決まるように書く。用語そのものはほかの列に出てもよいが、ポイントには書かない。
 - 正しい日本語で書く。`}
 - [1] のような出典の印、リンク、${word ? 'アスタリスクなどの記号' : '記号（ポイントの重要語に付けるアスタリスクは除く）'}、「同上」「以下省略」をセルに入れない。
 
@@ -390,7 +390,7 @@ vacancy¦空室¦名詞¦/ˈveɪkənsi/¦Do you have any vacancies tonight?¦今
 complimentary¦無料で提供される¦形容詞¦/ˌkɑːmplɪˈmentəri/¦Breakfast is complimentary.¦朝食は無料です。¦We offer complimentary shuttle service.¦無料の送迎バスをご用意しています。¦The drinks were complimentary.¦飲み物は無料だった。¦ホテルや航空会社の案内で使うかたい言葉。ふだんは free という。¦名詞: compliment(ほめ言葉)¦complimentary breakfast 無料の朝食¦類 free¦complementary（補い合う）とはつづりが違います。¦🎁¦宿
 deposit¦保証金、預かり金¦名詞¦/dɪˈpɑːzɪt/¦The deposit will be refunded at checkout.¦保証金はチェックアウトのときにお返しします。¦We paid a deposit last week.¦先週、保証金を払いました。¦You will lose your deposit if you cancel.¦キャンセルすると保証金は戻りません。¦ホテルのチェックイン、レンタカー、部屋を借りるとき。銀行では預金を指す。¦複数形: deposits | 動詞の過去形: deposited(預けた)¦pay a deposit 保証金を払う¦¦¦💰¦宿
 receipt¦領収書、レシート¦名詞¦/rɪˈsiːt/¦Can I have a receipt, please?¦レシートをいただけますか？¦She kept all the receipts.¦彼女はレシートをすべて取っておいた。¦I will send the receipt by email.¦領収書をメールで送ります。¦店で会計するとき、会社で経費を処理するとき。¦複数形: receipts | 動詞: receive(受け取る)¦keep the receipt レシートを取っておく¦¦p は発音しません。¦🧾¦買い物
-refund¦返金¦名詞¦/ˈriːfʌnd/¦I would like a refund.¦返金をお願いします。¦They refunded my ticket yesterday.¦昨日、チケット代を返金してもらった。¦The store will refund the full amount.¦店が全額を返金します。¦品物を返すとき、予約を取り消すとき。¦複数形: refunds | 動詞の過去形: refunded | 形容詞: refundable(返金できる)¦get a refund 返金してもらう¦¦品物の交換は exchange です。¦💸¦買い物
+refund¦返金¦名詞¦/ˈriːfʌnd/¦I would like a refund.¦返金をお願いします。¦I got a full refund yesterday.¦昨日、全額の返金を受けた。¦The refund will take three days.¦返金には三日かかります。¦品物を返すとき、予約を取り消すとき。¦複数形: refunds | 動詞の過去形: refunded | 形容詞: refundable(返金できる)¦get a refund 返金してもらう¦¦品物の交換は exchange です。¦💸¦買い物
 allergic¦アレルギーがある¦形容詞¦/əˈlɜːrdʒɪk/¦I am allergic to peanuts.¦私はピーナッツアレルギーがあります。¦He was allergic to the cat.¦彼は猫アレルギーだった。¦Are you allergic to any food?¦食べ物のアレルギーはありますか？¦レストランで注文するとき、病院で話すとき。¦名詞: allergy(アレルギー)¦be allergic to 〜にアレルギーがある¦¦後ろに to を付けます。¦🥜¦レストラン
 fare¦運賃¦名詞¦/fer/¦How much is the bus fare?¦バスの運賃はいくらですか？¦Bus fares went up last month.¦先月、バスの運賃が上がった。¦The taxi fare will be about ten dollars.¦タクシー代は10ドルくらいでしょう。¦バス、タクシー、飛行機など乗り物に払うお金をいうとき。¦複数形: fares¦bus fare バスの運賃¦¦fee はサービスや入場に払うお金です。¦🚌¦交通
 `);

@@ -2,7 +2,7 @@
 영어 발음은 CMU 발음 사전, 중국어 병음은 pypinyin 에서 가져오고, 품사에 따라 달라지는 것은 아래에 직접 적는다."""
 import json, os, re, sys, cmudict, fugashi, jieba
 from pypinyin import pinyin, lazy_pinyin, Style
-VERSION = 2   # 내용을 고치면 올린다. 이미 추가한 단어장에 '새 내용 받기'가 나온다 (app.js 의 PACKV 와 같게)
+VERSION = 3   # 내용을 고치면 올린다. 이미 추가한 단어장에 '새 내용 받기'가 나온다 (app.js 의 PACKV 와 같게)
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 POS = {'명': '명사', '동': '동사', '형': '형용사', '부': '부사', '표현': '표현'}
 D = cmudict.dict()
@@ -131,6 +131,8 @@ def zh_read(s):
     out = re.sub(' +', ' ', out).strip()
     out = re.sub('(^|[.!?] )(\\w)', lambda m: m[1] + m[2].upper(), out)
     for x, y in ZH_FIX: out = out.replace(x, y)
+    # 一: 4성 앞에서는 yí, 나머지 앞에서는 yì. 세는 말과 함께 쓴 것만 고친다
+    out = re.sub(r'\b([Yy])ī ?(liàng|jiàn)\b', r'\1í \2', out); out = re.sub(r'\b([Yy])ī ?(wǎn|tiáo|pán|bēi|jīn|píng|jiā|zhāng|zhǒng)\b', r'\1ì \2', out)
     return out
 def zh(file):
     M = more(file)
@@ -159,7 +161,8 @@ def fr():
         v = ''
         if f in FRV: a = FRV[f].split(); v = f'나 (je): {a[0]} | 당신 (vous): {a[1]}' + (f' | 우리 (on): {a[2]}' if len(a) > 2 and f == 'aller' else f' | 다른 꼴: {a[2]}' if len(a) > 2 else '')
         elif f in FRF: v = f'여성형: {FRF[f]}'
-        elif o in '남여' and not f.endswith(('s', 'x', 'eau')) and ' ' not in f: v = f'복수형: {f}s' if f != 'hôpital' else '복수형: hôpitaux'
+        elif f == 'petit-déjeuner': v = '복수형: petits-déjeuners'
+        elif o in '남여' and f != 'argent' and not f.endswith(('s', 'x', 'eau')) and ' ' not in f: v = f'복수형: {f}s' if f != 'hôpital' else '복수형: hôpitaux'
         elif f == 'cadeau': v = '복수형: cadeaux'
         yield dict(f=f, b=b, o={'남': '남성 명사', '여': '여성 명사'}.get(o) or POS[o], p=f'{s} /{p}/', e=e1 + '\n' + e2, x=x1 + '\n' + x2, r=r1 + '\n' + r2, v=v, h=h, i=i, t=t.replace(' ', ''))
 # ---------- 한국어 (외국인용). 뜻은 화면 언어에 맞춰 L 에서 꺼낸다 ----------
@@ -170,7 +173,7 @@ SPLIT = {'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', '�
 STOP = {**dict.fromkeys('ㄱㅋㄲㄳㄺ', 'ㄱ'), **dict.fromkeys('ㄷㅌㅅㅆㅈㅊㅎ', 'ㄷ'), **dict.fromkeys('ㅂㅍㅄㄿ', 'ㅂ'), **dict.fromkeys('ㄹㄼㄽㄾㅀ', 'ㄹ'), **dict.fromkeys('ㅁㄻ', 'ㅁ'), **dict.fromkeys('ㄴㄵㄶ', 'ㄴ'), 'ㅇ': 'ㅇ', ' ': ' '}
 def rr(text):
     """소리 나는 대로 적는 로마자 표기(국립국어원 로마자 표기법)"""
-    text = text.replace('서울역', '서울력').replace('못 먹', '몬 먹')
+    text = text.replace('서울역', '서울력').replace('못 먹', '몬 먹').replace('2호선', '이호선')
     out = ''
     for w in re.split('([가-힣]+)', text):
         if not re.match('[가-힣]', w): out += w; continue
@@ -248,7 +251,9 @@ PACKS = [
     ('ko-travel', '여행 한국어', 'ko-KR', 'travel', '한국어를 배우는 외국인용. 뜻은 영어·중국어·일본어', kotravel()),
     ('history', '한국사 핵심 주제', 'ko-KR', 'exam', '한국사능력검정시험에 되풀이해 나오는 주제, 시대순', ko('history')),
 ]
-out = [dict(id=i, name=n, lang=l, use=u, note=m, cards=[{k: v for k, v in c.items() if v} for c in cs], **({'names': NAMES[i]} if i in NAMES else {}), **({'intro': INTRO[i], 'chart': CHART[i]} if i in INTRO else {})) for i, n, l, u, m, cs in PACKS]
+# 앞 판에서 틀렸던 내용 {단어장: {단어: {칸: 옛 내용}}}. 사용자가 고치지 않은 칸만 '새 내용 받기'로 바뀐다
+WAS = json.load(open('was.json', encoding='utf-8'))
+out = [dict(id=i, name=n, lang=l, use=u, note=m, cards=[{k: v for k, v in c.items() if v} for c in cs], **({'names': NAMES[i]} if i in NAMES else {}), **({'was': WAS[i]} if i in WAS else {}), **({'intro': INTRO[i], 'chart': CHART[i]} if i in INTRO else {})) for i, n, l, u, m, cs in PACKS]
 with open('../packs.js', 'w', encoding='utf-8') as w:
     w.write('/* packs/build.py 가 만든 파일. 고치려면 packs/*.txt 를 고치고 다시 만든다. */\nwindow.PACKV = ' + str(VERSION) + ';\nwindow.PACKS = [\n' + ',\n'.join('{' + ', '.join(f'"{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in p.items() if k != 'cards') + ', "cards": [\n' + ',\n'.join(json.dumps(c, ensure_ascii=False) for c in p['cards']) + ']}' for p in out) + '];\n')
 print([(p['name'], len(p['cards'])) for p in out])

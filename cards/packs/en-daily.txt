@@ -17,7 +17,7 @@ guess|동|추측하다, ~인 것 같다|I guess you're right.|네 말이 맞는 
 wonder|동|궁금해하다|I wonder where she went.|그녀가 어디 갔는지 궁금해.|I wonder if ~인지 궁금하다|생각
 suppose|동|~라고 생각하다|I suppose we can wait.|우리가 기다려도 될 것 같아.|be supposed to ~하기로 되어 있다|생각
 realize|동|깨닫다|I didn't realize it was so late.|이렇게 늦은 줄 몰랐어.|realize that ~을 깨닫다|생각
-remember|동|기억하다|Remember to lock the door.|문 잠그는 거 기억해.|remember to do ~할 것을 기억하다|생각
+remember|동|기억하다|Remember to lock the door.|문 잠그는 거 잊지 마.|remember to do ~할 것을 기억하다|생각
 forget|동|잊다|Don't forget your umbrella.|우산 잊지 마.|forget to do ~할 것을 잊다|생각
 decide|동|결정하다|I can't decide what to wear.|뭘 입을지 못 정하겠어.|decide to do ~하기로 하다|생각
 agree|동|동의하다|I totally agree with you.|네 말에 완전히 동의해.|agree with ~에 동의하다|생각

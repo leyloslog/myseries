@@ -24,8 +24,8 @@
 정류장|bus stop|公交车站|バス停|n|move|🚏|버스 정류장이 어디예요?|Where is the bus stop?|公交车站在哪里？|バス停はどこですか。|정류장에서 기다려요.|I'm waiting at the stop.|我在车站等。|バス停で待っています。
 표|ticket|票|切符|n|move|🎫|표 두 장 주세요.|Two tickets, please.|请给我两张票。|切符を二枚ください。|표는 어디서 사요?|Where do I buy a ticket?|在哪里买票？|切符はどこで買いますか。
 교통카드|transit card|交通卡|交通カード|n|move|💳|교통카드를 충전해 주세요.|Please top up my transit card.|请帮我给交通卡充值。|交通カードをチャージしてください。|교통카드로 탈 수 있어요.|You can ride with a transit card.|可以用交通卡乘车。|交通カードで乗れます。
-갈아타다|to transfer|换乘|乗り換える|v|move|🔄|어디서 갈아타요?|Where do I transfer?|在哪里换乘？|どこで乗り換えますか。|이 호선으로 갈아타세요.|Transfer to Line 2.|请换乘二号线。|二号線に乗り換えてください。
-내리다|to get off|下车|降りる|v|move|🚶|여기서 내려요.|I'm getting off here.|我在这里下车。|ここで降ります。|다음에 내리세요.|Get off at the next one.|请下一站下车。|次で降りてください。
+갈아타다|to transfer|换乘|乗り換える|v|move|🔄|어디서 갈아타요?|Where do I transfer?|在哪里换乘？|どこで乗り換えますか。|2호선으로 갈아타세요.|Transfer to Line 2.|请换乘二号线。|二号線に乗り換えてください。
+내리다|to get off|下车|降りる|v|move|🚶|여기서 내려요.|I'm getting off here.|我在这里下车。|ここで降ります。|다음에 내리세요.|Get off at the next one.|请在下一站下车。|次で降りてください。
 타다|to ride, to get on|乘坐|乗る|v|move|🚌|몇 번 버스를 타요?|Which bus do I take?|坐几路公交车？|何番のバスに乗りますか。|택시를 탔어요.|I took a taxi.|我坐了出租车。|タクシーに乗りました。
 어디|where|哪里|どこ|n|way|❓|화장실이 어디예요?|Where is the restroom?|洗手间在哪里？|トイレはどこですか。|어디 가세요?|Where are you going?|您去哪儿？|どちらへ行かれますか。
 여기|here|这里|ここ|n|way|📍|여기 세워 주세요.|Please stop here.|请在这里停车。|ここで止めてください。|여기 자리 있어요?|Is this seat taken?|这里有人吗？|ここ、空いていますか。
@@ -56,16 +56,16 @@
 밥|rice, meal|米饭，饭|ご飯|n|food|🍚|밥 먹었어요?|Have you eaten?|吃饭了吗？|ご飯食べましたか。|밥 한 공기 더 주세요.|One more bowl of rice, please.|请再来一碗米饭。|ご飯をもう一杯ください。
 고기|meat|肉|肉|n|food|🥩|고기를 못 먹어요.|I can't eat meat.|我不能吃肉。|肉が食べられません。|고기 이 인분 주세요.|Two servings of meat, please.|请来两份肉。|お肉を二人前ください。
 김치|kimchi|泡菜|キムチ|n|food|🥬|김치 더 주세요.|More kimchi, please.|请再给点泡菜。|キムチをもっとください。|이 김치는 안 매워요.|This kimchi isn't spicy.|这个泡菜不辣。|このキムチは辛くありません。
-커피|coffee|咖啡|コーヒー|n|food|☕|커피 한 잔 주세요.|One coffee, please.|请给我一杯咖啡。|コーヒーを一杯ください。|아이스 커피로 주세요.|Iced coffee, please.|我要冰咖啡。|アイスコーヒーにしてください。
+커피|coffee|咖啡|コーヒー|n|food|☕|커피 한 잔 주세요.|One coffee, please.|请给我一杯咖啡。|コーヒーを一杯ください。|아이스커피로 주세요.|Iced coffee, please.|我要冰咖啡。|アイスコーヒーにしてください。
 맥주|beer|啤酒|ビール|n|food|🍺|맥주 두 병 주세요.|Two bottles of beer, please.|请来两瓶啤酒。|ビールを二本ください。|시원한 맥주 있어요?|Do you have cold beer?|有冰啤酒吗？|冷たいビールはありますか。
 맛있다|to be delicious|好吃|おいしい|j|food|😋|정말 맛있어요.|It's really delicious.|真好吃。|本当においしいです。|맛있게 드세요.|Enjoy your meal.|请慢用。|おいしく召し上がれ。
 맵다|to be spicy|辣|辛い|j|food|🌶️|너무 매워요.|It's too spicy.|太辣了。|辛すぎます。|안 매운 음식 있어요?|Do you have anything not spicy?|有不辣的菜吗？|辛くない料理はありますか。
-맛|taste|味道|味|n|food|👅|어떤 맛이에요?|What does it taste like?|是什么味道？|どんな味ですか。|단 맛을 좋아해요.|I like sweet flavors.|我喜欢甜味。|甘い味が好きです。
+맛|taste|味道|味|n|food|👅|어떤 맛이에요?|What does it taste like?|是什么味道？|どんな味ですか。|이 맛을 좋아해요.|I like this flavor.|我喜欢这个味道。|この味が好きです。
 먹다|to eat|吃|食べる|v|food|🍜|이거 어떻게 먹어요?|How do I eat this?|这个怎么吃？|これはどうやって食べますか。|벌써 먹었어요.|I already ate.|我已经吃了。|もう食べました。
 마시다|to drink|喝|飲む|v|food|🥤|뭐 마시고 싶어요?|What would you like to drink?|想喝什么？|何を飲みますか。|차를 마셔요.|I drink tea.|我喝茶。|お茶を飲みます。
 배고프다|to be hungry|肚子饿|おなかがすく|j|food|😫|배고파요.|I'm hungry.|我饿了。|おなかがすきました。|배고프면 말해요.|Tell me if you're hungry.|饿了就告诉我。|おなかがすいたら言ってください。
 계산|payment, bill|结账|会計|n|food|🧾|계산해 주세요.|The bill, please.|请结账。|お会計お願いします。|계산은 어디서 해요?|Where do I pay?|在哪里结账？|会計はどこですか。
-포장|takeout, wrapping|打包，包装|持ち帰り、包装|n|food|🥡|포장해 주세요.|To go, please.|请帮我打包。|持ち帰りにしてください。|포장 되나요?|Can I get this to go?|可以打包吗？|持ち帰りできますか。
+포장|takeout, wrapping|打包，包装|持ち帰り、包装|n|food|🥡|포장해 주세요.|To go, please.|请帮我打包。|持ち帰りにしてください。|포장되나요?|Can I get this to go?|可以打包吗？|持ち帰りできますか。
 얼마|how much|多少钱|いくら|n|shop|💵|이거 얼마예요?|How much is this?|这个多少钱？|これはいくらですか。|모두 얼마예요?|How much is it in total?|一共多少钱？|全部でいくらですか。
 원|won|韩元|ウォン|n|shop|💴|만 원이에요.|It's ten thousand won.|一万韩元。|一万ウォンです。|천 원짜리 있어요?|Do you have a 1,000-won bill?|有一千韩元的纸币吗？|千ウォン札はありますか。
 돈|money|钱|お金|n|shop|💰|돈이 모자라요.|I don't have enough money.|钱不够。|お金が足りません。|돈을 찾고 싶어요.|I'd like to withdraw money.|我想取钱。|お金を下ろしたいです。
@@ -76,11 +76,11 @@
 싸다|to be cheap|便宜|安い|j|shop|🏷️|시장이 더 싸요.|The market is cheaper.|市场更便宜。|市場のほうが安いです。|더 싼 거 있어요?|Do you have a cheaper one?|有更便宜的吗？|もっと安いのはありますか。
 깎다|to give a discount|讲价，便宜点|値引きする|v|shop|✂️|좀 깎아 주세요.|Please give me a discount.|便宜一点吧。|少しまけてください。|천 원 깎아 드릴게요.|I'll take off 1,000 won.|给您便宜一千韩元。|千ウォンお引きします。
 크다|to be big|大|大きい|j|shop|🐘|너무 커요.|It's too big.|太大了。|大きすぎます。|더 큰 거 있어요?|Do you have a bigger one?|有更大的吗？|もっと大きいのはありますか。
-작다|to be small|小|小さい|j|shop|🐭|조금 작아요.|It's a little small.|有点小。|少し小さいです。|작은 거로 주세요.|The small one, please.|请给我小的。|小さいのをください。
+작다|to be small|小|小さい|j|shop|🐭|조금 작아요.|It's a little small.|有点小。|少し小さいです。|작은 걸로 주세요.|The small one, please.|请给我小的。|小さいのをください。
 입어 보다|to try on|试穿|試着する|v|shop|👕|입어 봐도 돼요?|Can I try it on?|可以试穿吗？|試着してもいいですか。|한번 입어 보세요.|Try it on.|您试穿一下吧。|一度着てみてください。
 시장|market|市场|市場|n|shop|🧺|시장에서 떡볶이를 먹었어요.|I ate tteokbokki at the market.|我在市场吃了炒年糕。|市場でトッポッキを食べました。|시장은 몇 시에 열어요?|What time does the market open?|市场几点开门？|市場は何時に開きますか。
 편의점|convenience store|便利店|コンビニ|n|shop|🏪|근처에 편의점 있어요?|Is there a convenience store nearby?|附近有便利店吗？|近くにコンビニはありますか。|편의점에서 물을 샀어요.|I bought water at a convenience store.|我在便利店买了水。|コンビニで水を買いました。
-선물|gift|礼物|プレゼント、お土産|n|shop|🎁|선물할 거예요.|It's a gift.|我要送人的。|プレゼント用です。|친구 선물을 사고 싶어요.|I want to buy a gift for a friend.|我想给朋友买礼物。|友だちへのお土産を買いたいです。
+선물|gift|礼物|プレゼント、お土産|n|shop|🎁|선물할 거예요.|It's a gift.|这是要送人的。|プレゼント用です。|친구 선물을 사고 싶어요.|I want to buy a gift for a friend.|我想给朋友买礼物。|友だちへのお土産を買いたいです。
 봉투|bag|袋子|袋|n|shop|🛍️|봉투 필요하세요?|Do you need a bag?|需要袋子吗？|袋はご利用ですか。|봉투 한 장 주세요.|One bag, please.|请给我一个袋子。|袋を一枚ください。
 사진|photo|照片|写真|n|see|📷|사진 좀 찍어 주세요.|Please take a photo for me.|请帮我拍张照。|写真を撮ってください。|여기서 사진 찍어도 돼요?|May I take photos here?|这里可以拍照吗？|ここで写真を撮ってもいいですか。
 박물관|museum|博物馆|博物館|n|see|🏛️|박물관은 월요일에 쉬어요.|The museum is closed on Mondays.|博物馆周一休息。|博物館は月曜日が休みです。|박물관에 가고 싶어요.|I want to go to the museum.|我想去博物馆。|博物館に行きたいです。

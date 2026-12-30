@@ -71,7 +71,7 @@ lost|We got lost on the way to the hotel.|우리는 호텔 가는 길에 길을 
 landmark|The bridge is the city's landmark.|그 다리는 그 도시의 명소이다.|Are there any landmarks near here?|이 근처에 눈에 띄는 건물이 있나요?|유명한 건물이나 길 찾기 표지를 말할 때.|||🗼
 sightseeing|Let's go sightseeing tomorrow.|내일 관광하러 가자.|I'm here for sightseeing.|관광하러 왔습니다.|입국 심사에서 온 목적을 답할 때도 쓴다.||go sightseeing으로 쓰고 to를 넣지 않는다.|📸
 admission|How much is admission?|입장료가 얼마예요?|Admission ends at five.|입장은 5시에 끝납니다.|박물관, 공원 매표소에서.|비슷 entrance fee||🎟️
-museum|Is the museum open on Mondays?|박물관은 월요일에 여나요?|We spent the morning at the museum.|우리는 아침을 박물관에서 보냈다.|관광할 때. 미술관도 art museum이라고 한다.||가운데 ze를 세게 읽는다.|🏛️
+museum|Is the museum open on Mondays?|박물관은 월요일에 여나요?|We spent the morning at the museum.|우리는 오전을 박물관에서 보냈다.|관광할 때. 미술관도 art museum이라고 한다.||가운데 se를 세게 읽는다. s는 z 소리이다.|🏛️
 souvenir|This is a souvenir from Paris.|이건 파리에서 산 기념품이야.|Where can I buy souvenirs?|기념품은 어디에서 살 수 있나요?|여행을 기억하려고 사는 물건.||남에게 주는 선물은 gift라고 해도 된다.|🎁
 guided tour|The guided tour takes two hours.|안내 관광은 두 시간 걸립니다.|Is there a guided tour in Korean?|한국어 안내 관광이 있나요?|박물관, 성에서 설명을 들으며 볼 때.|||🧑‍🏫
 brochure|Take a free brochure.|무료 안내 책자를 가져가세요.|The brochure has a map in it.|안내 책자 안에 지도가 있어요.|관광 안내소와 호텔 로비에서.|비슷 pamphlet||📖

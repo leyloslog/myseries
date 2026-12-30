@@ -615,7 +615,7 @@ screens.add = () => `<div class="ui-top"><h1 class="ui-title">${T`추가`}</h1><
   <p class="note" style="margin-top:6px">${T`그림과 소리도 넣으려면 ${`<b>${T`그림`}</b>, <b>${T`소리`}</b>`} 칸에 파일 이름(cat.jpg, cat.mp3)을 적고, 표와 그 파일들을 한꺼번에 고르거나 zip 하나로 묶어 넣으세요.`}</p></div>`;
 /* ---------- 기본 제공 단어장 ---------- */
 /** 뜻이 한국어라 한국어 화면에서만 보인다. */
-const PACKV = 2; // packs/build.py 의 VERSION 과 같게
+const PACKV = 3; // packs/build.py 의 VERSION 과 같게
 const oldPack = d => d && d.pk && (d.pv || 1) < PACKV;
 /** 글자 단어장을 처음 열면 무엇이고 왜 배우는지 한 번 알려 준다. */
 /** 기본 제공 단어장의 중국어 글을 번체 화면에서는 번체로 */
@@ -1435,7 +1435,13 @@ const act = {
     for (const n of packCards(p)) {
       const c = by.get(C.norm(C.bare(n.f)));
       if (!c) { if (p.id === 'history') made.push(n); continue; }
-      const q = patch(c, n), it = C.examples(c)[0], first = C.examples(n)[0];
+      // 앞 판에서 틀렸던 칸: 사용자가 고치지 않았을 때만 바꾼다. 예문·뜻·읽기는 줄이 맞도록 함께 바꾼다.
+      const fix = {}, wrong = (p.was || {})[n.f], src = p.cards.find(x => x.f === n.f);
+      if (wrong) for (const l of src.L ? Object.keys(src.L) : ['']) {
+        const now = l ? { ...src, ...han(src.L[l]) } : n, was = { ...now, ...wrong, ...(l ? han((wrong.L || {})[l] || {}) : {}) };
+        for (const g of [['e', 'x', 'r'], ...'bopkyhwv'].map(g => [].concat(g))) if (g.some(k => (was[k] || '') !== (now[k] || '')) && g.every(k => (c[k] || '') === (was[k] || ''))) for (const k of g) fix[k] = now[k] || '';
+      }
+      const q = { ...patch({ ...c, ...fix }, n), ...fix }, it = C.examples(c)[0], first = C.examples(n)[0];
       // 처음 받은 그대로인 예문은 통째로 새 것으로, 직접 고친 예문은 두고 모자란 것만 더한다.
       if (first && it && C.examples(c).length === 1 && it[0] === first[0]) Object.assign(q, { e: n.e, x: n.x, r: n.r || '' });
       if (n.v && c.v && c.v.split(' | ').every(f => n.v.includes(f))) q.v = n.v;
