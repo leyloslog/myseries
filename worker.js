@@ -17,15 +17,8 @@ const toBook = b => ({
   genre: (b.goodsSortNm || '').split('-').slice(1, 2).join('').trim(),
 });
 
-async function books(q, id, key) {
-  if (!q && !/^\d{1,12}$/.test(id)) return json({ items: [] });
-  if (!key) return json({ error: '예스24 인증키가 아직 등록되지 않았습니다' }, 503);
-  const isbn = q.replace(/[-\s]/g, '');
-  const path = id
-    ? '/v1/goods/itemDetail?' + new URLSearchParams({ searchType: 'ItemId', query: id, detail: 'Y' })
-    : /^97[89]\d{10}$/.test(isbn)
-    ? '/v1/goods/itemDetail?' + new URLSearchParams({ searchType: 'ISBN13', query: isbn, detail: 'Y' })
-    : '/v1/goods/itemList?' + new URLSearchParams({ query: q.slice(0, 80), category: 'BOOK', pageSize: '12', detail: 'Y' });
+// 예스24에 한 번 묻고, 책 목록이나 오류 응답을 돌려줍니다
+async function ask(path, key) {
   const res = await fetch('https://apis.yes24.com' + path, {
     headers: { 'X-Api-Key': key },
     cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 86400, '300-599': 0 } }, // 같은 책은 하루 동안 다시 묻지 않습니다
@@ -33,11 +26,32 @@ async function books(q, id, key) {
   if (res.status === 401 || res.status === 403) return json({ error: '예스24 인증키를 확인해 주세요' }, 502);
   if (res.status === 429) return json({ error: '검색 한도를 넘었습니다. 잠시 뒤 다시 시도해 주세요' }, 429);
   const body = await res.json().catch(() => null);
-  if (res.status === 404 || /^(SEARCH_001|GOODS_00\d)$/.test(body?.errorCode || '')) return json({ items: [] });
+  if (res.status === 404 || /^(SEARCH_001|GOODS_00\d)$/.test(body?.errorCode || '')) return [];
   if (!res.ok || !body?.success) return json({ error: '예스24가 응답하지 않습니다' }, 502);
   const d = body.data || {};
   const list = d.items || (Array.isArray(d.data) ? d.data : d.data ? [d.data] : d.itemId ? [d] : []);
-  return json({ items: list.filter(b => b.itemId).map(toBook) });
+  return list.filter(b => b.itemId).map(toBook);
+}
+
+async function books(q, id, key) {
+  if (!q && !/^\d{1,12}$/.test(id)) return json({ items: [] });
+  if (!key) return json({ error: '예스24 인증키가 아직 등록되지 않았습니다' }, 503);
+  const isbn = q.replace(/[-\s]/g, '');
+  const detail = (searchType, query) => '/v1/goods/itemDetail?' + new URLSearchParams({ searchType, query, detail: 'Y' });
+  const search = category => ask('/v1/goods/itemList?' + new URLSearchParams({ query: q.slice(0, 80), category, pageSize: '12', detail: 'Y' }), key);
+  const one = id ? detail('ItemId', id) : /^97[89]\d{10}$/.test(isbn) ? detail('ISBN13', isbn) : '';
+  if (one) { const r = await ask(one, key); return Array.isArray(r) ? json({ items: r }) : r; }
+  // 한글이 없는 검색어는 국내도서와 외국도서를 함께 찾아 번갈아 보여 주고, 한글 검색어는 국내도서에 없을 때만 외국도서를 찾습니다
+  let home, away = [];
+  if (/[가-힣]/.test(q)) {
+    home = await search('BOOK');
+    if (Array.isArray(home) && !home.length) away = await search('FOREIGN').catch(() => []);
+  } else [home, away] = await Promise.all([search('BOOK'), search('FOREIGN').catch(() => [])]);
+  if (!Array.isArray(away)) away = [];
+  if (!Array.isArray(home)) { if (!away.length) return home; home = []; }
+  const items = [], seen = new Set();
+  for (let i = 0; i < Math.max(home.length, away.length); i++) for (const b of [home[i], away[i]]) if (b && !seen.has(b.id)) { seen.add(b.id); items.push(b); }
+  return json({ items: items.slice(0, 20) });
 }
 
 // 구글 북스 분류를 책장에서 쓰는 장르 이름으로 바꿉니다
