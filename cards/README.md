@@ -89,12 +89,13 @@ node --test test/core.test.js
 PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & PART=4 node test/app.test.js & PART=5 node test/app.test.js & wait   # playwright 필요
 ```
 
-## 전체 이용권
+## 이용권
 
-- 비소모성 상품 하나, 상품 번호 `com.leylos.mywords.full`(`ios/MyCards/App.swift`의 `Shop`). App Store Connect에 같은 번호로 만든다. 가격은 거기서 정하고 앱은 받아서 보여 주기만 한다. 시작 5,500원, 후기가 쌓이면 7,700원.
-- 무료 한도는 `app.js`의 `FREE`: 직접 만든 단어장 5개, 유료 단어장은 앞 20장, 통계는 이번 주와 지난주. 외우기, 발음, AI, 가져오기, 백업은 막지 않는다. 이미 넣은 카드와 기록은 잠그지 않는다.
+- 모두 비소모성(한 번 사면 계속). 전체 이용권 `com.leylos.mywords.full` 5,500원(후기가 쌓이면 7,700원), 유료 단어장 하나 `com.leylos.mywords.pack.<번호>` 900원. 단어장 번호의 `-`는 `_`로 적는다(`ja-travel` → `pack.ja_travel`). 가격은 App Store Connect에서 정하고 앱은 받아서 보여 주기만 한다.
+- 무료 한도는 `app.js`의 `FREE`: 직접 만든 단어장 3개, 한 단어장에 50장, 무료 단어장 네 개, 통계는 이번 주와 지난주. 외우기, 발음, AI, 가져오기, 백업은 막지 않는다. 유료 단어장은 단어 다섯 개만 글로 보여 준다.
+- 환불이나 백업 되살리기로 한도를 넘으면 `shut()`이 넘은 단어장(나중에 만든 것부터)과 카드(나중에 넣은 것부터)를 잠근다. 지우지 않으며 다시 사면 열린다. 외우기, 찾기, 통계, 위젯은 `live()`만 쓴다.
 - claude.ai 웹판에는 상점이 없어 모두 열려 있다.
-- 한도를 바꾸면 `store/listing.py`의 '무료와 전체 이용권' 글도 고친다.
+- 유료 단어장을 더하면 `store/listing.py`의 `PACKS`와 App Store Connect에 상품을 더하고, 한도를 바꾸면 같은 파일의 '무료와 전체 이용권' 글도 고친다.
 
 ## 스토어 자료
 

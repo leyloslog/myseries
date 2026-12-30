@@ -92,8 +92,8 @@ final class CardsController: UIViewController {
         Task { [weak self] in
             for await result in StoreKit.Transaction.updates {
                 if case .verified(let t) = result { await t.finish() }
-                let owned = await Shop.owned()
-                self?.web.evaluateJavaScript("window.__shop && void __shop(\(owned))", completionHandler: nil)
+                let owned = await Shop.owned().map { "\"\($0)\"" }.joined(separator: ",")
+                self?.web.evaluateJavaScript("window.__shop && void __shop([\(owned)])", completionHandler: nil)
             }
         }
     }
@@ -165,8 +165,8 @@ extension CardsController: WKScriptMessageHandlerWithReply {
             Self.asked = nil
         case "save": export(m["name"] as? String ?? "cards.json", (m["data"] as? String).flatMap { Data(base64Encoded: $0) } ?? Data((m["text"] as? String ?? "").utf8), reply: reply)
         case "shop": Task { reply(await Shop.owned(), nil) }
-        case "price": Task { reply(await Shop.product()?.displayPrice ?? "", nil) }
-        case "buy": Task { reply(await Shop.buy(), nil) }
+        case "price": Task { reply(await Shop.prices(m["ids"] as? [String] ?? []), nil) }
+        case "buy": Task { reply(await Shop.buy(m["id"] as? String ?? ""), nil) }
         case "restore": Task { reply(await Shop.restore(), nil) }
         case "copy": UIPasteboard.general.string = m["text"] as? String; reply(true, nil)
         case "voices": reply(voices(), nil)
@@ -208,22 +208,39 @@ extension CardsController: WKNavigationDelegate, WKUIDelegate {
     #endif
 }
 
-/// 전체 이용권. 한 번 사면 계속 쓰는 상품(비소모성) 하나다. 샀는지는 애플이 기기에 남긴 영수증으로 확인한다.
+/// 한 번 사면 계속 쓰는 상품(비소모성). 화면에서는 전체 이용권을 full, 단어장 하나를 toeic, ja-travel처럼 부른다.
+/// 상품 번호에는 -를 쓸 수 없어 _로 바꾼다. 샀는지는 애플이 기기에 남긴 영수증으로 확인한다.
 @MainActor
 enum Shop {
-    static let id = "com.leylos.mywords.full"
+    private static let full = "com.leylos.mywords.full"
+    private static let pack = "com.leylos.mywords.pack."
 
-    static func product() async -> Product? { try? await Product.products(for: [id]).first }
+    static func product(_ name: String) -> String { name == "full" ? full : pack + name.replacingOccurrences(of: "-", with: "_") }
 
-    static func owned() async -> Bool {
-        for await result in StoreKit.Transaction.currentEntitlements {
-            if case .verified(let t) = result, t.productID == id, t.revocationDate == nil { return true }
-        }
-        return false
+    static func name(_ product: String) -> String? {
+        if product == full { return "full" }
+        return product.hasPrefix(pack) ? String(product.dropFirst(pack.count)).replacingOccurrences(of: "_", with: "-") : nil
     }
 
-    static func buy() async -> String {
-        guard let product = await product(), let result = try? await product.purchase() else { return "fail" }
+    static func prices(_ names: [String]) async -> [String: String] {
+        var out: [String: String] = [:]
+        for p in (try? await Product.products(for: names.map(product))) ?? [] {
+            if let n = name(p.id) { out[n] = p.displayPrice }
+        }
+        return out
+    }
+
+    static func owned() async -> [String] {
+        var out: [String] = []
+        for await result in StoreKit.Transaction.currentEntitlements {
+            if case .verified(let t) = result, t.revocationDate == nil, let n = name(t.productID) { out.append(n) }
+        }
+        return out
+    }
+
+    static func buy(_ name: String) async -> String {
+        guard let item = (try? await Product.products(for: [product(name)]))?.first,
+              let result = try? await item.purchase() else { return "fail" }
         switch result {
         case .success(.verified(let t)):
             await t.finish()
@@ -234,8 +251,7 @@ enum Shop {
         }
     }
 
-    static func restore() async -> Bool {
-        if await owned() { return true }
+    static func restore() async -> [String] {
         try? await AppStore.sync()
         return await owned()
     }

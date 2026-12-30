@@ -20,6 +20,7 @@ async function shoot(browser, lang, name) {
   await (await ctx.newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: d.inset, bottom: d.foot } });
   const V = [['ko-KR', 'Yuna'], ['en-US', 'Ava'], ['ja-JP', 'Kyoko'], ['zh-CN', 'Tingting'], ['zh-TW', 'Meijia'], ['fr-FR', 'Thomas'], ['es-ES', 'Mónica']].map(([lang, name]) => ({ lang, name, voiceURI: name }));
   await p.exposeFunction('__ask', m => {
+    if (m.op === 'shop') return ['full']; // 모두 열린 모습으로 찍는다
     if (m.op === 'speak') setTimeout(() => p.evaluate(id => { __spoke(id, 'start'); __spoke(id, 'end'); }, m.id).catch(() => 0), 30);
     return m.op === 'load' ? {} : m.op === 'voices' ? V : m.op === 'media' || m.op === 'opened' ? null : true;
   });

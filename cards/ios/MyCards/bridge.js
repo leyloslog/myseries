@@ -9,7 +9,7 @@
     media: async key => { const v = await ask({ op: 'media', key }); return v ? JSON.parse(v) : null; },
     widget: text => ask({ op: 'widget', text }),
     opened: () => ask({ op: 'opened' }),
-    shop: () => ask({ op: 'shop' }), price: () => ask({ op: 'price' }), buy: () => ask({ op: 'buy' }), restore: () => ask({ op: 'restore' }),
+    shop: () => ask({ op: 'shop' }), price: ids => ask({ op: 'price', ids }), buy: id => ask({ op: 'buy', id }), restore: () => ask({ op: 'restore' }),
     save: (name, text, data) => ask({ op: 'save', name, text, ...(data ? { data } : {}) }),
   };
   const mark = () => document.documentElement.classList.add('app');
