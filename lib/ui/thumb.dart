@@ -94,6 +94,8 @@ class PhotoTile extends StatelessWidget {
     this.onLongPress,
     this.caption,
     this.radius = 0,
+    this.thumb = 240,
+    this.tiny = false,
   });
 
   final PhotoItem item;
@@ -102,6 +104,12 @@ class PhotoTile extends StatelessWidget {
   final VoidCallback? onLongPress;
   final String? caption;
   final double radius;
+
+  /// 불러올 그림의 크기.
+  final int thumb;
+
+  /// 글자를 얹으면 사진을 가릴 만큼 작은 칸.
+  final bool tiny;
 
   static const _onPhoto = TextStyle(
     color: Colors.white,
@@ -128,7 +136,7 @@ class PhotoTile extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              PhotoThumb(item.id),
+              PhotoThumb(item.id, size: thumb),
               // 배경과 같은 색의 캡처가 묻히지 않게 한다.
               DecoratedBox(
                 decoration: BoxDecoration(
@@ -137,9 +145,9 @@ class PhotoTile extends StatelessWidget {
                 ),
               ),
               if (selected) ColoredBox(color: context.paper.withValues(alpha: 0.5)),
-              if (caption != null)
+              if (caption != null && !tiny)
                 Positioned(left: 6, bottom: 5, child: Text(caption!, style: _onPhoto)),
-              if (item.isVideo && !selecting)
+              if (item.isVideo && !selecting && !tiny)
                 Positioned(right: 6, bottom: 5, child: Text(_length, style: _onPhoto)),
               if (selecting)
                 Positioned(

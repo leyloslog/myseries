@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/lang.dart';
+import 'photo_grid.dart';
+import 'pinch.dart';
 import 'style.dart';
 
 /// 고르는 중에 손가락을 옆으로 끌면 지나간 사진이 이어서 선택된다(아이폰 사진 앱과 같은 방식).
@@ -13,12 +15,23 @@ import 'style.dart';
 /// 옆으로 끌기 시작한 뒤에는 위아래로 움직여 여러 줄을 한꺼번에 고르고, 화면 끝에 닿으면
 /// 목록이 저절로 넘어간다. 처음부터 위아래로 움직이면 그냥 넘기기다. 이미 고른 사진에서
 /// 시작하면 반대로 선택이 풀리고, 손가락을 되돌리면 지나온 만큼 원래대로 돌아간다.
+///
+/// 두 손가락으로 벌리거나 오므리면 사진 칸의 크기가 바뀐다.
 class DragSelect extends StatefulWidget {
-  const DragSelect({super.key, required this.ids, required this.enabled, required this.child});
+  const DragSelect({
+    super.key,
+    required this.ids,
+    required this.enabled,
+    this.library = false,
+    required this.child,
+  });
 
   /// 화면에 놓인 순서.
   final List<String> ids;
   final bool enabled;
+
+  /// 보관함인지. 칸 크기를 보관함과 그 밖의 화면에서 따로 정한다.
+  final bool library;
   final Widget child;
 
   @override
@@ -116,7 +129,12 @@ class _DragSelectState extends State<DragSelect> {
     HapticFeedback.selectionClick();
   }
 
-  int? _photoAt(Offset at) {
+  int? _photoAt(Offset at) => switch (_spotAt(at)) {
+    (_, final spot)? => _order[spot.id],
+    null => null,
+  };
+
+  (RenderObject, PhotoSpot)? _spotAt(Offset at) {
     final size = _box.size;
     final hit = BoxHitTestResult();
     _box.hitTest(
@@ -124,9 +142,97 @@ class _DragSelectState extends State<DragSelect> {
       position: Offset(at.dx.clamp(0, size.width - 1), at.dy.clamp(0, size.height - 1)),
     );
     for (final e in hit.path) {
-      if (e.target case RenderMetaData(metaData: PhotoSpot(:final id))) return _order[id];
+      if (e.target case final RenderMetaData box) {
+        if (box.metaData case final PhotoSpot spot) return (box, spot);
+      }
     }
     return null;
+  }
+
+  /// 벌리기 시작할 때 손가락 아래에 있던 사진과, 그 칸에서 손가락이 닿은 높이(0~1).
+  ({RenderSliverGrid grid, int index, double into})? _held;
+
+  SliverGridGeometry _cell(RenderSliverGrid grid, int index, [SliverGridDelegate? cells]) =>
+      (cells ?? grid.gridDelegate).getLayout(grid.constraints).getGeometryForChildIndex(index);
+
+  /// 칸 크기를 바꾼다. 처음 손가락 아래에 있던 사진이 그 높이에 남도록 목록을 옮긴다.
+  bool _resize(int by, Offset at) {
+    final m = ModelScope.read(context);
+    final columns = m.nextColumns(by, library: widget.library);
+    if (columns == null) return false;
+    final finger = _box.globalToLocal(at);
+    if (_findScroll(context as Element) case final scroll?) {
+      final down = scroll.axisDirection == AxisDirection.down;
+      final far = down ? finger.dy : _box.size.height - finger.dy;
+      if (_held case final held? when !held.grid.attached) _held = null;
+      _held ??= _hold(finger, scroll.pixels + far);
+      if (_held case (:final grid, :final index, :final into)) {
+        double goal(SliverGridGeometry g, [PhotoCells? cells]) =>
+            _lead(grid, cells) + g.scrollOffset + into * g.mainAxisExtent - far;
+        // 먼저 어림한 자리에 그리고, 앞쪽 묶음의 길이까지 바뀐 뒤 정확히 맞춘다.
+        final cells = PhotoCells(columns);
+        scroll.correctBy(goal(_cell(grid, index, cells), cells) - scroll.pixels);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !grid.attached || !scroll.hasContentDimensions) return;
+          scroll.jumpTo(
+            goal(_cell(grid, index)).clamp(scroll.minScrollExtent, scroll.maxScrollExtent),
+          );
+        });
+      }
+    }
+    return m.resizePhotos(by, library: widget.library);
+  }
+
+  ({RenderSliverGrid grid, int index, double into})? _hold(Offset finger, double from) {
+    final (box, spot) = _spotAt(finger) ?? (null, null);
+    RenderObject? up = box;
+    while (up != null && up is! RenderSliverGrid) {
+      up = up.parent;
+    }
+    if (up is! RenderSliverGrid) return null;
+    final cell = _cell(up, spot!.index);
+    final into = (from - _lead(up) - cell.scrollOffset) / cell.mainAxisExtent;
+    return (grid: up, index: spot.index, into: into);
+  }
+
+  /// 목록 처음부터 [grid]의 첫 사진까지의 길이. [cells]를 주면 앞쪽 격자가 그렇게 바뀐 뒤의 길이를 어림한다.
+  static double _lead(RenderSliver grid, [PhotoCells? cells]) {
+    var length = 0.0;
+    RenderObject child = grid;
+    while (true) {
+      final parent = child.parent;
+      if (parent is RenderSliver) {
+        length += parent.childScrollOffset(child) ?? 0;
+        child = parent;
+      } else if (parent is RenderViewport) {
+        for (
+          var s = parent.childBefore(child as RenderSliver);
+          s != null;
+          s = parent.childBefore(s)
+        ) {
+          length += s.geometry!.scrollExtent + (cells == null ? 0 : _growth(s, cells));
+        }
+        return length;
+      } else {
+        return length;
+      }
+    }
+  }
+
+  /// [sliver] 안의 격자가 [cells]로 바뀌며 길어지는 만큼(마지막 줄은 다 찼다고 본다).
+  static double _growth(RenderObject sliver, PhotoCells cells) {
+    if (sliver is! RenderSliverGrid) {
+      var sum = 0.0;
+      if (sliver is RenderSliver) sliver.visitChildren((c) => sum += _growth(c, cells));
+      return sum;
+    }
+    final now = sliver.gridDelegate, width = sliver.constraints.crossAxisExtent;
+    final long = sliver.geometry!.scrollExtent;
+    if (now is! PhotoCells || long == 0) return 0;
+    final across = PhotoCells.across(width, now.columns);
+    final cell = now.getLayout(sliver.constraints).getGeometryForChildIndex(0).mainAxisExtent;
+    final rows = ((long + PhotoCells.gap) / (cell + PhotoCells.gap)).round();
+    return cells.getLayout(sliver.constraints).computeMaxScrollOffset(rows * across) - long;
   }
 
   @override
@@ -146,7 +252,7 @@ class _DragSelectState extends State<DragSelect> {
             ..onCancel = _stop,
         ),
     },
-    child: widget.child,
+    child: Pinch(onStart: () => _held = null, onStep: _resize, child: widget.child),
   );
 }
 
@@ -160,9 +266,12 @@ class _Sideways extends HorizontalDragGestureRecognizer {
 
 /// 끌어서 고를 때 손가락 아래 사진을 알아보는 표시.
 class PhotoSpot {
-  const PhotoSpot(this.id);
+  const PhotoSpot(this.id, this.index);
 
   final String id;
+
+  /// 격자 안에서의 순서.
+  final int index;
 }
 
 /// 화면에 보이는 사진을 모두 고르거나 푼다.

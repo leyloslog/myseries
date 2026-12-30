@@ -196,6 +196,38 @@ class TidyModel extends ChangeNotifier {
     return _saveBook();
   }
 
+  int photoColumns({required bool library}) => library ? _book.libraryColumns : _book.photoColumns;
+
+  /// 사진 칸을 한 단계 키우거나(1) 줄인다(-1). 바꾼 뒤의 칸 수. 더 바꿀 수 없으면 null.
+  int? nextColumns(int by, {required bool library}) => AlbumBook.columnSteps.elementAtOrNull(
+    // 음수 자리는 없으므로 끝을 넘긴 자리로 보낸다.
+    switch (AlbumBook.columnSteps.indexOf(photoColumns(library: library)) - by) {
+      < 0 => AlbumBook.columnSteps.length,
+      final i => i,
+    },
+  );
+
+  bool resizePhotos(int by, {required bool library}) {
+    final columns = nextColumns(by, library: library);
+    if (columns == null) return false;
+    library ? _book.libraryColumns = columns : _book.photoColumns = columns;
+    notifyListeners();
+    _saveBook().ignore();
+    return true;
+  }
+
+  int get albumSize => _book.albumSize;
+  bool canResizeAlbums(int by) =>
+      _book.albumSize + by >= 0 && _book.albumSize + by < AlbumBook.albumSizes;
+
+  bool resizeAlbums(int by) {
+    if (!canResizeAlbums(by)) return false;
+    _book.albumSize += by;
+    notifyListeners();
+    _saveBook().ignore();
+    return true;
+  }
+
   Future<void> scan(ScanRange range) => _scan(pendingItems(range));
   Future<void> scanNew() => _scan(newItems);
 

@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'drag_select.dart';
@@ -12,7 +13,7 @@ class PhotoGrid extends StatelessWidget {
     super.key,
     this.selecting = false,
     this.showSize = false,
-    this.columns = 3,
+    this.library = false,
     this.pages,
   });
 
@@ -20,8 +21,8 @@ class PhotoGrid extends StatelessWidget {
   final bool selecting;
   final bool showSize;
 
-  /// 휴대폰 폭에서의 칸 수. 태블릿에서는 폭에 맞춰 늘어난다.
-  final int columns;
+  /// 보관함인지. 칸 크기를 보관함과 그 밖의 화면에서 따로 정한다.
+  final bool library;
 
   /// 크게 볼 때 옆으로 넘기는 순서. 없으면 [ids] 순서.
   final List<String>? pages;
@@ -29,13 +30,9 @@ class PhotoGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = ModelScope.of(context);
+    final columns = m.photoColumns(library: library);
     return SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        // 폭이 가장 넓은 휴대폰(약 440)에서도 칸 수가 유지되는 크기.
-        maxCrossAxisExtent: 440 / columns,
-        mainAxisSpacing: 2,
-        crossAxisSpacing: 2,
-      ),
+      gridDelegate: PhotoCells(columns),
       itemCount: ids.length,
       itemBuilder: (context, i) {
         final item = m.item(ids[i]);
@@ -43,9 +40,11 @@ class PhotoGrid extends StatelessWidget {
         void open() => PhotoScreen.open(context, item.id, pages ?? ids, selecting: selecting);
         return MetaData(
           key: ValueKey(item.id),
-          metaData: PhotoSpot(item.id),
+          metaData: PhotoSpot(item.id, i),
           child: PhotoTile(
             item: item,
+            thumb: columns < 3 ? 480 : 240,
+            tiny: columns > 5,
             selecting: selecting,
             selected: m.marked.contains(item.id),
             caption: showSize && m.bytesOf(item.id) > 0 ? size(m.bytesOf(item.id)) : null,
@@ -56,4 +55,28 @@ class PhotoGrid extends StatelessWidget {
       },
     );
   }
+}
+
+/// 정사각형 사진 칸. 휴대폰에서는 정한 수만큼, 태블릿에서는 폭에 맞춰 더 놓는다.
+class PhotoCells extends SliverGridDelegate {
+  const PhotoCells(this.columns);
+
+  final int columns;
+
+  static const gap = 2.0;
+
+  /// [width]에 놓는 칸 수.
+  static int across(double width, int columns) =>
+      width <= 500 ? columns : (width / (440 / columns + gap)).ceil();
+
+  @override
+  SliverGridLayout getLayout(SliverConstraints constraints) =>
+      SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: across(constraints.crossAxisExtent, columns),
+        mainAxisSpacing: gap,
+        crossAxisSpacing: gap,
+      ).getLayout(constraints);
+
+  @override
+  bool shouldRelayout(PhotoCells old) => old.columns != columns;
 }

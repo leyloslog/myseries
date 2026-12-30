@@ -675,6 +675,37 @@ class MenuRow extends StatelessWidget {
   );
 }
 
+/// 메뉴 안에서 크기를 한 단계씩 바꾸는 줄. 더 바꿀 수 없는 쪽은 흐려진다.
+class SizeRow extends StatelessWidget {
+  const SizeRow(this.title, {super.key, required this.smaller, required this.bigger});
+
+  final String title;
+  final VoidCallback? smaller, bigger;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(String icon, String label, VoidCallback? onTap) => IconButton(
+      tooltip: '$title $label',
+      padding: EdgeInsets.zero,
+      constraints: BoxConstraints.tightFor(width: 40, height: context.wide ? 44 : 38),
+      style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+      onPressed: onTap,
+      icon: LineIcon(icon, size: context.icon),
+    );
+    return Padding(
+      padding: EdgeInsets.only(left: context.wide ? 14 : 12),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: context.type(13, 15, FontWeight.w500))),
+          const SizedBox(width: 12),
+          button(Ic.minus, tr('작게'), smaller),
+          button(Ic.plus, tr('크게'), bigger),
+        ],
+      ),
+    );
+  }
+}
+
 /// 묻는 창. 단추는 오른쪽 아래에 놓는다.
 class AskWindow extends StatelessWidget {
   const AskWindow({super.key, required this.title, required this.child, required this.actions});

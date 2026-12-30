@@ -17,6 +17,8 @@ abstract final class Ic {
   static const more = '${_ring}M8.4 12h.01M12 12h.01M15.6 12h.01';
   static const clock = '${_ring}M12 8v4.3l3 1.8';
   static const check = 'M5 12.5l4.5 4.5L19 7.5';
+  static const minus = 'M6 12h12';
+  static const plus = 'M6 12h12M12 6v12';
   static const close = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
   static const back = 'M14.5 5l-7 7 7 7';
   static const next = 'M9.5 5l7 7-7 7';

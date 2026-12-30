@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSwitch;
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +16,7 @@ import 'history_screen.dart';
 import 'junk_screen.dart';
 import 'large_screen.dart';
 import 'make_albums_screen.dart';
+import 'pinch.dart';
 import 'scan.dart';
 import 'style.dart';
 import 'swipe_screen.dart';
@@ -170,7 +173,7 @@ class _TidyTabState extends State<TidyTab> {
     // 목록이 상태 표시줄 아래에서 시작해야, 넘기는 내용이 시계나 다이내믹 아일랜드와 겹치지 않는다.
     return Padding(
       padding: EdgeInsets.only(top: inset.top),
-      child: list,
+      child: Pinch(onStep: (by, _) => m.resizeAlbums(by), child: list),
     );
   }
 
@@ -203,16 +206,28 @@ class _TidyTabState extends State<TidyTab> {
 
   Widget _grid(List<Widget> albums) => SliverPadding(
     padding: const EdgeInsets.symmetric(horizontal: 20),
-    // 휴대폰은 한 줄에 하나, 넓은 화면은 둘.
-    sliver: SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: context.wide ? 2 : 1,
-        crossAxisSpacing: 32,
-        mainAxisSpacing: 8,
-        mainAxisExtent: _Album.cover(context),
-      ),
-      itemCount: albums.length,
-      itemBuilder: (_, i) => albums[i],
+    sliver: SliverLayoutBuilder(
+      builder: (context, box) {
+        final size = ModelScope.of(context).albumSize, wide = context.wide;
+        final cards = size > 1;
+        // 줄로 볼 때 휴대폰은 한 줄에 하나, 넓은 화면은 둘.
+        final across = switch (size) {
+          2 => wide ? (box.crossAxisExtent / 230).floor() : 2,
+          _ => wide ? 2 : 1,
+        };
+        final gap = cards ? (wide ? 20.0 : 12.0) : 32.0;
+        final width = (box.crossAxisExtent - gap * (across - 1)) / across;
+        return SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: across,
+            crossAxisSpacing: gap,
+            mainAxisSpacing: cards ? 18 : 8,
+            mainAxisExtent: _Album.height(context, size, width),
+          ),
+          itemCount: albums.length,
+          itemBuilder: (_, i) => albums[i],
+        );
+      },
     ),
   );
 
@@ -331,51 +346,83 @@ class _Album extends StatelessWidget {
   final List<String> ids;
   final VoidCallback onTap;
 
-  /// 왼쪽 그림의 크기.
-  static double cover(BuildContext context) => context.wide ? 160 : 130;
+  /// 줄로 볼 때 왼쪽 그림의 크기.
+  static double _side(BuildContext context, int size) =>
+      size == 0 ? (context.wide ? 88 : 64) : (context.wide ? 160 : 130);
+
+  /// 칸으로 볼 때 그림의 높이. 한 칸은 가로가 긴 그림.
+  static double _tall(int size, double width) => size == 2 ? width : width * 0.66;
+
+  /// 글자를 키워도 넘치지 않는 높이.
+  static double height(BuildContext context, int size, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double line(TextStyle s) => scaler.scale(s.fontSize!) * s.height!;
+    final text = line(context.heading) + line(context.note) + 6;
+    return (size > 1
+            ? _tall(size, width) + 8 + text
+            : math.max(_side(context, size), size == 0 ? text : text * 2))
+        .ceilToDouble();
+  }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: '$title $note',
-    excludeSemantics: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Row(
-        children: [
-          Container(
-            width: cover(context),
-            foregroundDecoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: context.ink.withValues(alpha: 0.08), width: 0.5),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox.expand(child: PhotoThumb(ids.first, size: 480)),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.heading),
-                SizedBox(height: context.wide ? 4 : 3),
-                Text(
-                  note,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.note.copyWith(color: context.dim),
-                ),
-              ],
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) {
+    final size = ModelScope.of(context).albumSize;
+    final corner = BorderRadius.circular(size == 0 ? 10 : 12);
+    final picture = Container(
+      foregroundDecoration: BoxDecoration(
+        borderRadius: corner,
+        border: Border.all(color: context.ink.withValues(alpha: 0.08), width: 0.5),
       ),
-    ),
-  );
+      child: ClipRRect(
+        borderRadius: corner,
+        child: SizedBox.expand(
+          child: PhotoThumb(ids.first, size: size == 3 ? 960 : (size == 0 ? 240 : 480)),
+        ),
+      ),
+    );
+    final lines = size == 1 ? 2 : 1;
+    final words = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, maxLines: lines, overflow: TextOverflow.ellipsis, style: context.heading),
+        SizedBox(height: context.wide ? 4 : 3),
+        Text(
+          note,
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+          style: context.note.copyWith(color: context.dim),
+        ),
+      ],
+    );
+    return Semantics(
+      button: true,
+      label: '$title $note',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: size > 1
+            ? LayoutBuilder(
+                builder: (_, box) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(height: _tall(size, box.maxWidth), child: picture),
+                    const SizedBox(height: 8),
+                    Expanded(child: words),
+                  ],
+                ),
+              )
+            : Row(
+                children: [
+                  SizedBox.square(dimension: _side(context, size), child: picture),
+                  const SizedBox(width: 14),
+                  Expanded(child: words),
+                ],
+              ),
+      ),
+    );
+  }
 }
 
 /// 제목 줄 오른쪽 끝의 설정. 가끔 쓰는 것은 모두 여기에 있다.
@@ -417,6 +464,22 @@ class _Settings extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      if (m.hasResults)
+        SizeRow(
+          tr('앨범 크기'),
+          smaller: m.canResizeAlbums(-1) ? () => m.resizeAlbums(-1) : null,
+          bigger: m.canResizeAlbums(1) ? () => m.resizeAlbums(1) : null,
+        ),
+      for (final library in [true, false])
+        SizeRow(
+          library ? tr('보관함 사진 크기') : tr('앨범 속 사진 크기'),
+          smaller: m.nextColumns(-1, library: library) == null
+              ? null
+              : () => m.resizePhotos(-1, library: library),
+          bigger: m.nextColumns(1, library: library) == null
+              ? null
+              : () => m.resizePhotos(1, library: library),
         ),
       if (m.notTrips.isNotEmpty)
         MenuRow(

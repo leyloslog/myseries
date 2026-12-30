@@ -31,11 +31,10 @@ class LibraryTab extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (_, box) {
-            const columns = 5;
+            final columns = m.photoColumns(library: true);
             final top = head + 12, bottom = listEnd(context), side = spare(context);
             final width = box.maxWidth - side * 2;
-            // PhotoGrid가 폭에 맞춰 정하는 칸 수.
-            final across = (width / (440 / columns + 2)).ceil();
+            final across = PhotoCells.across(width, columns);
             final rows = (ids.length / across).ceil();
             // 한 화면에 다 들어가면 위에서부터, 넘치면 최신 사진이 있는 아래에서 시작한다.
             final fits = top + bottom + rows * width / across <= box.maxHeight;
@@ -44,6 +43,7 @@ class LibraryTab extends StatelessWidget {
               child: DragSelect(
                 ids: fits ? oldestFirst : ids,
                 enabled: selecting,
+                library: true,
                 child: CustomScrollView(
                   key: ValueKey(fits),
                   reverse: !fits,
@@ -59,7 +59,7 @@ class LibraryTab extends StatelessWidget {
                         fits ? oldestFirst : ids,
                         pages: oldestFirst,
                         selecting: selecting,
-                        columns: columns,
+                        library: true,
                       ),
                     ),
                   ],
