@@ -14,22 +14,22 @@ const Cal = (() => {
   }
   function tick(r) {
     if (V.it?.id === r.i.id) { document.activeElement?.blur?.(); Doc.flush(); Panel.flush(); } const put = on => { const l = Blocks.parse(r.i.f[r.k]), b = l[r.n]; if (b?.v !== r.b.v) return false; b.on = on; r.i.f[r.k] = Blocks.text(l); Store.putItem(r.i); if (V.it?.id === r.i.id) { Doc.sync(); Doc.settle(); Panel.refresh(); } draw(); return true; }, was = done(r);
-    if (put(!was) && !was) toast('끝낸 일로 표시했습니다', ['되돌리기', () => put(false)]);
+    if (put(!was) && !was) toast($t('끝낸 일로 표시했습니다'), [$t('되돌리기'), () => put(false)]);
   }
-  const line = r => h('div', { class: 'duer' + (done(r) ? ' on' : '') }, r.b.t === 'todo' && !r.p ? h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': done(r), 'aria-label': r.b.v + ' 끝냄', onclick: () => tick(r) }) : h('i', {}),
+  const line = r => h('div', { class: 'duer' + (done(r) ? ' on' : '') }, r.b.t === 'todo' && !r.p ? h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': done(r), 'aria-label': $t('{0} 끝냄', r.b.v), onclick: () => tick(r) }) : h('i', {}),
     h('button', { type: 'button', onclick: () => go(r) }, h('b', {}, r.b.v), h('small', { class: 'dw' }, Due.say(r.b.d, done(r) || r.b.t !== 'todo' && Due.left(r.b.d) < 0)), h('small', {}, [TYPES[r.i.kind].name, titleOf(r.i), r.a].filter(Boolean).join(' · '))));
   function draw() {
     if (!win) return; const all = rows(), has = new Set(all.map(r => spaceOf(r.i.kind))), used = parts().filter(s => s === sp || has.has(s) || flowOf(s) && shown().includes(s)); const l = all.filter(r => !sp || spaceOf(r.i.kind) === sp), [y, m] = month.split('-').map(Number), first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate(), now = today(), late = r => !done(r) && r.b.t === 'todo';
     const cell = k => { const d = iso(y, m - 1, k), a = l.filter(r => covers(r, d)), dots = a.filter(r => !Due.ends(r.b.d)[0]), bar = a.filter(r => Due.ends(r.b.d)[0]); return h('div', { class: 'cd' + (d === now ? ' now' : '') + (d === day ? ' on' : '') },
-      h('button', { type: 'button', 'aria-label': `${m}월 ${k}일${a.length ? `, ${a.length}개` : ''}`, 'aria-pressed': d === day, onclick: () => { day = d === day ? '' : d; draw(); } }, h('span', {}, k), h('i', { class: 'dts' }, dots.slice(0, 3).map(r => h('u', { class: done(r) ? 'off' : '' }))), bar.length > 0 && h('i', { class: 'brs' + (bar.every(done) ? ' off' : '') + (bar.some(r => Due.ends(r.b.d)[0] === d) ? ' s' : '') + (bar.some(r => Due.ends(r.b.d)[1] === d) ? ' e' : '') })),
+      h('button', { type: 'button', 'aria-label': dayName(d) + (a.length ? $t(', {0}개', a.length) : ''), 'aria-pressed': d === day, onclick: () => { day = d === day ? '' : d; draw(); } }, h('span', {}, k), h('i', { class: 'dts' }, dots.slice(0, 3).map(r => h('u', { class: done(r) ? 'off' : '' }))), bar.length > 0 && h('i', { class: 'brs' + (bar.every(done) ? ' off' : '') + (bar.some(r => Due.ends(r.b.d)[0] === d) ? ' s' : '') + (bar.some(r => Due.ends(r.b.d)[1] === d) ? ' e' : '') })),
       h('div', { class: 'cts' }, a.slice(0, 3).map(r => { const [s, z] = Due.ends(r.b.d), top = !s || s === d || k === 1 || !new Date(y, m - 1, k).getDay(); return h('button', { type: 'button', class: (done(r) ? 'off' : '') + (s && s !== d ? ' l' : '') + (s && z !== d ? ' r' : ''), 'aria-label': r.b.v, onclick: () => go(r) }, top ? r.b.v : '\u00a0'); }), a.length > 3 && h('small', {}, `+${a.length - 3}`))); };
-    const G = day ? [[r => covers(r, day), `${+day.slice(5, 7)}월 ${+day.slice(8)}일`]] : [[r => late(r) && Due.left(r.b.d) < 0, '지난 것'], [r => !done(r) && Due.left(r.b.d) === 0, '오늘'], [r => !done(r) && Due.left(r.b.d) > 0 && Due.left(r.b.d) <= 7, '일주일 안'], [r => !done(r) && Due.left(r.b.d) > 7, '그 뒤']], got = G.map(([f, name]) => [name, l.filter(f)]).filter(x => x[1].length);
+    const G = day ? [[r => covers(r, day), dayName(day)]] : [[r => late(r) && Due.left(r.b.d) < 0, $t('지난 것')], [r => !done(r) && Due.left(r.b.d) === 0, $t('오늘')], [r => !done(r) && Due.left(r.b.d) > 0 && Due.left(r.b.d) <= 7, $t('일주일 안')], [r => !done(r) && Due.left(r.b.d) > 7, $t('그 뒤')]], got = G.map(([f, name]) => [name, l.filter(f)]).filter(x => x[1].length);
     const top = box.scrollTop, step = k => { month = iso(y, m - 1 + k, 1).slice(0, 7); day = ''; draw(); };
-    fill(box, used.length > 1 && h('div', { class: 'chips' }, [['', '모두'], ...used.map(s => [s, SPACES[s].name])].map(([v, name]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': v === sp, onclick: () => { sp = v; draw(); } }, name))),
-      h('div', { class: 'cmn' }, h('b', {}, `${y}년 ${m}월`), month !== now.slice(0, 7) && h('button', { type: 'button', class: 'dlast', onclick: () => { month = now.slice(0, 7); day = ''; draw(); } }, '이번 달'), h('button', { type: 'button', class: 'ib tiny', 'aria-label': '지난달', onclick: () => step(-1) }, icon('back')), h('button', { type: 'button', class: 'ib tiny', 'aria-label': '다음 달', onclick: () => step(1) }, icon('chev'))),
-      h('div', { class: 'cgr' }, [...'일월화수목금토'].map(d => h('small', {}, d)), Array.from({ length: first }, () => h('div')), Array.from({ length: n }, (_, k) => cell(k + 1))),
-      h('div', { class: 'duel' }, !got.length && h('p', { class: 'empty' }, day ? '이 날의 기한이 없습니다.' : '남은 기한이 없습니다.'), got.map(([name, a]) => h('section', {}, h('h3', {}, name), a.map(line))))); box.scrollTop = top;
-    win.title('캘린더', [h('b', {}, l.filter(r => !done(r) && (late(r) || Due.left(r.b.d) >= 0)).length || '0'), h('small', {}, '기한')]);
+    fill(box, used.length > 1 && h('div', { class: 'chips' }, [['', $t('모두')], ...used.map(s => [s, SPACES[s].name])].map(([v, name]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': v === sp, onclick: () => { sp = v; draw(); } }, name))),
+      h('div', { class: 'cmn' }, h('b', {}, dayName(new Date(y, m - 1), MONTH)), month !== now.slice(0, 7) && h('button', { type: 'button', class: 'dlast', onclick: () => { month = now.slice(0, 7); day = ''; draw(); } }, $t('이번 달')), h('button', { type: 'button', class: 'ib tiny', 'aria-label': $t('지난달'), onclick: () => step(-1) }, icon('back')), h('button', { type: 'button', class: 'ib tiny', 'aria-label': $t('다음 달'), onclick: () => step(1) }, icon('chev'))),
+      h('div', { class: 'cgr' }, [1, 2, 3, 4, 5, 6, 7].map(d => h('small', {}, dayName(new Date(2023, 0, d), { weekday: 'narrow' }))), Array.from({ length: first }, () => h('div')), Array.from({ length: n }, (_, k) => cell(k + 1))),
+      h('div', { class: 'duel' }, !got.length && h('p', { class: 'empty' }, day ? $t('이 날의 기한이 없습니다.') : $t('남은 기한이 없습니다.')), got.map(([name, a]) => h('section', {}, h('h3', {}, name), a.map(line))))); box.scrollTop = top;
+    win.title($t('캘린더'), [h('b', {}, l.filter(r => !done(r) && (late(r) || Due.left(r.b.d) >= 0)).length || '0'), h('small', {}, $t('기한'))]);
   }
   const typed = () => Store.live().filter(i => Due.on(i.kind) && i.blanks?.some(b => b.k === 'text'));
   /** 글 쪽 하나하나에 적은 기한 */
@@ -47,12 +47,12 @@ const Cal = (() => {
   /** 같은 단추를 다시 누르면 닫힌다 */
   function open(space = '') {
     if (win) { if (win.small) return win.min(false); return close(); } sp = space; month = today().slice(0, 7); day = ''; pages = new Map(); box = h('div', { class: 'fbody calb' });
-    win = Floats.open({ id: 'calw', key: 'calw', label: '캘린더', wide: true, home: true, min: [264, 260], size: () => Floats.NAR() ? [innerWidth - 24, Math.round(innerHeight * .62)] : [320, Math.min(560, innerHeight - 310)], body: box, onclose: () => { win = null; mark(); } }); draw(); mark(); more();
+    win = Floats.open({ id: 'calw', key: 'calw', label: $t('캘린더'), wide: true, home: true, min: [264, 260], size: () => Floats.NAR() ? [innerWidth - 24, Math.round(innerHeight * .62)] : [320, Math.min(560, innerHeight - 310)], body: box, onclose: () => { win = null; mark(); } }); draw(); mark(); more();
   }
   const mark = () => { $('#bdue')?.classList.toggle('on', !!win); $$('.hbar [data-cal]').forEach(b => b.setAttribute('aria-pressed', !!win)); };
   function init() { $('#bdue').onclick = () => open(''); Store.onchange(() => { if (!win) return; clearTimeout(t); t = setTimeout(() => { draw(); if (V.it && V.pages.some(p => p.txt)) more(); }, 250); }); }
   /** 노트를 열 때: 회의록과 업무일지에만 단추가 있다 */
   const enter = i => { $('#bdue').hidden = !flowOf(i.kind); mark(); };
-  const chip = s => { if (!catOf(s)) return null; const n = Due.all(s).length, b = (n > 0 || flowOf(s)) && hchip('cal', '캘린더', n, () => open(s), !!win); if (b) b.dataset.cal = 1; return b; };
+  const chip = s => { if (!catOf(s)) return null; const n = Due.all(s).length, b = (n > 0 || flowOf(s)) && hchip('cal', $t('캘린더'), n, () => open(s), !!win); if (b) b.dataset.cal = 1; return b; };
   return { open, at, rows, typed, sheet, close, init, enter, chip, go };
 })();

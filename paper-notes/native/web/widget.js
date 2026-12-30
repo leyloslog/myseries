@@ -22,7 +22,7 @@
   function makes() {
     const on = shown(), own = on.filter(s => catOf(s)), flow = m => own.filter(s => flowOf(s)?.[2] === m), first = [...flow('meet'), ...flow('work')];
     return [on.includes('study') && 'note', ...first, ...own.filter(s => !first.includes(s)), on.includes('study') && 'sem', on.includes('score') && 'score'].filter(Boolean).slice(0, N)
-      .map(k => ({ n: k === 'note' ? '새 노트' : TYPES[k].name, ic: glyph(k === 'note' ? 'page' : SPACES[spaceOf(k)].ic), u: url('new', { k }) }));
+      .map(k => ({ n: k === 'note' ? $t('새 노트') : TYPES[k].name, ic: glyph(k === 'note' ? 'page' : SPACES[spaceOf(k)].ic), u: url('new', { k }) }));
   }
   async function dues() {
     const now = V.it?.id || '', typed = Cal.typed(), ids = new Set(typed.map(i => i.id)); for (const k of pages.keys()) if (!ids.has(k)) pages.delete(k);
@@ -39,7 +39,7 @@
   }
   async function send() {
     clearTimeout(timer); if (busy) { again = true; return; } busy = true;
-    try { const v = JSON.stringify({ v: 1, due: await dues(), recent: await recent(), make: makes() }); if (v !== last) { await ask({ op: 'widget', value: v }); last = v; } }
+    try { const v = JSON.stringify({ v: 1, lang: LOC, due: await dues(), recent: await recent(), make: makes() }); if (v !== last) { await ask({ op: 'widget', value: v }); last = v; } }
     catch (e) { console.warn('위젯', e); } finally { busy = false; if (again) { again = false; send(); } }
   }
 
@@ -48,7 +48,7 @@
   async function clear() { closeMenu(); for (const d of $$('dialog[open]').reverse()) { if (d.guard && !await d.guard()) return false; d.done?.(); } return true; }
   const empty = async i => !Object.values(i.f || {}).some(v => String(v).trim()) && ![...await Store.readAnn(i.id)].some(([, d]) => d.o?.length);
   async function make(k) {
-    if (!TYPES[k] || typeof k !== 'string' || !kinds().includes(k)) return toast('그 카테고리는 이제 없습니다');
+    if (!TYPES[k] || typeof k !== 'string' || !kinds().includes(k)) return toast($t('그 카테고리는 이제 없습니다'));
     const now = today(), same = Store.live().filter(i => i.kind === k && i.bib?.date === now).sort((a, b) => b.at - a.at); if (flowOf(k)?.[2] === 'work' && same[0]) return App.open(same[0]); // 업무일지는 하루에 하나
     const was = Store.items.get(pref.get('wnew.' + k, '')); if (was && !was.del && new Date(was.at).toDateString() === new Date().toDateString() && await empty(was)) return App.open(was); // 만들고 아무것도 쓰지 않은 노트는 다시 쓴다
     const it = Lib.fresh(k, pref.get('pk', 'ink')); pref.set('wnew.' + k, it.id); return App.open(it);
@@ -58,7 +58,7 @@
     if (!what || !await clear()) return; document.activeElement?.blur?.();
     if (what === 'cal') return Cal.at(/^\d{4}-\d\d-\d\d$/.test(o.d) ? o.d : '');
     if (what === 'new') return make(o.k);
-    if (!i || i.del) return toast('그 노트는 지워졌습니다');
+    if (!i || i.del) return toast($t('그 노트는 지워졌습니다'));
     if (what === 'open') return V.it?.id === i.id && !$('#reader').hidden ? undefined : App.open(i);
     if (what === 'due') { const l = [...Due.of(i), ...await Cal.sheet(i)].filter(r => (r.p || '') === o.p && r.k === o.k), r = l.find(r => r.n === +o.n && r.b.v.startsWith(o.v)) || l.find(r => r.b.v.startsWith(o.v)); return r ? Cal.go(r) : App.open(i); }
   };

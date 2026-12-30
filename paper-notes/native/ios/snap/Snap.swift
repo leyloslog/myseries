@@ -8,6 +8,7 @@ struct Snap: App {
     var body: some Scene { WindowGroup { Color.white.task { shoot() } } }
 
     @MainActor func shoot() {
+        Say.lang = 0
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let real = (try? Data(contentsOf: docs.appendingPathComponent("widget.json"))).flatMap { try? JSONDecoder().decode(Board.self, from: $0) }
         print("SNAP 앱이 적은 자료", real.map { "기한 \($0.due.count) 최근 \($0.recent.count) 바로 \($0.make.count)" } ?? "없음")
@@ -18,6 +19,10 @@ struct Snap: App {
                 if f != .accessoryRectangular { save(RecentFace(family: f, now: m), f, w, h, docs, "\(name)-recent-\(Int(w))x\(Int(h))") }
                 if f == .systemSmall || f == .systemMedium { save(MakeFace(family: f, board: m.board), f, w, h, docs, "\(name)-make-\(Int(w))x\(Int(h))") }
             }
+        }
+        for (i, l) in Say.codes.enumerated() { // 언어마다 한 장씩. 긴 말이 잘리지 않는지 본다
+            Say.lang = i; let m = Moment(date: day, board: .sample(day))
+            save(HStack(spacing: 24) { CalendarFace(family: .systemMedium, now: m).frame(width: 306, height: 126); RecentFace(family: .systemMedium, now: m).frame(width: 306, height: 126); MakeFace(family: .systemMedium, board: m.board).frame(width: 306, height: 126) }, .systemMedium, 998, 158, docs, "lang-\(l)")
         }
         print("SNAP 끝", UIFont(name: "Pretendard-SemiBold", size: 12) == nil ? "글꼴 없음" : "글꼴 있음"); fflush(stdout)
     }

@@ -43,8 +43,8 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
   await step('첫 화면: 앱에 담긴 글꼴, 인터넷 없이 열린다', async () => { assert(await p.evaluate(async () => (await document.fonts.load('600 16px "Pretendard Variable"', '가')).length > 0)); assert.deepEqual(out, []); assert.match(await p.textContent('#sync'), /이 기기에만 저장됨/); await shot(p, 'home'); });
   await step('이름: 휴대폰 언어를 따르고, 다섯 언어가 아니면 영어다. 아이폰의 홈 화면 이름과 같다', async () => {
     const X = JSON.parse(fs.readFileSync(path.join(__dirname, '../native/ios/InfoPlist.xcstrings'))).strings.CFBundleDisplayName.localizations, was = phone;
-    assert.deepEqual(await p.evaluate(() => [['ko-KR'], ['en-GB'], ['ja'], ['zh-CN'], ['zh-Hant-HK'], ['zh-TW'], ['fr', 'de'], ['fr', 'ja'], []].map(nameFor)), ['나의 노트', 'My Notes', 'マイノート', '我的笔记', '我的筆記', '我的筆記', 'My Notes', 'マイノート', 'My Notes']);
-    for (const l of Object.keys(X)) { lang = l; phone = new Phone(); const q = await launch(); assert.deepEqual(await q.evaluate(() => [$('#ltitle').textContent, document.title]), Array(2).fill(X[l].stringUnit.value)); if (l === 'ja') { await q.evaluate(() => Exp.backup(false)); await until(q, () => true); for (let k = 0; !phone.shared.length && k < 40; k++) await q.waitForTimeout(80); assert.match(phone.shared[0].name, /^マイノート 백업/); } await q.context().close(); }
+    assert.deepEqual(await p.evaluate(() => [['ko-KR'], ['en-GB'], ['ja'], ['zh-CN'], ['zh-Hant-HK'], ['zh-TW'], ['fr', 'de'], ['fr', 'ja'], []].map(l => NAMES[langFor(l)])), ['나의 노트', 'My Notes', 'マイノート', '我的笔记', '我的筆記', '我的筆記', 'My Notes', 'マイノート', 'My Notes']);
+    for (const l of Object.keys(X)) { lang = l; phone = new Phone(); const q = await launch(); assert.deepEqual(await q.evaluate(() => [$('#ltitle').textContent, document.title]), Array(2).fill(X[l].stringUnit.value)); if (l === 'ja') { await q.evaluate(() => Exp.backup(false)); await until(q, () => true); for (let k = 0; !phone.shared.length && k < 40; k++) await q.waitForTimeout(80); assert.match(phone.shared[0].name, /^マイノート バックアップ/); } await q.context().close(); }
     lang = 'ko'; phone = was; owner = was; ctx = p.context();
   });
   await step('PDF를 넣고 쓰면 파일로 남는다', async () => {

@@ -19,9 +19,9 @@ const Sample = (() => {
   }
   async function open() {
     const old = Store.live().find(i => i.sample); if (old) return App.open(old);
-    const it = newItem('paper', { title: APPNAME + ' 연습 문서' }); it.sample = 1; it.first = ''; it.topics = ['연습']; it.f = { motive: '앱에 익숙해지기 위한 연습 문서입니다. 자유롭게 써 보고 지워도 됩니다.' }; await Store.putPDF(it, await make()); await App.open(it);
+    const it = newItem('paper', { title: $t('{0} 연습 문서', APPNAME) }); it.sample = 1; it.first = ''; it.topics = [$t('연습')]; it.f = { motive: $t('앱에 익숙해지기 위한 연습 문서입니다. 자유롭게 써 보고 지워도 됩니다.') }; await Store.putPDF(it, await make()); await App.open(it);
     const p = V.pages[0], runs = await V.text(1), line = s => runs.filter(r => r.s.includes(s))[0], sel = (a, b) => { const i = runs.findIndex(r => r.s.includes(a)), j = runs.findIndex((r, k) => k >= i && r.s.includes(b)); const q = runs.slice(i, j + 1).filter(r => r.s.trim()); return { r: q.map(r => [r.x, r.y, r.w, r.h].map(v => +v.toFixed(1))), x: Bib.joinLines(q.map(r => r.s)) }; };
-    const s1 = sel('notes sit far', 'soon lost'); if (s1.r.length) { V.add(p, { t: 'm', k: 'h', c: HILITES[0], ...s1 }, false); V.memoAt(p, 0, s1.r[0][1], { a: V.mid(s1), q: s1.x.slice(0, 90), v: '메모와 원문이 선으로 이어집니다. 위쪽 띠를 끌어 옮겨 보세요.' }, false); }
+    const s1 = sel('notes sit far', 'soon lost'); if (s1.r.length) { V.add(p, { t: 'm', k: 'h', c: HILITES[0], ...s1 }, false); V.memoAt(p, 0, s1.r[0][1], { a: V.mid(s1), q: s1.x.slice(0, 90), v: $t('메모와 원문이 선으로 이어집니다. 위쪽 띠를 끌어 옮겨 보세요.') }, false); }
     const a = line('The paragraph below'), b = line('closes into'); if (a && b && b.y > a.y) V.add(p, { t: 'f', y0: a.y + 14, y1: b.y - 2, o: 1 }, false); V.undoS = [];
   }
   return { open, make };

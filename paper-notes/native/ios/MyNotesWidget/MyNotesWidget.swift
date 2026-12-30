@@ -25,11 +25,11 @@ struct Moment: TimelineEntry {
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> Moment { Moment(date: .now, board: .sample(.now)) }
     func getSnapshot(in context: Context, completion: @escaping (Moment) -> Void) {
-        let b = Board.read()
+        let b = Board.load()
         completion(Moment(date: .now, board: context.isPreview && b == Board() ? .sample(.now) : b))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Moment>) -> Void) {
-        let b = Board.read()
+        let b = Board.load()
         completion(Timeline(entries: Day.midnights(.now, 7).map { Moment(date: $0, board: b) }, policy: .atEnd))
     }
 }
@@ -38,11 +38,11 @@ extension Board {
     /// 위젯을 고르는 화면에 보이는 본보기
     static func sample(_ now: Date) -> Board {
         func day(_ n: Int) -> String { Day.text(Day.cal.date(byAdding: .day, value: n, to: now) ?? now) }
-        func due(_ t: String, _ s: String, _ n: Int, _ w: String) -> Due { Due(t: t, s: s, e: day(n), todo: true, done: false, w: w, u: "mynotes://cal") }
-        func note(_ t: String, _ w: String, _ ic: String, _ n: Int) -> Recent { Recent(t: t, w: w, ic: "sf:" + ic, pic: "", d: day(-n), u: "mynotes://cal") }
+        func due(_ t: String, _ s: String, _ n: Int, _ w: String) -> Due { Due(t: Say.t(t), s: s, e: day(n), todo: true, done: false, w: Say.t(w), u: "mynotes://cal") }
+        func note(_ t: String, _ w: String, _ ic: String, _ n: Int) -> Recent { Recent(t: Say.t(t), w: Say.t(w), ic: "sf:" + ic, pic: "", d: day(-n), u: "mynotes://cal") }
         return Board(due: [due("발표 자료 보내기", "", 0, "회의록"), due("시료 정리", day(1), 3, "업무일지"), due("다음 회의", "", 6, "회의록")],
                      recent: [note("읽던 논문", "논문", "doc.text", 0), note("주간 회의", "회의록", "person.2", 0), note("오늘 한 일", "업무일지", "briefcase", 1), note("연습할 악보", "악보", "music.note", 3)],
-                     make: [("새 노트", "plus"), ("회의록", "person.2"), ("업무일지", "briefcase"), ("세미나·학회", "book")].map { Make(n: $0.0, ic: "sf:" + $0.1, u: "mynotes://cal") })
+                     make: [("새 노트", "plus"), ("회의록", "person.2"), ("업무일지", "briefcase"), ("세미나·학회", "book")].map { Make(n: Say.t($0.0), ic: "sf:" + $0.1, u: "mynotes://cal") })
     }
 }
 
@@ -100,8 +100,8 @@ extension View {
 struct CalendarWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "calendar", provider: Provider()) { m in Fit { CalendarFace(family: $0, now: m) }.paper() }
-            .configurationDisplayName("캘린더")
-            .description("이번 달과 다가오는 기한을 봅니다.")
+            .configurationDisplayName(Say.t("캘린더"))
+            .description(Say.t("이번 달과 다가오는 기한을 봅니다."))
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
     }
 }
@@ -136,12 +136,12 @@ struct Month: View {
         let cells = Day.month(now.today), weeks = (cells.count + 6) / 7
         VStack(spacing: big ? 2 : 1) {
             HStack {
-                Go(to: links ? "mynotes://cal" : "") { Text("\(Int(now.today.dropFirst(5).prefix(2)) ?? 0)월").font(.note(big ? 17 : 13, bold: true)).foregroundStyle(Color.primary) }
+                Go(to: links ? "mynotes://cal" : "") { Text(Say.month(now.today)).font(.note(big ? 17 : 13, bold: true)).foregroundStyle(Color.primary) }
                 Spacer()
-                if big, now.board.late(now.today) > 0 { Text("지난 것 \(now.board.late(now.today))").font(.note(12)).foregroundStyle(Color.secondary) }
+                if big, now.board.late(now.today) > 0 { Text(Say.t("지난 것 {0}", now.board.late(now.today))).font(.note(12)).foregroundStyle(Color.secondary) }
             }
             HStack(spacing: 0) {
-                ForEach(["일", "월", "화", "수", "목", "금", "토"], id: \.self) { d in
+                ForEach(Array(Say.week.enumerated()), id: \.offset) { _, d in
                     Text(d).font(.note(big ? 11 : 8)).foregroundStyle(Color.secondary).frame(maxWidth: .infinity)
                 }
             }
@@ -180,7 +180,7 @@ struct Month: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(Int(day.suffix(2)) ?? 0)일" + (l.isEmpty ? "" : ", 기한 \(l.count)개"))
+        .accessibilityLabel(Say.day(day) + (l.isEmpty ? "" : Say.t(", 기한 {0}개", l.count)))
     }
 }
 
@@ -193,12 +193,12 @@ struct Upcoming: View {
         VStack(alignment: .leading, spacing: head ? 5 : 7) {
             if head {
                 HStack {
-                    Text("다가오는 기한").font(.note(12, bold: true))
+                    Text(Say.t("다가오는 기한")).font(.note(12, bold: true))
                     Spacer()
-                    if late > 0 { Text("지난 것 \(late)").font(.note(11)).foregroundStyle(Color.secondary) }
+                    if late > 0 { Text(Say.t("지난 것 {0}", late)).font(.note(11)).foregroundStyle(Color.secondary) }
                 }
             }
-            if l.isEmpty { Hint(text: "남은 기한이 없습니다").frame(maxHeight: head ? .infinity : 40) }
+            if l.isEmpty { Hint(text: Say.t("남은 기한이 없습니다")).frame(maxHeight: head ? .infinity : 40) }
             ForEach(Array(l.enumerated()), id: \.offset) { _, d in
                 Go(to: d.u) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -227,8 +227,8 @@ struct Next: View {
                 Text(Day.say(d, now.today)).font(.note(13, bold: true)).widgetAccentable()
                 Text(d.t).font(.note(13)).lineLimit(2)
             } else {
-                Text("캘린더").font(.note(13, bold: true)).widgetAccentable()
-                Text("남은 기한이 없습니다").font(.note(12)).foregroundStyle(Color.secondary)
+                Text(Say.t("캘린더")).font(.note(13, bold: true)).widgetAccentable()
+                Text(Say.t("남은 기한이 없습니다")).font(.note(12)).foregroundStyle(Color.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -240,8 +240,8 @@ struct Next: View {
 struct RecentWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "recent", provider: Provider()) { m in Fit { RecentFace(family: $0, now: m) }.paper() }
-            .configurationDisplayName("최근 노트")
-            .description("최근에 연 노트를 바로 엽니다.")
+            .configurationDisplayName(Say.t("최근 노트"))
+            .description(Say.t("최근에 연 노트를 바로 엽니다."))
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -252,7 +252,7 @@ struct RecentFace: View {
     var body: some View {
         let l = now.board.recent
         if l.isEmpty {
-            Hint(text: "앱에서 노트를 열면\n여기에 나타납니다")
+            Hint(text: Say.t("앱에서 노트를 열면\n여기에 나타납니다"))
         } else if family == .systemSmall {
             VStack(alignment: .leading, spacing: 8) {
                 Thumb(note: l[0], width: 52, height: 65)
@@ -264,7 +264,7 @@ struct RecentFace: View {
         } else if family == .systemLarge {
             // 한 줄에 노트 하나. 네 줄이 높이를 똑같이 나눠 갖는다
             VStack(alignment: .leading, spacing: 0) {
-                Text("최근 노트").font(.note(17, bold: true)).foregroundStyle(Color.primary).padding(.bottom, 4)
+                Text(Say.t("최근 노트")).font(.note(17, bold: true)).foregroundStyle(Color.primary).padding(.bottom, 4)
                 ForEach(0..<4, id: \.self) { i in
                     if i < l.count { Go(to: l[i].u) { row(l[i], line: i > 0) } } else { Color.clear.frame(maxHeight: .infinity) }
                 }
@@ -336,8 +336,8 @@ struct Words: View {
 struct MakeWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "make", provider: Provider()) { m in Fit { MakeFace(family: $0, board: m.board) }.paper() }
-            .configurationDisplayName("바로 쓰기")
-            .description("새 노트, 회의록, 업무일지를 바로 만들어 엽니다.")
+            .configurationDisplayName(Say.t("바로 쓰기"))
+            .description(Say.t("새 노트, 회의록, 업무일지를 바로 만들어 엽니다."))
             .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
     }
 }
@@ -365,7 +365,7 @@ struct MakeFace: View {
                 }
             }
         } else {
-            Hint(text: "앱을 한 번 열어 주세요")
+            Hint(text: Say.t("앱을 한 번 열어 주세요"))
         }
     }
 

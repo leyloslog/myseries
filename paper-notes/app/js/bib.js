@@ -71,7 +71,7 @@ const Bib = (() => {
   }
   function parseXML(t) {
     const d = new DOMParser().parseFromString(t, 'text/xml');
-    if (d.querySelector('parsererror')) throw new Error('EndNote XML 형식이 올바르지 않습니다.');
+    if (d.querySelector('parsererror')) throw new Error($t('EndNote XML 형식이 올바르지 않습니다.'));
     return [...d.querySelectorAll('record')].map(e => {
       const r = blank(), g = s => clean(e.querySelector(s)?.textContent);
       r.type = /book/i.test(e.querySelector('ref-type')?.getAttribute('name') || '') ? 'BOOK' : 'JOUR';
@@ -113,7 +113,7 @@ const Bib = (() => {
     if (/^\s*TY\s{1,2}-/m.test(t)) return parseRIS(t);
     if (/^%0 /m.test(t)) return parseENW(t);
     if (/@\w+\s*\{/.test(t)) return parseBibTeX(t);
-    throw new Error('RIS, ENW, NBIB, EndNote XML, BibTeX 형식만 읽을 수 있습니다.');
+    throw new Error($t('RIS, ENW, NBIB, EndNote XML, BibTeX 형식만 읽을 수 있습니다.'));
   }
   const one = s => clean(s);
   function toRIS(list) {
@@ -139,10 +139,10 @@ const Bib = (() => {
     }).join('\n');
   }
   const last = a => (a.includes(',') ? a.split(',')[0] : /[가-힣]/.test(a) ? a : a.split(' ').slice(-1)[0]).trim();
-  const byline = b => { const a = b?.authors || []; return !a.length ? '' : a.length === 1 ? last(a[0]) : a.length === 2 ? `${last(a[0])}, ${last(a[1])}` : `${last(a[0])} 외 ${a.length - 1}명`; };
+  const byline = b => { const a = b?.authors || []; return !a.length ? '' : a.length === 1 ? last(a[0]) : a.length === 2 ? `${last(a[0])}, ${last(a[1])}` : $t('{0} 외 {1}명', last(a[0]), a.length - 1); };
   /** EndNote가 워드에서 알아보는 임시 인용: {Ahn, 2022} */
   const temp = b => { const a = b?.authors?.[0], n = a && last(a); return n && b.year ? `{${n}, ${b.year}}` : ''; };
-  const cite = b => [(b.authors || []).slice(0, 3).join('; ') + (b.authors?.length > 3 ? ' 외' : ''), b.year && `(${b.year})`, b.title, b.journal && [b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi && 'https://doi.org/' + b.doi].filter(Boolean).join(' ').trim();
+  const cite = b => [(b.authors || []).slice(0, 3).join('; ') + (b.authors?.length > 3 ? $t(' 외') : ''), b.year && `(${b.year})`, b.title, b.journal && [b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi && 'https://doi.org/' + b.doi].filter(Boolean).join(' ').trim();
 
   // PubMed 커넥터의 답을 우리 형식으로
   function fromPubMed(a) {

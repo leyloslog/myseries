@@ -229,7 +229,7 @@ final class VideoPanel: UIView, WKNavigationDelegate, WKUIDelegate {
         let shut = UIButton(type: .system, primaryAction: UIAction(image: UIImage(systemName: "xmark")) { [weak self] _ in self?.close() })
         shut.frame = CGRect(x: w - 48, y: 0, width: 48, height: Self.bar)
         shut.tintColor = .white
-        shut.accessibilityLabel = "영상 닫기"
+        shut.accessibilityLabel = Say.t("영상 닫기")
         addSubview(shut)
         addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag)))
 

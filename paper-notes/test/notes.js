@@ -1,6 +1,7 @@
 // 정리 페이지·글쓰기·제스처·도구 검사: node test/notes.js. OUT=<앞머리>를 주면 화면을 저장한다.
 const { chromium } = require('playwright'), assert = require('assert'), { server, attach } = require('./mock.js'), OUT = process.env.OUT || '', URL = 'http://localhost:8141/'; let n = 0, bad = 0;
 const step = async (t, f) => { try { await f(); n++; console.log('✓ ' + t); } catch (e) { bad++; console.log('✗ ' + t + '\n   ' + String(e.message).split('\n').slice(0, 8).join('\n   ')); } };
+require('../app/js/say.js'); require('../app/js/i18n.js');
 const { parse, text, plain } = require('../app/js/doc.js');
 (async () => {
   await step('글 모양: 읽고 다시 쓰면 같은 글이다', async () => {

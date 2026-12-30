@@ -22,16 +22,16 @@ const Toc = (() => {
     return out.sort((a, b) => a.p.i - b.p.i || a.y - b.y);
   }
   // 이름을 적지 않은 손글씨는 쓴 그대로 작게 보여 준다
-  function mini(e) { const w = e.w - e.x + 6, hh = e.h - e.y + 6, k = Math.min(26 / hh, 190 / w, 1.4), c = h('canvas', { class: 'tink', width: Math.ceil(w * k * 3), height: Math.ceil(hh * k * 3), style: `width:${w * k}px;height:${hh * k}px`, role: 'img', 'aria-label': '손글씨' }), g = c.getContext('2d'); g.scale(k * 3, k * 3); g.translate(3 - e.x, 3 - e.y); e.ss.forEach(s => s.t === 's' ? Ink.draw(g, s) : s.t === 'g' && Music.draw(g, s)); return c; }
-  const done = (msg, undo) => { Panel.toc(); toast(msg, undo && ['되돌리기', () => { V.undo(); Panel.toc(); }]); };
+  function mini(e) { const w = e.w - e.x + 6, hh = e.h - e.y + 6, k = Math.min(26 / hh, 190 / w, 1.4), c = h('canvas', { class: 'tink', width: Math.ceil(w * k * 3), height: Math.ceil(hh * k * 3), style: `width:${w * k}px;height:${hh * k}px`, role: 'img', 'aria-label': $t('손글씨') }), g = c.getContext('2d'); g.scale(k * 3, k * 3); g.translate(3 - e.x, 3 - e.y); e.ss.forEach(s => s.t === 's' ? Ink.draw(g, s) : s.t === 'g' && Music.draw(g, s)); return c; }
+  const done = (msg, undo) => { Panel.toc(); toast(msg, undo && [$t('되돌리기'), () => { V.undo(); Panel.toc(); }]); };
   function dlg(title, cur, save) {
-    let l = cur.l || 0; const i = h('input', { id: 'tocn', value: cur.v || '', placeholder: cur.ink ? '비워 두면 손글씨가 그대로 보입니다' : '목차에 보일 이름', enterKeyHint: 'done' }), lv = h('div'), draw = () => fill(lv, segs([[0, '큰 제목'], [1, '중간'], [2, '작은 제목']], l, v => { l = v; draw(); }, '단계')), go = () => { m.done(); save(i.value.trim(), l); };
-    draw(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); }; const m = modal(title, h('div', { class: 'tocd' }, i, lv), [btn('저장', go, 'primary')]); i.focus();
+    let l = cur.l || 0; const i = h('input', { id: 'tocn', value: cur.v || '', placeholder: cur.ink ? $t('비워 두면 손글씨가 그대로 보입니다') : $t('목차에 보일 이름'), enterKeyHint: 'done' }), lv = h('div'), draw = () => fill(lv, segs([[0, $t('큰 제목')], [1, $t('중간')], [2, $t('작은 제목')]], l, v => { l = v; draw(); }, $t('단계'))), go = () => { m.done(); save(i.value.trim(), l); };
+    draw(); i.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) go(); }; const m = modal(title, h('div', { class: 'tocd' }, i, lv), [btn($t('저장'), go, 'primary')]); i.focus();
   }
   /** 올가미로 고른 것 */
   function pick(p, os) {
     const t = os.find(o => o.t === 't' && o.v?.trim()), ink = os.filter(o => o.t === 's' || o.t === 'g'), o = t ? { ref: t.id } : { ids: ink.map(s => s.id) };
-    dlg('목차에 넣기', { v: t && first(t.v), ink: !t }, (v, l) => { V.add(p, { t: 'o', x: 0, y: 0, ...o, l, v: t && v === first(t.v) ? '' : v }); done('목차에 넣었습니다', true); });
+    dlg($t('목차에 넣기'), { v: t && first(t.v), ink: !t }, (v, l) => { V.add(p, { t: 'o', x: 0, y: 0, ...o, l, v: t && v === first(t.v) ? '' : v }); done($t('목차에 넣었습니다'), true); });
   }
   const can = os => os.some(o => o.t === 's' || o.t === 'g' || o.t === 't' && o.v?.trim());
   const has = f => V.pages.flatMap(p => [...p.objs.values()].filter(o => o.t === 'o' && f(o, p)).map(o => ({ p, o })))[0];
@@ -49,16 +49,16 @@ const Toc = (() => {
   function at(c = here()) { if (!c) return null; if (c.b && c.b.t in LV) return { auto: 1 }; return has((o, p) => { if (o.ref !== c.ref || c.ref === 'body' && (p !== c.p || find(o, parse(p)) !== c.i)) return false; const k = o.q0 || o.q, i = k ? c.val.indexOf(k) : 0, e = k ? i + k.length : c.val.length; return i >= 0 && (c.a === c.z ? c.a >= i && c.a <= e : c.a < e && c.z > i); }); }
   /** 선택한 글만 목차에 넣는다. 이미 넣은 곳에서 누르면 뺀다 */
   function press() {
-    const c = here(); if (!c) return; const r = at(c); if (r?.auto) return toast('제목은 목차에 저절로 들어갑니다'); if (r) { V.remove(r.p, r.o); show(); return done('목차에서 뺐습니다', true); } if (!c.q) return toast('목차에 넣을 글을 먼저 선택하세요');
-    V.add(c.p, { t: 'o', x: 0, y: 0, ref: c.ref, q: c.q.slice(0, 200), ...(c.raw.trim() !== c.q && { q0: c.raw.trim() }), ...(c.ref === 'body' && { n: c.i, x0: c.val }), l: 0, v: '' }); show(); done('목차에 넣었습니다', true);
+    const c = here(); if (!c) return; const r = at(c); if (r?.auto) return toast($t('제목은 목차에 저절로 들어갑니다')); if (r) { V.remove(r.p, r.o); show(); return done($t('목차에서 뺐습니다'), true); } if (!c.q) return toast($t('목차에 넣을 글을 먼저 선택하세요'));
+    V.add(c.p, { t: 'o', x: 0, y: 0, ref: c.ref, q: c.q.slice(0, 200), ...(c.raw.trim() !== c.q && { q0: c.raw.trim() }), ...(c.ref === 'body' && { n: c.i, x0: c.val }), l: 0, v: '' }); show(); done($t('목차에 넣었습니다'), true);
   }
   const show = () => $$('#tbar [data-t=toc]').forEach(b => b.setAttribute('aria-pressed', !!at()));
   if (typeof document !== 'undefined') document.addEventListener('selectionchange', () => { if (!$('#tbar')?.hidden) show(); });
   /** PDF에서 고른 글 */
-  function text(p, s) { V.add(p, { t: 'o', at: 1, x: s.r[0][0], y: s.r[0][1], l: 0, v: s.x.replace(/\s+/g, ' ').trim().slice(0, 200) }); done('목차에 넣었습니다', true); }
+  function text(p, s) { V.add(p, { t: 'o', at: 1, x: s.r[0][0], y: s.r[0][1], l: 0, v: s.x.replace(/\s+/g, ' ').trim().slice(0, 200) }); done($t('목차에 넣었습니다'), true); }
   const go = e => { V.jump(e.p.key, e.y, e.x); if (e.i != null) setTimeout(() => { if (V.pages.includes(e.p)) V.goto({ p: e.p.key, y: Math.max(0, lineY(e.p, e.i, 1) - 90) }); }, 350); };
   function rows(leave, edit) {
-    return (V.it?.kind === 'score' ? Song.rows(leave) : []).concat(list().map(e => h('div', { class: 'tr', style: `--l:${e.l}` }, h('button', { type: 'button', class: 'tl', onclick: () => leave(() => go(e)) }, e.v ? h('span', {}, e.v) : mini(e), h('small', {}, V.name(e.p))), edit && e.o && ibtn('목차 항목 고치기', 'more', q => menu(q.currentTarget, [{ label: '이름과 단계', do: () => dlg('목차 고치기', { ...e, ink: !!e.ss }, (v, l) => { V.edit(e.op, e.o, { v, l }); Panel.toc(); }) }, { label: '목차에서 빼기', do: () => { V.remove(e.op, e.o); done('목차에서 뺐습니다', true); } }]), 'tiny'))));
+    return (V.it?.kind === 'score' ? Song.rows(leave) : []).concat(list().map(e => h('div', { class: 'tr', style: `--l:${e.l}` }, h('button', { type: 'button', class: 'tl', onclick: () => leave(() => go(e)) }, e.v ? h('span', {}, e.v) : mini(e), h('small', {}, V.name(e.p))), edit && e.o && ibtn($t('목차 항목 고치기'), 'more', q => menu(q.currentTarget, [{ label: $t('이름과 단계'), do: () => dlg($t('목차 고치기'), { ...e, ink: !!e.ss }, (v, l) => { V.edit(e.op, e.o, { v, l }); Panel.toc(); }) }, { label: $t('목차에서 빼기'), do: () => { V.remove(e.op, e.o); done($t('목차에서 뺐습니다'), true); } }]), 'tiny'))));
   }
   return { list, rows, track, pick, can, at, press, text };
 })();

@@ -1,5 +1,5 @@
 // 스토어 화면 사진을 만든다. 휴대폰 앱과 같은 방식(native/web의 다리)으로 app 폴더를 띄우고 예시 자료를 넣어 찍은 뒤 설명을 얹는다.
-// 앱 화면은 한국어뿐이라 다섯 언어가 같은 예시를 쓰고, 앱 이름과 설명만 언어마다 다르다.
+// 메뉴는 앱의 번역표(app/js/say.js), 예시 글은 demo.json에서 그 언어의 것을 쓴다.
 //   VEROVIO=<verovio 패키지> node store/shots.js <글꼴 폴더> <출력 폴더> <언어,...> <iphone,ipad>
 const {chromium} = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), demo = require('./demo.js');
 const [data, out, langs, devices] = process.argv.slice(2), root = path.join(__dirname, '..'), web = path.join(root, 'native/web');
@@ -10,7 +10,10 @@ const DEVICE = {
   ipad: {w: 2064, h: 2752, app: [820, 1180], top: 600, wide: 1440, inset: 24, low: 20, round: 24, edge: 34, title: 124, sub: 56, pad: 130},
 };
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2'};
-const LANG = {hans: 'zh-Hans', hant: 'zh-Hant'};
+const LANG = {hans: 'zh-Hans', hant: 'zh-Hant'}, FONT = {ko: 'Pretendard', en: 'Pretendard', ja: 'PretendardJP'}, PHONE = {ja: 'Hiragino Sans', hans: 'PingFang SC', hant: 'PingFang TC'};
+// 일본어와 중국어는 휴대폰에 든 글꼴을 쓰는데 여기에는 없으므로, 비슷한 글꼴에 그 이름을 붙여 찍는다. 중국어는 쓰는 글자만 담은 <글꼴 폴더>/<언어>-Bold.otf (store/cjk.py가 만든다)
+const file = (l, w) => FONT[l] ? path.join(root, `../assets/fonts/${FONT[l]}-${w}.otf`) : path.join(data, `${l}-${w}.otf`);
+const face = (l, name = 'P') => [['Regular', '100 500'], ['Bold', '600 900']].map(([w, n]) => `@font-face{font-family:"${name}";font-weight:${n};src:url(data:font/otf;base64,${fs.readFileSync(file(l, w)).toString('base64')})}`).join('');
 
 async function shoot(browser, pdfs, lang, name) {
   const d = DEVICE[name], [W, H] = d.app, box = new Map(), part = new Map(), shots = {}, pad = name === 'ipad';
@@ -20,7 +23,7 @@ async function shoot(browser, pdfs, lang, name) {
     let b = blob || fs.readFileSync(f); if (u === '/index.html') b = String(b).replace(/https:\/\/cdn\.jsdelivr\.net\S+?\.css/, '_native/fonts/pretendard.css'); r.writeHead(200, {'content-type': MIME[path.extname(f)] || 'application/pdf'}); r.end(b);
   });
   await new Promise(r => site.listen(0, r));
-  const ctx = await browser.newContext({viewport: {width: W, height: H}, deviceScaleFactor: Math.min(3, d.wide / W * 1.05), hasTouch: true, isMobile: !pad, locale: 'ko-KR', timezoneId: 'Asia/Seoul', colorScheme: 'light'}), p = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext({viewport: {width: W, height: H}, deviceScaleFactor: Math.min(3, d.wide / W * 1.05), hasTouch: true, isMobile: !pad, locale: {ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', hans: 'zh-CN', hant: 'zh-TW'}[lang], timezoneId: 'Asia/Seoul', colorScheme: 'light'}), p = await ctx.newPage(), errors = [];
   p.setDefaultTimeout(6000); p.on('pageerror', e => errors.push(e.message));
   await p.route(u => u.hostname !== 'localhost', r => { errors.push('밖으로 나간 요청 ' + r.request().url()); return r.abort(); });
   await (await ctx.newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', {insets: {top: d.inset, topMax: d.inset, bottom: d.low, bottomMax: d.low}});
@@ -36,31 +39,31 @@ async function shoot(browser, pdfs, lang, name) {
   await p.addInitScript(l => { window.appLang = l; window.webkit = {messageHandlers: {note: {postMessage: m => window.__phone(m)}}}; }, LANG[lang] || lang);
   for (const f of ['pubmed', 'bridge', 'widget']) await p.addInitScript(fs.readFileSync(path.join(web, f + '.js'), 'utf8'));
   await p.goto(`http://localhost:${site.address().port}/index.html`); await p.waitForFunction(() => Store.state.remote === 'off');
+  if (PHONE[lang]) { await p.addStyleTag({content: face(lang, PHONE[lang])}); await p.evaluate(n => Promise.all([400, 700].map(w => document.fonts.load(`${w} 16px "${n}"`))), PHONE[lang]); }
+  const say = k => p.evaluate(k => $t(k), k);
   const wait = t => p.waitForTimeout(t), snap = async k => { await p.evaluate(() => { document.querySelector('#toast').hidden = true; }); await wait(500); shots[k] = (await p.screenshot()).toString('base64'); };
   const open = async (id) => { await p.evaluate(id => App.open(Store.items.get(id)), id); await p.waitForFunction(id => V.it?.id === id && (V.pages[0]?.el || document.querySelector('#doc textarea')), id); await wait(900); };
   const ids = await p.evaluate(demo.seed, pdfs); await wait(700);
   await p.evaluate(demo.PEN); await p.evaluate(demo.mark, [ids.paper, pad]); await wait(500);
-  const both = p.locator('text="노트까지 보기"'); if (pad && await both.isVisible()) await both.click(); await wait(600);
+  const both = p.locator(`text="${await say('노트까지 보기')}"`); if (pad && await both.isVisible()) await both.click(); await wait(600);
   if (!pad) await p.evaluate(() => { document.querySelector('#sc').scrollLeft += 268 * V.z; }); // 휴대폰은 본문 오른쪽과 여백이 함께 보이게
   await snap('paper');
   await open(ids.clin); await snap('clinical');
   await open(ids.score); await p.evaluate(demo.play, pad);
   const m = await p.locator('#metro').boundingBox(); await p.mouse.move(m.x + 40, m.y + 16); await p.mouse.down(); await p.mouse.move(m.x + 40, H - 190, {steps: 8}); await p.mouse.up(); await snap('score'); // 메트로놈 창을 아래로 옮긴다
   await open(ids.meet); await snap('meeting');
-  await open(ids.lab); await p.evaluate(demo.gel); await p.evaluate(() => { const t = [...document.querySelectorAll('#doc h2')].find(e => e.textContent === (innerWidth < 640 ? '결과' : '방법')), s = document.querySelector('#sc'); s.scrollTop += t.getBoundingClientRect().top - s.getBoundingClientRect().top - 24; }); await snap('lab');
+  await open(ids.lab); await p.evaluate(demo.gel); await p.evaluate(() => { const t = [...document.querySelectorAll('#doc h2')].find(e => e.textContent === $t(innerWidth < 640 ? '결과' : '방법')), s = document.querySelector('#sc'); s.scrollTop += t.getBoundingClientRect().top - s.getBoundingClientRect().top - 24; }); await snap('lab');
   await open(ids.exam); await p.click('#pip .xp'); await p.click('.pm'); for (const [i, v] of [[1, 1], [2, 4], [3, 2], [4, 3], [5, 1]]) await p.click(`.or[data-i="${i}"] [data-c="${v}"]`); await snap('exam');
   await p.click('#bback'); await wait(900); await snap('home');
   await ctx.close(); site.close(); if (errors.length) throw new Error(errors.join('\n'));
   return shots;
 }
 
-const FONT = {ko: 'Pretendard', en: 'Pretendard', ja: 'PretendardJP'};
 async function compose(browser, lang, name, shots) {
   const d = DEVICE[name], k = d.wide / d.app[0], dir = path.join(out, lang, name), pad = name === 'ipad';
   fs.mkdirSync(dir, {recursive: true});
   const p = await browser.newPage({viewport: {width: d.w, height: d.h}});
-  // 중국어는 캡션 글자만 담은 글꼴을 쓴다: <글꼴 폴더>/<언어>-Bold.otf (store/cjk.py가 만든다)
-  const [bold, regular] = ['Bold', 'Regular'].map(w => 'data:font/otf;base64,' + fs.readFileSync(FONT[lang] ? path.join(root, `../assets/fonts/${FONT[lang]}-${w}.otf`) : path.join(data, `${lang}-${w}.otf`)).toString('base64'));
+  const [bold, regular] = ['Bold', 'Regular'].map(w => 'data:font/otf;base64,' + fs.readFileSync(file(lang, w)).toString('base64'));
   let n = 1, bad = 0; const r = d.round * k, y = pad ? 7 : 24, f = pad ? 12 : 17;
   for (const [key, [title, sub]] of Object.entries(captions[lang])) {
     await p.setContent(`<style>
@@ -83,8 +86,11 @@ img{display:block;width:100%}</style><h1>${title}</h1><p>${sub}</p><div class="f
 }
 
 (async () => {
-  // 날짜 칸이 한국어 모양(2026. 12. 30.)으로 나오게 띄운다
-  const browser = await chromium.launch({args: ['--lang=ko-KR'], env: {...process.env, LANGUAGE: 'ko', LC_ALL: 'ko_KR.UTF-8'}}), pdfs = await demo.docs(browser); let bad = 0;
-  await Promise.all(devices.split(',').flatMap(name => langs.split(',').map(async lang => { bad += await compose(browser, lang, name, await shoot(browser, pdfs, lang, name)); console.log(lang, name); })));
-  await browser.close(); process.exit(bad ? 1 : 0);
+  const L = langs.split(','), first = await chromium.launch(), pdfs = await demo.docs(first, L, face); await first.close(); let bad = 0;
+  await Promise.all(L.map(async lang => { // 날짜 칸은 브라우저를 띄운 언어의 모양으로 나온다
+    const l = {ko: 'ko_KR', en: 'en_US', ja: 'ja_JP', hans: 'zh_CN', hant: 'zh_TW'}[lang], browser = await chromium.launch({args: ['--lang=' + l.replace('_', '-')], env: {...process.env, LANGUAGE: l, LC_ALL: l + '.UTF-8'}});
+    for (const name of devices.split(',')) { bad += await compose(browser, lang, name, await shoot(browser, pdfs[lang], lang, name)); console.log(lang, name); }
+    await browser.close();
+  }));
+  process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

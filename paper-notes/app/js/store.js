@@ -56,7 +56,7 @@ const Store = (() => {
     } catch (e) {
       const c = e?.code;
       if (c === 'unavailable' || c === 'resource_exhausted') queue.set(path, setTimeout(() => send(path, tries + 1), Math.min(60000, 3000 * 2 ** tries)));
-      else state.error = c === 'quota_exceeded' ? '계정 저장 공간이 가득 찼습니다. 새 필기는 이 기기에만 저장됩니다.' : c === 'invalid_argument' ? '일부 내용을 계정에 저장하지 못했습니다. 이 기기에는 남아 있습니다.' : '계정 저장이 끊겼습니다. 이 기기에는 저장됩니다.';
+      else state.error = c === 'quota_exceeded' ? $t('계정 저장 공간이 가득 찼습니다. 새 필기는 이 기기에만 저장됩니다.') : c === 'invalid_argument' ? $t('일부 내용을 계정에 저장하지 못했습니다. 이 기기에는 남아 있습니다.') : $t('계정 저장이 끊겼습니다. 이 기기에는 저장됩니다.');
     } finally { busy.delete(path); state.pending = queue.size + busy.size; emit(); }
   }
 
@@ -93,11 +93,11 @@ const Store = (() => {
         if (state.remote !== 'on') { state.remote = 'on'; for (const k of items.keys()) if (!seen.has(k)) push(k, 300); for (const [k] of await L.pre('misc', 'dirty|').catch(() => [])) push(k.slice(6), 500); }
       }
       emit();
-    }, () => { clearTimeout(timer); state.remote = 'off'; state.error = '계정 저장소에 연결하지 못했습니다. 이 기기에만 저장됩니다.'; emit(); });
+    }, () => { clearTimeout(timer); state.remote = 'off'; state.error = $t('계정 저장소에 연결하지 못했습니다. 이 기기에만 저장됩니다.'); emit(); });
   }
 
   // ── 자료
-  function putItem(it) { it.u = Math.max(Date.now(), (it.u || 0) + 1); items.set(it.id, it); L.set('items', it.id, it).catch(() => { state.error = '이 기기에 저장하지 못했습니다.'; }); push(it.id); emit(); }
+  function putItem(it) { it.u = Math.max(Date.now(), (it.u || 0) + 1); items.set(it.id, it); L.set('items', it.id, it).catch(() => { state.error = $t('이 기기에 저장하지 못했습니다.'); }); push(it.id); emit(); }
   async function removeItem(id) {
     const it = items.get(id); if (!it) return;
     if (it.asset && assets) await assets.delete(it.asset).catch(() => {});
@@ -122,7 +122,7 @@ const Store = (() => {
       }
       if (first && !s.metadata.fromCache) { first = false; for (const k of docs.keys()) if (!seen.has(k)) push(id + '|' + k, 400); }
     }, () => {});
-    return { docs, stop, put(key, data) { docs.set(key, data); L.set('ann', id + '|' + key, data).catch(() => { state.error = '이 기기에 저장하지 못했습니다.'; emit(); }); push(id + '|' + key); } };
+    return { docs, stop, put(key, data) { docs.set(key, data); L.set('ann', id + '|' + key, data).catch(() => { state.error = $t('이 기기에 저장하지 못했습니다.'); emit(); }); push(id + '|' + key); } };
   }
   const readAnn = async id => {
     const m = new Map((await L.pre('ann', id + '|')).map(([k, v]) => [k.slice(id.length + 1), v]));
@@ -139,12 +139,12 @@ const Store = (() => {
     if (!assets) { it.local = 1; putItem(it); return; }
     if (buf.byteLength > LIMIT) { it.local = 2; putItem(it); return; }
     try { const r = await assets.upload(new Blob([buf], { type: 'application/pdf' }), { type: 'application/pdf' }); const was = it.asset; it.asset = r.id; if (was) it.av = r.id; delete it.local; L.set('misc', 'ver|' + it.id, r.id).catch(() => {}); putItem(it); if (was) assets.delete(was).catch(() => {}); }
-    catch (e) { it.local = 1; putItem(it); toast('원본 PDF를 계정에 올리지 못했습니다(' + (e?.message || e?.code || '오류') + '). 이 기기에만 저장됩니다.'); }
+    catch (e) { it.local = 1; putItem(it); toast($t('원본 PDF를 계정에 올리지 못했습니다({0}). 이 기기에만 저장됩니다.', e?.message || e?.code || $t('오류'))); }
   }
   async function getPDF(it) {
     const b = await L.get('blobs', it.id).catch(() => null), old = b && it.av && !it.local && !native && await L.get('misc', 'ver|' + it.id).catch(() => it.av) !== it.av; if (b && !old) return b;
     if (!it.asset || native) return null;
-    const r = await fetch('/_blob/' + it.asset).catch(e => { if (b) return null; throw e; }); if (!r?.ok) { if (b) return b; throw new Error('원본을 불러오지 못했습니다 (' + r.status + ')'); }
+    const r = await fetch('/_blob/' + it.asset).catch(e => { if (b) return null; throw e; }); if (!r?.ok) { if (b) return b; throw new Error($t('원본을 불러오지 못했습니다 ({0})', r.status)); }
     const buf = await r.arrayBuffer(); if (old) for (const k of ['sizes|', 'thumb|']) await L.del('misc', k + it.id).catch(() => {}); L.set('blobs', it.id, buf).then(() => it.av && L.set('misc', 'ver|' + it.id, it.av)).catch(() => {}); return buf;
   }
   // ── 동영상 원본. 자료의 media에 { f 이름, m 형식, as 계정에 올린 이름 }을 적어 둔다
@@ -155,7 +155,7 @@ const Store = (() => {
   }
   async function getMedia(it, f) {
     const m = (it.media || []).find(x => x.f === f), b = await L.get('blobs', f).catch(() => null), type = m?.m === 'video/quicktime' ? 'video/mp4' : m?.m || 'video/mp4'; if (b) return new Blob([b], { type }); // 크롬은 mov라는 이름만 보고 거절한다
-    if (!m?.as || native) return null; const r = await fetch('/_blob/' + m.as); if (!r.ok) throw new Error('동영상을 불러오지 못했습니다 (' + r.status + ')'); const buf = await r.arrayBuffer(); L.set('blobs', f, buf).catch(() => {}); return new Blob([buf], { type });
+    if (!m?.as || native) return null; const r = await fetch('/_blob/' + m.as); if (!r.ok) throw new Error($t('동영상을 불러오지 못했습니다 ({0})', r.status)); const buf = await r.arrayBuffer(); L.set('blobs', f, buf).catch(() => {}); return new Blob([buf], { type });
   }
   const dropFile = async m => { await L.del('blobs', m.f).catch(() => {}); if (m.as && assets) await assets.delete(m.as).catch(() => {}); };
   async function dropMedia(it, f) { const m = (it.media || []).find(x => x.f === f); if (!m) return; it.media = it.media.filter(x => x !== m); putItem(it); await dropFile(m); }

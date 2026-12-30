@@ -8,6 +8,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 |---|---|
 | `app/js/types.js` | 기본 카테고리(논문·공부·기출·악보)와, 자료 종류마다 다른 칸·탭·도구 |
 | `app/style.css` | 흑백, Pretendard. 나의 책장·나의 단어장과 같은 색 이름과 알약 메뉴 |
+| `app/js/say.js` `i18n.js` | 다섯 언어(한국어·영어·일본어·중국어 간체·번체) 번역표와 언어 고르기. 코드에는 한국어로 적고 `$t('…')`로 감싼다 |
 | `app/js/cats.js` | 사용자가 만드는 카테고리: 켜고 끄기, 만들기, 고치기, 지우기, 자료 옮기기 |
 | `app/js/viewer.js` | PDF 그리기, 좌우 여백, 접기, 메모, 연결, 펜·손가락 입력 |
 | `app/js/ink.js` | 획 압축, 보정, 필압, 지우개·올가미 계산 |
@@ -28,9 +29,17 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 | `app/js/song.js` | 악보의 키, 송폼, 흐름 줄 |
 | `app/js/services.js` | PubMed 커넥터, Claude 번역·요약 |
 | `app/js/panel.js` `library.js` `export.js` `sample.js` `main.js` | 정리 칸, 서재, 내보내기, 연습 문서, 화면 틀 |
-| `app/vendor` | pdf.js 3.11.174, pdf-lib 1.17.1, 한국어 CMap |
+| `app/vendor` | pdf.js 3.11.174, pdf-lib 1.17.1, 한국어·일본어·중국어 CMap |
 
 아티팩트 권한 선언: `db`, `user`, `assets`, `downloads`, `mcp`(PubMed의 `search_articles`, `get_article_metadata`), `sample`(images), `ui`(claims all).
+
+저장소: https://github.com/leyloslog/myseries
+
+## 언어
+
+- 처음에는 시스템 언어를 따르고, 다섯 언어가 아니면 영어다. 설정 › 언어에서 바꾸면 `yb.lang`에 남는다.
+- 새 문구를 쓰면 `say.js`에 네 언어를 함께 적는다. 빠지면 `test/lang.js`가 찾는다.
+- 진행 상태처럼 저장하는 값은 늘 한국어이고, 보여 줄 때만 바꾼다. 사용자가 적은 글과 만든 카테고리 이름은 바꾸지 않는다.
 
 ## 저장
 
@@ -53,6 +62,8 @@ node test/join.js     # 이어지는 쪽, 글씨 크기·색, 논문 창 두 개
 node test/native.js   # 휴대폰 앱: 저장, 백업 옮기기, PubMed, 복사 (아이폰 쪽은 폴더로 흉내)
 node test/ios.js      # 아이폰: 칸을 눌러도 글씨·자리가 그대로인지, 끊긴 저장소를 다시 잇는지
 node test/pair.js     # 논문 동시에 보기, 손가락 켜기/끄기, 최근 노트 창, 비교표의 발췌
+node test/lang.js     # 언어: 빠진 번역, 설정에서 바꾸기, 일본어·중국어 PDF
+node test/design.js en   # 디자인 검사를 다른 언어로 (en ja hans hant)
 node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (playwright 필요)
 ```
 
@@ -83,15 +94,15 @@ node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (p
 | 중국어 간체 | 我的笔记 | 我的笔记 - 学习与研究 |
 | 중국어 번체 | 我的筆記 | 我的筆記 - 學習與研究 |
 
-앱 이름은 `app/js/util.js`의 `NAMES`와 `native/ios/InfoPlist.xcstrings`에 있고, 둘이 같은지 `test/native.js`가 확인한다. 소개 글은 `store/listing.py`, 화면 사진 설명은 `store/captions.json`, 예시 자료는 `store/demo.js`에 있다. 고친 뒤 다시 만든다. `sc`, `tc`, `verovio`는 npm의 `@expo-google-fonts/noto-sans-sc`, `@expo-google-fonts/noto-sans-tc`, `verovio`를 푼 폴더다.
+앱 이름은 `app/js/i18n.js`의 `NAMES`와 `native/ios/InfoPlist.xcstrings`에 있고, 둘이 같은지 `test/native.js`가 확인한다. 소개 글은 `store/listing.py`, 화면 사진 설명은 `store/captions.json`, 예시 자료는 `store/demo.js`, 그 번역은 `store/demo.json`에 있다. 고친 뒤 다시 만든다. `sc`, `tc`, `verovio`는 npm의 `@expo-google-fonts/noto-sans-sc`, `@expo-google-fonts/noto-sans-tc`, `verovio`를 푼 폴더다.
 
 ```bash
 python3 store/listing.py out/listing.json    # 글자 수도 검사한다
-python3 store/cjk.py sc tc out/fonts         # 중국어 설명에 쓰는 글꼴
+python3 store/cjk.py sc tc out/fonts         # 중국어 화면과 설명에 쓰는 글꼴
 VEROVIO=verovio node store/shots.js out/fonts out/shots ko,en,ja,hans,hant iphone,ipad
 node store/pack.js out/shots out/fonts out/listing.json out/올릴것
 ```
 
-개인정보 처리방침은 `docs/privacy.html` 한 장에 다섯 언어가 있다. 글을 고치면 `docs/fonts`의 글꼴도 다시 줄인다: `python3 -m fontTools.subset ../assets/fonts/Pretendard-Regular.otf --text-file=docs/privacy.html --flavor=woff2 --output-file=docs/fonts/regular.woff2` (bold, jp-regular, jp-bold도 같다). 시행일과 문의 주소는 비워 두었다. 새로 밖으로 보내는 정보가 생기면 3번을 고친다.
+개인정보 처리방침은 `docs/privacy.html` 한 장에 다섯 언어가 있다. 글을 고치면 `docs/fonts`의 글꼴도 다시 줄인다: `python3 -m fontTools.subset ../assets/fonts/Pretendard-Regular.otf --text-file=docs/privacy.html --flavor=woff2 --output-file=docs/fonts/regular.woff2` (bold, jp-regular, jp-bold도 같다). 새로 밖으로 보내는 정보가 생기면 3번을 고친다.
 
 안드로이드 앱은 아직 없어 구글 화면 사진은 없다. 소개 글과 그림만 있다.

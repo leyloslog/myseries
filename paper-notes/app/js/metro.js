@@ -16,7 +16,7 @@ const Metro = (() => {
   const light = k => $$('.mb i', box()).forEach((e, i) => e.classList.toggle('on', i === k));
   function stop() { if (!run) return; clearInterval(run.t); run.ac.close(); run = null; light(-1); face(); }
   function start() {
-    const A = window.AudioContext || window.webkitAudioContext; if (!A) return toast('이 기기에서는 소리를 낼 수 없습니다');
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return toast($t('이 기기에서는 소리를 낼 수 없습니다'));
     const ac = new A(); ac.resume?.(); const r = run = { ac, n: 0, next: ac.currentTime + .08 };
     r.t = setInterval(() => {
       if (r.next < ac.currentTime - .3) r.next = ac.currentTime + .05; // 화면이 꺼졌다 켜지면 밀린 소리를 몰아서 내지 않는다
@@ -33,18 +33,18 @@ const Metro = (() => {
   // 숫자와 단추 모양만 고친다. 막대를 끄는 동안 다시 그리지 않게
   function face() {
     const e = box(), b = $('.xp', e); if (e.hidden || !on() || !b) return; const x = m(), r = $('input', e);
-    $('.xt', e).textContent = x.bpm; fill(b, icon(run ? 'pause' : 'play')); b.setAttribute('aria-label', run ? '메트로놈 멈추기' : '메트로놈 시작'); b.title = run ? '멈추기' : '시작'; if (r && +r.value !== x.bpm) r.value = x.bpm;
+    $('.xt', e).textContent = x.bpm; fill(b, icon(run ? 'pause' : 'play')); b.setAttribute('aria-label', run ? $t('메트로놈 멈추기') : $t('메트로놈 시작')); b.title = run ? $t('멈추기') : $t('시작'); if (r && +r.value !== x.bpm) r.value = x.bpm;
   }
   function tap() { taps = [...taps, performance.now()].slice(-8); const v = tapped(taps); if (v) set(v); }
   function draw() {
     const e = box(), show = shown(); $('#bmet').classList.toggle('on', show); e.hidden = !show; e.classList.toggle('big', big); if (!show) return;
-    const x = m(), top = h('button', { type: 'button', class: 'pm', 'aria-expanded': big, 'aria-label': big ? '메트로놈 작게' : '메트로놈 펼치기', onclick: () => { if (e.dragged) return; big = !big; draw(); } },
-      h('span', { class: 'ph1' }, h('b', { class: 'dd' }, x.beat + '박'), h('small', {}, '메트로놈')), h('b', { class: 'xt' }), h('span', { class: 'mb' }, Array.from({ length: x.beat }, () => h('i'))));
+    const x = m(), top = h('button', { type: 'button', class: 'pm', 'aria-expanded': big, 'aria-label': big ? $t('메트로놈 작게') : $t('메트로놈 펼치기'), onclick: () => { if (e.dragged) return; big = !big; draw(); } },
+      h('span', { class: 'ph1' }, h('b', { class: 'dd' }, $t('{0}박', x.beat)), h('small', {}, $t('메트로놈'))), h('b', { class: 'xt' }), h('span', { class: 'mb' }, Array.from({ length: x.beat }, () => h('i'))));
     const more = big && h('div', { class: 'mset' },
-      h('div', { class: 'mrow' }, ibtn('1 느리게', 'minus', () => set(m().bpm - 1)), h('input', { type: 'range', min: MIN, max: MAX, value: x.bpm, 'aria-label': '빠르기', oninput: q => set(+q.target.value) }), ibtn('1 빠르게', 'plus', () => set(m().bpm + 1))),
-      segs(BEATS.map(b => [b, b + '박']), x.beat, v => { m().beat = v; if (run) run.n = 0; later(); draw(); }, '박자'),
-      h('button', { type: 'button', class: 'btn small', onclick: tap }, '두드려서 맞추기'));
-    fill(e, top, ibtn('메트로놈 시작', 'play', play, 'xp'), more); face(); place();
+      h('div', { class: 'mrow' }, ibtn($t('1 느리게'), 'minus', () => set(m().bpm - 1)), h('input', { type: 'range', min: MIN, max: MAX, value: x.bpm, 'aria-label': $t('빠르기'), oninput: q => set(+q.target.value) }), ibtn($t('1 빠르게'), 'plus', () => set(m().bpm + 1))),
+      segs(BEATS.map(b => [b, $t('{0}박', b)]), x.beat, v => { m().beat = v; if (run) run.n = 0; later(); draw(); }, $t('박자')),
+      h('button', { type: 'button', class: 'btn small', onclick: tap }, $t('두드려서 맞추기')));
+    fill(e, top, ibtn($t('메트로놈 시작'), 'play', play, 'xp'), more); face(); place();
   }
   /** 위 줄의 단추: 창을 보이거나 치운다. 치우면 소리도 멈춘다 */
   function toggle() { const off = shown(); if (off) stop(); else if (innerWidth <= 1000) Panel.toggle(false); big = false; pref.set('metoff', off ? 1 : 0); draw(); }

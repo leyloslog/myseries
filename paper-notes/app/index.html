@@ -62,6 +62,8 @@
 <input type="file" id="file" multiple hidden><input type="file" id="media" multiple hidden><input type="file" id="file1" accept="application/pdf,.pdf" hidden>
 <script src="vendor/pdf.min.js"></script>
 <script src="vendor/pdf-lib.min.js"></script>
+<script src="js/say.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/util.js"></script>
 <script src="js/bib.js"></script>
 <script src="js/ink.js"></script>
@@ -100,7 +102,7 @@
 <script src="js/main.js"></script>
 <script>
 for (const [i, n] of [['bback', 'back'], ['bzout', 'minus'], ['bzin', 'plus'], ['pclose', 'x']]) $('#' + i).append(icon(n));
-for (const [i, n, t] of [['bundo', 'undo', '되돌리기'], ['bredo', 'redo', '다시'], ['bnote', 'notes', '노트'], ['bomr', 'omr', 'OMR'], ['bmet', 'metro', '메트로놈'], ['bdue', 'cal', '캘린더'], ['bquick', 'recent', '최근'], ['bpanel', 'sum', '정리'], ['bmoreR', 'more', '더 보기']]) $('#' + i).append(icon(n), h('span', {}, t));
+for (const [i, n, t] of [['bundo', 'undo', '되돌리기'], ['bredo', 'redo', '다시'], ['bnote', 'notes', '노트'], ['bomr', 'omr', 'OMR'], ['bmet', 'metro', '메트로놈'], ['bdue', 'cal', '캘린더'], ['bquick', 'recent', '최근'], ['bpanel', 'sum', '정리'], ['bmoreR', 'more', '더 보기']]) $('#' + i).append(icon(n), h('span', {}, $t(t)));
 App.start();
 </script>
 </body>

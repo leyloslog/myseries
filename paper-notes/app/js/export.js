@@ -9,13 +9,13 @@ const Zip = (() => {
     for (const [name, blob] of files) {
       const n = new TextEncoder().encode(name), c = crc(new Uint8Array(await blob.arrayBuffer())), z = blob.size, m = [[2, 0x800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, z], [4, z], [2, n.length], [2, 0]];
       dir.push(rec([4, 0x02014b50], [2, 20], [2, 20], ...m, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]), n); dl += 46 + n.length;
-      out.push(rec([4, 0x04034b50], [2, 20], ...m), n, blob); at += 30 + n.length + z; if (at > 4e9) throw Object.assign(new Error('PDF가 모두 4GB를 넘어 한 파일에 담을 수 없습니다.'), { code: 'zip' });
+      out.push(rec([4, 0x04034b50], [2, 20], ...m), n, blob); at += 30 + n.length + z; if (at > 4e9) throw Object.assign(new Error($t('PDF가 모두 4GB를 넘어 한 파일에 담을 수 없습니다.')), { code: 'zip' });
     }
     return new Blob([...out, ...dir, rec([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, dl], [4, at], [2, 0])], { type: 'application/zip' });
   }
   // 이름 → 그 파일을 꺼내는 함수. 큰 파일을 한꺼번에 읽지 않는다
   async function open(f) {
-    const bad = () => new Error(`파일이 깨졌거나 ${APPNAME}에서 만든 백업이 아닙니다.`), view = async (a, b) => new DataView(await f.slice(a, b).arrayBuffer()), base = Math.max(0, f.size - 65557), e = await view(base, f.size); let p = e.byteLength - 22; while (p >= 0 && e.getUint32(p, true) !== 0x06054b50) p--; if (p < 0) throw bad();
+    const bad = () => new Error($t('파일이 깨졌거나 {0}에서 만든 백업이 아닙니다.', APPNAME)), view = async (a, b) => new DataView(await f.slice(a, b).arrayBuffer()), base = Math.max(0, f.size - 65557), e = await view(base, f.size); let p = e.byteLength - 22; while (p >= 0 && e.getUint32(p, true) !== 0x06054b50) p--; if (p < 0) throw bad();
     const n = e.getUint16(p + 10, true), at = e.getUint32(p + 16, true), d = await view(at, at + e.getUint32(p + 12, true)), m = new Map(); let q = 0;
     for (let i = 0; i < n; i++) {
       if (d.getUint32(q, true) !== 0x02014b50 || d.getUint16(q + 10, true)) throw bad(); const z = d.getUint32(q + 20, true), k = d.getUint16(q + 28, true), h0 = d.getUint32(q + 42, true), name = new TextDecoder().decode(new Uint8Array(d.buffer, q + 46, k)), l = await view(h0, h0 + 30), s = h0 + 30 + l.getUint16(26, true) + l.getUint16(28, true);
@@ -29,37 +29,37 @@ const Exp = (() => {
   let dl = null;
   const safe = s => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 80) || APPNAME;
   async function save(filename, data) {
-    if (!dl) { if (typeof data === 'string') return copyText(data); return toast('이 화면에서는 파일로 저장할 수 없습니다'); }
-    try { await dl.save({ filename, data }); } catch (e) { if (e?.code !== 'declined') toast(e?.code === 'host_unavailable' ? '이 앱에서는 파일을 저장할 수 없습니다. 브라우저에서 열어 주세요.' : '저장하지 못했습니다: ' + (e?.message || e?.code || '')); throw e; }
+    if (!dl) { if (typeof data === 'string') return copyText(data); return toast($t('이 화면에서는 파일로 저장할 수 없습니다')); }
+    try { await dl.save({ filename, data }); } catch (e) { if (e?.code !== 'declined') toast(e?.code === 'host_unavailable' ? $t('이 앱에서는 파일을 저장할 수 없습니다. 브라우저에서 열어 주세요.') : $t('저장하지 못했습니다: {0}', e?.message || e?.code || '')); throw e; }
   }
   // 정리 칸에 적은 내용을 EndNote의 노트 칸으로 함께 보낸다
   async function withNotes(i) {
-    const L = fieldsOf(i).filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${Blocks.clean(i.f[k]).replace(/\n+/g, ' / ')}`); L.unshift(...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `[${n}] ${ptext(i, k)}`)); if (i.st) L.unshift(`[상태] ${i.st}`);
-    for (const [k, d] of [...await Store.readAnn(i.id)].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) if (k.startsWith('a~')) for (const o of d.o) if (o.t === 'q' && !o.x1 && o.r) L.push(`[옮길 문장, ${i.first ? +i.first + +k.split('~')[1].slice(1) - 1 : k.split('~')[1].slice(1)}쪽] ${o.x}${o.v ? ' → ' + o.v : ''}`);
+    const L = fieldsOf(i).filter(([k]) => i.f?.[k]).map(([k, n]) => `[${n}] ${Blocks.clean(i.f[k]).replace(/\n+/g, ' / ')}`); L.unshift(...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `[${n}] ${ptext(i, k)}`)); if (i.st) L.unshift($t('[상태] {0}', $t(i.st)));
+    for (const [k, d] of [...await Store.readAnn(i.id)].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))) if (k.startsWith('a~')) for (const o of d.o) if (o.t === 'q' && !o.x1 && o.r) L.push($t('[옮길 문장, {0}쪽] {1}{2}', i.first ? +i.first + +k.split('~')[1].slice(1) - 1 : k.split('~')[1].slice(1), o.x, o.v ? ' → ' + o.v : ''));
     return { ...i.bib, title: titleOf(i), keywords: [...new Set([...(i.bib?.keywords || []), ...(i.topics || [])])], notes: L.join('\n') };
   }
   async function refs(list, name) {
     const fmt = f => async () => { try { if (f === 'ris') await save(safe(name) + '.txt', '\uFEFF' + Bib.toRIS(list)); else await save(safe(name) + ' bibtex.txt', Bib.toBibTeX(list)); m.done(); } catch { /* 안내는 위에서 했다 */ } };
-    const m = modal(`문헌 ${list.length}개 내보내기`, h('div', { class: 'steps' }, h('p', {}, 'EndNote에서 여는 법'), h('ol', {}, h('li', {}, '저장한 .txt 파일을 EndNote가 있는 컴퓨터로 옮깁니다.'), h('li', {}, 'File ▸ Import ▸ File을 엽니다.'), h('li', {}, 'Import Option은 Reference Manager (RIS), Text Translation은 Unicode (UTF-8)로 고릅니다.')), h('p', { class: 'dim' }, '정리 칸의 내용은 Notes에, 주제는 Keywords에 들어갑니다.')), [btn('RIS 글 복사', () => copyText(Bib.toRIS(list))), btn('BibTeX', fmt('bib')), btn('EndNote용 RIS 저장', fmt('ris'), 'primary')]);
+    const m = modal($t('문헌 {0}개 내보내기', list.length), h('div', { class: 'steps' }, h('p', {}, $t('EndNote에서 여는 법')), h('ol', {}, h('li', {}, $t('저장한 .txt 파일을 EndNote가 있는 컴퓨터로 옮깁니다.')), h('li', {}, $t('File ▸ Import ▸ File을 엽니다.')), h('li', {}, $t('Import Option은 Reference Manager (RIS), Text Translation은 Unicode (UTF-8)로 고릅니다.'))), h('p', { class: 'dim' }, $t('정리 칸의 내용은 Notes에, 주제는 Keywords에 들어갑니다.'))), [btn($t('RIS 글 복사'), () => copyText(Bib.toRIS(list))), btn('BibTeX', fmt('bib')), btn($t('EndNote용 RIS 저장'), fmt('ris'), 'primary')]);
   }
-  async function library(items) { if (!items.length) return toast('내보낼 문헌이 없습니다'); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : `${APPNAME} 문헌 ` + today()); }
+  async function library(items) { if (!items.length) return toast($t('내보낼 문헌이 없습니다')); refs(await Promise.all(items.map(withNotes)), items.length === 1 ? titleOf(items[0]) : $t('{0} 문헌 {1}', APPNAME, today())); }
 
   function notesText(i, quotes, memos, rf, wrote = []) {
-    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', `- 종류: ${T.name}`, `- 상태: ${i.st}`, ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? `- 주제: ${i.topics.join(', ')}` : '', i.kind === 'score' && Song.text(i) ? `- 키와 송폼:\n  - ${Song.text(i)}` : '', ''];
+    const b = i.bib || {}, T = TYPES[i.kind]; const L = ['# ' + titleOf(i), '', [(b.authors || []).join('; '), b.year, b.journal, b.volume && b.volume + (b.issue ? `(${b.issue})` : ''), b.pages].filter(Boolean).join(', '), b.doi ? 'https://doi.org/' + b.doi : '', '', $t('- 종류: {0}', T.name), $t('- 상태: {0}', $t(i.st)), ...propsOf(i).filter(([k]) => ptext(i, k)).map(([k, n]) => `- ${n}: ${ptext(i, k)}`), i.topics?.length ? $t('- 주제: {0}', i.topics.join(', ')) : '', i.kind === 'score' && Song.text(i) ? $t('- 키와 송폼:\n  - {0}', Song.text(i)) : '', ''];
     if (i.kind === 'exam') L.push(...Exam.text(i));
-    for (const [k, n, , start] of fieldsOf(i)) L.push('## ' + n, '', ...Proto.texts4(i, k).flatMap(([t, s]) => [`(${t})`, '', Blocks.clean(s), '']), Blocks.clean(i.f?.[k], start) || '(비어 있음)', '');
-    if (wrote.length) L.push('## 노트에 쓴 글', '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
-    if (quotes.length) L.push('## 옮길 문장', '', ...quotes.map(q => `> ${q.o.x}\n>\n> ${V.label(q.p.key)}쪽${q.o.v ? '\n\n' + q.o.v : ''}\n`));
-    const ws = Words.cards().filter(c => c.all.some(w => w.i === i.id)).reverse(); if (ws.length) L.push('## 단어', '', ...ws.map(w => `- ${w.f}${w.n > 1 ? ` (${w.n}번)` : ''}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
-    if (memos.length) L.push('## 메모', '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? '쪽' : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${q.o.im ? '[캡처] ' : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
-    if (rf.length) L.push('## 참고문헌', '', ...rf.map(r => `${r.n}. ${r.x}`), '');
+    for (const [k, n, , start] of fieldsOf(i)) L.push('## ' + n, '', ...Proto.texts4(i, k).flatMap(([t, s]) => [`(${t})`, '', Blocks.clean(s), '']), Blocks.clean(i.f?.[k], start) || $t('(비어 있음)'), '');
+    if (wrote.length) L.push($t('## 노트에 쓴 글'), '', ...wrote.flatMap(([n, t]) => [`(${n})`, '', t, '']));
+    if (quotes.length) L.push($t('## 옮길 문장'), '', ...quotes.map(q => $t('> {0}\n>\n> {1}쪽{2}\n', q.o.x, V.label(q.p.key), q.o.v ? '\n\n' + q.o.v : '')));
+    const ws = Words.cards().filter(c => c.all.some(w => w.i === i.id)).reverse(); if (ws.length) L.push($t('## 단어'), '', ...ws.map(w => `- ${w.f}${w.n > 1 ? $t(' ({0}번)', w.n) : ''}${w.b ? ': ' + w.b : ''}${w.s ? `\n  - ${w.s}` : ''}`), '');
+    if (memos.length) L.push($t('## 메모'), '', ...memos.map(q => `- (${V.label(q.p.key)}${q.p.n ? $t('쪽') : ''}) ${q.o.q ? `“${q.o.q}” ` : ''}${q.o.im ? $t('[캡처] ') : ''}${(q.o.v || '').replace(/\n/g, ' ')}`), '');
+    if (rf.length) L.push($t('## 참고문헌'), '', ...rf.map(r => `${r.n}. ${r.x}`), '');
     return L.filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
   }
-  const notes = () => save(safe(titleOf(V.it)) + ' 정리.md', notesText(V.it, V.all('q'), V.all('n'), V.ann.docs.get('refs')?.v || [], V.pages.map(p => [V.name(p), Sheet.text(p)]).filter(x => x[1]))).catch(() => {});
+  const notes = () => save($t('{0} 정리.md', safe(titleOf(V.it))), notesText(V.it, V.all('q'), V.all('n'), V.ann.docs.get('refs')?.v || [], V.pages.map(p => [V.name(p), Sheet.text(p)]).filter(x => x[1]))).catch(() => {});
 
   // ── 필기한 PDF
   function card(text, quote, w, bg, bold, ims = []) {
-    const S = bold ? 10.5 : memoPt(), Q = S * .8, LS = S * 1.42, LQ = Q * 1.35, K = ims.length ? 6 : 3, IH = m => (w - 12) * m.height / m.width, c = document.createElement('canvas'), g = c.getContext('2d'), F = s => `${s}px "Pretendard Variable","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`, wrap = (t, f, W) => { g.font = f; const out = []; for (const para of t.split('\n')) { let l = ''; for (const ch of para) { if (g.measureText(l + ch).width > W) { const sp = l.lastIndexOf(' '); if (sp > l.length * .5 && ch !== ' ') { out.push(l.slice(0, sp)); l = l.slice(sp + 1) + ch; } else { out.push(l); l = ch === ' ' ? '' : ch; } } else l += ch; } out.push(l); } return out; };
+    const S = bold ? 10.5 : memoPt(), Q = S * .8, LS = S * 1.42, LQ = Q * 1.35, K = ims.length ? 6 : 3, IH = m => (w - 12) * m.height / m.width, c = document.createElement('canvas'), g = c.getContext('2d'), F = s => `${s}px ${FONT}`, wrap = (t, f, W) => { g.font = f; const out = []; for (const para of t.split('\n')) { let l = ''; for (const ch of para) { if (g.measureText(l + ch).width > W) { const sp = l.lastIndexOf(' '); if (sp > l.length * .5 && ch !== ' ') { out.push(l.slice(0, sp)); l = l.slice(sp + 1) + ch; } else { out.push(l); l = ch === ' ' ? '' : ch; } } else l += ch; } out.push(l); } return out; };
     const q = quote ? wrap(quote, F(Q), w - 18) : [], t = text ? wrap(text, F(S), w - 12) : [], H = 8 + q.length * LQ + (q.length ? 4 : 0) + ims.reduce((a, m) => a + IH(m) + 4, 0) + t.length * LS + 4; c.width = w * K; c.height = Math.ceil(H * K); g.scale(K, K); g.fillStyle = bg; g.fillRect(0, 0, w, H); g.textBaseline = 'top'; let y = 6;
     if (bg === '#ffffff') { g.strokeStyle = '#c7c7cc'; g.lineWidth = .6; g.strokeRect(.3, .3, w - .6, H - .6); } if (q.length) { g.fillStyle = '#000'; g.fillRect(6, y, 1.5, q.length * LQ); g.font = F(Q); g.fillStyle = '#555'; q.forEach(l => { g.fillText(l, 12, y + 1); y += LQ; }); y += 4; } for (const m of ims) { g.drawImage(m, 6, y, w - 12, IH(m)); y += IH(m) + 4; } g.font = F(S); g.fillStyle = bold ? '#fff' : '#1b1b1f'; t.forEach(l => { g.fillText(l, 6, y + 1); y += LS; });
     return { url: c.toDataURL('image/png'), w, h: H };
@@ -107,40 +107,40 @@ const Exp = (() => {
   }
   // 정리 페이지를 PDF의 맨 앞에 넣는다
   async function docPages(doc) { let n = 0; for (const c of await Doc.paint()) { const im = await doc.embedPng(c.toDataURL('image/png')); doc.insertPage(n++, [595, 842]).drawImage(im, { x: 0, y: 0, width: 595, height: 842 }); c.width = 0; } }
-  async function docPdf() { try { const doc = await PDFLib.PDFDocument.create(); await docPages(doc); await save(safe(titleOf(V.it)) + ' 정리.pdf', new Blob([await doc.save()], { type: 'application/pdf' })); } catch (e) { if (!e?.code) { console.error(e); toast('PDF를 만들지 못했습니다'); } } }
+  async function docPdf() { try { const doc = await PDFLib.PDFDocument.create(); await docPages(doc); await save($t('{0} 정리.pdf', safe(titleOf(V.it))), new Blob([await doc.save()], { type: 'application/pdf' })); } catch (e) { if (!e?.code) { console.error(e); toast($t('PDF를 만들지 못했습니다')); } } }
   async function pdf() {
-    toast('PDF를 만드는 중'); V.flush();
-    try { const src = V.it.hasPdf ? await Store.getPDF(V.it) : null; if (V.it.hasPdf && !src) return toast('원본 PDF가 이 기기에 없습니다'); await save(safe(titleOf(V.it)) + ' 필기.pdf', new Blob([await annotated(src, V.pages, V.it)], { type: 'application/pdf' })); }
-    catch (e) { if (/encrypt/i.test(e?.message || '')) toast('암호로 보호된 PDF라 필기를 넣어 내보낼 수 없습니다'); else if (!e?.code) { console.error(e); toast('PDF를 만들지 못했습니다: ' + (e?.message || '')); } }
+    toast($t('PDF를 만드는 중')); V.flush();
+    try { const src = V.it.hasPdf ? await Store.getPDF(V.it) : null; if (V.it.hasPdf && !src) return toast($t('원본 PDF가 이 기기에 없습니다')); await save($t('{0} 필기.pdf', safe(titleOf(V.it))), new Blob([await annotated(src, V.pages, V.it)], { type: 'application/pdf' })); }
+    catch (e) { if (/encrypt/i.test(e?.message || '')) toast($t('암호로 보호된 PDF라 필기를 넣어 내보낼 수 없습니다')); else if (!e?.code) { console.error(e); toast($t('PDF를 만들지 못했습니다: {0}', e?.message || '')); } }
   }
-  async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast('원본 PDF가 이 기기에 없습니다'); }
+  async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast($t('원본 PDF가 이 기기에 없습니다')); }
 
   // ── 백업: 서지·정리·필기는 json 하나. PDF까지 담으면 그 json과 원본을 zip으로 묶는다(이미 압축된 파일이라 그대로 담는다)
   async function backup(full) {
     const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat', 'grp', 'conti'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
-    const name = `${APPNAME} 백업 ${today()}`, text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
+    const name = $t('{0} 백업 {1}', APPNAME, today()), text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
     const list = o.items.filter(i => i.hasPdf), files = [['backup.json', new Blob([text])]]; let miss = 0;
-    for (const [n, i] of list.entries()) { toast(`PDF를 모으는 중 (${n + 1}/${list.length})`); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }
+    for (const [n, i] of list.entries()) { toast($t('PDF를 모으는 중 ({0}/{1})', n + 1, list.length)); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }
     for (const i of o.items) for (const m of i.media || []) { const b = await Store.getMedia(i, m.f).catch(() => null); if (b) files.push([`media/${m.f}`, b]); else miss++; }
-    try { await save(name + '.zip', await Zip.pack(files)); if (miss) modal('파일 일부가 빠졌습니다', h('p', {}, `원본이 이 기기에 없는 PDF와 동영상 ${miss}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.`)); } catch (e) { if (e?.code === 'zip') toast(e.message); }
+    try { await save(name + '.zip', await Zip.pack(files)); if (miss) modal($t('파일 일부가 빠졌습니다'), h('p', {}, $t('원본이 이 기기에 없는 PDF와 동영상 {0}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.', miss))); } catch (e) { if (e?.code === 'zip') toast(e.message); }
   }
   async function restoreZip(f) {
-    const m = await Zip.open(f), j = m.get('backup.json'); if (!j) throw new Error(`${APPNAME}에서 만든 백업이 아닙니다.`);
+    const m = await Zip.open(f), j = m.get('backup.json'); if (!j) throw new Error($t('{0}에서 만든 백업이 아닙니다.', APPNAME));
     await restore(JSON.parse(await j().text())); const list = [...m.keys()].filter(k => k.startsWith('pdf/')); let n = 0;
-    for (const k of list) { const it = Store.items.get(k.slice(4, -4)); if (!it || it.del || await Store.getPDF(it).catch(() => null)) continue; toast(`PDF를 넣는 중 (${++n}/${list.length})`); await Store.putPDF(it, await m.get(k)().arrayBuffer()); }
+    for (const k of list) { const it = Store.items.get(k.slice(4, -4)); if (!it || it.del || await Store.getPDF(it).catch(() => null)) continue; toast($t('PDF를 넣는 중 ({0}/{1})', ++n, list.length)); await Store.putPDF(it, await m.get(k)().arrayBuffer()); }
     for (const it of Store.live()) for (const q of it.media || []) { const f = m.get('media/' + q.f); if (f && !await Store.misc.get('blobs', q.f).catch(() => null)) await Store.putMedia(it, q.f, await f(), q.m); }
-    toast(`백업을 불러왔습니다${n ? `. PDF ${n}개도 넣었습니다` : ''}`);
+    toast($t('백업을 불러왔습니다{0}', n ? $t('. PDF {0}개도 넣었습니다', n) : ''));
   }
   // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
   function backupDlg(pick, papers) {
-    const m = modal('백업', h('div', { class: 'steps' }, h('h3', {}, '저장'), h('p', { class: 'dim' }, '모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF와 동영상까지 담으세요.'), h('div', { class: 'link' }, btn('PDF·동영상까지 담아 저장', () => { m.done(); backup(true); }, 'primary'), btn('PDF 없이 저장', () => { m.done(); backup(); })),
-      h('h3', {}, '불러오기'), h('p', { class: 'dim' }, '저장해 둔 백업 파일(.zip, .json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.'), btn('백업 불러오기', () => { m.done(); pick(); }),
-      papers && [h('h3', {}, 'EndNote로 보내기'), h('p', { class: 'dim' }, '지금 목록에 보이는 논문의 서지를 EndNote용 파일로 저장합니다. 주제를 골라 두면 그 논문만 들어갑니다.'), btn('EndNote로 보내기', () => { m.done(); papers(); })]));
+    const m = modal($t('백업'), h('div', { class: 'steps' }, h('h3', {}, $t('저장')), h('p', { class: 'dim' }, $t('모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF와 동영상까지 담으세요.')), h('div', { class: 'link' }, btn($t('PDF·동영상까지 담아 저장'), () => { m.done(); backup(true); }, 'primary'), btn($t('PDF 없이 저장'), () => { m.done(); backup(); })),
+      h('h3', {}, $t('불러오기')), h('p', { class: 'dim' }, $t('저장해 둔 백업 파일(.zip, .json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.')), btn($t('백업 불러오기'), () => { m.done(); pick(); }),
+      papers && [h('h3', {}, $t('EndNote로 보내기')), h('p', { class: 'dim' }, $t('지금 목록에 보이는 논문의 서지를 EndNote용 파일로 저장합니다. 주제를 골라 두면 그 논문만 들어갑니다.')), btn($t('EndNote로 보내기'), () => { m.done(); papers(); })]));
   }
   // 읽기 화면의 내보내기: 어떤 자료든 같은 자리에서 고른다
   function share() {
-    const it = V.it, m = modal('내보내기', h('div', { class: 'opts' }, [['필기한 PDF 저장', Doc.on(it) ? '정리 페이지를 맨 앞에 두고, 필기와 메모를 그려 넣습니다' : 'PDF에 필기와 메모를 그려 넣습니다', pdf], Doc.on(it) && ['정리 페이지만 저장 (PDF)', '정리한 글과 메모, 캡처를 자료집 한 부로 만듭니다', docPdf], ['정리 노트 저장 (글)', '정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다', notes], it.hasPdf && ['원본 PDF 저장', '필기가 없는 처음 파일입니다', original], TYPES[it.kind].cite && ['EndNote로 내보내기', '서지와 정리 내용을 EndNote용 파일로 만듭니다', () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')))));
+    const it = V.it, m = modal($t('내보내기'), h('div', { class: 'opts' }, [[$t('필기한 PDF 저장'), Doc.on(it) ? $t('정리 페이지를 맨 앞에 두고, 필기와 메모를 그려 넣습니다') : $t('PDF에 필기와 메모를 그려 넣습니다'), pdf], Doc.on(it) && [$t('정리 페이지만 저장 (PDF)'), $t('정리한 글과 메모, 캡처를 자료집 한 부로 만듭니다'), docPdf], [$t('정리 노트 저장 (글)'), $t('정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다'), notes], it.hasPdf && [$t('원본 PDF 저장'), $t('필기가 없는 처음 파일입니다'), original], TYPES[it.kind].cite && [$t('EndNote로 내보내기'), $t('서지와 정리 내용을 EndNote용 파일로 만듭니다'), () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')))));
   }
-  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings', 'grp', 'conti'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast(`백업에서 자료 ${n}개를 되살렸습니다`); }
+  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings', 'grp', 'conti'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast($t('백업에서 자료 {0}개를 되살렸습니다', n)); }
   return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, safe, refs, library, notes, pdf, original, annotated, backup, backupDlg, share, restore, restoreZip, notesText, withNotes };
 })();

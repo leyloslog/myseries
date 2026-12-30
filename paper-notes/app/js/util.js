@@ -4,11 +4,6 @@ const $ = (s, r = document) => r ? r.querySelector(s) : null;
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 7);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-// 앱 이름은 휴대폰 언어를 따른다. 다섯 언어가 아니면 영어. 아이폰 앱에서는 홈 화면 이름을 고른 언어(appLang)를 그대로 쓴다
-const NAMES = { ko: '나의 노트', en: 'My Notes', ja: 'マイノート', hans: '我的笔记', hant: '我的筆記' };
-const nameFor = l => NAMES[l.map(x => (x = String(x).toLowerCase(), x.startsWith('zh') ? (/hant|-tw|-hk|-mo/.test(x) ? 'hant' : 'hans') : x.slice(0, 2))).find(x => NAMES[x]) || 'en'];
-const APPNAME = nameFor(globalThis.appLang ? [globalThis.appLang] : globalThis.navigator?.languages?.length ? navigator.languages : [globalThis.navigator?.language || 'ko']);
-document.title = APPNAME;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function h(tag, props, ...kids) {
@@ -80,7 +75,7 @@ function modal(title, body, actions = [], onclose) {
   const d = h('dialog', { class: 'modal', 'aria-label': title });
   const close = () => { const t = $('#toast', d); if (t) { document.body.append(t); if (!t.hidden && t.showPopover) t.showPopover(); } if (d.open) d.close(); d.remove(); onclose?.(); };
   const shut = async () => { if (!d.guard || await d.guard()) close(); };
-  add(d, [h('header', {}, h('h2', {}, title), ibtn('닫기', 'x', shut)), h('div', { class: 'mbody' }, body),
+  add(d, [h('header', {}, h('h2', {}, title), ibtn($t('닫기'), 'x', shut)), h('div', { class: 'mbody' }, body),
     actions.length ? h('footer', {}, actions) : null]);
   d.addEventListener('cancel', e => { e.preventDefault(); shut(); });
   document.body.append(d); d.showModal();
@@ -89,15 +84,15 @@ function modal(title, body, actions = [], onclose) {
 }
 /** 고치는 창. ‘저장’을 누르면 저장되고 창은 남으며, X로 닫는다. 저장하지 않은 것이 있으면 닫기 전에 묻는다. save가 false를 주면 저장하지 않은 것이다 */
 function editDlg(title, body, save, onclose) {
-  let dirty = false; const go = () => { document.activeElement?.blur?.(); if (save() === false) return false; dirty = false; toast('저장했습니다'); return true; };
-  const d = modal(title, body, [btn('저장', go, 'primary')], onclose); d.touch = () => { dirty = true; }; d.addEventListener('input', d.touch);
-  d.guard = () => { document.activeElement?.blur?.(); return !dirty || new Promise(res => { let r = false; const m = modal('저장하지 않은 내용이 있습니다', h('p', {}, '저장하고 닫을까요?'), [btn('저장 안 함', () => { r = true; m.done(); }), btn('저장하고 닫기', () => { r = go(); m.done(); }, 'primary')], () => res(r)); }); };
+  let dirty = false; const go = () => { document.activeElement?.blur?.(); if (save() === false) return false; dirty = false; toast($t('저장했습니다')); return true; };
+  const d = modal(title, body, [btn($t('저장'), go, 'primary')], onclose); d.touch = () => { dirty = true; }; d.addEventListener('input', d.touch);
+  d.guard = () => { document.activeElement?.blur?.(); return !dirty || new Promise(res => { let r = false; const m = modal($t('저장하지 않은 내용이 있습니다'), h('p', {}, $t('저장하고 닫을까요?')), [btn($t('저장 안 함'), () => { r = true; m.done(); }), btn($t('저장하고 닫기'), () => { r = go(); m.done(); }, 'primary')], () => res(r)); }); };
   return d;
 }
 function ask(title, msg, yes, danger) {
   return new Promise(res => {
     let ok = false;
-    const m = modal(title, h('p', {}, msg), [btn('취소', () => m.done()), btn(yes, () => { ok = true; m.done(); }, danger ? 'danger' : 'primary')], () => res(ok));
+    const m = modal(title, h('p', {}, msg), [btn($t('취소'), () => m.done()), btn(yes, () => { ok = true; m.done(); }, danger ? 'danger' : 'primary')], () => res(ok));
   });
 }
 // 단추에 붙는 작은 창. 같은 단추를 다시 누르거나 바깥을 누르면 닫힌다.
@@ -166,7 +161,7 @@ const pref = {
   set(k, v) { try { localStorage.setItem('yb.' + k, JSON.stringify(v)); } catch { /* 저장소가 막힌 브라우저 */ } },
 };
 async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); toast('복사했습니다'); }
-  catch { modal('직접 복사하기', h('textarea', { class: 'full', readOnly: true, rows: 10, value: t, onfocus: e => e.target.select() })); }
+  try { await navigator.clipboard.writeText(t); toast($t('복사했습니다')); }
+  catch { modal($t('직접 복사하기'), h('textarea', { class: 'full', readOnly: true, rows: 10, value: t, onfocus: e => e.target.select() })); }
 }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

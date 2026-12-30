@@ -14,7 +14,7 @@ why() { # 실패했을 때: 화면, 앱이 살아 있는지, 꺼진 기록
 }
 run() { # 이름, 자바스크립트, 있어야 할 결과
   xcrun simctl terminate "$dev" $id 2>/dev/null
-  SIMCTL_CHILD_NOTES_JS="$until $2" xcrun simctl launch --stdout="$PWD/shots/$1.txt" --stderr="$PWD/shots/$1.err" "$dev" $id ${lang:+-AppleLanguages "($lang)"} || exit 1
+  SIMCTL_CHILD_NOTES_JS="$until $2" xcrun simctl launch --stdout="$PWD/shots/$1.txt" --stderr="$PWD/shots/$1.err" "$dev" $id -AppleLanguages "(${lang:-ko})" || exit 1
   for i in $(seq ${wait:-60}); do grep -q CHECK "shots/$1.txt" 2>/dev/null && break; sleep 1; done
   sleep 2; xcrun simctl io "$dev" screenshot "shots/$1.png" >/dev/null 2>&1
   echo "$1: $(grep CHECK "shots/$1.txt" | cut -c1-900)"

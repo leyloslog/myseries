@@ -11,9 +11,9 @@ const Pad = (() => {
   function choose(first) {
     const it = V.it, l = all(), on = [], box = h('div', { class: 'pgrid' }), start = first && l.find(t => key(t) === key(first)); if (start) on.push(start);
     const draw = () => { $$('button', box).forEach((b, i) => { const n = on.indexOf(l[i]); b.setAttribute('aria-pressed', n >= 0); $('b', b).textContent = n >= 0 ? n + 1 : ''; }); $$('footer .btn', m).forEach(b => { b.disabled = !on.length; }); };
-    add(box, l.map(t => { const b = h('button', { type: 'button', 'aria-label': V.name(t.p) + (t.o ? ' 사진' : ''), onclick: () => { const i = on.indexOf(t); i < 0 ? on.push(t) : on.splice(i, 1); draw(); } }, h('span', {}), h('b'), h('small', {}, V.name(t.p) + (t.o ? ' 사진' : ''))); return b; }));
+    add(box, l.map(t => { const b = h('button', { type: 'button', 'aria-label': V.name(t.p) + (t.o ? $t(' 사진') : ''), onclick: () => { const i = on.indexOf(t); i < 0 ? on.push(t) : on.splice(i, 1); draw(); } }, h('span', {}), h('b'), h('small', {}, V.name(t.p) + (t.o ? $t(' 사진') : ''))); return b; }));
     const io = new IntersectionObserver(es => es.forEach(async e => { if (!e.isIntersecting) return; io.unobserve(e.target); const t = l[[...box.children].indexOf(e.target)], c = await base(t, 150 / rect(t)[2]).catch(() => null); if (c && V.it === it) $('span', e.target).replaceChildren(c); }), { rootMargin: '200px' }); $$('button', box).forEach(b => io.observe(b));
-    const m = modal('악보 고르기', [h('p', { class: 'dim' }, '누른 순서대로 이어집니다.'), box], [btn('한 곡으로 키·송폼 적기', () => { m.done(); Song.start(on[0].p, on.map(t => [t.p.key, t.o || ''])); }), btn('악보 그리기', () => { m.done(); open(on); }, 'primary')], () => io.disconnect()); m.classList.add('tall'); draw(); const b = $('[aria-pressed=true]', box); b?.scrollIntoView({ block: 'center' });
+    const m = modal($t('악보 고르기'), [h('p', { class: 'dim' }, $t('누른 순서대로 이어집니다.')), box], [btn($t('한 곡으로 키·송폼 적기'), () => { m.done(); Song.start(on[0].p, on.map(t => [t.p.key, t.o || ''])); }), btn($t('악보 그리기'), () => { m.done(); open(on); }, 'primary')], () => io.disconnect()); m.classList.add('tall'); draw(); const b = $('[aria-pressed=true]', box); b?.scrollIntoView({ block: 'center' });
   }
 
   // ───────── 그리는 창
@@ -31,15 +31,15 @@ const Pad = (() => {
     const draw = () => { raf ||= requestAnimationFrame(paint); };
     async function show(k) {
       i = k; sel = null; img = null; const my = job = {}; tools(); const { r, W, H } = view(); fit = s = Math.min((W - 16) / r[2], Math.max((H - 16) / r[3], Math.min(1.1, (W - 16) / r[2]))); ox = 8; oy = 8; clampView(); draw(); const t = T(), o = t.o && t.p.objs.get(t.o);
-      const c = await base(t, Math.min(4, 2600 / Math.max(r[2], r[3]))).catch(() => null); if (job !== my || !cv.isConnected) return; img = c; draw(); const n = await (o ? Music.photo(o) : Music.ready(t.p, c)); if (job === my && !n?.length && !none.has(key(t))) { none.add(key(t)); tools(); toast('이 악보에서는 오선을 찾지 못했습니다. 음표는 누른 자리에 그대로 놓입니다.'); } if (o) tools();
+      const c = await base(t, Math.min(4, 2600 / Math.max(r[2], r[3]))).catch(() => null); if (job !== my || !cv.isConnected) return; img = c; draw(); const n = await (o ? Music.photo(o) : Music.ready(t.p, c)); if (job === my && !n?.length && !none.has(key(t))) { none.add(key(t)); tools(); toast($t('이 악보에서는 오선을 찾지 못했습니다. 음표는 누른 자리에 그대로 놓입니다.')); } if (o) tools();
     }
     const none = open.none ||= new Set();
     const act = (ic, n, f, on, off) => h('button', { type: 'button', class: 'tool', 'aria-pressed': on, disabled: off, onclick: f }, icon(ic), h('span', {}, n));
     function tools() {
       const o = cur(), set = t => { tool = t; sel = null; tools(); draw(); }, z = f => () => { const { W, H } = view(), n = clamp(s * f, fit * .8, fit * 8); ox = W / 2 - (W / 2 - ox) * n / s; oy = H / 2 - (H / 2 - oy) * n / s; s = n; clampView(); draw(); };
       tabs.hidden = ts.length < 2; fill(tabs, ts.map((t, k) => h('button', { type: 'button', class: 'chip', 'aria-pressed': k === i, onclick: () => show(k) }, `${k + 1}`)));
-      const y = $('.mus', bar)?.scrollLeft; fill(bar, h('div', { class: 'pado' }, o ? h('div', { class: 'acts' }, Music.edits(T().p, o, sel.i).map(([n, a]) => h('button', { type: 'button', onclick: () => { ap([{ p: T().p, id: o.id, b: o, a }]); tools(); } }, n)), h('button', { type: 'button', onclick: () => { ap([{ p: T().p, id: o.id, b: o, a: null }]); sel = null; tools(); } }, '지우기'), h('button', { type: 'button', onclick: () => { sel = null; tools(); draw(); } }, '닫기')) : tool === 'music' ? Music.opts(tools, true, none.has(key(T()))) : tool === 'pen' ? App.penOpts(tools) : h('span', { class: 'hint' }, '지울 음표나 필기를 문지르세요')),
-        h('div', { class: 'padk' }, act('music', '음표', () => set('music'), tool === 'music'), act('pen', '펜', () => set('pen'), tool === 'pen'), act('eraser', '지우개', () => set('eraser'), tool === 'eraser'), h('i', { class: 'tgap' }), act('undo', '되돌리기', () => { if (mine > 0) { mine--; V.undo(); sel = null; tools(); draw(); } }, null, mine < 1), act('minus', '작게', z(1 / 1.4)), act('plus', '크게', z(1.4)))); if (y && $('.mus', bar)) $('.mus', bar).scrollLeft = y;
+      const y = $('.mus', bar)?.scrollLeft; fill(bar, h('div', { class: 'pado' }, o ? h('div', { class: 'acts' }, Music.edits(T().p, o, sel.i).map(([n, a]) => h('button', { type: 'button', onclick: () => { ap([{ p: T().p, id: o.id, b: o, a }]); tools(); } }, n)), h('button', { type: 'button', onclick: () => { ap([{ p: T().p, id: o.id, b: o, a: null }]); sel = null; tools(); } }, $t('지우기')), h('button', { type: 'button', onclick: () => { sel = null; tools(); draw(); } }, $t('닫기'))) : tool === 'music' ? Music.opts(tools, true, none.has(key(T()))) : tool === 'pen' ? App.penOpts(tools) : h('span', { class: 'hint' }, $t('지울 음표나 필기를 문지르세요'))),
+        h('div', { class: 'padk' }, act('music', $t('음표'), () => set('music'), tool === 'music'), act('pen', $t('펜'), () => set('pen'), tool === 'pen'), act('eraser', $t('지우개'), () => set('eraser'), tool === 'eraser'), h('i', { class: 'tgap' }), act('undo', $t('되돌리기'), () => { if (mine > 0) { mine--; V.undo(); sel = null; tools(); draw(); } }, null, mine < 1), act('minus', $t('작게'), z(1 / 1.4)), act('plus', $t('크게'), z(1.4)))); if (y && $('.mus', bar)) $('.mus', bar).scrollLeft = y;
     }
     const ap = ops => { V.apply(ops); mine++; draw(); };
     function wipe(a) { const p = T().p, r = 9 / s; for (const o of [...p.objs.values()]) if (o.t === 's' ? Ink.hit(o, a.x, a.y, r) : o.t === 'g' && Music.hit(o, a.x, a.y, r, true) >= 0) G.gone.set(o.id, o); if (G.gone.size > G.n) { G.n = G.gone.size; G.gone.forEach((o, id) => p.objs.delete(id)); draw(); } }
@@ -61,8 +61,8 @@ const Pad = (() => {
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); for (const n of ['touchstart', 'touchmove']) cv.addEventListener(n, e => e.preventDefault(), { passive: false });
     cv.addEventListener('wheel', e => { e.preventDefault(); if (e.ctrlKey || e.metaKey) { const c = cv.getBoundingClientRect(), n = clamp(s * Math.exp(-e.deltaY / 220), fit * .8, fit * 8), x = e.clientX - c.left, y = e.clientY - c.top; ox = x - (x - ox) * n / s; oy = y - (y - oy) * n / s; s = n; } else { ox -= e.deltaX; oy -= e.deltaY; } clampView(); draw(); }, { passive: false });
-    const m = modal('악보 그리기', [tabs, cv, bar], [], () => { ro.disconnect(); job = null; if (V.it === it) { V.flush(); V.redraw(ts[i].p); App.bar(); } }); m.classList.add('pad'); let w0 = 0; const ro = new ResizeObserver(() => { if (Math.abs(cv.clientWidth - w0) > 2) { w0 = cv.clientWidth; show(i); } else { clampView(); draw(); } }); ro.observe(cv);
-    if (!pref.get('tipPad')) { pref.set('tipPad', 1); toast('오선을 누르면 음표가 놓입니다. 두 손가락으로 키우고 옮깁니다.'); }
+    const m = modal($t('악보 그리기'), [tabs, cv, bar], [], () => { ro.disconnect(); job = null; if (V.it === it) { V.flush(); V.redraw(ts[i].p); App.bar(); } }); m.classList.add('pad'); let w0 = 0; const ro = new ResizeObserver(() => { if (Math.abs(cv.clientWidth - w0) > 2) { w0 = cv.clientWidth; show(i); } else { clampView(); draw(); } }); ro.observe(cv);
+    if (!pref.get('tipPad')) { pref.set('tipPad', 1); toast($t('오선을 누르면 음표가 놓입니다. 두 손가락으로 키우고 옮깁니다.')); }
   }
   return { open, choose, base };
 })();

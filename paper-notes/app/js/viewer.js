@@ -4,7 +4,7 @@
 const PENS = ['#1b1b1f', '#2340b8', '#c8281e', '#1d7a4a', '#8a3fb0', '#d96400'];
 const HILITES = ['#ffe45c', '#bdf2a6', '#aedcff', '#ffc4dd', '#ffd3a3'];
 const CREASE = 28, GAP = 14;
-const PAPERS = { line: '줄노트', dot: '도트노트', grid: '모눈노트', none: '민노트', staff: '오선지' };
+const PAPERS = { line: $t('줄노트'), dot: $t('도트노트'), grid: $t('모눈노트'), none: $t('민노트'), staff: $t('오선지') };
 
 const V = {
   it: null, pdf: null, pages: [], z: 1, ml: 0, mr: 0, h: 0, ann: null, back: [], undoS: [], redoS: [], pending: null,
@@ -18,9 +18,10 @@ const VM = new Map(); // 메모 요소
 
 (() => {
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-  let cmaps;
-  class KoCMap { async fetch({ name }) { cmaps ||= fetch('vendor/cmaps-ko.json').then(r => r.json()); const b = (await cmaps)[name]; if (!b) throw new Error('CMap ' + name); return { cMapData: Uint8Array.from(atob(b), c => c.charCodeAt(0)), compressionType: 1 }; } }
-  V.loadPDF = buf => pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false, CMapReaderFactory: KoCMap, cMapUrl: 'ko', useWorkerFetch: false }).promise;
+  // 글꼴이 들어 있지 않은 PDF의 글자표. 한국어에 없으면 일본어, 중국어 순으로 그때 불러온다
+  const cmaps = {}, cmapOf = k => cmaps[k] ||= fetch(`vendor/cmaps-${k}.json`).then(r => r.json()).catch(e => { delete cmaps[k]; throw e; });
+  class CMaps { async fetch({ name }) { for (const k of ['ko', 'ja', 'zh']) { const b = (await cmapOf(k))[name]; if (b) return { cMapData: Uint8Array.from(atob(b), c => c.charCodeAt(0)), compressionType: 1 }; } throw new Error('CMap ' + name); } }
+  V.loadPDF = buf => pdfjsLib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false, CMapReaderFactory: CMaps, cMapUrl: 'ko', useWorkerFetch: false }).promise;
 
   const sc = () => $('#sc'), DPR = () => Math.min(devicePixelRatio || 1, 2.5);
 
@@ -29,7 +30,7 @@ const VM = new Map(); // 메모 요소
     await V.close();
     V.it = it; V.pages = []; V.undoS = []; V.redoS = []; V.pdf = null;
     const my = V.token = {};
-    fill($('#content')); Doc.open(it); $('#vload').hidden = false; $('#vload').textContent = '여는 중';
+    fill($('#content')); Doc.open(it); $('#vload').hidden = false; $('#vload').textContent = $t('여는 중');
     const ann = await Store.openAnn(it.id, remote); if (V.token !== my) return ann.stop();
     V.ann = ann;
     let sizes = [];
@@ -43,16 +44,16 @@ const VM = new Map(); // 메모 요소
           for (let i = 1; i <= pdf.numPages; i += 40) {
             const g = await Promise.all(Array.from({ length: Math.min(40, pdf.numPages - i + 1) }, (_, j) => pdf.getPage(i + j)));
             g.forEach(p => { const v = p.getViewport({ scale: 1 }); sizes.push([v.width, v.height]); }); if (V.token !== my) return;
-            $('#vload').textContent = `쪽 읽는 중 ${sizes.length}/${pdf.numPages}`;
+            $('#vload').textContent = $t('쪽 읽는 중 {0}/{1}', sizes.length, pdf.numPages);
           }
           Store.misc.set('misc', 'sizes|' + it.id, sizes).catch(() => {});
         }
         if (it.n !== pdf.numPages) { it.n = pdf.numPages; Store.putItem(it); }
       } else {
-        $('#vload').textContent = it.local ? '이 자료의 원본 PDF는 불러온 기기에만 있습니다. 같은 PDF를 다시 넣으면 필기가 그 위에 나타납니다.' : '원본 PDF가 없습니다. 더 보기에서 PDF를 넣을 수 있습니다.';
+        $('#vload').textContent = it.local ? $t('이 자료의 원본 PDF는 불러온 기기에만 있습니다. 같은 PDF를 다시 넣으면 필기가 그 위에 나타납니다.') : $t('원본 PDF가 없습니다. 더 보기에서 PDF를 넣을 수 있습니다.');
         sizes = Array.from({ length: it.n || 1 }, () => [595, 842]);
       }
-    } else if (!it.blanks?.length) { $('#vload').textContent = 'PDF가 아직 없습니다. 위의 더 보기에서 PDF 넣기를 누르세요.'; }
+    } else if (!it.blanks?.length) { $('#vload').textContent = $t('PDF가 아직 없습니다. 위의 더 보기에서 PDF 넣기를 누르세요.'); }
     buildPages(sizes);
     for (const [k, d] of ann.docs) absorb(k, d);
     V.ml = it.ml || 0; V.mr = it.mr || 0;
@@ -65,8 +66,8 @@ const VM = new Map(); // 메모 요소
   // 화면에 열지 않고 자료의 쪽과 필기를 잠깐 빌려 쓴다(콘티 PDF). 읽기 화면이 닫혀 있을 때만 된다
   V.lend = (it, f) => {
     const run = async () => {
-      if (V.it) throw new Error('열린 노트를 닫고 다시 해 주세요'); const src = it.hasPdf ? await Store.getPDF(it).catch(() => null) : null, docs = await Store.readAnn(it.id), d = src && await V.loadPDF(src), sizes = []; if (d) for (let n = 1; n <= d.numPages; n++) { const q = (await d.getPage(n)).getViewport({ scale: 1 }); sizes.push([q.width, q.height]); }
-      if (V.it) { d?.destroy(); throw new Error('열린 노트를 닫고 다시 해 주세요'); } V.it = it; V.pages = []; V.pdf = d; V.ml = it.ml || 0; V.mr = it.mr || 0; V.ann = { docs, put() {}, stop() {} };
+      if (V.it) throw new Error($t('열린 노트를 닫고 다시 해 주세요')); const src = it.hasPdf ? await Store.getPDF(it).catch(() => null) : null, docs = await Store.readAnn(it.id), d = src && await V.loadPDF(src), sizes = []; if (d) for (let n = 1; n <= d.numPages; n++) { const q = (await d.getPage(n)).getViewport({ scale: 1 }); sizes.push([q.width, q.height]); }
+      if (V.it) { d?.destroy(); throw new Error($t('열린 노트를 닫고 다시 해 주세요')); } V.it = it; V.pages = []; V.pdf = d; V.ml = it.ml || 0; V.mr = it.mr || 0; V.ann = { docs, put() {}, stop() {} };
       try { buildPages(sizes); for (const [k, q] of docs) absorb(k, q); return await f(src); } finally { d?.destroy(); Object.assign(V, { it: null, pages: [], pdf: null, ann: null, ml: 0, mr: 0, sizes: null }); }
     };
     const p = (V.lent || Promise.resolve()).catch(() => {}).then(run); V.lent = p; p.catch(() => {}).then(() => { if (V.lent === p) V.lent = null; }); return p;
@@ -89,9 +90,9 @@ const VM = new Map(); // 메모 요소
   }
   V.page = key => V.pages.find(p => p.key === key);
   // PDF가 없는 노트는 순서대로 1쪽, 2쪽. PDF 사이에 끼운 쪽은 PDF 쪽 번호를 흔들지 않게 따로 부른다
-  V.name = p => p.n ? V.label(p.key) + '쪽' : V.it?.hasPdf ? '추가한 쪽' : p.i + 1 + '쪽';
+  V.name = p => p.n ? $t('{0}쪽', V.label(p.key)) : V.it?.hasPdf ? $t('추가한 쪽') : $t('{0}쪽', p.i + 1);
   // 쪽 이름: 논문은 실제 인쇄된 쪽 번호를 함께 보여 준다
-  V.label = key => { const n = +String(key).slice(1); if (key[0] === 'b') return '빈 쪽'; const f = +(V.it?.first || 0); return f ? String(f + n - 1) : String(n); };
+  V.label = key => { const n = +String(key).slice(1); if (key[0] === 'b') return $t('빈 쪽'); const f = +(V.it?.first || 0); return f ? String(f + n - 1) : String(n); };
 
   // ───────── 물건(획·표시·메모·링크·접기) 저장과 되돌리기
   function absorb(key, d) {
@@ -195,7 +196,7 @@ const VM = new Map(); // 메모 요소
       p.left = (wide() - p.w) / 2 * z;
     }
     V.W = W * z; const c = $('#content'), more = V.pages.length > 0; V.H = top + (more ? innerWidth <= 640 ? 172 : 124 : 60) + (V.kb || 0);
-    if (more) { const b = $('#pgend') || c.appendChild(h('div', { id: 'pgend' }, h('button', { type: 'button', id: 'addpg', onclick: e => V.askPage(e.currentTarget, V.pages.at(-1)) }, icon('plus'), '쪽 추가'), h('button', { type: 'button', id: 'ordpg', onclick: () => V.askOrder() }, icon('order'), '쪽 순서'))); $('#ordpg').hidden = V.pages.length < 2; b.style.cssText = `top:${top + 4}px;left:${(V.ml + wide() / 2) * z}px`; } else $('#pgend')?.remove(); // 마지막 쪽 바로 아래
+    if (more) { const b = $('#pgend') || c.appendChild(h('div', { id: 'pgend' }, h('button', { type: 'button', id: 'addpg', onclick: e => V.askPage(e.currentTarget, V.pages.at(-1)) }, icon('plus'), $t('쪽 추가')), h('button', { type: 'button', id: 'ordpg', onclick: () => V.askOrder() }, icon('order'), $t('쪽 순서')))); $('#ordpg').hidden = V.pages.length < 2; b.style.cssText = `top:${top + 4}px;left:${(V.ml + wide() / 2) * z}px`; } else $('#pgend')?.remove(); // 마지막 쪽 바로 아래
     c.style.width = V.W + 'px'; c.style.height = V.H + 'px'; V.x0 = Math.max(0, (sc().clientWidth - V.W) / 2); c.style.marginLeft = V.x0 + 'px';
     V.pages.forEach(p => { if (p.el) place(p); });
     view(); wires(); V.onview?.();
@@ -299,10 +300,10 @@ const VM = new Map(); // 메모 요소
     for (const o of p.objs.values()) if (o.t === 'n' && !isHidden(p, o.y)) { keep.add(o.id); memo(p, o); }
     $$('.memo', p.over).forEach(e => { if (!keep.has(e.dataset.id)) { VM.delete(e.dataset.id); e.remove(); } });
     Sheet.draw(p); Media.draw(p); Song.draw(p); $$('.pin,.crease,.refold', p.over).forEach(e => e.remove());
-    for (const o of p.objs.values()) if (o.t === 'k' && !isHidden(p, o.y)) p.over.append(h('button', { type: 'button', class: 'pin' + (o.ret ? ' ret' : ''), data: { id: o.id }, title: o.v || '연결된 곳으로', style: `left:${(V.ml + o.x) * V.z}px;top:${mapY(p, o.y)}px`, onpointerdown: e => pinDrag(e, p, o), onclick: e => { if (e.currentTarget.went) { e.currentTarget.went = false; return; } pinMenu(e, p, o); } }, icon(o.ret ? 'back' : 'link'), h('span', {}, o.v || '')));
+    for (const o of p.objs.values()) if (o.t === 'k' && !isHidden(p, o.y)) p.over.append(h('button', { type: 'button', class: 'pin' + (o.ret ? ' ret' : ''), data: { id: o.id }, title: o.v || $t('연결된 곳으로'), style: `left:${(V.ml + o.x) * V.z}px;top:${mapY(p, o.y)}px`, onpointerdown: e => pinDrag(e, p, o), onclick: e => { if (e.currentTarget.went) { e.currentTarget.went = false; return; } pinMenu(e, p, o); } }, icon(o.ret ? 'back' : 'link'), h('span', {}, o.v || '')));
     wires();
-    for (const c of p.creases) p.over.append(h('button', { type: 'button', class: 'crease', style: `top:${c.v}px;height:${CREASE}px;--l:${V.ml + p.w / 2};--r:${V.mr + p.w / 2}`, onclick: () => unfold(p, c.ids, p.all && p.run > 1 ? p.run : 1), 'aria-label': '접은 곳 펴기' }, h('span', {}, icon('open'), p.all ? `${p.run}쪽 접음` : '접은 곳')));
-    for (const o of p.objs.values()) if (o.t === 'f' && o.o && !isHidden(p, o.y0)) { const a = mapY(p, o.y0), b = mapY(p, o.y1); p.over.append(h('div', { class: 'refold', style: `top:${a}px;height:${Math.max(24, b - a)}px` }, h('button', { type: 'button', 'aria-label': '다시 접기', onclick: () => V.edit(p, o, { o: 0 }) }, icon('fold'), h('span', {}, '접기')), h('button', { type: 'button', 'aria-label': '접기 없애기', onclick: () => V.remove(p, o) }, icon('x'), '없애기'))); }
+    for (const c of p.creases) p.over.append(h('button', { type: 'button', class: 'crease', style: `top:${c.v}px;height:${CREASE}px;--l:${V.ml + p.w / 2};--r:${V.mr + p.w / 2}`, onclick: () => unfold(p, c.ids, p.all && p.run > 1 ? p.run : 1), 'aria-label': $t('접은 곳 펴기') }, h('span', {}, icon('open'), p.all ? $t('{0}쪽 접음', p.run) : $t('접은 곳'))));
+    for (const o of p.objs.values()) if (o.t === 'f' && o.o && !isHidden(p, o.y0)) { const a = mapY(p, o.y0), b = mapY(p, o.y1); p.over.append(h('div', { class: 'refold', style: `top:${a}px;height:${Math.max(24, b - a)}px` }, h('button', { type: 'button', 'aria-label': $t('다시 접기'), onclick: () => V.edit(p, o, { o: 0 }) }, icon('fold'), h('span', {}, $t('접기'))), h('button', { type: 'button', 'aria-label': $t('접기 없애기'), onclick: () => V.remove(p, o) }, icon('x'), $t('없애기')))); }
   }
   function unfold(p, ids, run) { const ops = []; for (let i = p.i; i < p.i + run; i++) { const q = V.pages[i]; for (const o of q.objs.values()) if (o.t === 'f' && !o.o && (run > 1 || ids.includes(o.id))) ops.push({ p: q, id: o.id, b: o, a: { ...o, o: 1 } }); } V.apply(ops); }
   // 글줄 가운데가 잘리지 않게 줄 경계로 맞춘다
@@ -311,7 +312,7 @@ const VM = new Map(); // 메모 요소
     if (p0.i > p1.i || (p0 === p1 && y0 > y1)) [p0, y0, p1, y1] = [p1, y1, p0, y0];
     const ops = [];
     for (let i = p0.i; i <= p1.i; i++) { const p = V.pages[i]; let a = p === p0 ? y0 : 0, b = p === p1 ? y1 : p.h; if (p.txt) { a = 0; b = p.h; } if (p === p0) a = edge(p, a, 0); if (p === p1) b = edge(p, b, 1); if (a < 14) a = 0; if (b > p.h - 14) b = p.h; if (b - a < 8) continue; for (const q of p.objs.values()) if (q.t === 'f' && q.o && q.y0 < b && q.y1 > a) ops.push({ p, id: q.id, b: q, a: null }); const o = V.make(p, { t: 'f', y0: +a.toFixed(1), y1: +b.toFixed(1), o: 0 }); ops.push({ p, id: o.id, b: null, a: o }); }
-    if (!ops.length) return; const first = ops[0].p; V.apply(ops); toast('접었습니다', ['되돌리기', () => V.undo()]);
+    if (!ops.length) return; const first = ops[0].p; V.apply(ops); toast($t('접었습니다'), [$t('되돌리기'), () => V.undo()]);
     if (first.top + first.vh < sc().scrollTop) sc().scrollTop = first.top - 40;
   };
 
@@ -319,13 +320,13 @@ const VM = new Map(); // 메모 요소
   function memo(p, o) {
     let e = VM.get(o.id);
     if (!e || !e.isConnected || e.parentNode !== p.over) {
-      const ta = h('textarea', { rows: 1, placeholder: '메모', 'aria-label': '메모', autocapitalize: 'off', spellcheck: false });
+      const ta = h('textarea', { rows: 1, placeholder: $t('메모'), 'aria-label': $t('메모'), autocapitalize: 'off', spellcheck: false });
       let t; const wrap = h('div', { class: 'tawrap' }, ta), grow = () => { const k = e.k || 1; ta.style.width = 100 / k + '%'; ta.style.transform = `scale(${k})`; ta.style.height = 'auto'; const H = ta.scrollHeight; ta.style.height = H + 'px'; wrap.style.height = H * k + 'px'; };
       const store = () => { clearTimeout(t); const c = p.objs.get(o.id); if (c && c.v !== ta.value) V.edit(p, c, { v: ta.value }, false); };
-      ta.addEventListener('paste', async ev => { const f = [...ev.clipboardData?.files || []].find(f => /^image\//.test(f.type)); if (!f) return; ev.preventDefault(); store(); const m = await createImageBitmap(f).catch(() => null); if (!m) return toast('이 그림은 넣을 수 없습니다'); const k = Math.min(1, 1400 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height); addImage(p, o.id, { u: shrink(c), r: c.height / c.width, w: 178 }); });
+      ta.addEventListener('paste', async ev => { const f = [...ev.clipboardData?.files || []].find(f => /^image\//.test(f.type)); if (!f) return; ev.preventDefault(); store(); const m = await createImageBitmap(f).catch(() => null); if (!m) return toast($t('이 그림은 넣을 수 없습니다')); const k = Math.min(1, 1400 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.round(m.width * k); c.height = Math.round(m.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height); addImage(p, o.id, { u: shrink(c), r: c.height / c.width, w: 178 }); });
       ta.addEventListener('input', ev => { boxes(ta, ev); grow(); clearTimeout(t); t = setTimeout(store, 500); }); ta.addEventListener('blur', () => { store(); const c = p.objs.get(o.id); if (c && p.over) memo(p, c); }); ta.addEventListener('focus', () => { const c = p.objs.get(o.id); if (c) memo(p, c); });
       const grip = h('div', { class: 'grip' });
-      e = h('div', { class: 'memo', data: { id: o.id } }, h('div', { class: 'mhead' }, grip, h('button', { type: 'button', class: 'mgo', title: '원문 위치', 'aria-label': '원문 위치', onclick: () => { const c = p.objs.get(o.id); if (c.a) V.jump(p.key, c.a[1], c.a[0]); } }, icon('go')), h('button', { type: 'button', title: '메모 메뉴', 'aria-label': '메모 메뉴', onclick: ev => memoMenu(ev.currentTarget, p, p.objs.get(o.id), store) }, icon('more'))), h('blockquote'), h('div', { class: 'mims' }), wrap, h('div', { class: 'mview' }), h('i', { class: 'rs' }));
+      e = h('div', { class: 'memo', data: { id: o.id } }, h('div', { class: 'mhead' }, grip, h('button', { type: 'button', class: 'mgo', title: $t('원문 위치'), 'aria-label': $t('원문 위치'), onclick: () => { const c = p.objs.get(o.id); if (c.a) V.jump(p.key, c.a[1], c.a[0]); } }, icon('go')), h('button', { type: 'button', title: $t('메모 메뉴'), 'aria-label': $t('메모 메뉴'), onclick: ev => memoMenu(ev.currentTarget, p, p.objs.get(o.id), store) }, icon('more'))), h('blockquote'), h('div', { class: 'mims' }), wrap, h('div', { class: 'mview' }), h('i', { class: 'rs' }));
       drag(grip, p, o.id, (c, dx, dy) => ({ x: clamp(c.x + dx, -V.ml, p.w + V.mr - 30), y: clamp(c.y + dy, 0, p.h - 12) })); drag($('.rs', e), p, o.id, (c, dx) => ({ w: clamp(c.w + dx, 70, 420) }));
       e.grow = grow; e.write = () => { wrap.hidden = false; $('.mview', e).hidden = true; ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }; p.over.append(e); VM.set(o.id, e);
     }
@@ -333,10 +334,10 @@ const VM = new Map(); // 메모 요소
     const fs = ed ? Math.max(14, memoPt() * V.z) : memoPt() * V.z, W = ed ? Math.max(Math.min(240, sc().clientWidth - 24), o.w * V.z) : o.w * V.z, L = (V.ml + o.x) * V.z, u = ed ? 1 : clamp(V.z, .2, 1);
     e.classList.toggle('edit', ed); e.classList.toggle('tiny', !ed && V.z < .6); e.style.cssText = `left:${ed ? Math.max(sc().scrollLeft - V.x0 - p.left + 6, Math.min(L, sc().scrollLeft + sc().clientWidth - V.x0 - p.left - W - 16)) : L}px;top:${mapY(p, o.y)}px;width:${W}px;--c:${o.c};--u:${u};font-size:${fs}px`; e.k = fs / 16;
     q.textContent = o.q || ''; q.hidden = !o.q; $('.mgo', e).hidden = !o.a;
-    const ims = (o.im || []).map(([i, r]) => [i, r, V.ann.docs.get('im~' + i)?.v]), key = ims.map(m => m[0] + !!m[2]).join(), box = $('.mims', e); if (e.imk !== key) { e.imk = key; fill(box, ims.map(([, r, u]) => h('img', { alt: 'PDF 캡처', src: u || 'data:,', style: `aspect-ratio:1/${r}` }))); box.hidden = !ims.length; }
+    const ims = (o.im || []).map(([i, r]) => [i, r, V.ann.docs.get('im~' + i)?.v]), key = ims.map(m => m[0] + !!m[2]).join(), box = $('.mims', e); if (e.imk !== key) { e.imk = key; fill(box, ims.map(([, r, u]) => h('img', { alt: $t('PDF 캡처'), src: u || 'data:,', style: `aspect-ratio:1/${r}` }))); box.hidden = !ims.length; }
     if (document.activeElement !== ta && ta.value !== o.v) ta.value = o.v || '';
     // 체크리스트가 든 메모는 쓰지 않는 동안 칸을 바로 누를 수 있게 줄마다 나눠 보여 준다
-    const view = $('.mview', e), list = !ed && /^[☐☑]/m.test(o.v || ''); $('.tawrap', e).hidden = list; view.hidden = !list; if (list) fill(view, o.v.split('\n').map((l, i) => { const m = /^([☐☑]) ?(.*)$/.exec(l); return h('div', { class: m?.[1] === '☑' ? 'on' : '' }, m && h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': m[1] === '☑', 'aria-label': m[2] || '할 일', onclick: () => { const c = p.objs.get(o.id), a = c.v.split('\n'); a[i] = (m[1] === '☑' ? '☐' : '☑') + a[i].slice(1); V.edit(p, c, { v: a.join('\n') }); } }), h('span', { onclick: () => e.write() }, m ? m[2] : l)); }));
+    const view = $('.mview', e), list = !ed && /^[☐☑]/m.test(o.v || ''); $('.tawrap', e).hidden = list; view.hidden = !list; if (list) fill(view, o.v.split('\n').map((l, i) => { const m = /^([☐☑]) ?(.*)$/.exec(l); return h('div', { class: m?.[1] === '☑' ? 'on' : '' }, m && h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': m[1] === '☑', 'aria-label': m[2] || $t('할 일'), onclick: () => { const c = p.objs.get(o.id), a = c.v.split('\n'); a[i] = (m[1] === '☑' ? '☐' : '☑') + a[i].slice(1); V.edit(p, c, { v: a.join('\n') }); } }), h('span', { onclick: () => e.write() }, m ? m[2] : l)); }));
     e.grow();
   }
   // 메모의 체크리스트: '[] '를 치거나 메모 메뉴에서 켠다. 줄을 바꾸면 다음 칸이 이어지고, 빈 칸에서 바꾸면 끝난다
@@ -356,10 +357,10 @@ const VM = new Map(); // 메모 요소
   V.drag = drag;
   function memoMenu(at, p, o, store) {
     store(); o = p.objs.get(o.id);
-    const cur = () => p.objs.get(o.id), box = h('div', { class: 'mset' }), draw = () => fill(box, h('div', { class: 'sw', role: 'group', 'aria-label': '메모 색' }, [['#ffffff', '하양'], ['#f2f2f7', '회색'], ['#fff3a8', '노랑'], ['#d9f5cb', '연두'], ['#d6ecff', '하늘'], ['#ffe0ec', '분홍']].map(([c, n]) => h('button', { type: 'button', 'aria-label': n, 'aria-pressed': cur()?.c === c, style: '--c:' + c, onclick: () => { V.edit(p, cur(), { c }); draw(); } }))),
-      h('small', {}, '글자 크기 (모든 메모)'), segs([['s', '작게'], ['m', '보통'], ['l', '크게']], Store.settings().memo || 'm', v => { Store.putItem({ ...Store.settings(), memo: v }); draw(); layout(); }, '메모 글자 크기')); draw();
+    const cur = () => p.objs.get(o.id), box = h('div', { class: 'mset' }), draw = () => fill(box, h('div', { class: 'sw', role: 'group', 'aria-label': $t('메모 색') }, [['#ffffff', $t('하양')], ['#f2f2f7', $t('회색')], ['#fff3a8', $t('노랑')], ['#d9f5cb', $t('연두')], ['#d6ecff', $t('하늘')], ['#ffe0ec', $t('분홍')]].map(([c, n]) => h('button', { type: 'button', 'aria-label': n, 'aria-pressed': cur()?.c === c, style: '--c:' + c, onclick: () => { V.edit(p, cur(), { c }); draw(); } }))),
+      h('small', {}, $t('글자 크기 (모든 메모)')), segs([['s', $t('작게')], ['m', $t('보통')], ['l', $t('크게')]], Store.settings().memo || 'm', v => { Store.putItem({ ...Store.settings(), memo: v }); draw(); layout(); }, $t('메모 글자 크기'))); draw();
     const lines = (o.v || '').split('\n'), listed = lines.every(l => /^[☐☑]/.test(l) || !l) && /[☐☑]/.test(o.v || '');
-    menu(at, [box, '-', { label: listed ? '체크리스트 풀기' : '체크리스트로', do: () => { V.edit(p, cur(), { v: listed ? lines.map(l => l.replace(/^[☐☑] ?/, '')).join('\n') : lines.map(l => !l && lines.length > 1 || /^[☐☑]/.test(l) ? l : '☐ ' + l).join('\n') }); if (!o.v) VM.get(o.id)?.write(); } }, { label: '캡처 붙여넣기', do: () => V.clip ? addImage(p, o.id, V.clip) : toast('먼저 올가미로 PDF를 둘러 ‘캡처 복사’를 누르세요') }, o.im?.length && { label: '캡처 빼기', do: () => V.edit(p, cur(), { im: cur().im.slice(0, -1) }) }, { label: '다른 곳과 연결하기', do: () => startLink(p, o.x + 4, o.y - 6, o.v?.slice(0, 20)) }, { label: '글 복사', do: () => copyText(o.v || '') }, { label: '메모 지우기', danger: true, do: () => V.remove(p, o) }]);
+    menu(at, [box, '-', { label: listed ? $t('체크리스트 풀기') : $t('체크리스트로'), do: () => { V.edit(p, cur(), { v: listed ? lines.map(l => l.replace(/^[☐☑] ?/, '')).join('\n') : lines.map(l => !l && lines.length > 1 || /^[☐☑]/.test(l) ? l : '☐ ' + l).join('\n') }); if (!o.v) VM.get(o.id)?.write(); } }, { label: $t('캡처 붙여넣기'), do: () => V.clip ? addImage(p, o.id, V.clip) : toast($t('먼저 올가미로 PDF를 둘러 ‘캡처 복사’를 누르세요')) }, o.im?.length && { label: $t('캡처 빼기'), do: () => V.edit(p, cur(), { im: cur().im.slice(0, -1) }) }, { label: $t('다른 곳과 연결하기'), do: () => startLink(p, o.x + 4, o.y - 6, o.v?.slice(0, 20)) }, { label: $t('글 복사'), do: () => copyText(o.v || '') }, { label: $t('메모 지우기'), danger: true, do: () => V.remove(p, o) }]);
   }
   // ───────── PDF 캡처. 그림은 필기와 따로 'im~이름' 문서에 두고, 메모에는 이름과 세로 비율만 적는다
   const IMG = 170000; // 계정 저장소의 문서 하나는 256KB까지다
@@ -375,11 +376,11 @@ const VM = new Map(); // 메모 요소
   const clipOf = (c, b) => ({ u: shrink(c), r: c.height / c.width, w: b[2] - b[0] }), putImage = m => { const id = uid(); V.ann.put('im~' + id, { u: Date.now(), v: m.u }); return [id, +m.r.toFixed(4)]; };
   function addImage(p, id, m) { const c = p.objs.get(id); if (c && V.ann) V.edit(p, c, { im: [...c.im || [], putImage(m)], w: Math.max(c.w, Math.min(190, m.w + 12)) }); }
   async function captureMemo(p, b) {
-    const it = V.it, c = await capture(p, b).catch(() => null); if (V.it !== it) return; if (!c) return toast('캡처하지 못했습니다');
-    if (!V.ml && !V.mr) V.setMargin('mr', true); V.memoAt(p, 0, b[1], { a: [V.mr || !V.ml ? b[2] + 1 : b[0] - 1, (b[1] + b[3]) / 2], im: [putImage(clipOf(c, b))] }, false); toast('메모에 붙였습니다');
+    const it = V.it, c = await capture(p, b).catch(() => null); if (V.it !== it) return; if (!c) return toast($t('캡처하지 못했습니다'));
+    if (!V.ml && !V.mr) V.setMargin('mr', true); V.memoAt(p, 0, b[1], { a: [V.mr || !V.ml ? b[2] + 1 : b[0] - 1, (b[1] + b[3]) / 2], im: [putImage(clipOf(c, b))] }, false); toast($t('메모에 붙였습니다'));
   }
   function captureCopy(p, b) {
-    const c = capture(p, b); c.then(c => { V.clip = clipOf(c, b); toast('캡처를 복사했습니다. 메모의 ⋯에서 ‘캡처 붙여넣기’를 누르세요.'); }, () => toast('캡처하지 못했습니다'));
+    const c = capture(p, b); c.then(c => { V.clip = clipOf(c, b); toast($t('캡처를 복사했습니다. 메모의 ⋯에서 ‘캡처 붙여넣기’를 누르세요.')); }, () => toast($t('캡처하지 못했습니다')));
     try { navigator.clipboard.write([new ClipboardItem({ 'image/png': c.then(c => new Promise(ok => c.toBlob(ok, 'image/png'))) })]).catch(() => {}); } catch { /* 다른 앱에는 못 붙여도 이 앱의 메모에는 붙는다 */ }
   }
   V.images = async o => (await Promise.all((o.im || []).map(([i]) => { const u = V.ann?.docs.get('im~' + i)?.v; return u && new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = u; }); }))).filter(Boolean);
@@ -398,7 +399,7 @@ const VM = new Map(); // 메모 요소
   V.goto = (to, push, instant) => {
     if (!to) return;
     if (to.i && to.i !== V.it.id) { V.back.push({ i: V.it.id, ...where() }); $('#goback').hidden = false; V.openItem?.(to.i, { p: to.p, y: to.y }); return; }
-    const p = V.page(to.p); if (!p) { toast('연결된 쪽을 찾지 못했습니다'); return; }
+    const p = V.page(to.p); if (!p) { toast($t('연결된 쪽을 찾지 못했습니다')); return; }
     if (push) { V.back.push({ i: V.it.id, ...where() }); if (V.back.length > 30) V.back.shift(); $('#goback').hidden = false; }
     if (to.y < 0) { sc().scrollTop = -to.y - 1; return view(); }
     const inFold = p.creases.find(c => to.y > c.y0 && to.y < c.y1); if (inFold && push) unfold(p, inFold.ids, 1);
@@ -409,20 +410,20 @@ const VM = new Map(); // 메모 요소
   function flash(p, a) { if (!a || !p.over) return; const m = [...p.objs.values()].find(o => o.t === 'n' && Math.abs(o.x - a[0]) < 1), me = m && VM.get(m.id); if (me) { me.classList.add('hit'); setTimeout(() => me.classList.remove('hit'), 1400); return; } const near = (p.text || []).filter(r => !r.rot && r.s.trim() && a[1] > r.y - 3 && a[1] < r.y + r.h + 3 && Math.abs(r.x + r.w / 2 - a[0]) < p.w * .32), x0 = near.length ? Math.min(...near.map(r => r.x)) : a[0] - 60, x1 = near.length ? Math.max(...near.map(r => r.x + r.w)) : a[0] + 60, y = near.length ? near[0].y : a[1] - 8, H = near.length ? near[0].h : 18, e = h('div', { class: 'flash', style: `left:${(V.ml + x0 - 3) * V.z}px;top:${mapY(p, y) - 2 * V.z}px;width:${(x1 - x0 + 6) * V.z}px;height:${(H + 4) * V.z}px` }); p.over.append(e); setTimeout(() => e.remove(), 1400); }
   V.jump = (key, y, x) => { V.goto({ p: key, y: Math.max(0, y - 90), x }, true); const p = V.page(key); if (p) Promise.resolve(p.n ? V.text(p.n) : 0).catch(() => 0).then(() => flash(p, [x ?? p.w / 2, y])); };
   function startLink(p, x, y, name = '') { V.pending = { i: V.it.id, p: p.key, x, y, name }; bar2(); }
-  const LB = '연결할 자리를 누르세요'; function bar2(t) { const e = $('#linkbar'); $('span', e).textContent = t || LB; e.hidden = false; }
+  const LB = $t('연결할 자리를 누르세요'); function bar2(t) { const e = $('#linkbar'); $('span', e).textContent = t || LB; e.hidden = false; }
   V.startLink = startLink;
   V.cancelLink = () => { V.pending = null; $('#linkbar').hidden = true; };
   async function endLink(p, x, y) {
-    const s = V.pending; if (s.move) { V.cancelLink(); const q = V.holds(s.move); if (q) pinTo(q, q.objs.get(s.move), { p, x, y }); else toast('이 자료 안에서만 옮길 수 있습니다'); return; }
+    const s = V.pending; if (s.move) { V.cancelLink(); const q = V.holds(s.move); if (q) pinTo(q, q.objs.get(s.move), { p, x, y }); else toast($t('이 자료 안에서만 옮길 수 있습니다')); return; }
     const here = { i: V.it.id, p: p.key, y: +y.toFixed(1), x: +x.toFixed(1) }; V.cancelLink();
     const other = s.i !== V.it.id, src = Store.items.get(s.i), name = i => (i?.bib?.title || i?.title || '').slice(0, 22);
     const a = { t: 'k', x: s.x, y: s.y, to: here, v: (other ? name(V.it) + ' ' : '') + pl(p.key) }, b = V.make(p, { t: 'k', ret: 1, x, y, to: { i: s.i, p: s.p, y: s.y, x: s.x }, v: (other ? name(src) + ' ' : '') + pl(s.p) });
     if (!other) { const q = V.page(s.p), m = V.make(q, a); V.apply([{ p: q, id: m.id, b: null, a: m }, { p, id: b.id, b: null, a: b }]); }
     else { V.apply([{ p, id: b.id, b: null, a: b }]); await Store.writeAnn(s.i, `a~${s.p}~0`, { u: Date.now(), o: [{ id: uid(), u: Date.now(), s: 0, ...a }] }); }
-    toast('연결했습니다. 표시를 누르면 서로 오갑니다.');
+    toast($t('연결했습니다. 표시를 누르면 서로 오갑니다.'));
   }
   // 짝: 서로를 가리키는 두 표시. 전에 만든 것은 이름표가 없어서 자리로 찾는다
-  const pl = k => k[0] === 'b' ? '빈 쪽' : k.slice(1) + '쪽', twin = (p, o, i = V.it.id) => m => m.t === 'k' && m.to.i === i && m.to.p === p.key && Math.abs(m.to.x - o.x) < .3 && Math.abs(m.to.y - o.y) < .3;
+  const pl = k => k[0] === 'b' ? $t('빈 쪽') : $t('{0}쪽', k.slice(1)), twin = (p, o, i = V.it.id) => m => m.t === 'k' && m.to.i === i && m.to.p === p.key && Math.abs(m.to.x - o.x) < .3 && Math.abs(m.to.y - o.y) < .3;
   const mate = (p, o) => { if (o.to.i !== V.it.id) return null; const q = V.page(o.to.p), f = twin(p, o), l = q ? [...q.objs.values()].filter(m => m !== o && f(m)) : []; const m = l.find(m => Math.abs(m.x - o.to.x) < .3 && Math.abs(m.y - o.to.y) < .3) || l[0]; return m ? { q, m } : null; };
   // ───────── 연결 표시와 그 설명. 표시 하나에 글 상자·손글씨가 묶여 함께 움직인다. 시작과 끝은 서로 묶이지 않는다
   // 묶음은 손으로 정한 것(g)이 먼저고, 없으면 바로 옆의 것을 저절로 고른다. 따로 움직이게 한 표시(fr)는 묶음이 없다
@@ -456,7 +457,7 @@ const VM = new Map(); // 메모 요소
   }
   function unshadow() { live1 = null; foll = null; clearLive(); $$('#content .tbox,#content .memo,#content .pin,#content [data-pic]').forEach(e => { if (e.style.translate) e.style.translate = ''; }); }
   /** 고른 것을 표시에 묶거나 푼다 */
-  function tie(q, k, ids, on) { const cur = members(q, k).map(m => m.o.id), g = on ? [...new Set([...cur, ...ids])] : cur.filter(i => !ids.includes(i)), ops = [{ p: q, id: k.id, b: k, a: { ...k, g, fr: 0 } }]; if (on) for (const p of V.pages) for (const o of p.objs.values()) if (o.t === 'k' && o.id !== k.id && o.g?.some(i => ids.includes(i))) ops.push({ p, id: o.id, b: o, a: { ...o, g: o.g.filter(i => !ids.includes(i)) } }); V.apply(ops); toast(on ? '묶었습니다. 연결 표시와 함께 움직입니다' : '묶음에서 뺐습니다', ['되돌리기', () => V.undo()]); }
+  function tie(q, k, ids, on) { const cur = members(q, k).map(m => m.o.id), g = on ? [...new Set([...cur, ...ids])] : cur.filter(i => !ids.includes(i)), ops = [{ p: q, id: k.id, b: k, a: { ...k, g, fr: 0 } }]; if (on) for (const p of V.pages) for (const o of p.objs.values()) if (o.t === 'k' && o.id !== k.id && o.g?.some(i => ids.includes(i))) ops.push({ p, id: o.id, b: o, a: { ...o, g: o.g.filter(i => !ids.includes(i)) } }); V.apply(ops); toast(on ? $t('묶었습니다. 연결 표시와 함께 움직입니다') : $t('묶음에서 뺐습니다'), [$t('되돌리기'), () => V.undo()]); }
   // 고른 것 옆의(또는 함께 고른) 표시
   const pinFor = (p, os) => { const l = os.filter(ties); if (!l.length) return null; const b = boxOf(l), ks = [...p.objs.values()].filter(o => o.t === 'k'), sel = ks.filter(k => os.includes(k)); return (sel.length ? sel : ks.filter(k => gapTo(k, b) < 120)).sort((a, c) => rank(a, b) - rank(c, b))[0] || null; };
   function ride(p, l, dx, dy) { live1 = new Map(l.map(o => [o.id, [p.left + (V.ml + o.x) * V.z + dx, p.top + mapY(p, o.y) + dy]])); for (const o of l) { const e = $(`.pin[data-id="${o.id}"]`, p.over); if (e) e.style.translate = `${dx}px ${dy}px`; } wires(); }
@@ -481,7 +482,7 @@ const VM = new Map(); // 메모 요소
     const up = q => {
       clearTimeout(hold); for (const n of ['pointermove', 'pointerup', 'pointercancel']) b.removeEventListener(n, n === 'pointermove' ? mv : up); if (held) return eat(); if (!on) return; eat(); unshadow(); b.classList.remove('go'); if (q.type === 'pointercancel') return wires();
       let dx = (q.clientX - x) / V.z, dy = (q.clientY - y) / V.z; const here = l.filter(m => m.p === p);
-      if (here.length) { const B = here.map(m => bx(m.o)), L = Math.min(...B.map(a => a[0])), T = Math.min(...B.map(a => a[1])); dx = clamp(L + dx, Math.min(L, -V.ml), Math.max(L, p.w + V.mr - 30)) - L; dy = V.reach(p, T + dy, Math.min(0, T), Math.max(T, p.h - 12)) - T; V.apply(haul(p, o, l, dx, dy)); if (!o.g && (pref.get('tipPin') || 0) < 3) { pref.set('tipPin', (pref.get('tipPin') || 0) + 1); toast('옆의 설명도 함께 옮겼습니다', ['따로 옮기기', () => { V.undo(); apart(o.id, 1); }]); } return; }
+      if (here.length) { const B = here.map(m => bx(m.o)), L = Math.min(...B.map(a => a[0])), T = Math.min(...B.map(a => a[1])); dx = clamp(L + dx, Math.min(L, -V.ml), Math.max(L, p.w + V.mr - 30)) - L; dy = V.reach(p, T + dy, Math.min(0, T), Math.max(T, p.h - 12)) - T; V.apply(haul(p, o, l, dx, dy)); if (!o.g && (pref.get('tipPin') || 0) < 3) { pref.set('tipPin', (pref.get('tipPin') || 0) + 1); toast($t('옆의 설명도 함께 옮겼습니다'), [$t('따로 옮기기'), () => { V.undo(); apart(o.id, 1); }]); } return; }
       const t = locate(s[0] + q.clientX - x, s[1] + q.clientY - y); if (t) pinTo(p, o, t); else redraw(p);
     };
     b.addEventListener('pointermove', mv); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
@@ -491,7 +492,7 @@ const VM = new Map(); // 메모 요소
   /** 표시들을 새 자리로 옮기는 일. 짝이 가리키는 자리도 고친다. 둘 다 옮겨도 맞는다 */
   function pinOps(l) {
     const m = new Map(l.map(({ p, o, q, x, y }) => [o.id, { p, q, o, a: { ...o, to: { ...o.to }, x: n1(x), y: +y.toFixed(1), s: q === p ? o.s : q.big } }]));
-    for (const e of [...m.values()]) { const to = { p: e.q.key, x: e.a.x, y: e.a.y }, name = v => (v || '').replace(/(빈 쪽|\d+쪽)$/, pl(e.q.key)); if (e.o.to.i !== V.it.id) { faraway(e.p, e.o, to, name); continue; } const r = mate(e.p, e.o); if (!r) continue; let t = m.get(r.m.id); if (!t) m.set(r.m.id, t = { p: r.q, q: r.q, o: r.m, a: { ...r.m, to: { ...r.m.to } } }); Object.assign(t.a.to, to); t.a.v = name(t.a.v); }
+    for (const e of [...m.values()]) { const to = { p: e.q.key, x: e.a.x, y: e.a.y }, name = v => (v || '').replace(/(빈 쪽|\d+쪽|Blank page|p\. \d+|空白ページ|\d+ページ|空白页|空白頁|第\d+[页頁])$/, pl(e.q.key)); if (e.o.to.i !== V.it.id) { faraway(e.p, e.o, to, name); continue; } const r = mate(e.p, e.o); if (!r) continue; let t = m.get(r.m.id); if (!t) m.set(r.m.id, t = { p: r.q, q: r.q, o: r.m, a: { ...r.m, to: { ...r.m.to } } }); Object.assign(t.a.to, to); t.a.v = name(t.a.v); }
     return [...m.values()].flatMap(({ p, q, o, a }) => q === p ? [{ p, id: o.id, b: o, a }] : [{ p, id: o.id, b: o, a: null }, { p: q, id: o.id, b: null, a }]);
   }
   // 다른 자료에 있는 짝
@@ -501,7 +502,7 @@ const VM = new Map(); // 메모 요소
   const jumpPin = o => o.to.i === V.it.id ? V.jump(o.to.p, o.to.y, o.to.x) : V.goto({ ...o.to, y: Math.max(0, o.to.y - 60) }, true);
   function pinMore(b, p, o) {
     const l = members(p, o, true), here = l.filter(m => m.p === p).map(m => m.o); if (here.length && !o.fr) { const q = boxOf(here); liveIn(p, q[1], g => { g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(q[0] - 4, q[1] - 4, q[2] - q[0] + 8, q[3] - q[1] + 8); }); setTimeout(() => { if (!V.sel) clearLive(); }, 2500); } // 함께 움직이는 것을 잠깐 보여 준다
-    menu(b, [{ label: '이동하기', do: () => jumpPin(o) }, { label: '새 자리 누르기', do: () => { V.pending = { move: o.id }; bar2('이 표시를 옮길 자리를 누르세요'); } }, '-', l.length > 0 && { label: '설명과 함께 움직이기', on: !o.fr, do: () => apart(o.id, o.fr ? 0 : 1) }, { label: '함께 움직일 것 고르기', do: () => { V.tool = 'lasso'; V.binding = o.id; V.ontool?.(); toast('글 상자나 손글씨를 둘러싸세요'); } }, '-', { label: '연결 표시 지우기', danger: true, do: () => V.remove(p, o) }]);
+    menu(b, [{ label: $t('이동하기'), do: () => jumpPin(o) }, { label: $t('새 자리 누르기'), do: () => { V.pending = { move: o.id }; bar2($t('이 표시를 옮길 자리를 누르세요')); } }, '-', l.length > 0 && { label: $t('설명과 함께 움직이기'), on: !o.fr, do: () => apart(o.id, o.fr ? 0 : 1) }, { label: $t('함께 움직일 것 고르기'), do: () => { V.tool = 'lasso'; V.binding = o.id; V.ontool?.(); toast($t('글 상자나 손글씨를 둘러싸세요')); } }, '-', { label: $t('연결 표시 지우기'), danger: true, do: () => V.remove(p, o) }]);
   }
   function pinMenu(e, p, o) { if (V.tool === 'eraser' || V.tool === 'lasso') return pinMore(e.currentTarget, p, o); jumpPin(o); }
 
@@ -585,7 +586,7 @@ const VM = new Map(); // 메모 요소
 
   function down(e) {
     if (e.target.closest('.memo,.pin,.crease,.refold,button,#doc,.tbox,#tbar,.pbox,.play,.pvid') || !V.pending && e.target.closest('.tx') && !e.target.closest('.bk.pic')) return; // 글 사이에 놓인 사진과 카드는 글이 아니라 물건으로 다룬다
-    if (e.pointerType === 'pen' && !V.penSeen) { V.penSeen = true; pref.set('penSeen', true); V.ontool?.(); if (V.finger == null) toast('펜슬이 확인되어, 이제 손가락은 화면을 넘기는 데 씁니다'); }
+    if (e.pointerType === 'pen' && !V.penSeen) { V.penSeen = true; pref.set('penSeen', true); V.ontool?.(); if (V.finger == null) toast($t('펜슬이 확인되어, 이제 손가락은 화면을 넘기는 데 씁니다')); }
     if (e.pointerType === 'touch') { if (G?.pen) return; touches.set(e.pointerId, e); if (touches.size > 1) { cancel(); return; } }
     if (G) return;
     const was = !!document.activeElement?.closest?.('.tbox'); document.activeElement?.blur?.(); hidePop(); Media.off();
@@ -606,7 +607,7 @@ const VM = new Map(); // 메모 요소
   // 음표: 누르는 동안 놓일 자리를 보여 주고, 떼면 놓는다. 이미 놓은 것은 끌면 옮겨진다
   function ghost(g, a) { g.to = g.mo ? Music.shift(g.p, g.mo.o, a.x - g.x, a.y - g.y, g.mo.i) : Music.fresh(g.p, a.x, a.y, [g.x, g.y]); liveIn(g.p, a.y, c => { c.globalAlpha = g.mo ? 1 : .5; Music.draw(c, g.to); }); }
   function musicPop(p, o, i, cx, cy) {
-    pop(cx, cy, h('div', { class: 'acts' }, Music.edits(p, o, i).map(([n, a]) => h('button', { type: 'button', onclick: () => { V.apply([{ p, id: o.id, b: o, a }]); musicPop(p, p.objs.get(o.id), i, cx, cy); } }, n)), act('지우기', () => V.remove(p, o))));
+    pop(cx, cy, h('div', { class: 'acts' }, Music.edits(p, o, i).map(([n, a]) => h('button', { type: 'button', onclick: () => { V.apply([{ p, id: o.id, b: o, a }]); musicPop(p, p.objs.get(o.id), i, cx, cy); } }, n)), act($t('지우기'), () => V.remove(p, o))));
   }
   const press = e => e.pointerType === 'pen' ? (e.pressure || .3) : .42;
   const drawSt = extra => liveIn(G.p, G.y, g => { G.st.draw(g, extra); }, G.st.k === 'h');
@@ -644,7 +645,7 @@ const VM = new Map(); // 메모 요소
   // 손가락으로 길게 누르면 그 자리에서 할 일을 고른다
   function longPress(g) {
     if (G !== g || g.moved) return; G = null; const im = g.x > -V.ml && seek(g, Media.at); if (im) return Media.pick(g.p, im.id); const score = V.it.kind === 'score', at = [clamp(g.x - 6, -V.ml, g.p.w + V.mr - 60), clamp(g.y - 8, 0, g.p.h - 30)];
-    pop(g.cx, g.cy, h('div', { class: 'acts' }, score && [act('악보 그리기', () => Pad.open([{ p: g.p, o: null }])), act('여러 개 고르기', () => Pad.choose({ p: g.p, o: null })), act('키와 송폼', () => Song.start(g.p))], act('메모', () => V.memoAt(g.p, ...at)), act('체크리스트', () => V.memoAt(g.p, ...at, { v: '☐ ' })), act('사진·영상', () => Media.dlg({ p: g.p, x: g.x, y: g.y })), V.clip && act('캡처 붙여넣기', () => { const o = V.memoAt(g.p, ...at, {}, false); addImage(g.p, o.id, V.clip); })));
+    pop(g.cx, g.cy, h('div', { class: 'acts' }, score && [act($t('악보 그리기'), () => Pad.open([{ p: g.p, o: null }])), act($t('여러 개 고르기'), () => Pad.choose({ p: g.p, o: null })), act($t('키와 송폼'), () => Song.start(g.p))], act($t('메모'), () => V.memoAt(g.p, ...at)), act($t('체크리스트'), () => V.memoAt(g.p, ...at, { v: '☐ ' })), act($t('사진·영상'), () => Media.dlg({ p: g.p, x: g.x, y: g.y })), V.clip && act($t('캡처 붙여넣기'), () => { const o = V.memoAt(g.p, ...at, {}, false); addImage(g.p, o.id, V.clip); })));
   }
   // 획을 겹쳐 문지른 모양인지 본다. 여러 번 꺾이고, 지나간 길이가 크기보다 훨씬 길고, 그 아래에 이미 쓴 획이 있을 때만 지운다
   function scribbled(p, s) {
@@ -694,9 +695,9 @@ const VM = new Map(); // 메모 요소
     else if (g.loop) { V.tool = 'lasso'; V.ontool?.(); pickSel(p, g.loop); }
     else if (t === 'pen' || t === 'marker') {
       g.st.end(); clearLive(); if (t === 'marker' && !g.moved) return tap(g, e); const cf = t === 'pen' && !g.moved && performance.now() - g.t < 400 && seek({ ...g }, Media.at); if (cf?.k === 'r' && (g.type !== 'pen' || !cf.im && !cf.q)) return Cite.open(cf.src.i, cf.src); const gone = t === 'pen' && V.gest.scrib && !g.line ? scribbled(p, g.st) : [];
-      if (gone.length) { V.apply(gone.map(o => ({ p, id: o.id, b: o, a: null }))); return toast('문질러 지웠습니다', ['되돌리기', () => V.undo()]); }
+      if (gone.length) { V.apply(gone.map(o => ({ p, id: o.id, b: o, a: null }))); return toast($t('문질러 지웠습니다'), [$t('되돌리기'), () => V.undo()]); }
       const n = V.make(p, g.st.toObj()); fastAdd(p, n); }
-    else if (t === 'text') { if (g.s?.r.length) textPop(p, g.s, e.clientX, e.clientY); else { clearLive(); if (!g.moved) { tap(g, e); } else if (p.n && !(p.text || []).some(r => r.s.trim())) toast('이 쪽에는 고를 수 있는 글자가 없습니다(스캔한 쪽). 형광펜으로 칠할 수 있습니다.'); } }
+    else if (t === 'text') { if (g.s?.r.length) textPop(p, g.s, e.clientX, e.clientY); else { clearLive(); if (!g.moved) { tap(g, e); } else if (p.n && !(p.text || []).some(r => r.s.trim())) toast($t('이 쪽에는 고를 수 있는 글자가 없습니다(스캔한 쪽). 형광펜으로 칠할 수 있습니다.')); } }
     else if (t === 'eraser') {
       clearLive(); const ops = []; for (const [id, q] of g.erased) if (q.b) ops.push({ p: q.p, id, b: q.b, a: null }); if (g.fresh) for (const [id, q] of g.fresh) if (q.p.objs.has(id)) ops.push({ p: q.p, id, b: null, a: q.o }); if (ops.length) V.apply(ops);
     } else if (t === 'music') { clearLive(); shown(g); if (g.mo && !g.moved) musicPop(p, g.mo.o, g.mo.i, e.clientX, e.clientY); else if (g.to) V.apply([g.mo ? { p, id: g.mo.o.id, b: g.mo.o, a: g.to } : (o => ({ p, id: o.id, b: null, a: o }))(V.make(p, g.to))]); }
@@ -757,20 +758,20 @@ const VM = new Map(); // 메모 요소
   const hasWords = () => TYPES[V.it.kind].tabs.includes('word');
   const canQuote = () => TYPES[V.it.kind].tabs.includes('quote');
   /** 고른 문장을 비교표의 어느 칸에 넣을지 고른다 */
-  const toTable = (p, x, cx, cy) => V.it.kind === 'paper' && act('비교표에 넣기', () => pop(cx, cy, h('p', { class: 'trout' }, h('b', {}, '어느 칸에 넣을까요?')), h('div', { class: 'acts' }, Papers.fields().map(([k, n]) => act(n, () => Papers.put(V.it, k, x, p.key))))));
+  const toTable = (p, x, cx, cy) => V.it.kind === 'paper' && act($t('비교표에 넣기'), () => pop(cx, cy, h('p', { class: 'trout' }, h('b', {}, $t('어느 칸에 넣을까요?'))), h('div', { class: 'acts' }, Papers.fields().map(([k, n]) => act(n, () => Papers.put(V.it, k, x, p.key))))));
   function textPop(p, s, cx, cy, mark, w) {
     const lab = V.label(p.key); w ||= hasWords() && Words.at(p, s.r[0][0] + s.r[0][2] / 2, s.r[0][1] + s.r[0][3] / 2); if (w && w.x !== s.x) w = null; const know = hasWords() && Words.can(s.x) && Words.have(s.x), k = know || w;
-    pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, k.n + '번')), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': '형광 칠하기', style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
-      h('div', { class: 'acts' }, w ? [act('단어 보기', () => Words.show()), act('또 모름', () => Words.again(w.id)), act('단어 빼기', () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act('단어 담기', () => Words.add(p, s)), act('밑줄', () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act('메모', () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
-        toTable(p, s.x, cx, cy), canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast(`옮길 문장에 담았습니다 (${lab}쪽)`); V.showPanel?.('quote'); }),
-        AI.on() && act('번역', () => AI.selection(p, s, cx, cy)), act('연결', () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act('목차', () => Toc.text(p, s)), act('복사', () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, '표시 고치기'),
+    pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, $t('{0}번', k.n))), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('형광 칠하기'), style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
+      h('div', { class: 'acts' }, w ? [act($t('단어 보기'), () => Words.show()), act($t('또 모름'), () => Words.again(w.id)), act($t('단어 빼기'), () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act($t('단어 담기'), () => Words.add(p, s)), act($t('밑줄'), () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act($t('메모'), () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
+        toTable(p, s.x, cx, cy), canQuote() && act($t('옮길 문장'), () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast($t('옮길 문장에 담았습니다 ({0}쪽)', lab)); V.showPanel?.('quote'); }),
+        AI.on() && act($t('번역'), () => AI.selection(p, s, cx, cy)), act($t('연결'), () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act($t('목차'), () => Toc.text(p, s)), act($t('복사'), () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, $t('표시 고치기')),
         hasWords() && Words.can(s.x) && Words.dict(s.x),
-        h('a', { href: 'https://translate.google.com/?sl=auto&tl=ko&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, '구글 번역')));
+        h('a', { href: 'https://translate.google.com/?sl=auto&tl=' + LANGS[LANG][3] + '&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, $t('구글 번역'))));
   }
   V.pop = pop; V.mid = mid;
   function markPop(p, o, cx, cy) {
-    pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : null,
-      h('div', { class: 'acts' }, hasWords() && Words.can(o.x) && act('단어 담기', () => Words.add(p, o)), act('메모', () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), toTable(p, o.x, cx, cy), o.t === 'm' && canQuote() && act('옮길 문장', () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act('번역', () => AI.selection(p, o, cx, cy)), act('복사', () => copyText(o.x)), act('지우기', () => V.remove(p, o))));
+    pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('색 바꾸기'), style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : null,
+      h('div', { class: 'acts' }, hasWords() && Words.can(o.x) && act($t('단어 담기'), () => Words.add(p, o)), act($t('메모'), () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), toTable(p, o.x, cx, cy), o.t === 'm' && canQuote() && act($t('옮길 문장'), () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act($t('번역'), () => AI.selection(p, o, cx, cy)), act($t('복사'), () => copyText(o.x)), act($t('지우기'), () => V.remove(p, o))));
   }
 
   // 올가미
@@ -778,7 +779,7 @@ const VM = new Map(); // 메모 요소
   function pickSel(p, poly) {
     clearLive(); if (!poly || poly.length < 4) return; const inn = (p, poly) => [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'g' ? (b => Ink.inside((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly))(Music.box(o)) : o.t === 'i' ? !p.txt && !o.lk && Ink.inside(o.x + o.w / 2, o.y + o.h / 2, poly) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 't' ? Ink.inside(o.x + Math.min(o.w / 2, 40), o.y + (o.h || 24) / 2, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly)); let os = inn(p, poly); if (!os.length) for (const [q, x, y] of around(p, 0, 0).slice(1)) { const l = poly.map(a => [a[0] + x, a[1] + y]), r = inn(q, l); if (r.length) { p = q; poly = l; os = r; break; } } // 앞 쪽에서 넘어온 것
     const X = poly.map(q => q[0]), Y = poly.map(q => q[1]), b = [Math.max(-V.ml, Math.min(...X)), Math.max(0, Math.min(...Y)), Math.min(p.w + V.mr, Math.max(...X)), Math.min(p.h, Math.max(...Y))].map(v => +v.toFixed(1)), cap = p.n && V.pdf && b[2] - b[0] > 10 && b[3] - b[1] > 10 && b[2] > 0 && b[0] < p.w ? b : null; // 두른 네모를 캡처한다
-    if (V.binding) { const id = V.binding, q = V.holds(id), l = os.filter(ties); V.binding = null; if (q && l.length) { V.tool = 'hand'; V.ontool?.(); return tie(q, q.objs.get(id), l.map(o => o.id), true); } return toast('묶을 글 상자나 손글씨가 없습니다'); }
+    if (V.binding) { const id = V.binding, q = V.holds(id), l = os.filter(ties); V.binding = null; if (q && l.length) { V.tool = 'hand'; V.ontool?.(); return tie(q, q.objs.get(id), l.map(o => o.id), true); } return toast($t('묶을 글 상자나 손글씨가 없습니다')); }
     if (!os.length && !cap) return; V.sel = { p, ids: os.map(o => o.id), box: os.length ? boxOf(os) : cap, cap }; drawSel(0, 0); selPop();
   }
   const selObjs = () => V.sel.ids.map(i => V.sel.p.objs.get(i)).filter(Boolean);
@@ -786,12 +787,12 @@ const VM = new Map(); // 메모 요소
   const hideOnly = () => { $('#pop').hidden = true; };
   function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { const os = selObjs(), ks = os.filter(o => o.t === 'k'), rest = os.filter(o => o.t !== 'k'), go = rest.map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: V.reach(p, o.y + dy, 0, p.h - 5) } })), pins = ks.map(o => ({ p, o, q: p, x: o.x + dx, y: clamp(o.y + dy, 2, p.h - 2) })), ids = new Set(V.sel.ids), more = [...p.objs.values()].filter(o => o.t === 'k' && !ids.has(o.id)).map(k => [k, members(p, k)]).filter(([, l]) => l.length && l.every(m => ids.has(m.o.id))).flatMap(([k, l]) => haul(p, k, l, dx, dy).filter(x => !ids.has(x.id))); V.apply([...go, ...pinOps(pins), ...more]); const q = V.holds(V.sel.ids[0]); if (q) V.sel.p = q; V.sel.box = boxOf(selObjs()); } if (!selObjs().length) { V.sel = null; return clearLive(); } drawSel(0, 0); selPop(); }
   // 고른 것을 옆의 연결 표시에 묶는 단추. 이미 묶였으면 푼다
-  function tieBtn(p, end) { const os = selObjs(), k = pinFor(p, os); if (!k) return null; const ids = os.filter(ties).map(o => o.id), cur = members(p, k).map(m => m.o.id), on = !ids.every(i => cur.includes(i)); return h('button', { type: 'button', onclick: end(() => tie(p, k, ids, on)) }, on ? '연결에 묶기' : '연결에서 풀기'); }
+  function tieBtn(p, end) { const os = selObjs(), k = pinFor(p, os); if (!k) return null; const ids = os.filter(ties).map(o => o.id), cur = members(p, k).map(m => m.o.id), on = !ids.every(i => cur.includes(i)); return h('button', { type: 'button', onclick: end(() => tie(p, k, ids, on)) }, on ? $t('연결에 묶기') : $t('연결에서 풀기')); }
   function selPop() {
     const s = V.sel, p = s.p, [x, y] = screen(p, (s.box[0] + s.box[2]) / 2, clamp(s.box[3], 0, p.h)), end = f => () => { hideOnly(); f(); V.sel = null; clearLive(); };
-    const cut = s.cap && [h('button', { type: 'button', onclick: end(() => captureMemo(p, s.cap)) }, '메모에 붙이기'), h('button', { type: 'button', onclick: end(() => captureCopy(p, s.cap)) }, '캡처 복사')]; if (!s.ids.length) return pop(x, y, h('div', { class: 'acts' }, cut));
-    pop(x, y, h('div', { class: 'sw' }, V.colors('pen').map(c => h('button', { type: 'button', 'aria-label': '색 바꾸기', style: '--c:' + c, onclick: end(() => V.apply(selObjs().filter(o => 'stg'.includes(o.t)).map(o => ({ p, id: o.id, b: o, a: { ...o, c } })))) }))),
-      h('div', { class: 'acts' }, h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => { const n = V.make(p, { ...o, id: uid(), s: p.big, ...(o.t === 's' ? { d: Ink.move(o, 14, 14) } : o.t === 'g' ? { x: o.x + 14 } : { x: o.x + 14, y: o.y + 14 }) }); return { p, id: n.id, b: null, a: n }; }))) }, '복제'), cut, h('button', { type: 'button', onclick: end(() => startLink(p, s.box[2], s.box[1])) }, '연결'), tieBtn(p, end), Toc.can(selObjs()) && h('button', { type: 'button', onclick: () => { const os = selObjs(); end(() => Toc.pick(p, os))(); } }, '목차'), h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: null })))) }, '지우기')));
+    const cut = s.cap && [h('button', { type: 'button', onclick: end(() => captureMemo(p, s.cap)) }, $t('메모에 붙이기')), h('button', { type: 'button', onclick: end(() => captureCopy(p, s.cap)) }, $t('캡처 복사'))]; if (!s.ids.length) return pop(x, y, h('div', { class: 'acts' }, cut));
+    pop(x, y, h('div', { class: 'sw' }, V.colors('pen').map(c => h('button', { type: 'button', 'aria-label': $t('색 바꾸기'), style: '--c:' + c, onclick: end(() => V.apply(selObjs().filter(o => 'stg'.includes(o.t)).map(o => ({ p, id: o.id, b: o, a: { ...o, c } })))) }))),
+      h('div', { class: 'acts' }, h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => { const n = V.make(p, { ...o, id: uid(), s: p.big, ...(o.t === 's' ? { d: Ink.move(o, 14, 14) } : o.t === 'g' ? { x: o.x + 14 } : { x: o.x + 14, y: o.y + 14 }) }); return { p, id: n.id, b: null, a: n }; }))) }, $t('복제')), cut, h('button', { type: 'button', onclick: end(() => startLink(p, s.box[2], s.box[1])) }, $t('연결')), tieBtn(p, end), Toc.can(selObjs()) && h('button', { type: 'button', onclick: () => { const os = selObjs(); end(() => Toc.pick(p, os))(); } }, $t('목차')), h('button', { type: 'button', onclick: end(() => V.apply(selObjs().map(o => ({ p, id: o.id, b: o, a: null })))) }, $t('지우기'))));
   }
 
   // ───────── 두 손가락: 확대·이동, 접기 도구에서는 꼬집어 접기, 톡 치면 되돌리기
@@ -816,7 +817,7 @@ const VM = new Map(); // 메모 요소
   function tend(e) {
     if (V.typed) { V.typed = false; if (e.cancelable) e.preventDefault(); } // 막지 않으면 아이폰이 방금 놓은 커서를 도로 뺀다
     if (!pinch || e.touches.length) return; const p = pinch; pinch = null; touches.clear(); $('#content').style.transform = '';
-    if (!p.moved) { if (performance.now() - p.t < 350) { const [on, s, f, m] = p.three ? [V.gest.redo, V.redoS, V.redo, '다시 했습니다'] : [V.gest.undo, V.undoS, V.undo, '되돌렸습니다']; if (on) { const n = s.length; f(); toast(n ? m : p.three ? '다시 할 것이 없습니다' : '되돌릴 것이 없습니다'); } } return; }
+    if (!p.moved) { if (performance.now() - p.t < 350) { const [on, s, f, m] = p.three ? [V.gest.redo, V.redoS, V.redo, $t('다시 했습니다')] : [V.gest.undo, V.undoS, V.undo, $t('되돌렸습니다')]; if (on) { const n = s.length; f(); toast(n ? m : p.three ? $t('다시 할 것이 없습니다') : $t('되돌릴 것이 없습니다')); } } return; }
     if (p.fold) return; const q = sc().getBoundingClientRect(); zoomAt(p.z * p.s, p.x, p.y, p.nx - q.left, p.ny - q.top, p);
   }
   function zoomAt(z, cx, cy, tx, ty, from) {

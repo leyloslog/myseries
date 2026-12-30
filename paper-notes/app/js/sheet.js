@@ -2,7 +2,7 @@
 // 종이에 직접 쓰는 글. 글 상자(t:'t')는 아무 자리에나 놓고, 글 노트의 본문(t:'b', 쪽마다 하나)은 쪽 전체에 쓴다.
 // 둘 다 필기와 같은 쪽 좌표에 놓이므로, 화면 크기가 달라도 글과 손글씨의 자리가 어긋나지 않는다.
 const Sheet = (() => {
-  const SIZE = [[12, '작게'], [16, '보통'], [22, '크게']], PAD = [30, 34]; // 본문의 위아래, 좌우 여백
+  const SIZE = [[12, $t('작게')], [16, $t('보통')], [22, $t('크게')]], PAD = [30, 34]; // 본문의 위아래, 좌우 여백
   const is = p => !!p?.txt, basic = p => Math.round(p.w * 842 / 595), fs = p => (p.w < 500 ? 13 : 11.5) * (V.it.ts || 1);
   const up = f => f < 16 ? 16 / f : 1; // 아이폰은 16px보다 작은 칸을 누르면 화면을 확대한다. 안에서는 16px 이상으로 두고 그만큼 줄여 그린다
   const boxes = new Map(); let sel = null, last = null; // 지금 쓰고 있는 글 상자
@@ -19,7 +19,7 @@ const Sheet = (() => {
 
   // 쓰는 동안의 단추. 아이폰은 자판이 올라오면 화면 전체를 밀어 올려 위쪽 도구 줄이 가려지므로, 늘 보이는 '쓰고 있는 줄' 바로 아래에 붙인다
   function show(kids) {
-    let e = $('#tbar'); if (!kids) return e?.remove(); if (!e) { e = h('div', { id: 'tbar', role: 'toolbar', 'aria-label': '글 도구' }); hold(e); $('#sc').append(e); }
+    let e = $('#tbar'); if (!kids) return e?.remove(); if (!e) { e = h('div', { id: 'tbar', role: 'toolbar', 'aria-label': $t('글 도구') }); hold(e); $('#sc').append(e); }
     if (kids !== e.kids) { e.kids = kids; fill(e, kids); } stick();
   }
   function stick() {
@@ -34,7 +34,7 @@ const Sheet = (() => {
     if (!p.sheet) return; const o = p.objs.get('body'), v = o?.v || '', f = fs(p); let e = $('.tx', p.sheet);
     if (!e || e.val !== v && !e.contains(document.activeElement)) {
       e?.remove(); let before, bar; e = h('div', { class: 'tx' }); e.val = v;
-      const ed = e.ed = Blocks.edit({ value: v, toc: true, due: Due.on(V.it.kind), pic: id => pic(p, up(fs(p)))(id), at: i => { p.row = i; }, ph: '글을 쓰세요', dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
+      const ed = e.ed = Blocks.edit({ value: v, toc: true, due: Due.on(V.it.kind), pic: id => pic(p, up(fs(p)))(id), at: i => { p.row = i; }, ph: $t('글을 쓰세요'), dock: b => { V.dock = b; V.ontool?.(); }, on: t => {
         e.val = t; const c = p.objs.get('body'); if ((c?.v || '') === t) return; p.moved = 1; const gone = (c?.v?.match(/!\[\[[\w-]+\]\]/g) || []).filter(x => !t.includes(x)).map(x => p.objs.get(x.slice(3, -2))).filter(o => o && o.k !== 'v'); V.apply([{ p, id: 'body', b: c || null, a: { id: 'body', s: c?.s ?? p.big, t: 'b', v: t } }, ...Toc.track(p, c?.v, t), ...gone.map(o => ({ p, id: o.id, b: o, a: null }))], gone.length > 0); fit(p, true); if (e.contains(document.activeElement)) { stick(); room(document.activeElement); }
       } });
       e.addEventListener('focusin', ev => { if (before === undefined) before = p.objs.get('body') || null; if (ev.target.matches('textarea')) { stick(); room(ev.target); } });
@@ -61,9 +61,9 @@ const Sheet = (() => {
   function box(p, o) {
     let e = boxes.get(o.id);
     if (!e || e.parentNode !== p.over) {
-      const ta = h('textarea', { rows: 1, 'aria-label': '글 상자', placeholder: '글을 쓰세요', autocapitalize: 'off', spellcheck: false }), cur = () => p.objs.get(o.id); let before;
-      const grip = h('div', { class: 'tgrip', 'aria-label': '글 상자 옮기기' }), side = h('div', { class: 'tside', 'aria-label': '글 상자 너비' });
-      const del = h('button', { type: 'button', class: 'tdel', 'aria-label': '글 상자 지우기', onclick: () => drop(), onmousedown: ev => ev.preventDefault() }, icon('x')); del.addEventListener('touchend', ev => { ev.preventDefault(); drop(); }, { passive: false });
+      const ta = h('textarea', { rows: 1, 'aria-label': $t('글 상자'), placeholder: $t('글을 쓰세요'), autocapitalize: 'off', spellcheck: false }), cur = () => p.objs.get(o.id); let before;
+      const grip = h('div', { class: 'tgrip', 'aria-label': $t('글 상자 옮기기') }), side = h('div', { class: 'tside', 'aria-label': $t('글 상자 너비') });
+      const del = h('button', { type: 'button', class: 'tdel', 'aria-label': $t('글 상자 지우기'), onclick: () => drop(), onmousedown: ev => ev.preventDefault() }, icon('x')); del.addEventListener('touchend', ev => { ev.preventDefault(); drop(); }, { passive: false });
       e = h('div', { class: 'tbox', data: { id: o.id } }, grip, del, ta, side); e.ta = ta;
       ta.addEventListener('input', () => { const c = cur(); if (!c) return; size(e); V.apply([{ p, id: o.id, b: c, a: { ...c, v: ta.value, h: e.H } }], false); room(ta); });
       ta.addEventListener('focus', () => { const c = cur(); if (!c) return; before = c.v ? c : null; sel = last = { p, id: o.id }; e.classList.add('on'); Object.assign(pen(), { c: c.c, s: c.s }); V.ontool?.(); room(ta); });
@@ -104,7 +104,7 @@ const Sheet = (() => {
         out.push(...ls.filter(l => l?.s.trim()).map(l => ({ ...l, t: 'text', font, c: c.color, cut: !!row?.matches('.todo.on') }))); if (row?.matches('.quote')) out.push({ t: 'rect', x: r.x, y: r.y, w: 2, h: r.h }); m.remove();
       }
       for (const i of $$('.bk>i', root)) { const c = getComputedStyle(i), r = pos(i), f = parseFloat(c.fontSize), lh = parseFloat(c.lineHeight) || f * 1.55; out.push({ t: 'text', s: i.textContent, x: r.x + parseFloat(c.paddingLeft), y: r.y + parseFloat(c.paddingTop) + (lh - f * 1.2) / 2, h: f * 1.2, font: `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, c: c.color }); }
-      for (const i of $$('.due', root)) { const c = getComputedStyle(i), r = pos(i); out.push({ t: 'text', s: i.textContent.replace(/ · (D-\d+|오늘|\d+일.*)$/, ''), x: r.x, y: r.y, h: r.h, font: `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, c: '#6c6c70' }); }
+      for (const i of $$('.due', root)) { const c = getComputedStyle(i), r = pos(i); out.push({ t: 'text', s: i.textContent.replace(/ · [^·]*$/, ''), x: r.x, y: r.y, h: r.h, font: `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`, c: '#6c6c70' }); }
       for (const i of $$('.ck', root)) { const r = pos(i); out.push({ t: 'box', x: r.x, y: r.y, w: r.w, on: i.getAttribute('aria-checked') === 'true' }); }
       for (const i of $$('.bk hr', root)) { const r = pos(i); out.push({ t: 'rect', x: r.x, y: r.y, w: r.w, h: 1, c: '#c7c7cc' }); }
     } finally { stage.remove(); } return out;
@@ -133,8 +133,8 @@ const Sheet = (() => {
     const end = Math.min(p.h, Math.max(0, ...l.map(q => q[1]))), out = []; let y = 0; for (;;) { const max = y + H - (out.length ? R : R / 2); if (end <= max || out.length > 60) { out.push([y, Math.max(end + 4, y + 1)]); break; } let c = max; for (let i = 0; i < 40; i++) { const u = l.filter(q => q[0] < c - .5 && q[1] > c + .5 && q[1] - q[0] < H * .7); if (!u.length) break; c = Math.min(...u.map(q => q[0])) - .5; } if (c < y + H * .25) c = max; out.push([y, c]); y = c; } return out;
   }
   const has = (p, t) => t === 'b' ? is(p) && !!p.objs.get('body')?.v : [...p.objs.values()].some(o => o.t === 't' && o.v);
-  const cited = o => o.q ? `> ${o.q}\n> (${o.v})` : `[논문${o.im ? ' 캡처' : ''}] ${o.v}`;
+  const cited = o => o.q ? `> ${o.q}\n> (${o.v})` : $t('[논문{0}] {1}', o.im ? $t(' 캡처') : '', o.v);
   // 정리.md에 넣을 글
-  const text = p => [is(p) && Blocks.clean(p.objs.get('body')?.v).replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'r' ? cited(o) : o?.k === 'y' ? `[${o.v || '유튜브 영상'}](${Media.link(o)})` : o?.k ? `[동영상] ${o.v || ''}` : '[사진]'; }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v || o.k === 'r' && !is(p)).sort((a, b) => a.y - b.y).map(o => o.k === 'r' ? cited(o) : o.v)].filter(Boolean).join('\n\n');
+  const text = p => [is(p) && Blocks.clean(p.objs.get('body')?.v).replace(/^!\[\[([\w-]+)\]\]$/gm, (_, i) => { const o = p.objs.get(i); return o?.k === 'r' ? cited(o) : o?.k === 'y' ? `[${o.v || $t('유튜브 영상')}](${Media.link(o)})` : o?.k ? $t('[동영상] {0}', o.v || '') : $t('[사진]'); }), ...[...p.objs.values()].filter(o => o.t === 't' && o.v || o.k === 'r' && !is(p)).sort((a, b) => a.y - b.y).map(o => o.k === 'r' ? cited(o) : o.v)].filter(Boolean).join('\n\n');
   return { SIZE, is, basic, cuts, draw, type, write, style, drop, hold, show, paint, image, has, text, pen, fit, get on() { return !!sel; }, get cur() { return sel; }, input: () => boxes.get(sel?.id)?.ta, forget: id => boxes.delete(id) };
 })();

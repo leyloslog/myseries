@@ -8,6 +8,8 @@
 /* 브라우저가 화면 전체를 확대하면 도구바가 밀려나므로 막는다. 확대는 종이 안에서만 한다 */
 html,body{touch-action:pan-x pan-y;overflow:hidden;overscroll-behavior:none;margin:0}html{height:100%;-webkit-text-size-adjust:100%}html{background:var(--bg)}body{position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 body{background:var(--bg);color:var(--ink);font:var(--f)/1.45 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.018em;word-break:keep-all;overflow-wrap:anywhere}
+:root:lang(ja) body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",sans-serif}:root:lang(zh) body{font-family:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}:root[lang=zh-Hant] body{font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+:root:is(:lang(ja),:lang(zh)) body{letter-spacing:0;word-break:normal;line-break:strict}:root:lang(en) body{word-break:normal}
 h1,h2,h3,p{margin:0}button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button,a{-webkit-touch-callout:none}button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0;text-align:inherit}button:active{opacity:.6}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}:is(input,select,textarea):focus-visible{outline-width:1.5px;outline-offset:-1px}
@@ -255,3 +257,6 @@ body{line-height:1.6;letter-spacing:.01em;word-spacing:.04em}
 .exh{font-size:var(--fm);margin:18px 0 0}.cmpq{max-height:230px;overflow-y:auto;padding:4px 0}.cmpq>button{display:block;width:100%;text-align:left;padding:7px 12px;line-height:1.45}.cmpq>button+button{border-top:1px solid var(--line)}.cmpq span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.cmpq small{color:var(--dim)}.cmpq p{padding:6px 12px;margin:0}
 .qks .chips{margin:8px 0 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.qks .chips:empty{display:none}.qks .chip{flex:none;min-height:30px;padding:0 12px;font-size:13px}#tmenu{display:flex;gap:16px}#bqh.on{color:var(--ink)}
 @media(max-width:360px){.tool.inks i{width:22px;height:14px;margin:4px 0}.tool.inks i::after{width:10px;height:10px}.tool.inks[aria-checked=true] i::after{transform:translateX(8px)}}
+/* 다른 언어의 긴 도구 이름: 글자 길이만큼 폭을 나눠 갖는다 */
+@media(max-width:640px){:root:not(:lang(ko)) #reader .tool{flex:1 1 auto;letter-spacing:-.04em}}@media(max-width:360px){:root:not(:lang(ko)) #reader .tool{font-size:8.5px;letter-spacing:-.06em}}
+@media(max-width:640px){:root:lang(en) .flow .bk:not(.h2)::before{font-size:10.5px;letter-spacing:-.03em}}
