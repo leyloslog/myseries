@@ -130,6 +130,10 @@ void main() {
   }
 
   Future<void> tap(WidgetTester t, Finder f) async {
+    // 느린 컴퓨터에서는 앞 동작의 파일 저장이 늦게 끝난다.
+    for (var i = 0; i < 40 && f.evaluate().isEmpty; i++) {
+      await settle(t);
+    }
     await t.ensureVisible(f);
     await t.pump();
     await t.tap(f);

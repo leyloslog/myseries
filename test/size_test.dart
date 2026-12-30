@@ -101,6 +101,16 @@ void main() {
     return rects.where((r) => r.top == row).length;
   }
 
+  /// 앱을 껐다 켠다. 느린 컴퓨터에서는 저장이 늦게 끝나므로 [saved]가 될 때까지 다시 연다.
+  Future<TidyModel> reopen(WidgetTester t, bool Function(TidyModel) saved) async {
+    for (var i = 0; ; i++) {
+      final again = fresh();
+      await t.runAsync(again.start);
+      if (saved(again) || i == 40) return again;
+      await settle(t);
+    }
+  }
+
   testWidgets('보관함: 벌리면 커지고 오므리면 작아지며, 보던 사진이 그 자리에 남고, 껐다 켜도 그대로다', (t) async {
     await launch(t);
     expect(across(t), 5);
@@ -126,9 +136,7 @@ void main() {
     expect(scroll.pixels, inInclusiveRange(scroll.minScrollExtent, scroll.maxScrollExtent));
     expect(find.byType(PhotoScreen), findsNothing);
 
-    final again = fresh();
-    await settle(t, 12);
-    await t.runAsync(again.start);
+    final again = await reopen(t, (a) => a.photoColumns(library: true) == 9);
     expect(again.photoColumns(library: true), 9);
     expect(again.photoColumns(library: false), 3);
   });
@@ -261,9 +269,7 @@ void main() {
     await settle(t, 2);
     expect(m.photoColumns(library: true), 4);
     expect(m.photoColumns(library: false), 4);
-    final again = fresh();
-    await settle(t, 12);
-    await t.runAsync(again.start);
+    final again = await reopen(t, (a) => a.albumSize == 2 && a.photoColumns(library: true) == 4);
     expect((again.albumSize, again.photoColumns(library: true)), (2, 4));
   });
 
