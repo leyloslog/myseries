@@ -1,11 +1,12 @@
 import AVFoundation
+import StoreKit
 import SwiftUI
 import UIKit
 import WebKit
 import WidgetKit
 
 /// 나의 단어장. 화면과 기능은 ../의 웹 파일 그대로이고, 여기서는 그 파일을 띄우고
-/// 저장, 파일 내보내기, 복사, 발음만 아이폰 기능으로 잇는다. 인터넷을 쓰지 않는다.
+/// 저장, 파일 내보내기, 복사, 발음, 결제만 아이폰 기능으로 잇는다. 결제(애플) 말고는 인터넷을 쓰지 않는다.
 @main
 struct MyCardsApp: App {
     var body: some Scene {
@@ -78,11 +79,23 @@ final class CardsController: UIViewController {
         web.isInspectable = true
         #endif
         view.addSubview(web)
+        watchShop()
         web.load(URLRequest(url: URL(string: "cards://app/index.html")!))
         // 설정 앱에서 목소리를 새로 받으면 목록을 다시 읽는다.
         NotificationCenter.default.addObserver(
             forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.web.evaluateJavaScript("window.__loadVoices && __loadVoices()") }
+    }
+
+    /// 다른 기기에서 샀거나, 보호자가 승인했거나, 환불된 것을 화면에 알린다.
+    private func watchShop() {
+        Task { [weak self] in
+            for await result in StoreKit.Transaction.updates {
+                if case .verified(let t) = result { await t.finish() }
+                let owned = await Shop.owned()
+                self?.web.evaluateJavaScript("window.__shop && void __shop(\(owned))", completionHandler: nil)
+            }
+        }
     }
 
     private static func bridge() -> String {
@@ -151,6 +164,10 @@ extension CardsController: WKScriptMessageHandlerWithReply {
             reply(Self.asked ?? NSNull(), nil)
             Self.asked = nil
         case "save": export(m["name"] as? String ?? "cards.json", (m["data"] as? String).flatMap { Data(base64Encoded: $0) } ?? Data((m["text"] as? String ?? "").utf8), reply: reply)
+        case "shop": Task { reply(await Shop.owned(), nil) }
+        case "price": Task { reply(await Shop.product()?.displayPrice ?? "", nil) }
+        case "buy": Task { reply(await Shop.buy(), nil) }
+        case "restore": Task { reply(await Shop.restore(), nil) }
         case "copy": UIPasteboard.general.string = m["text"] as? String; reply(true, nil)
         case "voices": reply(voices(), nil)
         case "speak": speak(m); reply(true, nil)
@@ -189,6 +206,39 @@ extension CardsController: WKNavigationDelegate, WKUIDelegate {
         w.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { print("CHECK", $0); fflush(stdout) }
     }
     #endif
+}
+
+/// 전체 이용권. 한 번 사면 계속 쓰는 상품(비소모성) 하나다. 샀는지는 애플이 기기에 남긴 영수증으로 확인한다.
+@MainActor
+enum Shop {
+    static let id = "com.leylos.mywords.full"
+
+    static func product() async -> Product? { try? await Product.products(for: [id]).first }
+
+    static func owned() async -> Bool {
+        for await result in StoreKit.Transaction.currentEntitlements {
+            if case .verified(let t) = result, t.productID == id, t.revocationDate == nil { return true }
+        }
+        return false
+    }
+
+    static func buy() async -> String {
+        guard let product = await product(), let result = try? await product.purchase() else { return "fail" }
+        switch result {
+        case .success(.verified(let t)):
+            await t.finish()
+            return "done"
+        case .userCancelled: return "cancel"
+        case .pending: return "pending"
+        default: return "fail"
+        }
+    }
+
+    static func restore() async -> Bool {
+        if await owned() { return true }
+        try? await AppStore.sync()
+        return await owned()
+    }
 }
 
 /// 카드와 기록. 한 항목이 파일 하나이고, 아이폰 백업에 들어간다.

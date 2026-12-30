@@ -494,6 +494,40 @@ const cloudMock = store => ({
     assert.deepEqual([await c.page.evaluate(() => __cards.cards.size), Object.keys(d2.media)], [13, ['m:basset_1x']]); assert(await c.page.evaluate(() => [...__cards.cards.values()].some(x => x.img === 'm:basset_1x')) && Object.values(d2.docs).some(x => x.includes('m:basset_1x'))); assert.deepEqual([...a.net, ...b.net, ...c.net], []);
     for (const x of [a, b, c]) await x.page.context().close();
   });
+  await step('전체 이용권: 무료 한도에서 막고, 사면 모두 열리며 나머지 카드가 채워진다', async () => {
+    const phone = async (shop, lang = 'ko-KR') => {
+      const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, locale: 'en-US' }), page = await ctx.newPage(); page.setDefaultTimeout(6000); page.on('pageerror', e => errors.push(e.stack));
+      await page.route(/^https:/, r => r.fulfill({ contentType: 'text/css', body: '' })); await page.route('**/offline/**', r => r.fulfill({ path: path.join(root, 'ios', new URL(r.request().url()).pathname) }));
+      await page.exposeFunction('__ask', m => m.op === 'load' ? {} : m.op === 'voices' ? [] : m.op === 'opened' || m.op === 'media' ? null : m.op === 'shop' ? shop.pro : m.op === 'price' ? shop.price : m.op === 'buy' ? shop.buy : m.op === 'restore' ? shop.restore : true);
+      await page.addInitScript(() => { window.webkit = { messageHandlers: { cards: { postMessage: m => window.__ask(m) } } }; }); await page.addInitScript({ content: fs.readFileSync(path.join(root, 'ios/MyCards/bridge.js'), 'utf8').replace('__LANGS__', JSON.stringify([lang])) });
+      await page.goto(url); await page.waitForSelector('h1'); await page.waitForTimeout(150);
+      const q = { page, ctx, t: (a, v) => page.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}`).first().click(), text: () => page.innerText('body'), sheet: () => page.innerText('dialog[open]'), n: () => page.evaluate(() => __cards.decks.size), wide: async w => assert.equal(await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('dialog[open]')].map(d => d.scrollWidth - d.clientWidth))) > 0, false, w) };
+      q.add = async id => { await q.home(); await q.t('tab', 'add'); await q.t('packs'); await q.t('pack', id); await q.t('doImport'); if (/kana|abc|hangul/.test(id)) { await page.waitForSelector('dialog[open] .intro'); await q.t('close'); } };
+      q.home = async () => { while (!await page.locator('#nav [data-a=tab]:visible').count()) await q.t('back'); await q.t('tab', 'home'); };
+      q.make = async name => { await q.home(); await q.t('tab', 'add'); await q.t('newDeck'); if (await page.locator('dialog[open] #k-dname').count()) { await page.fill('#k-dname', name); await page.click('dialog[open] form .ui-main'); } };
+      return q;
+    };
+    const shop = { pro: false, price: '₩5,500', buy: 'cancel', restore: false }, q = await phone(shop), size = pk => q.page.evaluate(pk => { const d = [...__cards.decks.values()].find(d => d.pk === pk); return [...__cards.cards.values()].filter(c => c.d === d.id).length; }, pk);
+    // 예시와 기본 제공 단어장은 세지 않고, 직접 만든 것만 다섯 개까지
+    await q.t('sample'); await q.add('en-travel'); assert.equal(await size('en-travel'), 100); await q.add('kana-hira'); assert.equal(await size('kana-hira'), 104);
+    await q.home(); await q.t('tab', 'add'); await q.t('packs'); assert.match(await q.text(), /20 \/ 100장/); await q.page.screenshot({ path: path.join(out, '130-기본 제공 무료.png') }); await q.add('history'); await q.add('toeic'); assert.deepEqual([await size('history'), await size('toeic')], [20, 20]); assert.match(await q.text(), /무료로 20장까지/); await q.wide('20장'); await q.page.screenshot({ path: path.join(out, '131-20장.png') });
+    for (let i = 1; i <= 5; i++) await q.make('내 단어장 ' + i); const five = await q.n(); await q.make('여섯째'); assert.match(await q.sheet(), /5개까지/); await q.page.waitForSelector('[data-a=buy]:not([disabled])'); assert.match(await q.sheet(), /₩5,500에 구매/); await q.wide('구매'); await q.page.screenshot({ path: path.join(out, '132-구매.png') }); assert.equal(await q.n(), five);
+    // 취소하면 창이 남고, 승인 대기와 실패는 잠긴 채로
+    await q.t('buy'); await q.page.waitForSelector('[data-a=buy]:not([disabled])'); shop.buy = 'pending'; await q.t('buy'); await q.page.waitForSelector('text=승인을 기다리고'); await q.make('x'); assert.match(await q.sheet(), /5개까지/); await q.t('rebuy'); await q.page.waitForSelector('text=구매 내역을 찾지 못했습니다');
+    // 파일로 새 단어장 여러 개를 넣는 것도 막고, 있는 단어장에는 넣을 수 있다
+    const paste = async (rows, to) => { await q.home(); await q.t('tab', 'add'); await q.t('ai'); await q.t('paste'); await q.page.fill('#k-text', rows); await q.t('readPaste'); if (to) await q.page.selectOption('#k-to', { label: to }); await q.t('doImport'); };
+    await paste('단어,뜻,단어장\nzig,지그,가\nzag,재그,나'); assert.match(await q.sheet(), /5개까지/); assert.equal(await q.n(), five); await q.t('close'); await paste('단어,뜻\nzig,지그\nzag,재그', '내 단어장 1'); assert(await q.page.evaluate(() => [...__cards.cards.values()].some(c => c.f === 'zag'))); assert.equal(await q.n(), five);
+    // 통계: 이번 주와 지난주만
+    await q.home(); await q.t('tab', 'stats'); assert.doesNotMatch(await q.text(), /이번 주와 지난주는 무료/); await q.t('off', 1); assert.doesNotMatch(await q.text(), /이번 주와 지난주는 무료/); await q.t('off', 1); assert.match(await q.text(), /이번 주와 지난주는 무료/); await q.t('span', 'm'); assert.match(await q.text(), /이번 주와 지난주는 무료/); await q.wide('통계'); await q.page.screenshot({ path: path.join(out, '133-통계 잠금.png') });
+    await q.t('story'); await q.t('stKind', 'month'); await q.page.waitForSelector('[data-a=stSave]:not([disabled])'); await q.t('stOff', 1); assert.match(await q.sheet(), /전체 이용권/); await q.page.waitForSelector('[data-a=buy]:not([disabled])');
+    // 사면 바로 열리고 나머지 카드가 채워진다. 외운 카드는 그대로다
+    await q.page.evaluate(() => { const c = [...__cards.cards.values()].find(c => __cards.decks.get(c.d).pk === 'toeic'); c.s = { f: { st: 2, d: 9e12, r: 3, l: 0, s: 5, k: 5 } }; }); shop.buy = 'done'; await q.t('buy'); await q.page.waitForSelector('text=전체 이용권을 쓸 수 있습니다'); await q.page.waitForTimeout(300); assert.deepEqual([await size('history'), await size('toeic')], [121, 100]); assert.equal(await q.page.evaluate(() => [...__cards.cards.values()].filter(c => __cards.decks.get(c.d).pk === 'toeic' && c.s && c.s.f).length), 1);
+    await q.t('span', 'y'); assert.doesNotMatch(await q.text(), /이번 주와 지난주는 무료/); await q.make('여섯째'); assert.equal(await q.n(), five + 1); await q.home(); await q.t('settings'); assert.match(await q.text(), /전체 이용권\s*이용 중/);
+    // 환불되면 새로 만드는 것만 막고 이미 있는 것은 남는다
+    const all = await q.page.evaluate(() => { const n = __cards.cards.size; __shop(false); return n; }); assert.equal(await q.page.evaluate(() => __cards.cards.size), all); await q.make('일곱째'); assert.match(await q.sheet(), /5개까지/); await q.ctx.close();
+    for (const l of ['en', 'ja', 'zh-Hans', 'zh-Hant']) { const o = await phone({ pro: false, price: 'US$3.99' }, l); await o.add('ko-travel'); await o.t('shop'); await o.page.waitForSelector('[data-a=buy]:not([disabled])'); assert.doesNotMatch(await o.sheet(), /[가-힣]/); await o.wide(l); await o.page.screenshot({ path: path.join(out, `134-구매 ${l}.png`) }); await o.ctx.close(); }
+    const off = await phone({ pro: false, price: '' }); await off.t('settings'); await off.t('shop'); await off.page.waitForSelector('text=가격을 불러오지 못했습니다'); assert(await off.page.locator('[data-a=buy]').isDisabled()); await off.ctx.close();
+  });
   part = 5;
   await step('화면 언어: 시스템 언어를 따르고 설정에서 바꾼다', async () => {
     const lang = q => q.page.evaluate(() => document.documentElement.lang), nav = q => q.page.innerText('#nav');

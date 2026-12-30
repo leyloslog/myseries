@@ -89,6 +89,13 @@ node --test test/core.test.js
 PART=1 node test/app.test.js & PART=2 node test/app.test.js & PART=3 node test/app.test.js & PART=4 node test/app.test.js & PART=5 node test/app.test.js & wait   # playwright 필요
 ```
 
+## 전체 이용권
+
+- 비소모성 상품 하나, 상품 번호 `com.leylos.mywords.full`(`ios/MyCards/App.swift`의 `Shop`). App Store Connect에 같은 번호로 만든다. 가격은 거기서 정하고 앱은 받아서 보여 주기만 한다. 시작 5,500원, 후기가 쌓이면 7,700원.
+- 무료 한도는 `app.js`의 `FREE`: 직접 만든 단어장 5개, 유료 단어장은 앞 20장, 통계는 이번 주와 지난주. 외우기, 발음, AI, 가져오기, 백업은 막지 않는다. 이미 넣은 카드와 기록은 잠그지 않는다.
+- claude.ai 웹판에는 상점이 없어 모두 열려 있다.
+- 한도를 바꾸면 `store/listing.py`의 '무료와 전체 이용권' 글도 고친다.
+
 ## 스토어 자료
 
 소개 글(`store/listing.py`), 화면 사진 설명(`store/captions.json`), 화면 속 예시 단어장(`store/demo.json`)을 고친 뒤 다시 만든다. 화면 사진은 아이폰 앱과 같은 다리(`ios/MyCards/bridge.js`)로 실제 앱을 띄워 찍는다.

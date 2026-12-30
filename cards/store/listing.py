@@ -16,7 +16,9 @@ L['ko'] = dict(
            ('바로 시작해요', ['토익 빈출 동사, 여행 영어, 일상 영어, 여행 일본어, 일상 일본어, 여행 중국어, 여행 프랑스어, 한국사 핵심 주제가 들어 있어요.', '히라가나, 가타카나, 프랑스어 알파벳은 글자표를 눌러 소리를 들으며 배워요.']),
            ('내 단어를 넣어요', ['엑셀, CSV, JSON, apkg 파일을 가져오거나 표를 붙여넣어요.', '주제를 적으면 AI에게 줄 요청문을 만들어요. 쓰던 AI에 붙여넣고 받은 답을 가져오면 카드가 돼요. 앱이 AI에 직접 보내지는 않아요.']),
            ('기록을 봐요', ['이어서 외운 날, 외운 횟수, 기억률을 주, 달, 년으로 볼 수 있어요.', '하루, 한 달, 한 해 기록을 이미지로 저장할 수 있어요.', '@위젯']),
-           ('내 기기에만', ['카드와 기록은 기기에 저장하고 개발자에게 보내지 않아요.', '회원 가입과 광고가 없어요.', '백업 파일로 내보내고 다시 불러올 수 있어요.'])],
+           ('내 기기에만', ['카드와 기록은 기기에 저장하고 개발자에게 보내지 않아요.', '회원 가입과 광고가 없어요.', '백업 파일로 내보내고 다시 불러올 수 있어요.']),
+           ('무료와 전체 이용권', ['외우기, 발음, AI 요청문, 파일 가져오기, 백업은 무료예요.', '무료로 단어장을 5개까지 만들 수 있고, 일부 기본 제공 단어장은 20장까지 볼 수 있어요. 통계는 이번 주와 지난주를 보여 드려요.', '전체 이용권을 한 번 결제하면 단어장 수 제한이 없어지고, 기본 제공 단어장과 통계를 모두 쓸 수 있어요. 구독이 아니에요.'])],
+    iap=('전체 이용권', '단어장 수 제한 없이, 기본 제공 단어장과 통계를 모두 열어요.'),
     widget='홈 화면 위젯으로 단어와 오늘 목표를 볼 수 있어요.',
     outro='기본 제공 단어장의 예문과 AI가 만든 내용에는 틀린 것이 있을 수 있어요. 카드에서 바로 고칠 수 있어요. 기본 제공 단어장은 시험 출제 기관이 만든 자료가 아니에요.', new='첫 버전이에요.')
 L['en'] = dict(
@@ -31,7 +33,9 @@ L['en'] = dict(
            ('Ready to start', ['Two Korean decks are included: the 40 letters of Hangul and 100 words for travel.', 'Tap letters on the chart to hear them.']),
            ('Bring your own words', ['Import Excel, CSV, JSON, or apkg files, or paste a table.', 'Write a topic and get a prompt for your AI. Paste it there yourself, then bring the reply back to make cards. The app never contacts an AI on its own.']),
            ('See your progress', ['View streaks, review counts, and recall by week, month, or year.', 'Save your day, month, or year as an image.', '@widget']),
-           ('Stays on your device', ['Cards and records are stored on your device and never sent to the developer.', 'No account and no ads.', 'Export a backup file and load it again any time.'])],
+           ('Stays on your device', ['Cards and records are stored on your device and never sent to the developer.', 'No account and no ads.', 'Export a backup file and load it again any time.']),
+           ('Free and Full Version', ['Studying, pronunciation, AI prompts, imports, and backups are free.', 'The free version holds up to 5 decks of your own, the first 20 cards of some included decks, and stats for this week and last week.', 'The Full Version is a one-time purchase, not a subscription. It unlocks unlimited decks, every included card, and all stats.'])],
+    iap=('Full Version', 'Unlimited decks, all cards, and all stats.'),
     widget='See words and today’s goal in Home Screen widgets.',
     outro='Example sentences in the included decks and anything made by AI may contain mistakes. You can correct any card right away.', new='This is the first version.')
 L['ja'] = dict(
@@ -46,7 +50,9 @@ L['ja'] = dict(
            ('すぐに始められる', ['ハングル40文字と、旅行の韓国語100語の単語帳が入っています。', '文字表をタップして、音を聞きながら覚えられます。']),
            ('自分の単語を追加', ['Excel、CSV、JSON、apkgファイルの読み込みや、表の貼り付けができます。', 'テーマを書くと、AIへの依頼文を作ります。いつものAIに自分で貼り付け、答えを取り込むとカードになります。アプリがAIに直接送ることはありません。']),
            ('記録を見る', ['連続日数、回数、記憶率を週、月、年で見られます。', '1日、1か月、1年の記録を画像で保存できます。', '@widget']),
-           ('データは端末の中', ['カードと記録は端末に保存し、開発者に送ることはありません。', '会員登録も広告もありません。', 'バックアップファイルの書き出しと読み込みができます。'])],
+           ('データは端末の中', ['カードと記録は端末に保存し、開発者に送ることはありません。', '会員登録も広告もありません。', 'バックアップファイルの書き出しと読み込みができます。']),
+           ('無料版とフルバージョン', ['学習、発音、AIへの依頼文、ファイルの読み込み、バックアップは無料です。', '無料版では、自分の単語帳を5冊まで作れます。一部の付属単語帳は20枚まで、統計は今週と先週を見られます。', 'フルバージョンは買い切りで、定期購読ではありません。単語帳の数の制限がなくなり、付属の単語帳と統計をすべて使えます。'])],
+    iap=('フルバージョン', '単語帳は無制限。付属の単語帳と統計もすべて使えます。'),
     widget='ホーム画面のウィジェットで、単語と今日の目標を見られます。',
     outro='付属の単語帳の例文やAIが作った内容には、間違いが含まれることがあります。カードはいつでも直せます。', new='最初のバージョンです。')
 L['hans'] = dict(
@@ -61,7 +67,9 @@ L['hans'] = dict(
            ('马上开始', ['内置 40 个韩文字母和 100 个旅游韩语单词。', '点一下字母表就能边听边学。']),
            ('添加自己的单词', ['可以导入 Excel、CSV、JSON、apkg 文件，或粘贴表格。', '写下主题，就会生成给 AI 的提示词。自己粘贴到常用的 AI，再把回答带回来，就能做成卡片。App 不会直接向 AI 发送内容。']),
            ('查看记录', ['按周、月、年查看连续天数、背诵次数和记忆率。', '可以把一天、一个月、一年的记录存为图片。', '@widget']),
-           ('只留在你的设备里', ['卡片和记录保存在设备上，不会发送给开发者。', '无需注册，没有广告。', '可以导出备份文件，随时再载入。'])],
+           ('只留在你的设备里', ['卡片和记录保存在设备上，不会发送给开发者。', '无需注册，没有广告。', '可以导出备份文件，随时再载入。']),
+           ('免费版和完整版', ['背诵、发音、AI 提示词、文件导入和备份均免费。', '免费版最多可自建 5 个单词本，部分内置单词本可使用前 20 张，统计可查看本周和上周。', '完整版只需付费一次，不是订阅。单词本数量不限，内置单词本和统计全部开放。'])],
+    iap=('完整版', '单词本数量不限，内置单词本和统计全部开放。'),
     widget='在主屏幕小组件上查看单词和今日目标。',
     outro='内置单词本的例句和 AI 生成的内容可能有错。可以随时在卡片中修改。', new='这是第一个版本。')
 L['hant'] = dict(
@@ -76,7 +84,9 @@ L['hant'] = dict(
            ('馬上開始', ['內建 40 個韓文字母和 100 個旅遊韓語單字。', '點一下字母表就能邊聽邊學。']),
            ('新增自己的單字', ['可以匯入 Excel、CSV、JSON、apkg 檔案，或貼上表格。', '寫下主題，就會產生給 AI 的提示詞。自己貼到常用的 AI，再把回答帶回來，就能做成卡片。App 不會直接向 AI 傳送內容。']),
            ('查看記錄', ['依週、月、年查看連續天數、背誦次數和記憶率。', '可以把一天、一個月、一年的記錄存為圖片。', '@widget']),
-           ('只留在你的裝置裡', ['卡片和記錄儲存在裝置上，不會傳送給開發者。', '無需註冊，沒有廣告。', '可以匯出備份檔案，隨時再載入。'])],
+           ('只留在你的裝置裡', ['卡片和記錄儲存在裝置上，不會傳送給開發者。', '無需註冊，沒有廣告。', '可以匯出備份檔案，隨時再載入。']),
+           ('免費版和完整版', ['背誦、發音、AI 提示詞、檔案匯入和備份均免費。', '免費版最多可自建 5 個單字本，部分內建單字本可使用前 20 張，統計可查看本週和上週。', '完整版只需付費一次，不是訂閱。單字本數量不限，內建單字本和統計全部開放。'])],
+    iap=('完整版', '單字本數量不限，內建單字本和統計全部開放。'),
     widget='在主畫面小工具上查看單字和今日目標。',
     outro='內建單字本的例句和 AI 產生的內容可能有錯。可以隨時在卡片中修改。', new='這是第一個版本。')
 
@@ -88,11 +98,11 @@ def body(t, apple):
 
 out, bad = {}, 0
 for lang, t in L.items():
-    apple = dict(name=t['name'], subtitle=t['subtitle'], promo=t['promo'], keywords=t['keywords'], description=body(t, 1), new=t['new'])
+    apple = dict(name=t['name'], subtitle=t['subtitle'], promo=t['promo'], keywords=t['keywords'], description=body(t, 1), new=t['new'], iap='\n'.join(t['iap']))
     google = dict(name=t['name'], short=t['short'], description=body(t, 0), new=t['new'])
     out[lang] = dict(app=t['app'], apple=apple, google=google)
     checks = [('애플 이름', len(t['name']), 30), ('부제', len(t['subtitle']), 30), ('홍보 문구', len(t['promo']), 170), ('검색어(바이트)', len(t['keywords'].encode()), 100),
-              ('애플 설명', len(apple['description']), 4000), ('구글 이름', len(t['name']), 30), ('짧은 설명', len(t['short']), 80), ('구글 설명', len(google['description']), 4000), ('새 기능', len(t['new']), 500)]
+              ('애플 설명', len(apple['description']), 4000), ('구글 이름', len(t['name']), 30), ('짧은 설명', len(t['short']), 80), ('구글 설명', len(google['description']), 4000), ('새 기능', len(t['new']), 500), ('상품 이름', len(t['iap'][0]), 30), ('상품 설명', len(t['iap'][1]), 45)]
     words = t['keywords'].split(',')
     wrong = [w for w in words if len(w) < 3 or w.lower() in t['name'].lower()] + [w for w in ('Android', 'Google') if w in str(apple)] + [w for w in ('iPhone', 'iPad', 'iCloud', t['widget'], '@') if w in str(google)]
     bad += sum(n > m for _, n, m in checks) + len(wrong) + (not t['name'].startswith(t['app']))
