@@ -25,7 +25,9 @@ const Ink = (() => {
       ctx.lineWidth = width(k, w, (a[2] + b[2]) / 2); ctx.beginPath(); ctx.moveTo(mx, my); ctx.quadraticCurveTo(a[0], a[1], nx, ny); ctx.stroke(); mx = nx; my = ny;
     }
   }
-  function draw(ctx, o) { ctx.strokeStyle = ctx.fillStyle = o.c; path(ctx, pts(o).p, o.k, o.w); }
+  // 어두운 종이에 그리는 동안에만 색을 바꾸는 함수가 걸린다(viewer.js의 toned)
+  let tone = null; const col = (c, k, b) => tone ? tone(c, k, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2) : c;
+  function draw(ctx, o) { ctx.strokeStyle = ctx.fillStyle = col(o.c, o.k, pts(o).box); path(ctx, pts(o).p, o.k, o.w); }
 
   // 들어오는 점을 부드럽게 이어 붙인다
   class Stroke {
@@ -38,7 +40,7 @@ const Ink = (() => {
       this.p.push([l[0] + (x - l[0]) * s, l[1] + (y - l[1]) * s, l[2] + (pr - l[2]) * .35]);
     }
     end() { const l = this.p[this.p.length - 1], r = this.raw; if (r && l && Math.hypot(r[0] - l[0], r[1] - l[1]) > .1) this.p.push([r[0], r[1], l[2]]); return this; }
-    draw(ctx, extra) { ctx.strokeStyle = ctx.fillStyle = this.c; path(ctx, extra?.length ? this.p.concat(extra) : this.raw && this.p.length ? this.p.concat([[this.raw[0], this.raw[1], this.p[this.p.length - 1][2]]]) : this.p, this.k, this.w); }
+    draw(ctx, extra) { const q = this.p[0] || [0, 0]; ctx.strokeStyle = ctx.fillStyle = col(this.c, this.k, [q[0], q[1], q[0], q[1]]); path(ctx, extra?.length ? this.p.concat(extra) : this.raw && this.p.length ? this.p.concat([[this.raw[0], this.raw[1], this.p[this.p.length - 1][2]]]) : this.p, this.k, this.w); }
     toObj() { return { t: 's', k: this.k, c: this.c, w: this.w, d: encode(this.p) }; }
   }
   const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -61,6 +63,6 @@ const Ink = (() => {
   const inside = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   const lassoed = (o, poly) => { const p = pts(o).p; return p.filter(q => inside(q[0], q[1], poly)).length > p.length / 2; };
   const move = (o, dx, dy) => encode(pts(o).p.map(q => [q[0] + dx, q[1] + dy, q[2]]));
-  return { encode, decode, pts, draw, Stroke, hit, split, inside, lassoed, move, width };
+  return { encode, decode, pts, draw, Stroke, hit, split, inside, lassoed, move, width, get tone() { return tone; }, set tone(f) { tone = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = Ink;

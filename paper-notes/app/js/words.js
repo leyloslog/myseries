@@ -220,7 +220,7 @@ ${JSON.stringify(list.map(w => ({ '담은 말': w.f, '읽은 문장': w.s || '' 
   }
   const dict = (f, cls, t = LANG === 'ko' ? $t('네이버 사전') : $t('사전')) => /[a-z]/i.test(f) && tidy(f).split(' ').length < 4 && h('a', { class: cls, href: (LANG === 'ko' ? 'https://en.dict.naver.com/#/search?query=' : 'https://en.wiktionary.org/wiki/') + encodeURIComponent(LANG === 'ko' ? tidy(f) : tidy(f).toLowerCase()), target: '_blank', rel: 'noopener', 'aria-label': $t('사전에서 {0} 찾기', f) }, t);
   // 담은 단어 밑에 점선
-  function mark(g, p) { const id = V.it?.id; g.fillStyle = '#000'; for (const w of Store.items.values()) if (w.kind === 'word' && !w.del && w.i === id && w.p === p.key) for (const r of w.r || []) { const n = Math.max(1, Math.round((r[2] - 1.3) / 2.8)), d = (r[2] - 1.3) / n; for (let i = 0; i <= n; i++) g.fillRect(r[0] + i * d, r[1] + r[3] + .2, 1.3, 1.3); } }
+  function mark(g, p) { const id = V.it?.id; g.fillStyle = V.dark(p) ? '#f2f2f7' : '#000'; for (const w of Store.items.values()) if (w.kind === 'word' && !w.del && w.i === id && w.p === p.key) for (const r of w.r || []) { const n = Math.max(1, Math.round((r[2] - 1.3) / 2.8)), d = (r[2] - 1.3) / n; for (let i = 0; i <= n; i++) g.fillRect(r[0] + i * d, r[1] + r[3] + .2, 1.3, 1.3); } }
   const at = (p, x, y) => all().find(w => w.i === V.it.id && w.p === p.key && (w.r || []).some(r => x > r[0] - 2 && x < r[0] + r[2] + 2 && y > r[1] - 2 && y < r[1] + r[3] + 3));
   const any = p => of(V.it?.id).some(w => w.p === p.key);
   const show = () => Panel.go('word');

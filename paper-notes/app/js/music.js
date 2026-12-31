@@ -48,7 +48,7 @@ const Music = (() => {
   }
   const paths = new Map(), path = g => paths.get(g) || paths.set(g, new Path2D(GLYPHS[g][0])).get(g);
   function draw(g, o) {
-    g.save(); g.translate(o.x, o.y); g.scale(o.z, o.z); g.fillStyle = o.c || '#000';
+    g.save(); g.translate(o.x, o.y); g.scale(o.z, o.z); g.fillStyle = Ink.tone ? Ink.tone(o.c || '#000000', 'g', o.x, o.y) : o.c || '#000';
     for (const a of parts(o)) if (a.q) { g.beginPath(); a.q.forEach(q => g.lineTo(...q)); g.closePath(); g.fill(); } else { g.save(); g.translate(a[1], a[2]); g.scale(1 / U, 1 / U); g.fill(path(a[0])); g.restore(); } g.restore();
   }
   // PDF에 넣을 선. f(명령, 숫자들)로 하나씩 넘긴다

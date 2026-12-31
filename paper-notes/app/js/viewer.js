@@ -231,16 +231,31 @@ const VM = new Map(); // 메모 요소
     $('#content').append(p.el); place(p);
   }
   function unmount(p) { if (!p.el) return; p.task?.cancel?.(); p.job = null; $$('canvas', p.el).forEach(c => { c.width = c.height = 0; }); p.objs.forEach((o, id) => { VM.delete(id); Sheet.forget(id); Media.forget(id); }); p.el.remove(); p.el = p.ink = p.over = p.sheet = p.pics = null; p.sig = ''; }
-  function paperCSS(kind, z, gap = 1) {
-    const g = 22 * z * gap, c = '#dcdce0';
+  // ───────── 어두운 종이. 저장하는 색은 그대로 두고 화면에 보이는 색만 밝게 바꾼다. 내보내기와 인쇄는 늘 흰 종이다
+  // 자료의 pc: 자동(없음, 'auto') | white | gray | black. PDF 쪽과 시험지, 오답노트 틀은 흰색 그대로 둔다
+  const NIGHT = { gray: '#1c1c1e', black: '#000000' }, dim = matchMedia('(prefers-color-scheme: dark)'), theme = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : dim.matches; };
+  V.night = pc => NIGHT[pc] || (pc === 'white' || !theme() ? '' : NIGHT.gray);
+  V.dark = p => p && !p.n && !p.q && !p.rec && V.it && !['exam', 'wrong'].includes(V.it.kind) ? V.night(V.it.pc) : '';
+  const shades = new Map();
+  /** 흰 종이에 맞춘 펜 색을 어두운 종이에서 읽히는 같은 계열의 밝은 색으로 바꾼다 */
+  function shade(c) {
+    if (shades.has(c)) return shades.get(c); const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return c; const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255), a = Math.max(r, g, b), z = Math.min(r, g, b), l = (a + z) / 2, d = a - z, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, H = !d ? 0 : a === r ? ((g - b) / d + 6) % 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    const L = Math.max(l, .97 - .58 * l), C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs(H % 2 - 1)), k = L - C / 2, o = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(H) % 6].map(v => Math.round((v + k) * 255).toString(16).padStart(2, '0')).join(''); shades.set(c, '#' + o); return '#' + o;
+  }
+  V.shade = shade; const fg = p => V.dark(p) ? '#f2f2f7' : '#000';
+  // 사진 위에 쓴 것은 원래 색으로 둔다. 형광펜은 어두운 종이에서 옅게 비치게 칠한다
+  const toned = (p, f) => { if (!V.dark(p)) return f(); const pics = [...p.objs.values()].filter(o => o.t === 'i'); Ink.tone = (c, k, x, y) => { const on = pics.some(o => x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h); return k === 'h' ? c + '66' : on ? c : shade(c); }; try { f(); } finally { Ink.tone = null; } };
+  const relook = () => { if (!V.it) return; layout(); V.ontool?.(); }; dim.addEventListener('change', relook); new MutationObserver(relook).observe(document.documentElement, { attributeFilter: ['data-theme'] });
+  function paperCSS(kind, z, gap = 1, dk) {
+    const g = 22 * z * gap, c = dk ? '#38383b' : '#dcdce0';
     return kind === 'line' ? `linear-gradient(${c} 1px,transparent 1px) 0 ${g * 1.5}px/100% ${g}px` : kind === 'grid' ? `linear-gradient(${c} 1px,transparent 1px) 0 0/${g * .75}px ${g * .75}px,linear-gradient(90deg,${c} 1px,transparent 1px) 0 0/${g * .75}px ${g * .75}px` :
-      kind === 'dot' ? `radial-gradient(circle,#b9b9bf ${Math.max(.8, z * .8)}px,transparent ${Math.max(1.200, z)}px) 0 0/${g * .75}px ${g * .75}px` :
+      kind === 'dot' ? `radial-gradient(circle,${dk ? '#59595e' : '#b9b9bf'} ${Math.max(.8, z * .8)}px,transparent ${Math.max(1.200, z)}px) 0 0/${g * .75}px ${g * .75}px` :
       kind === 'staff' ? [0, 1, 2, 3, 4].map(i => `linear-gradient(#8e8e93 1px,transparent 1px) 0 ${(30 + i * 7) * z}px/100% ${74 * z}px`).join(',') : 'none';
   }
   V.paperCSS = paperCSS;
   function place(p) {
-    const z = V.z, s = p.el.style; s.top = p.top + 'px'; s.left = p.left + 'px'; s.width = (V.ml + p.w + V.mr) * z + 'px'; s.height = p.vh + 'px'; s.display = p.vh ? '' : 'none'; s.zIndex = 1000 - p.i; p.el.classList.toggle('jn', !!p.jn); p.hdr.hidden = !p.hd; p.hdr.style.cssText = `top:${-(p.hd || 0) * z}px;height:${(p.hd || 0) * z + 1}px`;
-    const bg = paperCSS(V.it.paper || 'line', z, V.it.gap), S = (e, l, w) => { e.style.left = l * z + 'px'; e.style.width = w * z + 'px'; };
+    const z = V.z, s = p.el.style; s.top = p.top + 'px'; s.left = p.left + 'px'; s.width = (V.ml + p.w + V.mr) * z + 'px'; s.height = p.vh + 'px'; s.display = p.vh ? '' : 'none'; s.zIndex = 1000 - p.i; p.el.classList.toggle('jn', !!p.jn); p.el.classList.toggle('dk', !!V.dark(p)); s.setProperty('--pp', V.dark(p) || '#fff'); p.hdr.hidden = !p.hd; p.hdr.style.cssText = `top:${-(p.hd || 0) * z}px;height:${(p.hd || 0) * z + 1}px`;
+    const dk = V.dark(p), bg = paperCSS(V.it.paper || 'line', z, V.it.gap, dk), S = (e, l, w) => { e.style.left = l * z + 'px'; e.style.width = w * z + 'px'; };
     p.mgL.hidden = !V.ml; p.mgR.hidden = !V.mr; S(p.mgL, 0, V.ml); S(p.sheet, V.ml, p.w); S(p.mgR, V.ml + p.w, V.mr); p.mgL.style.background = p.mgR.style.background = bg; if (!p.n) p.sheet.style.background = p.txt || p.q ? 'none' : bg;
     const sig = [z, V.ml, V.mr, p.vh, JSON.stringify(p.creases.map(c => [c.y0, c.y1]))].join();
     if (sig !== p.sig) { const base = [z, JSON.stringify(p.creases.map(c => [c.y0, c.y1]))].join(); if (base !== p.bsig) { p.bsig = base; p.stale = true; } p.sig = sig; }
@@ -268,15 +283,15 @@ const VM = new Map(); // 메모 요소
     }).catch(e => { if (p.job === job) console.warn(e); });
   }
 
-  function marks(g, p, cap) {
+  function marks(g, p, cap, fg = '#000') {
     for (const o of p.objs.values()) {
-      if (o.t === 'm' && o.k === 'h') { g.fillStyle = o.c; for (const r of o.r) g.fillRect(r[0], r[1], r[2], r[3]); }
+      if (o.t === 'm' && o.k === 'h') { g.fillStyle = Ink.tone ? Ink.tone(o.c, 'h') : o.c; for (const r of o.r) g.fillRect(r[0], r[1], r[2], r[3]); }
     }
     for (const o of p.objs.values()) if (o.t === 's' && o.k === 'h') Ink.draw(g, o);
     for (const o of p.objs.values()) {
-      if (o.t === 'm' && o.k === 'u') { g.fillStyle = o.c; for (const r of o.r) g.fillRect(r[0], r[1] + r[3] - .4, r[2], 1.3); }
-      else if (o.t === 'q') { g.strokeStyle = '#000'; g.lineWidth = 1.1; const a = o.r[0], b = o.r[o.r.length - 1]; g.beginPath(); g.moveTo(a[0] + 4, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] + 7); g.moveTo(b[0] + b[2] - 4, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] - 7); g.stroke(); }
-      else if (o.t === 'n' && o.a && !cap) { g.strokeStyle = '#b0b0b5'; g.lineWidth = .7; g.lineCap = 'round'; const ex = o.x > o.a[0] ? o.x : o.x + o.w; g.beginPath(); g.moveTo(o.a[0], o.a[1]); g.lineTo(ex, o.y + 9); g.stroke(); g.fillStyle = '#000'; g.beginPath(); g.arc(o.a[0], o.a[1], 1.5, 0, 7); g.fill(); }
+      if (o.t === 'm' && o.k === 'u') { g.fillStyle = Ink.tone ? Ink.tone(o.c, 'u') : o.c; for (const r of o.r) g.fillRect(r[0], r[1] + r[3] - .4, r[2], 1.3); }
+      else if (o.t === 'q') { g.strokeStyle = fg; g.lineWidth = 1.1; const a = o.r[0], b = o.r[o.r.length - 1]; g.beginPath(); g.moveTo(a[0] + 4, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] + 7); g.moveTo(b[0] + b[2] - 4, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] - 7); g.stroke(); }
+      else if (o.t === 'n' && o.a && !cap) { g.strokeStyle = '#b0b0b5'; g.lineWidth = .7; g.lineCap = 'round'; const ex = o.x > o.a[0] ? o.x : o.x + o.w; g.beginPath(); g.moveTo(o.a[0], o.a[1]); g.lineTo(ex, o.y + 9); g.stroke(); g.fillStyle = fg; g.beginPath(); g.arc(o.a[0], o.a[1], 1.5, 0, 7); g.fill(); }
     }
     for (const o of p.objs.values()) if (o.t === 's' && o.k !== 'h') Ink.draw(g, o); else if (o.t === 'g' && o.id !== V.hide) Music.draw(g, o);
   }
@@ -291,7 +306,7 @@ const VM = new Map(); // 메모 요소
     const w = (V.ml + p.w + V.mr) * V.z, k = p.k = Math.min(DPR(), Math.sqrt(1.1e7 / Math.max(1, w * p.vh)));
     const cw = Math.round(w * k), ch = Math.round(p.vh * k); if (p.ink.width !== cw || p.ink.height !== ch) { p.ink.width = cw; p.ink.height = ch; }
     const g = p.ink.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch);
-    const all = V.full(p); eachSeg(p, g, k, x => { marks(x, all); Words.mark(x, p); }); overlay(p);
+    const all = V.full(p); toned(p, () => eachSeg(p, g, k, x => { marks(x, all, false, fg(p)); Words.mark(x, p); })); overlay(p);
   }
   V.redraw = redraw;
 
@@ -502,7 +517,7 @@ const VM = new Map(); // 메모 요소
   }
   const jumpPin = o => o.to.i === V.it.id ? V.jump(o.to.p, o.to.y, o.to.x) : V.goto({ ...o.to, y: Math.max(0, o.to.y - 60) }, true);
   function pinMore(b, p, o) {
-    const l = members(p, o, true), here = l.filter(m => m.p === p).map(m => m.o); if (here.length && !o.fr) { const q = boxOf(here); liveIn(p, q[1], g => { g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(q[0] - 4, q[1] - 4, q[2] - q[0] + 8, q[3] - q[1] + 8); }); setTimeout(() => { if (!V.sel) clearLive(); }, 2500); } // 함께 움직이는 것을 잠깐 보여 준다
+    const l = members(p, o, true), here = l.filter(m => m.p === p).map(m => m.o); if (here.length && !o.fr) { const q = boxOf(here); liveIn(p, q[1], g => { g.strokeStyle = fg(p); g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(q[0] - 4, q[1] - 4, q[2] - q[0] + 8, q[3] - q[1] + 8); }); setTimeout(() => { if (!V.sel) clearLive(); }, 2500); } // 함께 움직이는 것을 잠깐 보여 준다
     menu(b, [{ label: $t('이동하기'), do: () => jumpPin(o) }, { label: $t('새 자리 누르기'), do: () => { V.pending = { move: o.id }; bar2($t('이 표시를 옮길 자리를 누르세요')); } }, '-', l.length > 0 && { label: $t('설명과 함께 움직이기'), on: !o.fr, do: () => apart(o.id, o.fr ? 0 : 1) }, { label: $t('함께 움직일 것 고르기'), do: () => { V.tool = 'lasso'; V.binding = o.id; V.ontool?.(); toast($t('글 상자나 손글씨를 둘러싸세요')); } }, '-', { label: $t('연결 표시 지우기'), danger: true, do: () => V.remove(p, o) }]);
   }
   function pinMenu(e, p, o) { if (V.tool === 'eraser' || V.tool === 'lasso') return pinMore(e.currentTarget, p, o); jumpPin(o); }
@@ -581,7 +596,7 @@ const VM = new Map(); // 메모 요소
   const live = () => $('#live'), lctx = () => live().getContext('2d');
   function sizeLive() { const r = sc().getBoundingClientRect(), k = DPR(), c = live(); if (c.width !== Math.round(r.width * k) || c.height !== Math.round(r.height * k)) { c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); } }
   const clearLive = () => { const g = lctx(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, live().width, live().height); };
-  function liveIn(p, y, f, mul) { live().classList.toggle('mul', !!mul); const r = sc().getBoundingClientRect(), k = DPR(), z = V.z * k, s = p.segs.find(q => y >= q.y0 && y <= q.y1) || p.segs[0], [sx] = screen(p, 0, 0), c = $('#content').getBoundingClientRect(); clearLive(); const g = lctx(); g.setTransform(z, 0, 0, z, (sx - r.left) * k, (c.top + p.top + s.v - s.y0 * V.z - r.top) * k); f(g); }
+  function liveIn(p, y, f, mul) { live().classList.toggle('mul', !!mul && !V.dark(p)); const r = sc().getBoundingClientRect(), k = DPR(), z = V.z * k, s = p.segs.find(q => y >= q.y0 && y <= q.y1) || p.segs[0], [sx] = screen(p, 0, 0), c = $('#content').getBoundingClientRect(); clearLive(); const g = lctx(); g.setTransform(z, 0, 0, z, (sx - r.left) * k, (c.top + p.top + s.v - s.y0 * V.z - r.top) * k); toned(p, () => f(g)); }
   const fingerActs = () => V.finger ?? !V.penSeen;
   const acts = e => V.tool !== 'hand' && (e.pointerType === 'pen' || (e.pointerType === 'mouse' && e.button === 0) || (e.pointerType === 'touch' && fingerActs()));
 
@@ -640,7 +655,7 @@ const VM = new Map(); // 메모 요소
     else if (t === 'lasso') {
       const a = locate(e.clientX, e.clientY, G.p);
       if (G.move) { G.dx = a.x - G.x; G.dy = a.y - G.y; drawSel(G.dx, G.dy); }
-      else { if (V.pen.lasso.k === 'rect') G.poly = [[G.x, G.y], [a.x, G.y], [a.x, a.y], [G.x, a.y], [G.x, G.y]]; else G.poly.push([a.x, a.y]); liveIn(G.p, G.y, g => { g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.beginPath(); G.poly.forEach(q => g.lineTo(q[0], q[1])); g.stroke(); }); }
+      else { if (V.pen.lasso.k === 'rect') G.poly = [[G.x, G.y], [a.x, G.y], [a.x, a.y], [G.x, a.y], [G.x, G.y]]; else G.poly.push([a.x, a.y]); liveIn(G.p, G.y, g => { g.strokeStyle = fg(G.p); g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.beginPath(); G.poly.forEach(q => g.lineTo(q[0], q[1])); g.stroke(); }); }
     } else if (t === 'fold') {
       const a = locate(e.clientX, e.clientY), r = sc().getBoundingClientRect(), k = DPR(), g = lctx(); clearLive(); const y0 = Math.min(G.cy, e.clientY) - r.top, y1 = Math.max(G.cy, e.clientY) - r.top; g.scale(k, k); const pr = G.p.el.getBoundingClientRect(), xl = pr.left - r.left, xw = pr.width; g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(xl, y0, xw, y1 - y0); g.strokeStyle = '#000'; g.lineWidth = 1; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(xl, y0); g.lineTo(xl + xw, y0); g.moveTo(xl, y1); g.lineTo(xl + xw, y1); g.stroke(); G.b = a;
     }
@@ -661,7 +676,7 @@ const VM = new Map(); // 메모 요소
   function straight(g) {
     if (G !== g || !g.st) return; if (g.tool === 'pen' && V.gest.loop) { // 둘러싸고 멈추면 안의 필기를 고른다
       const q = g.st.p.map(a => [a[0], a[1]]), X = q.map(a => a[0]), Y = q.map(a => a[1]), w = Math.max(...X) - Math.min(...X), H = Math.max(...Y) - Math.min(...Y);
-      if (q.length > 12 && Math.min(w, H) > 14 && Math.hypot(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < Math.max(w, H) * .3 && [...g.p.objs.values()].some(o => o.t === 's' && Ink.lassoed(o, q))) { g.loop = q; liveIn(g.p, g.y, c => { c.strokeStyle = '#000'; c.lineWidth = 1.2 / V.z; c.setLineDash([5 / V.z, 4 / V.z]); c.beginPath(); q.forEach(a => c.lineTo(...a)); c.closePath(); c.stroke(); }); return; }
+      if (q.length > 12 && Math.min(w, H) > 14 && Math.hypot(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < Math.max(w, H) * .3 && [...g.p.objs.values()].some(o => o.t === 's' && Ink.lassoed(o, q))) { g.loop = q; liveIn(g.p, g.y, c => { c.strokeStyle = fg(g.p); c.lineWidth = 1.2 / V.z; c.setLineDash([5 / V.z, 4 / V.z]); c.beginPath(); q.forEach(a => c.lineTo(...a)); c.closePath(); c.stroke(); }); return; }
     }
     // 멈추기 전까지 그은 길만 본다. 시작과 끝을 이은 선에서 많이 벗어나지 않았으면(형광펜은 더 너그럽게) 직선으로 바꾼다
     const p = g.st.p.slice(0, Math.max(2, g.hn)), a = p[0], b = p.at(-1), ch = Math.hypot(b[0] - a[0], b[1] - a[1]); if (ch * V.z < 24) return; let L = 0, D = 0;
@@ -715,7 +730,7 @@ const VM = new Map(); // 메모 요소
   function fastAdd(p, n) {
     const q = Ink.pts(n).box; if (q[3] > p.h || q[1] < -4) return V.apply([{ p, id: n.id, b: null, a: n }]);
     p.dead.delete(n.id); p.objs.set(n.id, n); p.dirty.add(n.s); V.undoS.push([{ p, id: n.id, b: null, a: n }]); if (V.undoS.length > 200) V.undoS.shift(); V.redoS = [];
-    if (n.k === 'h') redraw(p); else if (p.ink) eachSeg(p, p.ink.getContext('2d'), p.k, g => Ink.draw(g, n));
+    if (n.k === 'h') redraw(p); else if (p.ink) toned(p, () => eachSeg(p, p.ink.getContext('2d'), p.k, g => Ink.draw(g, n)));
     save(); V.onchange?.('ink');
   }
   function restoreErase(g) { if (!g.erased.size) return; g.fresh?.forEach((q, id) => q.p.objs.delete(id)); g.erased.forEach((q, id) => { if (q.b) q.p.objs.set(id, q.b); }); [...new Set([...g.erased.values()].map(q => q.p))].forEach(redraw); }
@@ -788,7 +803,7 @@ const VM = new Map(); // 메모 요소
     if (!os.length && !cap) return; V.sel = { p, ids: os.map(o => o.id), box: os.length ? boxOf(os) : cap, cap }; drawSel(0, 0); selPop();
   }
   const selObjs = () => V.sel.ids.map(i => V.sel.p.objs.get(i)).filter(Boolean);
-  function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) { g.globalAlpha = .6; selObjs().forEach(o => o.t === 's' ? Ink.draw(g, o) : o.t === 'g' && Music.draw(g, o)); } g.globalAlpha = 1; g.strokeStyle = '#000'; g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
+  function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) { g.globalAlpha = .6; selObjs().forEach(o => o.t === 's' ? Ink.draw(g, o) : o.t === 'g' && Music.draw(g, o)); } g.globalAlpha = 1; g.strokeStyle = fg(s.p); g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
   const hideOnly = () => { $('#pop').hidden = true; };
   function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { const os = selObjs(), ks = os.filter(o => o.t === 'k'), rest = os.filter(o => o.t !== 'k'), go = rest.map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: V.reach(p, o.y + dy, 0, p.h - 5) } })), pins = ks.map(o => ({ p, o, q: p, x: o.x + dx, y: clamp(o.y + dy, 2, p.h - 2) })), ids = new Set(V.sel.ids), more = [...p.objs.values()].filter(o => o.t === 'k' && !ids.has(o.id)).map(k => [k, members(p, k)]).filter(([, l]) => l.length && l.every(m => ids.has(m.o.id))).flatMap(([k, l]) => haul(p, k, l, dx, dy).filter(x => !ids.has(x.id))); V.apply([...go, ...pinOps(pins), ...more]); const q = V.holds(V.sel.ids[0]); if (q) V.sel.p = q; V.sel.box = boxOf(selObjs()); } if (!selObjs().length) { V.sel = null; return clearLive(); } drawSel(0, 0); selPop(); }
   // 고른 것을 옆의 연결 표시에 묶는 단추. 이미 묶였으면 푼다

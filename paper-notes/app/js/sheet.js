@@ -72,7 +72,7 @@ const Sheet = (() => {
       p.over.append(e); boxes.set(o.id, e);
     }
     const k = up(o.s); if (e.ta.value !== o.v && document.activeElement !== e.ta) e.ta.value = o.v; e.k = k;
-    e.style.cssText = `left:${(V.ml + o.x) * V.z}px;top:${V.mapY(p, o.y)}px;width:${o.w * k}px;font-size:${o.s * k}px;color:${o.c};transform:scale(${V.z / k});--iz:${k / V.z}`; size(e);
+    e.style.cssText = `left:${(V.ml + o.x) * V.z}px;top:${V.mapY(p, o.y)}px;width:${o.w * k}px;font-size:${o.s * k}px;color:${V.dark(p) ? V.shade(o.c) : o.c};transform:scale(${V.z / k});--iz:${k / V.z}`; size(e);
   }
   const at = x => { x = +x.toFixed(1); return x === 1 ? 1.1 : x; }; // x가 1인 물건은 저장 형식에서 '지운 것'을 뜻한다
   const size = e => { e.ta.style.height = 'auto'; e.ta.style.height = e.ta.scrollHeight + 'px'; e.H = Math.round(e.ta.scrollHeight / e.k); };
