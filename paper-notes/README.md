@@ -14,6 +14,10 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 | `app/js/ink.js` | 획 압축, 보정, 필압, 지우개·올가미 계산 |
 | `app/js/bib.js` | RIS·ENW·NBIB·EndNote XML·BibTeX 읽기, RIS·BibTeX 쓰기, 참고문헌 뽑기 |
 | `app/js/exam.js` | 기출문제: 시험 정보, 디데이, 타이머, OMR(큰 창·작은 창), 채점 |
+| `app/js/mark.js` | 채점 표시: 시험지에서 문항 번호를 찾고, 동그라미·찍을 획(`t:'s'`, `mk`, `n`)으로 그린다 |
+| `app/js/wrong.js` | 오답노트: 한 문제가 한 쪽(`blanks`의 `k:'wr'`, `q`). 정답은 시험지의 정답을 그때그때 읽는다 |
+| `app/js/tape.js` | 테이프: 자료의 `tl`(레이어)과 쪽의 물건 `t:'c'` |
+| `app/js/recall.js` | 백지학습: `blanks`의 `k:'rec'`. 외운 쪽을 접고 백지를 넣고 견준다 |
 | `app/js/toc.js` | 손글씨, 글 상자, 글 노트의 줄로 만드는 목차 |
 | `app/js/cover.js` | 노트 표지(사진, 글씨, 손글씨) |
 | `app/js/metro.js` | 악보 위에 떠 있는 메트로놈 |
@@ -52,6 +56,7 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 ```
 node test/unit.js     # 서지·참고문헌·필기 계산
 node test/exam.js     # 기출: OMR, 작은 창, 타이머, 채점
+node test/study.js    # 공부 도구: 동그라미·찍, 오답노트, 테이프, 백지학습
 node test/toc.js      # 목차 만들기, 연결 표시와 글 상자 함께 움직이기
 node test/link.js     # 연결선, 도구 다시 누르기, 펜슬 두 번 톡, 표지
 node test/words.js    # 단어: 담기, 채우기, 보내기
@@ -86,7 +91,7 @@ node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (p
 
 ## 평생 이용권 (앱내 결제)
 
-- 한 번 사는 상품 하나(`com.leylos.mynotes.lifetime`, 9,900원)다. 무료 한도는 `app/js/pro.js`의 `FREE`: 논문 비교 3편, 새 카테고리 2개, 홈 화면 카테고리 4개, 콘티 5개.
+- 한 번 사는 상품 하나(`com.leylos.mynotes.lifetime`, 9,900원)다. 무료 한도는 `app/js/pro.js`의 `FREE`: 논문 비교 3편, 새 카테고리 2개, 홈 화면 카테고리 4개, 콘티 5개, 기출 채점은 시험지 3개. 오답노트는 이용권이 있어야 만든다(이미 만든 것은 그대로 쓴다). 테이프와 백지학습은 무료다.
 - 한도는 새로 더할 때만 본다. 이미 있는 자료, 백업, 내보내기는 막지 않는다. 앱스토어가 없는 곳(브라우저)에는 한도도 메뉴도 없다.
 - 사고, 되살리고, 환불을 아는 일은 `native/ios/MyNotes/Shop.swift`가 하고, `native/ios/MyNotesTests`가 `MyNotes.storekit`으로 시험한다. 한도와 창은 `test/native.js`가 본다.
 

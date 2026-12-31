@@ -287,3 +287,4 @@ body{line-height:1.6;letter-spacing:.01em;word-spacing:.04em}
 /* 백지학습 */
 .over>.rcb{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;color:#6c6c70;pointer-events:none}.rcb button{pointer-events:auto;min-height:30px;padding:0 13px;border-radius:99px;background:#000;color:#fff;font-weight:600;position:relative}.rcb button::after{content:"";position:absolute;inset:-7px}
 .rcmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}.rcol{display:grid;gap:10px;align-content:start}.rcol canvas{width:100%;display:block;border-radius:6px;box-shadow:0 0 0 1px var(--line)}@media(max-width:640px){.rcmp{grid-template-columns:1fr}}
+@media(max-height:480px) and (max-width:700px) and (orientation:landscape){#reader>header>.bar.two{flex-basis:59%;padding-inline:2px}#reader .tgap{margin-inline:0}}

@@ -2,7 +2,7 @@
 // 테이프: 외울 곳을 불투명한 띠로 가린다. 누르면 열리고, 다시 누르면 붙는다.
 // 레이어마다 색이 다르고 따로 켜고 끈다. 레이어는 자료의 tl [{ id, n 이름, c 색, off }]에, 테이프는 쪽의 물건 { t:'c', l 레이어, r:[x, y, 너비, 높이], o 열림 }으로 둔다.
 const Tape = (() => {
-  const COLORS = [['#ffd54a', $t('노랑')], ['#ff9dba', $t('분홍')], ['#86c5ff', $t('하늘')], ['#96da84', $t('연두')], ['#c4a7f5', $t('보라')], ['#ffb066', $t('주황')], ['#b9b9bf', $t('회색')]];
+  const COLORS = [['#ff9dba', $t('분홍')], ['#ffd54a', $t('노랑')], ['#86c5ff', $t('하늘')], ['#96da84', $t('연두')], ['#c4a7f5', $t('보라')], ['#ffb066', $t('주황')], ['#b9b9bf', $t('회색')]];
   let cur = ''; const list = () => V.it?.tl || [], get = id => list().find(l => l.id === id), all = id => V.all('c').filter(m => !id || m.o.l === id), save = () => { Store.putItem(V.it); show(); };
   const show = () => { V.pages.forEach(p => p.over && draw(p)); };
   const next = () => (COLORS.find(([c]) => !list().some(l => l.c === c)) || COLORS[list().length % COLORS.length])[0];
