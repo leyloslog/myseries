@@ -18,7 +18,7 @@ const Recall = (() => {
     const it = V.it, r = p.rec, of = r.of.map(V.page).filter(Boolean), A = h('div', { class: 'rcol' }), B = h('div', { class: 'rcol' });
     const d = modal($t('원본과 비교'), h('div', { class: 'rcmp' }, h('section', {}, h('h3', {}, $t('원본')), A), h('section', {}, h('h3', {}, $t('내가 쓴 것')), B)), [btn($t('이 백지 지우기'), async () => { if (!await ask($t('이 백지를 지울까요?'), $t('여기에 떠올려 쓴 것이 지워지고 되돌릴 수 없습니다.'), $t('지우기'), true) || V.it !== it) return; d.done(); unfold(p); V.delBlank(p.key); }), btn($t('원본 펴 두기'), () => { d.done(); unfold(p); V.goto({ p: p.key, y: 0 }); }, 'primary')]); d.classList.add('wide', 'tall');
     if (!of.length) fill(A, h('p', { class: 'dim' }, $t('원본 쪽이 지워졌습니다'))); const w = Math.round(Math.min(1400, Math.max(700, A.clientWidth * 2)));
-    B.append(await V.mini(p, w)); for (const q of of) { if (!d.isConnected || V.it !== it) return; A.append(await V.mini(q, w)); }
+    B.append(await V.picture(p, w)); for (const q of of) { if (!d.isConnected || V.it !== it) return; A.append(await V.picture(q, w)); }
   }
   function draw(p) {
     $$('.rcb', p.over).forEach(e => e.remove()); if (!p.rec || p.all) return;

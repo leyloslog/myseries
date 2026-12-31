@@ -864,6 +864,17 @@ const VM = new Map(); // 메모 요소
     const c = document.createElement('canvas'), k = w / p.w, hd = Song.head(p); p = V.full(p); c.width = w; c.height = Math.round((p.h + hd) * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     await V.ground(g, V.page(p.key) || p, k, 0, -hd); for (const o of p.objs.values()) if (o.t === 's') { g.globalCompositeOperation = o.k === 'h' ? 'multiply' : 'source-over'; Ink.draw(g, o); } else if (o.t === 'g') { g.globalCompositeOperation = 'source-over'; Music.draw(g, o); } else if (o.t === 'n') { g.globalCompositeOperation = 'source-over'; g.fillStyle = '#e5e5ea'; g.fillRect(o.x, o.y, o.w, 30); } g.globalCompositeOperation = 'source-over'; await Song.paint(g, p); return c;
   };
+  // 견주어 볼 때의 쪽 그림: 형광펜, 메모, 여백에 쓴 것까지 모두. 접혀 있어도 다 나온다
+  V.picture = async (p, w) => {
+    const f = V.full(p), l = [...f.objs.values()], b = o => o.t === 's' ? Ink.pts(o).box : o.t === 'n' ? [o.x, o.y, o.x + o.w, o.y + 30] : o.x != null && o.w ? [o.x, o.y ?? 0, o.x + o.w, 0] : null, bs = l.map(b).filter(Boolean), x0 = Math.max(-V.ml, Math.min(0, ...bs.map(q => q[0] - 6))), x1 = Math.min(p.w + V.mr, Math.max(p.w, ...bs.map(q => q[2] + 6)));
+    const c = document.createElement('canvas'), k = w / (x1 - x0), g = c.getContext('2d'); c.width = w; c.height = Math.round(p.h * k); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); await V.ground(g, p, k, x0, 0);
+    g.globalCompositeOperation = 'multiply'; marks(g, f); g.globalCompositeOperation = 'source-over'; await Song.paint(g, p); g.textBaseline = 'top'; g.textAlign = 'left';
+    for (const o of l) if (o.t === 'n') { // 메모: 글을 폭에 맞춰 나눠 적는다
+      g.font = `500 10px ${FONT}`; const W = o.w - 14, t = []; for (const ln of String(o.v || '').split('\n')) { let q = ''; for (const ch of ln) { if (g.measureText(q + ch).width > W) { t.push(q); q = ''; } q += ch; } t.push(q); }
+      const im = await V.images(o), hs = im.map(m => W * m.height / m.width + 5), H = 12 + t.length * 14 + hs.reduce((a, v) => a + v, 0); g.fillStyle = '#fff'; g.fillRect(o.x, o.y, o.w, H); g.strokeStyle = '#c7c7cc'; g.lineWidth = .8; g.strokeRect(o.x, o.y, o.w, H); let y = o.y + 7; im.forEach((m, i) => { g.drawImage(m, o.x + 7, y, W, hs[i] - 5); y += hs[i]; }); g.fillStyle = '#000'; for (const q of t) { g.fillText(q, o.x + 7, y); y += 14; }
+    }
+    return c;
+  };
   V.pageImage = async n => { const pg = await V.pdf.getPage(n), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 1500 / Math.max(v.width, v.height) }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); c.width = 0; return b; };
   V.all = (...t) => V.pages.flatMap(p => [...p.objs.values()].filter(o => t.includes(o.t)).map(o => ({ p, o, y: o.r ? o.r[0][1] : o.a ? o.a[1] : o.y ?? o.y0 }))).sort((a, b) => a.p.i - b.p.i || a.y - b.y);
 
