@@ -442,6 +442,30 @@
     return ui === 'ko' && /[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(text) ? pinyin(text) : '';
   }
 
+  /* ---------- 한자에 읽는 법 맞추기 ---------- */
+  const RUN = /[㐀-鿿々〆ヶ0-9０-９]+/g, RUBY = /[㐀-鿿々]/;
+  /** 글과 읽는 법(띄어 적은 가나)을 맞춰 [글, 읽는 법, 읽는 법에서의 자리 처음, 끝]으로 나눈다. 한자가 아닌 마디는 읽는 법이 빈칸이다. 맞지 않으면 null.
+      외우는 단어(f)의 읽는 법(p)을 알면 그 자리를 먼저 고정한다. */
+  function ruby(text, read, f, p) {
+    text = String(text || ''); read = String(read || ''); if (!text || !read || RUBY.test(read)) return null;
+    const at = [], r = [...read].map((c, i) => (/\s/.test(c) ? '' : (at.push(i), hira(c)))).join(''), parts = [];
+    const cut = s => { let i = 0; for (const m of s.matchAll(RUN)) { if (m.index > i) parts.push([s.slice(i, m.index)]); parts.push([m[0], '(.+?)']); i = m.index + m[0].length; } if (i < s.length) parts.push([s.slice(i)]); };
+    // 遅れる가 遅れて로 바뀌어 나오면 앞의 한자(遅 おく)만 고정한다. 来る는 소리가 바뀌어 뺀다.
+    if (f && p && f !== text && !text.includes(f)) { const h = ruby(f, p); if (h && h.length === 2 && h[0][1] && f[0] !== '来' && text.includes(h[0][0])) [f, p] = h[0]; }
+    const own = f && p && RUBY.test(f) && text.includes(f) && f !== text && ruby(f, p);
+    if (own) text.split(f).forEach((s, i) => { if (i) for (const x of own) parts.push(x[1] ? [x[0], `(${rx(hira(x[1]))})`] : [x[0]]); cut(s); }); else cut(text);
+    const m = r.match(new RegExp('^' + parts.map(([t, g]) => g || `(${rx(hira(t.replace(/\s/g, '')))})`).join('') + '$'));
+    if (!m) return own ? ruby(text, read) : null;
+    let n = 0; return parts.map(([t, g], i) => { const a = n; n += m[i + 1].length; const from = at[a], to = n > a ? at[n - 1] + 1 : from; return [t, g ? read.slice(from, to).replace(/\s/g, '') : '', from, to]; });
+  }
+  /** 활용형을 읽는 법. 한자 자리만 단어의 읽는 법으로 바꾼다. 来る는 꼴마다 소리가 달라 따로 둔다. */
+  function formKana(c, form) {
+    const s = ruby(bare(c.f), c.p); if (!s) return '';
+    let t = String(form); if (/^来/.test(c.f)) t = t.replace(/^来(?=る)/, 'く').replace(/^来(?=な|ら|よ)/, 'こ').replace(/^来/, 'き');
+    for (const [k, r] of s) if (r) t = t.split(k).join(r);
+    return RUBY.test(t) ? '' : t;
+  }
+
   /* ---------- 예문에서 외우는 단어 찾기 ---------- */
   const rx = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const IRR = { be: 'am|is|are|was|were|been', have: 'has|had', do: 'does|did|done', get: 'got|gotten', go: 'went|gone', take: 'took|taken', give: 'gave|given', make: 'made', run: 'ran', put: 'put', find: 'found', fall: 'fell|fallen', wake: 'woke|woken', hang: 'hung', show: 'shown', bring: 'brought', keep: 'kept', leave: 'left', come: 'came', see: 'saw|seen', break: 'broke|broken', hold: 'held', set: 'set', turn: 'turned', think: 'thought', say: 'said', tell: 'told', feel: 'felt', pay: 'paid', stand: 'stood', write: 'wrote|written', speak: 'spoke|spoken', drive: 'drove|driven' };
@@ -529,6 +553,6 @@
     return newer(a, b);
   }
 
-  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge, kana, pinyin, reading, marks, bases, isNote, noteOf };
+  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge, kana, pinyin, reading, ruby, formKana, marks, bases, isNote, noteOf };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);

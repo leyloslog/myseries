@@ -306,3 +306,6 @@ a.row{color:inherit;text-decoration:none}.ui-dialog .ais{margin-block:12px}
 .meter.two{position:relative}.meter.two i{position:absolute;left:0;top:0}.meter.two i:first-child,.key.met{background:color-mix(in srgb,var(--ink) 32%,var(--bg))}.legend{display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;color:var(--dim);font-size:var(--sm)}.legend span{display:flex;align-items:center;gap:6px}.legend .key:not(.met){background:var(--ink)}
 .story{display:block;height:min(50vh,520px);aspect-ratio:9/16;margin:12px auto;border-radius:12px;box-shadow:0 0 0 1px var(--line);background:var(--card)}.storyopt+.note{margin-top:12px}.storyopt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .note.under{margin:6px 0 0}
+
+ruby{ruby-position:over}rt{font-size:max(.5em,9.5px);line-height:1.2;font-weight:500;letter-spacing:0;color:var(--dim)}.word rt{font-size:.4em}.ex span:has(ruby),dd:has(ruby){line-height:2}.forms:has(ruby) b{line-height:1.9}.hit rt{color:inherit}.word.kana{font-size:clamp(24px,7.4vw,30px)}.yo{display:inline!important;font-size:12px;font-weight:400;color:var(--dim);letter-spacing:0;margin-left:4px}
+.forms.kj span{text-align:center}.forms.kj b{display:block;font-size:20px;line-height:1.35}.set:has(>.note){flex-wrap:wrap}.set:has(>.note)>label{flex:1 0 100%}.set>.note{flex:1 0 100%;margin:0;padding:0 0 12px}

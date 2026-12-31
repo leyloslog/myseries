@@ -1,6 +1,6 @@
 /* 진짜 브라우저(크로미움)에서 화면을 눌러 보는 검사.
    node test/app.test.js [화면 사진을 둘 폴더] [katex 폴더]
-   PART=1(한 기기에서 이어지는 흐름), PART=2(계정, 화면 폭, 많은 카드), PART=3(그림과 소리, 활용형, 통계), PART=4(디자인 수치), PART=5(화면 언어)로 나눠 동시에 돌릴 수 있다. 인터넷 없이 돌도록 글꼴은 저장소의 것을 쓴다. */
+   PART=1(한 기기에서 이어지는 흐름), PART=2(계정, 화면 폭, 많은 카드), PART=3(그림과 소리, 활용형, 통계), PART=4(디자인 수치), PART=5(화면 언어), PART=6(외국어 화면의 기본 제공 단어장)로 나눠 동시에 돌릴 수 있다. 인터넷 없이 돌도록 글꼴은 저장소의 것을 쓴다. */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), assert = require('assert');
 const root = path.join(__dirname, '..'), out = process.argv[2], katex = process.argv[3];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -239,6 +239,7 @@ const cloudMock = store => ({
     assert.equal(await page.locator('[data-a=pack]').count(), 0); assert.equal(await page.evaluate(() => __cards.cards.size), 1073); await q.shot('66-모두 추가됨'); await q.tap('back'); await q.tap('tab', 'home'); await q.shot('67-홈'); await q.ctx.close();
     const e = await open({ locale: 'en-US' }); await e.tap('tab', 'add'); await e.tap('packs'); await e.page.waitForSelector('[data-a=pack]'); assert.equal(await e.page.locator('[data-a=pack]').count(), 9); await e.shot('111-영어 화면 묶음'); await e.tap('pack', 'hangul'); await e.tap('doImport'); await e.page.waitForSelector('.intro'); await has(e, 'What is Hangul?'); await e.shot('112-Hangul intro'); await e.page.locator('dialog[open] [data-a=close]').click(); await e.tap('chart'); await e.said(); await e.tap('cell', 'ㄱ'); assert.deepEqual(await e.said(), [['가. 가. 가방', 'ko-KR']], '이름이 아니라 소리'); await has(e, 'g, k', 'gabang', 'bag'); await e.shot('113-Hangul chart'); await e.wide('한글표'); assert.deepEqual(await clipped(e), []); await e.tap('back'); await e.tap('back'); await e.tap('tab', 'add'); await e.tap('packs'); await e.tap('pack', 'ko-travel'); await e.tap('doImport'); await has(e, 'Korean for Travel'); assert.equal(await e.page.locator('dialog[open]').count(), 0); await e.tap('study'); await e.tap('show'); await e.shot('114-Korean card'); await has(e, 'annyeonghaseyo', 'Hello'); await e.ctx.close();
   });
+  part = 6;
   await step('기본 제공 단어장: 외국어 화면에는 자기 나라 말을 뺀 단어장이 나오고, 뜻과 예문이 그 언어로 들어온다', async () => {
     const want = { 'en-US': 'kana-hira kana-kata ja-travel ja-daily zh-travel fr-abc fr-travel hangul ko-travel', 'ja-JP': 'toeic en-travel en-daily zh-travel fr-abc fr-travel hangul ko-travel', 'zh-CN': 'toeic en-travel en-daily kana-hira kana-kata ja-travel ja-daily fr-abc fr-travel hangul ko-travel' }; want['zh-TW'] = want['zh-CN'];
     await Promise.all(Object.entries(want).map(async ([l, ids]) => {
@@ -252,6 +253,7 @@ const cloudMock = store => ({
       await q.ctx.close();
     }));
   });
+  part = 1;
   await step('카드 번호: 한꺼번에 넣다가 번호가 겹쳐도 카드가 사라지지 않는다', async () => {
     const q = await open(), { page } = q; await q.tap('packs'); await page.waitForSelector('[data-a=pack]'); await q.tap('pack', 'toeic');
     // 난수가 같은 값을 거듭 내게 해서 번호가 반드시 겹치게 한다.
@@ -319,7 +321,7 @@ const cloudMock = store => ({
   await step('일본어 예문: 읽는 법, 외우는 단어 강조, 발음 창에서 말하는 사람과 표기 바꾸기', async () => {
     const q = await open(), { page } = q; await q.tap('packs'); await q.tap('pack', 'ja-travel'); await q.tap('doImport'); await q.tap('mode', 'flip'); await q.tap('study'); await q.tap('show');
     assert(await page.locator('.ex .hit').count() > 0); assert(/^[^ぁ-ん]*[가-힣]/.test(await page.locator('.ex .rd').first().innerText())); assert(/[가-힣]/.test(await page.locator('.pron').first().innerText())); await q.shot('77-일본어 답');
-    await q.tap('soundMenu'); await q.shot('78-발음 창'); await q.wide('발음 창'); await page.selectOption('#k-read', 'org'); assert.equal(await page.locator('dialog[open]').count(), 1); await page.selectOption('dialog #k-v-ja-JP', 'k'); assert.equal((await q.said()).pop()[1], 'ja-JP'); assert.equal(await page.inputValue('dialog #k-v-ja-JP'), 'k'); await q.tap('close'); assert(/[ぁ-ん]/.test(await page.locator('.ex .rd').first().innerText()));
+    await q.tap('soundMenu'); await q.shot('78-발음 창'); await q.wide('발음 창'); await page.selectOption('#k-read', 'org'); assert.equal(await page.locator('dialog[open]').count(), 1); await page.selectOption('dialog #k-v-ja-JP', 'k'); assert.equal((await q.said()).pop()[1], 'ja-JP'); assert.equal(await page.inputValue('dialog #k-v-ja-JP'), 'k'); assert.equal(await page.locator('.ex .rd').count(), 0, '예문이 이미 히라가나라 두 번 적지 않는다'); await page.selectOption('dialog #k-kj', 'kanji'); await q.tap('close'); assert(/[ぁ-ん]/.test(await page.locator('.ex .rd').first().innerText()));
     await q.tap('soundMenu'); await page.selectOption('#k-read', 'none'); await q.tap('close'); assert.equal(await page.locator('.rd').count(), 0); await q.ctx.close();
     const e = await open({ locale: 'en-US' }); await e.tap('tab', 'add'); await e.tap('ai'); await e.tap('paste'); await e.page.fill('#k-text', 'Word,Meaning,Pronunciation,Example 1,Example meaning 1,Example reading 1\n駅,station,えき,駅はどこですか。,Where is the station?,えきは どこですか。\n水,water,みず,水をください。,Water please.,みずを ください。'); await e.tap('readPaste'); await e.tap('doImport'); await e.tap('study'); await e.tap('show'); assert(/wa doko|kudasai/.test((await e.text()).toLowerCase()), await e.text()); await e.ctx.close();
   });
@@ -563,6 +565,20 @@ const cloudMock = store => ({
     const off = await phone({ pro: [], price: '' }); await off.t('settings'); await off.t('shop'); await off.page.waitForSelector('text=가격을 불러오지 못했습니다'); assert(await off.page.locator('[data-a=buy]').isDisabled()); await off.ctx.close();
   });
   part = 5;
+  await step('일본어 한자: 새 단어는 히라가나로, 익히면 한자 위에 히라가나, 오래되면 한자만. 답에는 한자마다 뜻과 소리', async () => {
+    const q = await open(), { page } = q; await q.tap('packs'); await q.tap('pack', 'ja-travel'); await q.tap('doImport'); await q.tap('mode', 'flip');
+    const at = async (f, s) => { await page.evaluate(([f, s]) => { const st = (d, s) => ({ st: 2, d, r: 3, l: 0, s, i: 5, ls: 0, sd: 5, t: Date.now() - 5 * 864e5 }); for (const c of __cards.cards.values()) c.s = c.f === f ? s ? { f: st(1, s) } : {} : { f: st(Date.now() + 9e9, 50) }; }, [f, s]); await q.tap('study'); }, word = () => page.locator('#face .word').first(), txt = async l => (await l.innerText()).replace(/\s+/g, ' ').trim();
+    await at('空港'); assert.equal(await txt(word()), 'くうこう'); await has(q, '空港'); await hasNot(q, '쿠-코-'); await q.tap('show'); await has(q, '쿠-코-'); await q.shot('141-한자 새 단어'); await q.wide('한자');
+    assert.deepEqual((await page.locator('.forms.kj span').allInnerTexts()).map(x => x.split('\n').join(' ')), ['くう 空 빌 공', 'こう 港 항구 항']); assert.doesNotMatch(await page.locator('.ex span').first().innerText(), /[一-鿿]/); assert.equal(await page.locator('.ex .hit').first().innerText(), 'くうこう'); assert(await page.locator('.more ruby').count() > 0); await q.tap('quit');
+    await at('お土産'); await q.tap('show'); assert.deepEqual((await page.locator('.forms.kj span').allInnerTexts()).map(x => x.split('\n').join(' ')), ['みやげ 土産 흙 토 · 낳을 산'], '나눌 수 없는 말은 묶는다'); await q.tap('quit');
+    await at('遅れる', 5); assert.equal(await page.locator('#face .word rt').innerText(), 'おく'); await q.tap('show'); assert.match(await page.locator('.ex .hit').first().evaluate(e => e.cloneNode(true).textContent), /^遅おく/); await q.shot('142-한자 익힌 뒤'); await q.wide('한자 위'); await q.tap('quit');
+    await at('空港', 60); assert.equal(await txt(word()), '空港'); assert.equal(await page.locator('#face rt').count(), 0); await q.tap('soundMenu'); await q.shot('143-한자 설정'); await q.wide('한자 설정'); await page.selectOption('#k-kj', 'kana'); await q.tap('close'); assert.equal(await txt(word()), 'くうこう'); await q.tap('soundMenu'); await page.selectOption('#k-kj', 'kanji'); await q.tap('close'); await q.tap('quit');
+    await at('空港'); assert.equal(await txt(word()), '空港'); await q.tap('show'); assert.equal(await page.locator('#face ruby').count(), 0); await q.tap('soundMenu'); await page.selectOption('#k-kj', 'auto'); await q.tap('close'); await q.tap('quit');
+    // 뜻을 보고 단어를 고를 때도 보기가 같은 방법으로 나온다
+    await page.evaluate(() => { for (const d of __cards.decks.values()) d.rev = 1; }); await page.evaluate(() => { for (const c of __cards.cards.values()) c.s = { f: { st: 2, d: Date.now() + 9e9, r: 3, l: 0, s: 50, i: 5, ls: 0, sd: 5, t: 1 } }; }); await q.tap('mode', 'choice'); await q.tap('study'); assert(await page.locator('.opts button').evaluateAll(l => l.length === 4 && l.every(b => !/[一-鿿]/.test(b.querySelector('span').firstChild.data)))); await q.shot('144-한자 고르기'); await q.tap('quit');
+    const all = await page.evaluate(() => { const bad = []; for (const p of PACKS.filter(p => /^ja-/.test(p.id))) for (const c of p.cards) { const r = c.r.split('\n'); if (/[㐀-鿿]/.test(c.f) && !Core.ruby(c.f, c.p)) bad.push(c.f); c.e.split('\n').forEach((e, i) => { const s = Core.ruby(e, r[i], c.f, c.p); if (!s || s.map(x => x[0]).join('') !== e) bad.push(e); }); for (const k of c.f.match(/[㐀-鿿]/g) || []) if (!KANJI[k]) bad.push(k); } return bad; }); assert.deepEqual(all, []); await page.evaluate(() => { for (const d of __cards.decks.values()) d.rev = 0; }); await q.tap('mode', 'flip'); await at('お願いします'); await q.tap('show'); await has(q, 'よろしく'); assert.match(await page.locator('.more').innerText(), /ねが/); await q.ctx.close();
+    const e = await open({ locale: 'en-US' }); await e.tap('tab', 'add'); await e.tap('packs'); await e.tap('pack', 'ja-daily'); await e.tap('doImport'); await has(e, 'Daily routine', 'Work and plans'); await e.tap('study'); await e.tap('show'); await e.shot('145-한자 영어'); assert.doesNotMatch(await e.page.innerText('main'), /[가-힣]/); await e.ctx.close();
+  });
   await step('화면 언어: 시스템 언어를 따르고 설정에서 바꾼다', async () => {
     const lang = q => q.page.evaluate(() => document.documentElement.lang), nav = q => q.page.innerText('#nav');
     for (const [sys, tab, l] of [['zh-TW', '單字本', 'zh-TW'], ['zh-Hant-HK', '單字本', 'zh-TW'], ['zh-CN', '单词本', 'zh-CN'], ['ja', '単語帳', 'ja-JP'], ['en-GB', 'Decks', 'en-US'], ['fr-FR', 'Decks', 'en-US'], ['ko', '단어장', 'ko-KR']]) { const q = await open({ locale: sys }); assert((await nav(q)).startsWith(tab), sys); assert.equal(await lang(q), l); await q.ctx.close(); }

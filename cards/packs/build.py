@@ -269,6 +269,22 @@ def abroad(id, cards):
             L[g] = {k: v for k, v in o.items() if v}
         c['L'] = L
     return cards
+# ---------- 일본어 한자: 훈음과 한자마다 나눈 읽는 법. texts.js의 KANJI, YOMI 줄을 바꾼다 ----------
+def kanji(out):
+    K = dict(l.rstrip('\n').split(' ', 1) for l in open('kanji.txt', encoding='utf-8')); Y = {}
+    for l in open('yomi.txt', encoding='utf-8'):
+        if l[0] != '#': Y.update(x.split('=') for x in l.split())
+    han = re.compile('[㐀-鿿々]'); used = ''
+    for p in out:
+        if p['lang'] != 'ja-JP' or p['id'].startswith('kana'): continue
+        for c in p['cards']:
+            used += c['f'] + c['e']
+            if han.search(c['f']): Y.setdefault(c['f'], c['p'])
+    assert not set(han.findall(used)) - set(K), set(han.findall(used)) - set(K)
+    for a, b in Y.items(): assert '|' not in b or len(b.split('|')) == len(a), a
+    s = open('../texts.js', encoding='utf-8').read(); s = re.sub(r'\nwindow\.(KANJI|YOMI) = .*', '', s); at = s.index('\nwindow.SHAPES')
+    out = ''.join(f'\nwindow.{n} = {json.dumps(v, ensure_ascii=False, separators=(",", ":"))};' for n, v in (('KANJI', {k: v.split('|') for k, v in K.items()}), ('YOMI', Y)))
+    open('../texts.js', 'w', encoding='utf-8').write(s[:at] + out + s[at:])
 # ---------- 처음 안내와 글자표 ----------
 INTRO = json.load(open('intro.json', encoding='utf-8'))
 say4 = lambda ko, en, zh, ja='': dict(ko=ko, en=en, zh=zh, **({'ja': ja} if ja else {}))
@@ -317,3 +333,4 @@ out = [dict(id=i, name=n, lang=l, use=u, note=m, cards=[{k: v for k, v in c.item
 with open('../packs.js', 'w', encoding='utf-8') as w:
     w.write('/* packs/build.py 가 만든 파일. 고치려면 packs/*.txt 를 고치고 다시 만든다. */\nwindow.PACKV = ' + str(VERSION) + ';\nwindow.PACKS = [\n' + ',\n'.join('{' + ', '.join(f'"{k}": {json.dumps(v, ensure_ascii=False)}' for k, v in p.items() if k != 'cards') + ', "cards": [\n' + ',\n'.join(json.dumps(c, ensure_ascii=False) for c in p['cards']) + ']}' for p in out) + '];\n')
 print([(p['name'], len(p['cards'])) for p in out])
+kanji(out)

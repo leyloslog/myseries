@@ -386,6 +386,47 @@ function clozeHtml(s, u, show) {
 /** 예문 한 줄. 외우는 단어는 굵은 파란 글자로 */
 const lineOf = (e, c, l) => C.marks(e, c, l).map(([t, on]) => on ? `<b class="hit">${esc(t)}</b>` : rich(t)).join('');
 /** 읽는 법: 가나와 병음을 한글이나 로마자로. 설정에 따라 원래 표기를 보이거나 숨긴다. */
+/** 일본어 한자를 보이는 방법: kana 히라가나로, ruby 한자 위에 히라가나, kanji 한자만. 알아서(auto)는 외운 정도에 따라 차례로 바뀐다. */
+const kjSet = () => conf().kj || (T.lang === 'zh' ? 'ruby' : 'auto'), isJa = c => T.lang !== 'ja' && String(langOf(c)).slice(0, 2) === 'ja';
+function kjOf(c, u) {
+  if (!isJa(c)) return ''; const m = kjSet(); if (m !== 'auto') return m;
+  const s = (c.s || {})[u[0] === 'v' ? 'f' : u]; return !s || s.st !== 2 ? 'kana' : s.s < 21 ? 'ruby' : 'kanji';
+}
+/** 맞춘 마디를 그린다. on(글자 자리)이 참인 마디는 외우는 단어라 굵게 */
+const rubyHtml = (segs, on = () => false) => { let at = 0; return segs.map(([t, r]) => { const h = r ? `<ruby>${esc(t)}<rt>${esc(r)}</rt></ruby>` : esc(t), o = on(at, at + t.length); at += t.length; return o ? `<b class="hit">${h}</b>` : h; }).join(''); };
+/** 예문 한 줄. 읽는 법과 맞지 않는 예문은 적힌 그대로 둔다. */
+function exLine(e, rd, c, l, m) {
+  const mk = m && m !== 'kanji' && C.ruby(e, rd, C.bare(c.f), c.p); if (!mk) return lineOf(e, c, l);
+  const hits = []; let n = 0; for (const [t, on] of C.marks(e, c, l)) { if (on) hits.push([n, n + t.length]); n += t.length; }
+  // 가나 마디 안에서 강조가 끝나면 거기서 자른다
+  const segs = []; n = 0;
+  for (const [t, r, a, b] of mk) {
+    const cuts = r || read0(rd, a, b).length !== t.length ? [] : [...new Set(hits.flat())].filter(x => x > n && x < n + t.length).sort((x, y) => x - y); let i = 0;
+    for (const x of [...cuts.map(x => x - n), t.length]) { segs.push([t.slice(i, x), r, r || !cuts.length ? a : read0(rd, a, b)[i], r || !cuts.length ? b : read0(rd, a, b)[x - 1] + 1]); i = x; }
+    n += t.length;
+  }
+  const on = (a, b) => hits.some(([x, y]) => x < b && y > a); if (m === 'ruby') return rubyHtml(segs, on);
+  let out = '', last = 0, at = 0; for (const [t, , a, b] of segs) { const h = on(at, at + t.length); out += esc(rd.slice(last, a)) + (h ? `<b class="hit">${esc(rd.slice(a, b))}</b>` : esc(rd.slice(a, b))); last = b; at += t.length; }
+  return out + esc(rd.slice(last));
+}
+/** 읽는 법의 a~b에서 띄어쓰기를 뺀 글자들의 자리 */
+const read0 = (rd, a, b) => Array.from({ length: b - a }, (_, i) => a + i).filter(i => /\S/.test(rd[i]));
+/** 함께 쓰는 말과 도움말 속 일본어에 읽는 법을 단다. 뜻이 섞인 글이라 packs/yomi.txt에 있는 말만 단다. */
+let yomiRx = null;
+function yomi(v, c) {
+  if (!isJa(c) || kjSet() === 'kanji' || !(decks.get(c.d) || {}).pk) return rich(v);
+  yomiRx = yomiRx || new RegExp('(' + Object.keys(YOMI).sort((a, b) => b.length - a.length).join('|') + ')(?![（(][ぁ-ん])');
+  return String(v).split(yomiRx).map((t, i) => i % 2 ? rubyHtml(C.ruby(t, YOMI[t].replace(/\|/g, '')) || [[t, '']]) : rich(t)).join('');
+}
+const formHtml = (c, f) => { const k = isJa(c) && kjSet() !== 'kanji' && C.formKana(c, f), s = k && C.ruby(f, k); return s ? rubyHtml(s) : esc(f); };
+/** 답에 보이는 한자 풀이: 한자마다 뜻과 이 단어에서 나는 소리. 한 글자씩 나눌 수 없는 말은 묶어서 보인다. */
+function kanjiBox(c) {
+  const segs = isJa(c) && C.ruby(C.bare(c.f), c.p); if (!segs) return '';
+  const say = k => T.lang === 'zh' ? '' : (KANJI[k] || [])[T.lang === 'ko' ? 0 : 1] || '';
+  const chip = (k, r) => `<span><small lang="ja">${esc(r)}</small><b lang="ja">${esc(k)}</b><small>${[...k].map(say).filter(Boolean).map(esc).join(' · ')}</small></span>`;
+  const out = segs.filter(s => /[㐀-鿿]/.test(s[0]) && s[1]).map(([t, r]) => { const w = (YOMI[t] || '').split('|'); return w.length > 1 && w.length === t.length ? [...t].map((k, i) => chip(k, w[i])).join('') : chip(t, r); }).join('');
+  return out && `<div><dt>${T`한자`}</dt><dd class="forms kj">${out}</dd></div>`;
+}
 const readAs = (t, l) => { const m = conf().read || 'own'; return !t || m === 'none' ? '' : m === 'org' ? t : C.reading(t, l, T.lang) || t; };
 /** 용어 카드의 핵심 내용. hide: 이름을 가림, gap: 굵은 말을 빈칸으로 */
 function points(c, hide, gap) {
@@ -523,7 +564,7 @@ function state(c) {
   const d = Math.min(...s.map(x => x.d)) - Date.now();
   return d <= 0 ? T`볼 차례` : T`${C.gap(d)} 뒤`;
 }
-const cardRow = (c, why) => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc([C.bare(isTerm(c) ? c.b.replace(/\n/g, ' · ') : c.b).slice(0, 90), times(c)].filter(Boolean).join(' · ')) + (typeof why === 'string' && why ? `<span class="why">${why}</span>` : ''), v: (c.fl ? '★ ' : '') + state(c), next: false });
+const cardRow = (c, why) => row(V.sel ? 'pick' : 'card', `<span ${lang2(langOf(c))}>${esc(C.bare(c.f).slice(0, 90))}${isJa(c) && kanaOnly(c) ? ` <small class="yo">${esc(c.p)}</small>` : ''}</span>`, { cls: c.z ? 'off' : '', data: `data-v="${c.id}"${V.sel ? ` aria-pressed="${V.sel.includes(c.id)}"` : ''}`, lead: V.sel ? `<span class="chk">${ic('check')}</span>` : '', note: esc([C.bare(isTerm(c) ? c.b.replace(/\n/g, ' · ') : c.b).slice(0, 90), times(c)].filter(Boolean).join(' · ')) + (typeof why === 'string' && why ? `<span class="why">${why}</span>` : ''), v: (c.fl ? '★ ' : '') + state(c), next: false });
 
 /* ---------- 찾기 ---------- */
 let FILTERS; onLang(() => { FILTERS = [['', T`전체`], ['due', T`오늘 볼 것`], ['new', T`새 카드`], ['hard', T`자주 틀림`], ['fl', T`별표`], ['z', T`쉬는 중`]]; });
@@ -664,7 +705,7 @@ function shopSheet(why = '') {
 /** 유료 단어장 하나: 무엇이 들었는지 단어 다섯 개만 보여 주고, 나머지가 몇 장인지 적는다. */
 function packSheet(p) {
   const [name, note] = packName(p), L = lang2(p.lang), all = packCards(p), step = Math.floor(all.length / 5);
-  openSheet(`<div class="shop"><h2>${name}</h2><p class="note">${T`${num(p.cards.length)}장`} · ${note}</p><ul class="prev">${[0, 1, 2, 3, 4].map(i => all[i * step]).map(c => `<li><b ${L}>${esc(C.bare(c.f))}</b><small>${esc(C.bare(c.b).split('\n')[0]).slice(0, 80)}</small></li>`).join('')}</ul>
+  openSheet(`<div class="shop"><h2>${name}</h2><p class="note">${T`${num(p.cards.length)}장`} · ${note}</p><ul class="prev">${[0, 1, 2, 3, 4].map(i => all[i * step]).map(c => `<li><b ${L}>${esc(C.bare(c.f))}${p.lang === 'ja-JP' && /[㐀-鿿]/.test(c.f) ? ` <small class="yo">${esc(c.p)}</small>` : ''}</b><small>${esc(C.bare(c.b).split('\n')[0]).slice(0, 80)}</small></li>`).join('')}</ul>
   <p class="note more">${T`나머지 ${num(all.length - 5)}장은 구매하면 볼 수 있습니다.`}</p>${buyActs(p.id)}</div>`);
   askPrice([p.id]);
 }
@@ -866,7 +907,7 @@ screens.import = () => {
 };
 /** 받은 카드 한 장을 저장할 꼴로 바꾼다. */
 function cardFrom(c, d, at) {
-  const o = { d: d.id, f: c.f, t: tagsOf(c.t), c: at };
+  const o = { d: d.id, f: c.f, t: V.pk && c.t ? [c.t] : tagsOf(c.t), c: at };
   for (const k of 'bpexrjnokyhwv') o[k] = c[k] || '';
   if ((terms(d.lang) || o.j) && !/\n/.test(o.b) && /\S \/ \S/.test(o.b)) o.b = o.b.split(/\s+\/\s+/).join('\n');
   if (/^p:/.test(c.img || '')) o.img = c.img;
@@ -934,6 +975,8 @@ async function addMedia(work, files) {
   toast(bad ? T`그림과 소리를 넣었습니다. ${num(bad)}장은 넣지 못했습니다` : T`그림과 소리를 모두 넣었습니다`);
   if (['deck', 'group'].includes(V.n)) render();
 }
+/** 기본 제공 단어장의 분류에는 띄어쓰기가 있을 수 있다(Useful phrases). 고치지 않았으면 그대로 둔다. */
+const tagKeep = (id, t) => { const c = cards.get(id); return c && (c.t || []).join(' ') === t ? c.t : tagsOf(t); };
 const tagsOf = t => [...new Set(String(t || '').split(/[\s,;#]+/).filter(Boolean))];
 async function readFiles(list) {
   const isMedia = f => PIC[ext(f.name)] || SND[ext(f.name)], main = list.find(f => !isMedia(f));
@@ -1027,6 +1070,8 @@ function aboutPick(c, u, o) {
   const side = S.how === 'pron' ? S.ask : u === 'r' || S.clue ? 'f' : 'b', x = [...cards.values()].find(x => x.d === c.d && x.id !== c.id && x[side] === o);
   return !x ? '' : side === 'f' ? [x.o, first(x.b)].filter(Boolean).join(' · ') : first(x.f);
 }
+/** 히라가나로 보일 수 있는 단어인가: 한자가 있고 읽는 법과 맞는다 */
+const kanaOnly = c => /[㐀-鿿]/.test(c.f) && !!C.ruby(C.bare(c.f), c.p);
 /** 고르기의 보기 아래에 붙이는 도움말. 외우는 중에는 글자를 몰라도 고를 수 있게 뜻이나 읽는 법을 보이고, 익힌 카드는 답을 고른 뒤에만 보인다. */
 const learning = (c, u) => ((c.s || {})[u] || {}).st !== 2;
 function underPick(c, u, o, show) {
@@ -1034,7 +1079,7 @@ function underPick(c, u, o, show) {
   if (u[0] === 'v' || S.clue || isTerm(c) || !pron && u !== 'r' || !show && !learning(c, u)) return '';
   const x = [c, ...cards.values()].find(x => x.d === c.d && x[side] === o); if (!x || !pron && !ASIAN.test(x.f)) return '';
   const own = (conf().read || 'own') === 'own' && C.reading(x.p, langOf(c), T.lang), mean = C.bare(x.b || '').split('\n')[0].slice(0, 60);
-  return (!pron ? [x.p, own, show && mean] : side === 'p' ? [own, show && mean] : [show && own, mean]).filter(Boolean).join(' · ');
+  return (!pron ? [kjOf(c, u) === 'kana' && kanaOnly(x) ? x.f : x.p, own, show && mean] : side === 'p' ? [own, show && mean] : [show && own, mean]).filter(Boolean).join(' · ');
 }
 /** 이 카드에 쓸 수 있는 방법. 재료가 모자라면 뒤집기로 바꾼다. */
 function how(c, u) {
@@ -1047,7 +1092,8 @@ function how(c, u) {
   if (!s) return 'flip';
   if (term) { for (const m of s.st !== 2 ? shuffle(['choice', 'gap']) : shuffle(['gap', 'choice', 'type'])) { const h = ask(c, u, m); if (h !== 'flip') return h; } return 'flip'; }
   // 한자나 가나는 자판이 없을 수 있어 쓰게 하지 않고, 소리를 누를 때만 듣는 사람에게는 듣기를 내지 않는다.
-  const easy = ['choice', 'pron'], write = u[0] === 'c' || c.f.length <= 30 && !ASIAN.test(c.f);
+  // 한자를 아직 히라가나로 보이는 동안에는 한자 읽기를 묻지 않는다.
+  const easy = kjOf(c, u) === 'kana' ? ['choice'] : ['choice', 'pron'], write = u[0] === 'c' || c.f.length <= 30 && !ASIAN.test(c.f);
   const order = s.st !== 2 || S.miss.some(x => x.c === c.id && x.u === u) ? shuffle(easy) : [...shuffle([...(write ? ['type'] : []), ...(when() !== 'tap' && u === 'f' ? ['listen'] : [])]), ...shuffle(easy)];
   for (const m of order) { const h = ask(c, u, m); if (h !== 'flip') return h; }
   return 'flip';
@@ -1109,6 +1155,13 @@ function voiceIt(after) {
   const asks = when() === 'now' && !isKana(c) && u === 'f' && S.how !== 'type' && S.how !== 'pron' && !S.clue;
   if (after ? !asks : asks) sayCard(c);
 }
+/** 고르기의 보기. 단어를 고를 때는 문제와 같은 방법(히라가나, 한자 위에 히라가나)으로 보인다. */
+function pick(c, u, o) {
+  const kj = kjOf(c, u), all = S.how === 'choice' && kj && kj !== 'kanji' && (u === 'r' || u[0] === 'v') ? [c, ...cards.values()].filter(x => x.d === c.d) : [];
+  if (u[0] === 'v') { const x = all.find(x => x.f === o || C.forms(x).some(f => noGloss(f[1]) === o)); return x ? formHtml(x, o) : rich(o); }
+  const x = all.find(x => x.f === o); if (x && kanaOnly(x)) return kj === 'kana' ? esc(x.p) : rubyHtml(C.ruby(C.bare(x.f), x.p));
+  return rich(o.length > 80 ? o.slice(0, 80) + '…' : o);
+}
 const size = s => { const n = C.bare(s).length; return n > 90 ? ' long' : n > 28 ? ' mid' : ''; };
 screens.study = () => {
   if (!S) { V = { n: 'home' }; return screens.home(); }
@@ -1120,27 +1173,29 @@ screens.study = () => {
   const c = cards.get(S.cur.c), u = S.cur.u, cz = u[0] === 'c', lang = langOf(c), L = lang2(lang), h = S.how, show = S.shown;
   const spk = big => canSay() ? `<button class="say${big ? ' big' : ''}" data-a="say" aria-label="${T`발음 듣기`}">${ic('say')}</button>` : '';
   const term = isTerm(c) && !cz && u[0] !== 'v', own = C.reading(c.p, lang, T.lang), when0 = [c.j, term && !(c.j || '').includes((c.t || [])[0]) && (c.t || [])[0]].filter(Boolean).join(' · ');
-  const word = `<div class="word${size(c.f)}" ${L}>${cz ? clozeHtml(c.f, u, true) : rich(c.f)}</div>${c.p ? `<p class="pron"><span ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</span>${own && (conf().read || 'own') === 'own' ? ` · ${esc(own)}` : ''}</p>` : ''}${when0 ? `<p class="pron">${esc(when0)}</p>` : ''}`;
+  const kj = kjOf(c, u), kana = kj === 'kana' && !cz && kanaOnly(c), segs = kj === 'ruby' && !cz && kanaOnly(c) && C.ruby(C.bare(c.f), c.p);
+  const big = kana ? `<div class="word${size(c.p)}${c.p.length > 7 ? ' kana' : ''}" ${L}>${esc(c.p)}</div>` : `<div class="word${size(c.f)}" ${L}>${segs ? rubyHtml(segs) : rich(c.f)}</div>`, front = big + (kana ? `<p class="pron" ${L}>${esc(C.bare(c.f))}</p>` : ''), under = kana ? C.bare(c.f) : segs && own && (conf().read || 'own') === 'own' ? '' : c.p;
+  const word = `${cz ? `<div class="word${size(c.f)}" ${L}>${clozeHtml(c.f, u, true)}</div>` : big}${c.p ? `<p class="pron">${under ? `<span ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(under)}</span>` : ''}${own && (conf().read || 'own') === 'own' ? `${under ? ' · ' : ''}${esc(own)}` : ''}</p>` : ''}${when0 ? `<p class="pron">${esc(when0)}</p>` : ''}`;
   const mean = c.b && term ? points(c, !show && (u === 'r' || S.clue || h === 'type')) : c.b ? `${c.em && !(conf().hide || {}).em ? `<div class="emo" aria-hidden="true">${esc(c.em)}</div>` : ''}<div class="mean${C.bare(c.b).length > 90 ? ' long' : ''}">${c.o || times(c) ? `<small class="pos num">${esc([c.o, times(c)].filter(Boolean).join(' · '))}</small>` : ''}${rich(c.b)}</div>` : times(c) ? `<p class="pron num">${times(c)}</p>` : '';
   const cf = conf(), hide = cf.hide || {}, EX = cf.ex === 'none' ? [] : C.examples(c), at = EX.length ? (Math.floor(S.ex * EX.length) + S.exi) % EX.length : 0;
-  const exs = EX.map((e, i) => [e, i]).filter(x => cf.ex === 'all' || x[1] === at).map(([[e, x, rd], i]) => `<div class="ex"><span ${L}>${lineOf(e, c, lang)}</span>${canSay() ? ` <button data-a="sayEx" data-v="${i}" aria-label="${T`예문 듣기`}">${ic('say')}</button>` : ''}${readAs(rd, lang) ? `<small class="rd">${esc(readAs(rd, lang))}</small>` : ''}${x ? `<small>${rich(x)}</small>` : ''}</div>`).join('') + (cf.ex !== 'all' && EX.length > 1 ? `<button class="nextex num" data-a="nextEx">${T`다른 예문 ${at + 1}/${EX.length}`}</button>` : '');
-  const F = hide.v ? [] : C.forms(c), table = F.length ? `<div><dt>${T`활용형`}</dt><dd class="forms">${F.map(([n, f], i) => `<span class="${u === 'v' + i ? 'on' : ''}"><small>${esc(n)}</small><b ${L}>${esc(f)}</b></span>`).join('')}</dd></div>` : '';
-  const more = [['w', T`쓰는 상황`, c.w], ['v'], ...(term ? [['h', T`헷갈리는 점`, c.h], ['k', T`함께 알아 둘 것`, c.k], ['y', T`비슷한 말·반대말`, c.y]] : [['k', T`함께 쓰는 말`, c.k], ['y', T`비슷한 말·반대말`, c.y], ['h', T`도움말`, c.h]]), ['n', T`메모`, c.n]].map(([k, t, v]) => k === 'v' ? table || (c.v && !hide.v && !F.length ? `<div><dt>${T`활용형`}</dt><dd>${rich(c.v)}</dd></div>` : '') : v && !hide[k] ? `<div><dt>${t}</dt><dd>${rich(v)}</dd></div>` : '').join('');
+  const exs = EX.map((e, i) => [e, i]).filter(x => cf.ex === 'all' || x[1] === at).map(([[e, x, rd], i]) => `<div class="ex"><span ${L}>${exLine(e, rd, c, lang, kj)}</span>${canSay() ? ` <button data-a="sayEx" data-v="${i}" aria-label="${T`예문 듣기`}">${ic('say')}</button>` : ''}${readAs(rd, lang) && !(kj && kj !== 'kanji' && conf().read === 'org' && C.ruby(e, rd)) ? `<small class="rd">${esc(readAs(rd, lang))}</small>` : ''}${x ? `<small>${rich(x)}</small>` : ''}</div>`).join('') + (cf.ex !== 'all' && EX.length > 1 ? `<button class="nextex num" data-a="nextEx">${T`다른 예문 ${at + 1}/${EX.length}`}</button>` : '');
+  const F = hide.v ? [] : C.forms(c), table = F.length ? `<div><dt>${T`활용형`}</dt><dd class="forms">${F.map(([n, f], i) => `<span class="${u === 'v' + i ? 'on' : ''}"><small>${esc(n)}</small><b ${L}>${formHtml(c, f)}</b></span>`).join('')}</dd></div>` : '';
+  const more = [['w', T`쓰는 상황`, c.w], ['v'], ...(term ? [['h', T`헷갈리는 점`, c.h], ['k', T`함께 알아 둘 것`, c.k], ['y', T`비슷한 말·반대말`, c.y]] : [['k', T`함께 쓰는 말`, c.k], ['y', T`비슷한 말·반대말`, c.y], ['h', T`도움말`, c.h]]), ['n', T`메모`, c.n]].map(([k, t, v]) => k === 'v' ? table || (c.v && !hide.v && !F.length ? `<div><dt>${T`활용형`}</dt><dd>${rich(c.v)}</dd></div>` : '') : v && !hide[k] ? `<div><dt>${t}</dt><dd>${k === 'n' ? rich(v) : yomi(v, c)}</dd></div>` : '').join('');
   const two = isKana(c) && window.SHAPES && SHAPES[C.bare(c.f)], shape = two ? `<div><dt>${T`같은 글자의 두 모양`}</dt><dd class="shapes">${[T`인쇄체`, T`손글씨`].map((t, i) => `<span><svg viewBox="0 0 1000 1000" aria-hidden="true"><path d="${two[i]}"/></svg><small>${t}</small></span>`).join('')}</dd></div>` : '';
-  const extra = exs + (shape + more ? `<dl class="more">${shape + more}</dl>` : '');
+  const box = cz || hide.kj ? '' : kanjiBox(c), extra = exs + (shape + box + more ? `<dl class="more">${shape + box + more}</dl>` : '');
   const vf = u[0] === 'v', askWord = u === 'r' || S.clue || h === 'type' && !cz && !vf;
   const pf = c.img && (c.imf || askWord || cz && !c.b) ? imgTag(c.img) : '', pb = show && c.img && !pf ? imgTag(c.img) : '';
   let face;
   if (h === 'listen' && !show) face = `${spk(true)}<p class="pron">${T`들리는 말을 떠올려 보세요`}</p>`;
   else if (h === 'pron' && !show) face = S.give === 'p' ? `<div class="word${size(c.p)}" ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</div>${own && (conf().read || 'own') === 'own' ? `<p class="pron">${esc(own)}</p>` : ''}${spk()}<p class="pron">${T`이 발음의 단어를 고르세요`}</p>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div>${learning(c, u) && c.b ? `<p class="pron">${esc(C.bare(c.b).split('\n')[0])}</p>` : ''}<p class="pron">${T`이 단어의 발음을 고르세요`}</p>`;
-  else if (vf) face = `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div><p class="pron">${esc((c.b || '').split('\n')[0])}</p><div><p class="askf">${esc(formOf(c, u)[0])}</p></div>${show ? `<div class="ans"><div class="word" ${L}>${esc(rightOf(c, u))}</div>${(formOf(c, u)[1].match(/\(([^)]*)\)/) || [])[1] ? `<p class="pron">${esc(formOf(c, u)[1].match(/\(([^)]*)\)/)[1])}</p>` : ''}${spk()}${extra}</div>` : spk()}`;
+  else if (vf) face = `${front}<p class="pron">${esc((c.b || '').split('\n')[0])}</p><div><p class="askf">${esc(formOf(c, u)[0])}</p></div>${show ? `<div class="ans"><div class="word" ${L}>${formHtml(c, rightOf(c, u))}</div>${(formOf(c, u)[1].match(/\(([^)]*)\)/) || [])[1] ? `<p class="pron">${esc(formOf(c, u)[1].match(/\(([^)]*)\)/)[1])}</p>` : ''}${spk()}${extra}</div>` : spk()}`;
   else if (h === 'gap' && !show) face = `${word}<div class="ans">${points(c, false, true)}</div>`;
   else if (askWord) face = pf + (term && !show ? `<p class="pron ask">${T`무엇에 대한 설명일까요?`}</p>` : '') + (mean || '') + (show ? `<div class="ans">${word}${spk()}${extra}</div>` : '');
   else if (cz) face = pf + `<div class="word${size(c.f)}" ${L}>${clozeHtml(c.f, u, show)}</div>` + (show ? `${spk()}${mean || extra || pb ? `<div class="ans">${pb}${mean}${extra}</div>` : ''}` : '');
-  else face = pf + (show ? `${word}${spk()}<div class="ans">${pb}${mean}${extra}</div>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div>${spk()}`);
+  else face = pf + (show ? `${word}${spk()}<div class="ans">${pb}${mean}${extra}</div>` : `${front}${spk()}`);
   let foot;
   if (!show && h === 'type') foot = `<form data-f="type" style="display:grid;gap:8px"><input class="ui-input" id="k-typed" ${L} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${cz ? T`빈칸에 들어갈 말` : vf ? T`${esc(formOf(c, u)[0])} 쓰기` : T`단어 쓰기`}" aria-label="${T`답 쓰기`}" enterkeyhint="done"><button class="ui-main answer">${T`확인`}</button></form>`;
-  else if (h === 'choice' || h === 'pron') foot = `<div class="opts">${S.opts.map((o, i) => { const a = answerOf(c, u), about = show && o !== a && i === S.choice ? aboutPick(c, u, o) : '', sub = underPick(c, u, o, show) || about, txt = rich(o.length > 80 ? o.slice(0, 80) + '…' : o); return `<button data-a="choose" data-v="${i}" class="${show ? o === a ? 'yes' : i === S.choice ? 'no' : '' : ''}"${show ? ' disabled' : ''}><span>${about ? `<s>${txt}</s>` : txt}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${show && o === a ? ic('check') : ''}</button>`; }).join('')}</div>${show ? '<div style="height:8px"></div>' + grades(c, u) : ''}`;
+  else if (h === 'choice' || h === 'pron') foot = `<div class="opts">${S.opts.map((o, i) => { const a = answerOf(c, u), about = show && o !== a && i === S.choice ? aboutPick(c, u, o) : '', sub = underPick(c, u, o, show) || about, txt = pick(c, u, o); return `<button data-a="choose" data-v="${i}" class="${show ? o === a ? 'yes' : i === S.choice ? 'no' : '' : ''}"${show ? ' disabled' : ''}><span>${about ? `<s>${txt}</s>` : txt}${sub ? `<small>${esc(sub)}</small>` : ''}</span>${show && o === a ? ic('check') : ''}</button>`; }).join('')}</div>${show ? '<div style="height:8px"></div>' + grades(c, u) : ''}`;
   else foot = show ? grades(c, u) : `<button class="ui-main answer" data-a="show">${T`답 보기`}</button>`;
   // 답이 길어도 바로 보이게 단추 바로 위에 둔다.
   if (show && h === 'type') foot = `<p class="wrote">${S.right ? T`맞았어요` : S.near ? `${T`오타인 것 같아요`} <s ${L}>${esc(S.typed)}</s>` : S.typed ? `${T`쓴 답`} <s ${L}>${esc(S.typed)}</s>` : T`쓰지 않고 넘김`}</p>` + foot;
@@ -1375,7 +1430,7 @@ async function drawStory() {
 }
 
 /* ================= 설정 ================= */
-const SHOWN = () => [['w', T`쓰는 상황`], ['v', T`활용형 (과거형, 명사형 등)`], ['k', T`함께 쓰는 말`], ['y', T`비슷한 말·반대말`], ['h', T`도움말`], ['em', T`그림문자`]];
+const SHOWN = () => [['w', T`쓰는 상황`], ['v', T`활용형 (과거형, 명사형 등)`], ['k', T`함께 쓰는 말`], ['y', T`비슷한 말·반대말`], ['h', T`도움말`], ['kj', T`한자 풀이 (일본어)`], ['em', T`그림문자`]];
 const EXS = () => [['one', T`하나씩 무작위`], ['all', T`모두`], ['none', T`안 보기`]];
 /** 목소리 고르기 한 줄 */
 const voiceRow = l => { const vs = voicesFor(l), cf = conf(); return setSel(T`${LANGS[l] || l} 목소리`, `data-voice="${l}" id="k-v-${l}"`, [['', vs.length ? T`알아서 고르기` : T`휴대폰 기본`], ...(claudeTts ? [['claude', T`Claude 목소리`], ...(mainLang(l) === 'en' ? CLAUDE_VOICES.map(v => ['claude:' + v, `Claude ${v[0].toUpperCase()}${v.slice(1)}`]) : [])] : []), ...vs.map(v => [v.voiceURI, v.name])], (pickedVoice(vs, cf.voices[l]) || {}).voiceURI || cf.voices[l] || '', `<button class="ico" data-a="tryVoice" data-v="${l}" aria-label="${T`들어 보기`}">${ic('say')}</button>`); };
@@ -1383,6 +1438,7 @@ const speedRow = () => setSel(T`빠르기`, 'data-s="speed" id="k-speed"', [[.7,
 /** 예문 아래에 읽는 법을 적을 말이 있는가: 일본어와 중국어 */
 const readable2 = l => ['ja', 'zh'].includes(String(l).slice(0, 2)) && String(l).slice(0, 2) !== T.lang;
 const readRow = () => setSel(T`예문 읽는 법`, 'data-s="read" id="k-read"', [['own', T.lang === 'ko' ? T`한글로` : T`로마자로`], ['org', T`가나·병음으로`], ['none', T`안 보기`]], conf().read || 'own');
+const kjRow = () => setSel(T`일본어 한자`, 'data-s="kj" id="k-kj"', [['auto', T`알아서 (히라가나부터)`], ['kana', T`히라가나로`], ['ruby', T`한자 위에 히라가나`], ['kanji', T`한자만`]], kjSet(), kjSet() === 'auto' ? `<p class="note">${T`새 단어는 히라가나로, 외운 뒤에는 한자 위에 히라가나를 달아, 오래 기억하면 한자만 보여 줍니다.`}</p>` : '');
 const partBox = () => { const cf = conf(), h = cf.hide || {}; return `<p class="note" style="margin:10px 0 8px">${T`예문`}</p>${seg('exMode', cf.ex || 'one', EXS(), T`예문 보기`)}<div style="height:6px"></div>${list(SHOWN().map(([k, l]) => row('part', l, { sw: !h[k], data: `data-v="${k}"` })))}`; };
 const again = () => { render(); if (sheet.open) act.partMenu(); };
 /** 설정 한 줄: 왼쪽에 이름, 오른쪽에 지금 값 */
@@ -1394,7 +1450,7 @@ screens.settings = () => {
   const where = cloudOk ? dirty.size ? T`계정에 저장하고 있습니다` : T`내 Claude 계정에 저장했습니다. 다른 기기에서 열어도 이어집니다.` : cloudSay || (window.claude && claude.use ? T`계정에 연결하고 있습니다. 지금은 이 기기에 저장합니다.` : native ? T`이 휴대폰에 저장합니다. 앱을 지우면 함께 사라지니 가끔 백업해 주세요.` : idb ? T`이 브라우저에만 저장합니다. 가끔 백업해 주세요.` : T`이 브라우저가 저장을 막고 있어 닫으면 사라집니다. 백업 파일을 저장해 주세요.`);
   return head(T`설정`) + (native && pro !== null ? setBox(T`이용권`, [setGo('shop', T`평생 이용권`, pro ? T`이용 중` : '')]) : '') + setBox(T`화면 언어`, [setSel(T`언어`, 'data-s="ui" id="k-ui"', [['', T`시스템 언어`], ...Object.entries(T.langs)], cf.ui || '')])
   + setBox(T`외우기`, [setSel(T`하루 새 카드`, 'data-s="day" id="k-day"', [5, 10, 15, 20, 30, 50, 100].map(n => [n, T`${n}장`]), cf.day), setSel(T`목표 기억률`, 'data-s="keep" id="k-keep"', [[.8, T`80% (적게 보기)`], [.85, '85%'], [.9, T`90% (보통)`], [.95, T`95% (자주 보기)`]], cf.keep), setSel(T`예문`, 'data-s="ex" id="k-ex"', EXS(), cf.ex || 'one'), setGo('partMenu', T`답에 보여 줄 것`, on === SHOWN().length ? T`모두` : T`${on}가지`)], T`하루 새 카드는 앞으로 만들 단어장에 쓰입니다. 이미 있는 단어장은 그 단어장의 설정에서 바꿉니다.`)
-  + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), speedRow(), ...(langs.some(readable2) ? [readRow()] : []), ...(langs.length ? langs : [TEXTS[T.ui].sampleLang]).map(voiceRow)], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
+  + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), speedRow(), ...(langs.some(readable2) ? [readRow()] : []), ...(langs.some(l => String(l).startsWith('ja')) && T.lang !== 'ja' ? [kjRow()] : []), ...(langs.length ? langs : [TEXTS[T.ui].sampleLang]).map(voiceRow)], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
   + setBox(T`저장`, [setGo('backup', T`백업 파일 저장`, '', T`카드, 외운 기록, 그림, 소리를 모두 담습니다`), setGo('pickFile', T`백업 파일 불러오기`, ''), cards.size ? setGo('csv', T`카드를 CSV로 내보내기`, '', T`엑셀이나 안키에서 열 수 있습니다`) : ''], where)
   + `<p class="tail" style="margin:22px 14px 0">${T`복습 날짜는 FSRS로 계산합니다. 글꼴 Pretendard (SIL OFL 1.1), ts-fsrs · fflate · fzstd · sql.js · KaTeX (MIT).`}</p>`;
 };
@@ -1459,7 +1515,7 @@ const act = {
   group: (v, b) => go('group', { by: b.dataset.by, v, id: b.dataset.id }),
   soundMenu: () => {
     const l = S && S.cur ? langOf(cards.get(S.cur.c)) : '';
-    openSheet(`<h2>${T`발음`}</h2><p class="note" style="margin:0 0 8px">${T`들려줄 때`}</p>${seg('when', when(), WHEN, T`발음을 들려줄 때`)}<ul class="setbox in" style="margin-top:14px">${(l ? voiceRow(l) : '') + speedRow() + (readable2(l) ? readRow() : '')}</ul><div class="ui-acts"><button class="ui-main" data-a="close">${T`확인`}</button></div>`);
+    openSheet(`<h2>${T`발음`}</h2><p class="note" style="margin:0 0 8px">${T`들려줄 때`}</p>${seg('when', when(), WHEN, T`발음을 들려줄 때`)}<ul class="setbox in" style="margin-top:14px">${(l ? voiceRow(l) : '') + speedRow() + (readable2(l) ? readRow() : '') + (String(l).startsWith('ja') && T.lang !== 'ja' ? kjRow() : '')}</ul><div class="ui-acts"><button class="ui-main" data-a="close">${T`확인`}</button></div>`);
   }, mode: v => { setConf({ mode: v }); render(); }, modeT: v => { setConf({ modeT: v }); render(); },
   deckMenu: () => deckSheet(decks.get(V.id)), newDeck: () => room() ? deckSheet() : full(), shop: () => shopSheet(),
   buy: async v => {
@@ -1505,7 +1561,7 @@ const act = {
   saveCard: () => {
     if (!(V.f || '').trim()) return toast(T`단어를 적어 주세요`);
     if ((!V.id || (cards.get(V.id) || {}).d !== V.d) && space(decks.get(V.d)) < 1) return crowded();
-    const c = { d: V.d, f: V.f.trim(), b: (V.b || '').trim(), p: (V.p || '').trim(), r: (V.r || '').trim(), j: (V.j || '').trim(), e: '', x: '', ...exIn(V.e || '', V.x || ''), w: (V.wh || '').trim(), v: (V.fm || '').trim(), n: (V.memo || '').trim(), t: tagsOf(V.t), img: V.img || '', imf: V.imf ? 1 : 0, snd: V.snd || '', em: (V.em || '').trim(), o: (V.o || '').trim(), k: (V.k || '').trim(), y: (V.syn || '').trim(), h: (V.h || '').trim(), fl: V.fl ? 1 : 0, z: V.z ? 1 : 0 };
+    const c = { d: V.d, f: V.f.trim(), b: (V.b || '').trim(), p: (V.p || '').trim(), r: (V.r || '').trim(), j: (V.j || '').trim(), e: '', x: '', ...exIn(V.e || '', V.x || ''), w: (V.wh || '').trim(), v: (V.fm || '').trim(), n: (V.memo || '').trim(), t: tagKeep(V.id, V.t), img: V.img || '', imf: V.imf ? 1 : 0, snd: V.snd || '', em: (V.em || '').trim(), o: (V.o || '').trim(), k: (V.k || '').trim(), y: (V.syn || '').trim(), h: (V.h || '').trim(), fl: V.fl ? 1 : 0, z: V.z ? 1 : 0 };
     putLocal('_last', V.d);
     if (V.id) { saveCard({ ...(cards.get(V.id) || { id: V.id, c: Date.now(), s: {} }), ...c }); back(); toast(T`저장했습니다`); if (V.n === 'study') { S.next = null; render(); } } else { addCard(c); const d = V.d; V = { n: 'edit', ...EDIT({ d }) }; render(true); $('#k-f').focus(); toast(T`카드를 넣었습니다. 이어서 쓸 수 있습니다`); }
   },
@@ -1629,7 +1685,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.role != null) { const i = +t.dataset.role; V.t.roles = V.t.roles.map((r, j) => j === i ? t.value : r === t.value && 'fbpoigj'.includes(r) ? '' : r); return render(); }
-  if (t.dataset.s) { const k = t.dataset.s; setConf({ [k]: ['ui', 'ex', 'voice', 'read', 'sort'].includes(k) ? t.value : +t.value }); if (sheet.open) act.soundMenu(); return render(); }
+  if (t.dataset.s) { const k = t.dataset.s; setConf({ [k]: ['ui', 'ex', 'voice', 'read', 'kj', 'sort'].includes(k) ? t.value : +t.value }); if (sheet.open) act.soundMenu(); return render(); }
   if (t.dataset.voice) { setConf({ voices: { ...conf().voices, [t.dataset.voice]: t.value } }); if (sheet.open) act.soundMenu(); return act.tryVoice(t.dataset.voice); }
   if (!t.dataset.k || t.tagName !== 'SELECT') return;
   V[t.dataset.k] = t.value; draft();
