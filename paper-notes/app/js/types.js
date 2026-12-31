@@ -14,6 +14,7 @@ const BASE_T = {
   etc: { name: $t('기타 자료'), st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', $t('메모'), '']] },
   exam: { name: $t('기출문제'), st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'word', 'memo'], bib: ['title'],
     f: [['wrong', $t('오답 정리'), $t('틀린 까닭과 다시 볼 개념')]] },
+  wrong: { name: $t('오답노트'), st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 0, paper: 'none', tabs: ['info', 'toc', 'memo'], bib: ['title'], f: [['summary', $t('핵심 정리'), '']] },
   score: { name: $t('악보'), st: ['연습 전', '연습 중', '완성'], ml: 0, mr: 0, paper: 'staff', turn: 1, hide: ['text', 'fold'], tabs: ['info', 'memo'], bib: ['title', 'authors'],
     f: [['spots', $t('연습할 곳'), $t('마디 번호와 주의할 점')]] },
 };
@@ -21,7 +22,7 @@ const BASE_S = {
   all: { name: $t('전체'), ic: 'home' },
   paper: { name: $t('논문'), ic: 'file', kinds: ['paper'] },
   study: { name: $t('공부'), ic: 'book', kinds: ['book', 'note', 'sem', 'etc'] },
-  exam: { name: $t('기출'), ic: 'omr', kinds: ['exam'] },
+  exam: { name: $t('기출'), ic: 'omr', kinds: ['exam', 'wrong'] },
   score: { name: $t('악보'), ic: 'music', kinds: ['score'] },
 };
 // 홈 화면에서 숨긴 쓰임새. 자료는 그대로 있고 서재에서만 보이지 않는다
@@ -41,7 +42,7 @@ function catType(k) { const c = catOf(k); if (!c) return BASE_T.etc; if (!made.h
 // 모르는 종류(아직 덜 받아 온 카테고리 등)는 기타 자료로 보여 준다
 const TYPES = new Proxy(BASE_T, { get: (o, k) => Object.hasOwn(o, k) ? o[k] : catType(k) });
 const SPACES = new Proxy(BASE_S, { get: (o, k) => { if (Object.hasOwn(o, k)) return o[k]; const c = catOf(k); return c && !c.off && !c.del ? { name: c.name, ic: c.ic, kinds: [k] } : undefined; } });
-const parts = () => [...Object.keys(BASE_S).filter(s => s !== 'all'), ...cats().map(c => c.id)], kinds = () => [...Object.keys(BASE_T), ...cats().map(c => c.id)];
+const parts = () => [...Object.keys(BASE_S).filter(s => s !== 'all'), ...cats().map(c => c.id)], kinds = () => [...Object.keys(BASE_T).filter(k => k !== 'wrong'), ...cats().map(c => c.id)];
 const shown = () => { const off = Store.settings().hide || [], all = parts(), on = all.filter(s => !off.includes(s)); return on.length ? on : all; };
 const kindsOf = s => s === 'all' ? shown().flatMap(x => SPACES[x].kinds) : SPACES[s].kinds;
 // 메모 글자 크기(종이 위 포인트). 논문 본문이 보통 9~10.5pt라 그보다 조금 작게 둔다

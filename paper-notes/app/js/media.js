@@ -21,9 +21,9 @@ const Media = (() => {
   }
   function shrink(m, w, H, max) { const k = Math.min(1, max / Math.max(w, H)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(H * k)); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height); return c; }
   // 계정 저장소의 문서 하나는 256KB까지라, 큰 사진은 몇 조각으로 나누어 둔다
-  function keep(c) {
+  function keep(c, put = (k, v) => V.ann.put(k, v)) {
     let u; for (let d = c, k = 1; ; k *= .8) { u = d.toDataURL('image/jpeg', .85); if (u.length <= PART * MAX) break; d = shrink(c, c.width, c.height, Math.max(c.width, c.height) * k * .8); }
-    const id = uid(), n = Math.ceil(u.length / PART); for (let i = n - 1; i >= 0; i--) V.ann.put('im~' + id + (i ? '~' + i : ''), { u: Date.now(), v: u.slice(i * PART, (i + 1) * PART), ...(i ? {} : { n }) }); return id;
+    const id = uid(), n = Math.ceil(u.length / PART); for (let i = n - 1; i >= 0; i--) put('im~' + id + (i ? '~' + i : ''), { u: Date.now(), v: u.slice(i * PART, (i + 1) * PART), ...(i ? {} : { n }) }); return id;
   }
   function src(id) { const d = id && V.ann?.docs.get('im~' + id); if (!d) return ''; let u = d.v; for (let i = 1; i < (d.n || 1); i++) { const q = V.ann.docs.get(`im~${id}~${i}`); if (!q) return ''; u += q.v; } return u; }
   const load = u => u ? new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = u; }) : null;
@@ -196,6 +196,6 @@ const Media = (() => {
     });
   }
   async function cite(o, c, at = spot()) { const n = put(at, { k: 'r', ...o, ...(c && { im: keep(c) }) }, c ? c.height / c.width : 1); if (n) { V.goto({ p: at.p.key, y: Math.max(0, n.y - 60) }); toast($t('노트에 넣었습니다. 누르면 논문의 그 자리가 열리고, 길게 누르면 옮기거나 지웁니다.'), [$t('되돌리기'), () => V.undo()]); } return n; }
-  return { cite, pages, decode, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, photos, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
+  return { cite, pages, decode, keep, load, src, tube, isPic, isMov, insert, words, draw, at, pick, off, paint, card, link, pdf, choose, photos, dlg, init, close: () => { stop(); sel = null; els.clear(); phone()?.video?.(null); }, forget: id => { els.delete(id); if (on?.id === id) stop(); } };
 })();
 if (typeof module !== 'undefined') module.exports = Media;

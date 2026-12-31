@@ -28,16 +28,16 @@ const Panel = (() => {
     ti.addEventListener('change', addT);
     fill(body(),
       h('section', { class: 'row2' }, h('label', {}, $t('상태'), h('select', { onchange: e => { it.st = e.target.value; Store.putItem(it); Doc.sync(); } }, T.st.map(s => h('option', { value: s, selected: s === it.st }, $t(s))))),
-        h('label', {}, $t('카테고리'), h('select', { onchange: e => { flush(); setKind(it, e.target.value); open(it); App.bar(); Doc.open(it); V.fit(); } }, kinds().map(k => h('option', { value: k, selected: k === it.kind }, TYPES[k].name))))),
+        it.kind !== 'wrong' && h('label', {}, $t('카테고리'), h('select', { onchange: e => { flush(); setKind(it, e.target.value); open(it); App.bar(); Doc.open(it); V.fit(); } }, kinds().map(k => h('option', { value: k, selected: k === it.kind }, TYPES[k].name))))),
       (propsOf(it).length > 0 || labOf(it.kind)) && h('section', { class: 'dprops' }, Doc.props(it, () => { info(); Doc.sync(); })),
       h('section', {}, h('h3', {}, $t('주제')), h('div', { class: 'chips' }, (it.topics || []).map(t => h('span', { class: 'chip' }, t, h('button', { type: 'button', 'aria-label': $t('{0} 빼기', t), onclick: () => { setTopics(it, it.topics.filter(x => x !== t)); info(); } }, '×'))), ti)),
-      it.kind === 'score' && scoreTools(), it.kind === 'exam' && Exam.panel(it, later),
+      it.kind === 'score' && scoreTools(), it.kind === 'exam' && Exam.panel(it, later), it.kind === 'wrong' && Wrong.panel(it),
       fieldsOf(it).map(([k, n, ph, start]) => h('section', { data: { f: k } }, h('h3', {}, n), !Doc.on(it) && Proto.beside(it, k), Blocks.edit({ value: it.f?.[k], ph, start, due: Due.on(it.kind), id: 'f-' + k, on: v => { (it.f ||= {})[k] = v; later(); } }))),
       T.tabs.includes('quote') && h('section', { class: 'link' }, btn($t('옮길 문장 {0}개', V.all('q').length), () => go('quote')), T.tabs.includes('ref') && btn($t('참고문헌'), () => go('ref'))),
       h('section', { class: 'bib' }, h('h3', {}, it.kind === 'paper' ? $t('서지 정보') : $t('자료 정보')), T.bib.map(k => {
         const v = k === 'authors' ? (it.bib?.authors || []).join('\n') : it.bib?.[k] || '', set = x => { it.bib ||= Bib.blank(); it.bib[k] = k === 'authors' ? x.split('\n').map(s => s.trim()).filter(Boolean) : x.trim(); if (k === 'pages' && it.kind === 'paper' && !it.first) it.first = firstPage(x); later(); if (k === 'title') App.title(); };
         const n = k === 'authors' && it.kind === 'score' ? $t('작곡가') : BIBN[k]; return h('label', { class: 'bl' }, h('span', {}, n), k === 'authors' || k === 'title' ? area(v, k === 'authors' ? $t('한 줄에 한 명') : '', set, 'b-' + k) : h('input', { id: 'b-' + k, type: k === 'date' ? 'date' : 'text', value: v, oninput: e => set(e.target.value), onblur: flush }));
-      }), !['score', 'exam'].includes(it.kind) && h('label', { class: 'bl' }, h('span', {}, $t('1쪽의 번호')), h('input', { id: 'b-first', inputMode: 'numeric', value: it.first || '', placeholder: $t('예: 1195'), oninput: e => { it.first = e.target.value.replace(/\D/g, ''); later(); App.page(); } }))),
+      }), !['score', 'exam', 'wrong'].includes(it.kind) && h('label', { class: 'bl' }, h('span', {}, $t('1쪽의 번호')), h('input', { id: 'b-first', inputMode: 'numeric', value: it.first || '', placeholder: $t('예: 1195'), oninput: e => { it.first = e.target.value.replace(/\D/g, ''); later(); App.page(); } }))),
       it.kind === 'paper' && h('section', { class: 'link' }, PM.on() && btn($t('PubMed에서 서지 채우기'), () => Lib.pubmed(it), 'primary'), it.bib?.doi && h('a', { class: 'btn', href: 'https://doi.org/' + encodeURI(it.bib.doi), target: '_blank', rel: 'noopener' }, $t('DOI 열기')), it.bib?.pmid && h('a', { class: 'btn', href: 'https://pubmed.ncbi.nlm.nih.gov/' + encodeURIComponent(it.bib.pmid) + '/', target: '_blank', rel: 'noopener' }, $t('PubMed 열기'))),
       it.bib?.pmid && h('p', { class: 'dim' }, $t('서지 출처: PubMed')),
       it.bib?.abstract && h('details', {}, h('summary', {}, $t('초록')), h('p', { class: 'abs' }, it.bib.abstract)));
