@@ -1705,7 +1705,7 @@ addEventListener('paste', e => { const f = V.n === 'edit' && canPic() && [...(e.
 /* 단어장을 길게 누르거나 오른쪽 단추로 누르면 일시정지, 보관, 지우기가 나온다. 손을 뗄 때 생기는 누름은 버린다. */
 let press = null, pressed = false;
 const unpress = () => { if (press) clearTimeout(press.t); press = null; };
-app.addEventListener('pointerdown', e => { unpress(); const b = e.target.closest('.decks button'); if (b && !e.button) press = { x: e.clientX, y: e.clientY, t: setTimeout(() => { press = null; pressed = true; act.hold(b.dataset.v); }, 450) }; });
+app.addEventListener('pointerdown', e => { unpress(); const b = e.target.closest('.decks button'); if (b && !e.button) press = { x: e.clientX, y: e.clientY, t: setTimeout(() => { press = null; pressed = true; if (native && native.buzz) native.buzz().catch(() => {}); act.hold(b.dataset.v); }, 450) }; });
 addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) unpress(); });
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, unpress);
 app.addEventListener('contextmenu', e => { const b = e.target.closest('.decks button'); if (!b) return; e.preventDefault(); unpress(); if (!sheet.open) act.hold(b.dataset.v); });

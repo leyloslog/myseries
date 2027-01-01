@@ -8,6 +8,7 @@
     put: (store, rows) => ask({ op: 'put', store, rows: Object.fromEntries(Object.entries(rows).filter(r => r[1] !== undefined).map(([k, v]) => [k, JSON.stringify(v)])) }),
     media: async key => { const v = await ask({ op: 'media', key }); return v ? JSON.parse(v) : null; },
     widget: text => ask({ op: 'widget', text }),
+    buzz: () => ask({ op: 'buzz' }),
     opened: () => ask({ op: 'opened' }),
     shop: () => ask({ op: 'shop' }), price: ids => ask({ op: 'price', ids }), buy: id => ask({ op: 'buy', id }), restore: () => ask({ op: 'restore' }),
     save: (name, text, data) => ask({ op: 'save', name, text, ...(data ? { data } : {}) }),

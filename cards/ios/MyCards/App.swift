@@ -171,6 +171,7 @@ extension CardsController: WKScriptMessageHandlerWithReply {
         case "copy": UIPasteboard.general.string = m["text"] as? String; reply(true, nil)
         case "voices": reply(voices(), nil)
         case "speak": speak(m); reply(true, nil)
+        case "buzz": UIImpactFeedbackGenerator(style: .medium).impactOccurred(); reply(true, nil) // 길게 눌렀을 때의 진동
         case "hush": voice.stopSpeaking(at: .immediate); reply(true, nil)
         default: reply(nil, "unknown op")
         }
