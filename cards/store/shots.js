@@ -27,6 +27,7 @@ async function shoot(browser, lang, name) {
   await p.addInitScript(() => { window.webkit = { messageHandlers: { cards: { postMessage: m => window.__ask(m) } } }; });
   await p.addInitScript({ content: fs.readFileSync(path.join(root, 'ios/MyCards/bridge.js'), 'utf8').replace('__LANGS__', JSON.stringify([LOCALE[lang]])) });
   await p.route(/^https:/, r => r.abort());
+  await p.clock.setSystemTime(new Date(2027, 0, 22, 9, 41)); // 달 초에 찍으면 한 달 기록이 비어 보인다
   await p.goto(base); await p.waitForSelector('h1');
   const t = async (a, v) => { await p.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}:visible`).first().click(); await p.waitForTimeout(120); };
   const snap = async k => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500); shots[k] = (await p.screenshot()).toString('base64'); };
@@ -47,8 +48,9 @@ async function shoot(browser, lang, name) {
     const D = 864e5, ds = {}; let r = 3; const q = () => (r = r * 16807 % 2147483647) / 2147483647;
     for (let i = 1; i < 200; i++) if (q() > .24 || i < 12) { const k = Math.round(q() * 34) + 8; ds[Core.dayKey(Date.now() - i * D)] = { n: k, ms: k * 9000, fresh: Math.round(k / 4), rv: k >> 1, rvok: Math.round(k * .45) }; }
     ds[Core.dayKey(Date.now())] = { n: 24, ms: 4e5, fresh: 6, rv: 18, rvok: 17 }; __cards.docs.set('s-x-1', { days: ds, m: 1 });
+    const last = [0, 1, 0, 2, 5, 9, 1], at = [...__cards.decks.keys()]; // 단어장마다 마지막 학습날을 다르게
     let n = 0; const all = [...__cards.cards.values()], many = all.length > 200;
-    for (const c of all) if (n++ % 100 < 60 && q() < .62) { const sd = Math.round(q() * 50) + 1, due = Date.now() + (q() < (many ? .1 : .3) ? -1 : Math.ceil(q() * 20)) * D; c.s = { f: { d: due, st: 2, sd, l: q() > .93 ? 3 : 0, r: 4, s: sd, i: 5, ls: 0, lr: Date.now() - D, f: Date.now() - Math.round(q() * 40) * D } }; }
+    for (const c of all) if (n++ % 100 < 60 && q() < .62) { const sd = Math.round(q() * 50) + 1, due = Date.now() + (q() < (many ? .1 : .3) ? -1 : Math.ceil(q() * 20)) * D; c.s = { f: { d: due, st: 2, sd, l: q() > .93 ? 3 : 0, r: 4, s: sd, i: 5, ls: 0, lr: Date.now() - last[at.indexOf(c.d) % last.length] * D, f: Date.now() - Math.round(q() * 40) * D } }; }
   });
   await t('tab', 'stats'); await home(); await p.evaluate(() => scrollTo(0, 0)); await snap('home');
   const put = f => p.evaluate(f => { const S = __cards.S, c = [...__cards.cards.values()].find(c => c.f === f); S.cur = { ...S.cur, c: c.id, u: 'r' }; S.ex = .99; }, f);
