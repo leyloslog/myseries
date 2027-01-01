@@ -95,6 +95,27 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'ActivityListView'")).firstMatch.waitForExistence(timeout: 30), "저장할 곳을 고르는 창")
     }
 
+    /// 책을 길게 눌러 들고 아래 '완독' 칸에 놓는다. 햅틱 자체는 가상 아이폰에서 느낄 수 없다.
+    func testHoldAndDrag() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
+        sleep(2)
+        let book = web.buttons.matching(NSPredicate(format: "label BEGINSWITH '월든'")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 30))
+        let moved = web.staticTexts.matching(NSPredicate(format: "label CONTAINS '옮겼습니다'")).firstMatch
+        for _ in 0..<3 {
+            book.press(forDuration: 1.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.94)),
+                       withVelocity: .slow, thenHoldForDuration: 0.6)
+            if moved.waitForExistence(timeout: 8) { break }
+            print("label: 끌기를 놓쳐 다시 함")
+        }
+        shot("d-dragged")
+        XCTAssertTrue(moved.exists, "끌어 놓으면 상태가 바뀌어야 한다")
+    }
+
     func testFirstLaunchAsksServer() {
         let app = XCUIApplication()
         app.launchArguments = ["-server", "", "-server-later", "NO", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]

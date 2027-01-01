@@ -7,6 +7,10 @@ final class ShelfViewController: UIViewController {
     private var web: WKWebView!
     private var asked = false
     private var loaded = false
+    private let lift = UIImpactFeedbackGenerator(style: .medium)
+    private let drop = UIImpactFeedbackGenerator(style: .rigid)
+    private let tick = UISelectionFeedbackGenerator()
+    private let notice = UINotificationFeedbackGenerator()
     private static weak var current: ShelfViewController?
     private static var pending: (kind: String, id: String)?
 
@@ -16,6 +20,7 @@ final class ShelfViewController: UIViewController {
       platform: 'ios',
       save: (name, data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'save', name, data }),
       widget: (data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'widget', data }),
+      haptic: (kind) => window.webkit.messageHandlers.shelf.postMessage({ do: 'haptic', kind }),
       server: () => window.webkit.messageHandlers.shelf.postMessage({ do: 'server' })
     };
     """
@@ -67,6 +72,25 @@ final class ShelfViewController: UIViewController {
         Self.pending = nil
         web.callAsyncJavaScript("return window.shelfOpen?.(kind, id) ?? false", arguments: ["kind": target.kind, "id": target.id],
                                 in: nil, in: .page, completionHandler: nil)
+    }
+
+    // MARK: 햅틱
+
+    /// 책을 들 때, 칸을 지날 때, 내려놓을 때. 아이폰 설정에서 햅틱을 끄면 저절로 울리지 않는다.
+    private func haptic(_ kind: String) -> Bool {
+        switch kind {
+        case "lift":
+            lift.impactOccurred()
+            tick.prepare()
+            drop.prepare()
+        case "tick":
+            tick.selectionChanged()
+            tick.prepare()
+        case "drop": drop.impactOccurred()
+        case "ok": notice.notificationOccurred(.success)
+        default: return false
+        }
+        return true
     }
 
     // MARK: 검색 서버
@@ -148,6 +172,8 @@ extension ShelfViewController: WKScriptMessageHandlerWithReply {
         case "server":
             askServer()
             replyHandler(true, nil)
+        case "haptic":
+            replyHandler(haptic(body["kind"] as? String ?? ""), nil)
         case "widget":
             let ok = (body["data"] as? String).map { ShelfStore.save(Data($0.utf8)) } ?? false
             if ok { WidgetCenter.shared.reloadAllTimelines() }
