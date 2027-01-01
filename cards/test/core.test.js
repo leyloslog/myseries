@@ -147,3 +147,15 @@ test('AI가 나눠 준 답을 한꺼번에 붙여넣어도 다 읽는다', () =>
   eq(f(h + '\n' + a + '\n' + h + '\n' + b), 'run,go');
   eq(f('```csv\n' + h + '\n' + a + '\n```\n쓰는 법:\n```\nnpm i\n```'), 'run');
 });
+
+test('듣기: 소리를 화면 언어의 글자로 적는다', () => {
+  const s = (f, p, l, ui) => C.sound({ f, p }, l, ui);
+  eq(['ko', 'ja', 'zh'].map(u => s('confirm', '/kənˈfɜrm/', 'en-US', u)), ['컨펌', 'カンファーム', '/kənˈfɜrm/']);
+  eq([['passport', '/ˈpæsˌpɔrt/'], ['ticket', '/ˈtɪkɪt/'], ['check out', '/tʃek aʊt/'], ['cancel', '/ˈkænsəl/'], ['review', '/rɪˈvju/'], ['request', '/rɪˈkwest/']].map(x => s(...x, 'en-US', 'ko')), ['패스포트', '티킷', '첵 아웃', '캔슬', '리뷰', '리퀘스트']);
+  eq([['stop', '/stɑp/'], ['reservation', '/ˌrezərˈveɪʃən/'], ['ticket', '/ˈtɪkɪt/'], ['cash', '/kæʃ/']].map(x => s(...x, 'en-US', 'ja')), ['ストップ', 'レザーベイション', 'ティキット', 'キャッシュ']);
+  eq(['ko', 'ja', 'en'].map(u => s('bonjour', '봉주르 /bɔ̃ʒuʁ/', 'fr-FR', u)), ['봉주르', 'ボンジュール', 'bohn-zhoor']);
+  eq(['ko', 'en'].map(u => s('空港', 'くうこう', 'ja-JP', u)), ['쿠-코-', 'kūkō']); eq(s('か', '', 'ja-JP', 'ko'), '카'); eq(s('が', '', 'ja-JP', 'ko'), '가'); eq(s('空港', '', 'ja-JP', 'ko'), '');
+  eq(['ko', 'ja', 'en'].map(u => s('护照', 'hùzhào', 'zh-CN', u)), ['후자오', 'フージャオ', 'hùzhào']); eq(s('单人间', 'dānrénjiān', 'zh-CN', 'ja'), 'ダンレンジエン');
+  eq(['ja', 'en', 'zh', 'ko'].map(u => s('감사합니다', '', 'ko-KR', u)), ['カムサハムニダ', 'gamsahamnida', 'gamsahamnida', '']);
+  eq(s('water', '', 'en-US', 'ko'), '');
+});

@@ -311,3 +311,4 @@ ruby{ruby-position:over}rt{font-size:max(.5em,9.5px);line-height:1.2;font-weight
 .forms.kj span{text-align:center}.forms.kj b{display:block;font-size:20px;line-height:1.35}.set:has(>.note){flex-wrap:wrap}.set:has(>.note)>label{flex:1 0 100%}.set>.note{flex:1 0 100%;margin:0;padding:0 0 12px}
 
 .decks button{-webkit-user-select:none;user-select:none;touch-action:manipulation}.decks .last{grid-row:5;display:block;margin-top:2px;font-size:11px}.decks .off>:is(b,.meter){opacity:.45}.decks .off em{color:var(--dim)}
+.heard{margin:0 0 18px;font-size:30px;font-weight:700;line-height:1.3;letter-spacing:-.02em;text-align:center;overflow-wrap:anywhere}

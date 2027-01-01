@@ -429,6 +429,9 @@ function kanjiBox(c) {
   const out = segs.filter(s => /[㐀-鿿]/.test(s[0]) && s[1]).map(([t, r]) => { const w = (YOMI[t] || '').split('|'); return w.length > 1 && w.length === t.length ? [...t].map((k, i) => chip(k, w[i])).join('') : chip(t, r); }).join('');
   return out && `<div><dt>${T`한자`}</dt><dd class="forms kj">${out}</dd></div>`;
 }
+/** 듣기 문제에서 스피커 위에 보이는 소리. 화면 언어의 글자로 적는다. 글자 카드는 이름과 소리가 뜻 칸에 있다. */
+const heard = c => conf().hear === 'off' ? '' : (!isKana(c) || String(langOf(c)).startsWith('ja')) && C.sound(c, langOf(c), T.lang) || (isKana(c) ? C.bare(c.b || '').split('\n')[0].slice(0, 40) : '');
+const hearRow = () => setSel(T`듣기 문제에 읽는 법`, 'data-s="hear" id="k-hear"', [['on', T`보이기`], ['off', T`숨기기`]], conf().hear || 'on');
 const readAs = (t, l) => { const m = conf().read || 'own'; return !t || m === 'none' ? '' : m === 'org' ? t : C.reading(t, l, T.lang) || t; };
 /** 용어 카드의 핵심 내용. hide: 이름을 가림, gap: 굵은 말을 빈칸으로 */
 function points(c, hide, gap) {
@@ -1185,7 +1188,7 @@ screens.study = () => {
   const term = isTerm(c) && !cz && u[0] !== 'v', own = C.reading(c.p, lang, T.lang), when0 = [c.j, term && !(c.j || '').includes((c.t || [])[0]) && (c.t || [])[0]].filter(Boolean).join(' · ');
   const kj = kjOf(c, u), kana = kj === 'kana' && !cz && kanaOnly(c), segs = kj === 'ruby' && !cz && kanaOnly(c) && C.ruby(C.bare(c.f), c.p);
   const big = kana ? `<div class="word${size(c.p)}${c.p.length > 7 ? ' kana' : ''}" ${L}>${esc(c.p)}</div>` : `<div class="word${size(c.f)}" ${L}>${segs ? rubyHtml(segs) : rich(c.f)}</div>`, front = big + (kana ? `<p class="pron" ${L}>${esc(C.bare(c.f))}</p>` : ''), under = kana ? C.bare(c.f) : segs && own && (conf().read || 'own') === 'own' ? '' : c.p;
-  const word = `${cz ? `<div class="word${size(c.f)}" ${L}>${clozeHtml(c.f, u, true)}</div>` : big}${c.p ? `<p class="pron">${under ? `<span ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(under)}</span>` : ''}${own && (conf().read || 'own') === 'own' ? `${under ? ' · ' : ''}${esc(own)}` : ''}</p>` : ''}${when0 ? `<p class="pron">${esc(when0)}</p>` : ''}`;
+  const word = `${cz ? `<div class="word${size(c.f)}" ${L}>${clozeHtml(c.f, u, true)}</div>` : big}${c.p ? `<p class="pron">${under ? `<span ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(under)}</span>` : ''}${own && (conf().read || 'own') === 'own' ? `${under ? ' · ' : ''}${esc(own)}` : ''}</p>` : ''}${h === 'listen' && !own && heard(c) && !LETTERS.test((decks.get(c.d) || {}).pk || '') && !(c.p || '').includes(heard(c)) ? `<p class="pron">${esc(heard(c))}</p>` : ''}${when0 ? `<p class="pron">${esc(when0)}</p>` : ''}`;
   const mean = c.b && term ? points(c, !show && (u === 'r' || S.clue || h === 'type')) : c.b ? `${c.em && !(conf().hide || {}).em ? `<div class="emo" aria-hidden="true">${esc(c.em)}</div>` : ''}<div class="mean${C.bare(c.b).length > 90 ? ' long' : ''}">${c.o || times(c) ? `<small class="pos num">${esc([c.o, times(c)].filter(Boolean).join(' · '))}</small>` : ''}${rich(c.b)}</div>` : times(c) ? `<p class="pron num">${times(c)}</p>` : '';
   const cf = conf(), hide = cf.hide || {}, EX = cf.ex === 'none' ? [] : C.examples(c), at = EX.length ? (Math.floor(S.ex * EX.length) + S.exi) % EX.length : 0;
   const exs = EX.map((e, i) => [e, i]).filter(x => cf.ex === 'all' || x[1] === at).map(([[e, x, rd], i]) => `<div class="ex"><span ${L}>${exLine(e, rd, c, lang, kj)}</span>${canSay() ? ` <button data-a="sayEx" data-v="${i}" aria-label="${T`예문 듣기`}">${ic('say')}</button>` : ''}${readAs(rd, lang) && !(kj && kj !== 'kanji' && conf().read === 'org' && C.ruby(e, rd)) ? `<small class="rd">${esc(readAs(rd, lang))}</small>` : ''}${x ? `<small>${rich(x)}</small>` : ''}</div>`).join('') + (cf.ex !== 'all' && EX.length > 1 ? `<button class="nextex num" data-a="nextEx">${T`다른 예문 ${at + 1}/${EX.length}`}</button>` : '');
@@ -1196,7 +1199,7 @@ screens.study = () => {
   const vf = u[0] === 'v', askWord = u === 'r' || S.clue || h === 'type' && !cz && !vf;
   const pf = c.img && (c.imf || askWord || cz && !c.b) ? imgTag(c.img) : '', pb = show && c.img && !pf ? imgTag(c.img) : '';
   let face;
-  if (h === 'listen' && !show) face = `${spk(true)}<p class="pron">${T`들리는 말을 떠올려 보세요`}</p>`;
+  if (h === 'listen' && !show) face = `${heard(c) ? `<p class="heard">${esc(heard(c))}</p>` : ''}${spk(true)}<p class="pron">${T`들리는 말을 떠올려 보세요`}</p>`;
   else if (h === 'pron' && !show) face = S.give === 'p' ? `<div class="word${size(c.p)}" ${/[\u3040-\u30ff]/.test(c.p) ? 'lang="ja"' : ''}>${esc(c.p)}</div>${own && (conf().read || 'own') === 'own' ? `<p class="pron">${esc(own)}</p>` : ''}${spk()}<p class="pron">${T`이 발음의 단어를 고르세요`}</p>` : `<div class="word${size(c.f)}" ${L}>${rich(c.f)}</div>${learning(c, u) && c.b ? `<p class="pron">${esc(C.bare(c.b).split('\n')[0])}</p>` : ''}<p class="pron">${T`이 단어의 발음을 고르세요`}</p>`;
   else if (vf) face = `${front}<p class="pron">${esc((c.b || '').split('\n')[0])}</p><div><p class="askf">${esc(formOf(c, u)[0])}</p></div>${show ? `<div class="ans"><div class="word" ${L}>${formHtml(c, rightOf(c, u))}</div>${(formOf(c, u)[1].match(/\(([^)]*)\)/) || [])[1] ? `<p class="pron">${esc(formOf(c, u)[1].match(/\(([^)]*)\)/)[1])}</p>` : ''}${spk()}${extra}</div>` : spk()}`;
   else if (h === 'gap' && !show) face = `${word}<div class="ans">${points(c, false, true)}</div>`;
@@ -1465,7 +1468,7 @@ screens.settings = () => {
   const where = cloudOk ? dirty.size ? T`계정에 저장하고 있습니다` : T`내 Claude 계정에 저장했습니다. 다른 기기에서 열어도 이어집니다.` : cloudSay || (window.claude && claude.use ? T`계정에 연결하고 있습니다. 지금은 이 기기에 저장합니다.` : native ? T`이 휴대폰에 저장합니다. 앱을 지우면 함께 사라지니 가끔 백업해 주세요.` : idb ? T`이 브라우저에만 저장합니다. 가끔 백업해 주세요.` : T`이 브라우저가 저장을 막고 있어 닫으면 사라집니다. 백업 파일을 저장해 주세요.`);
   return head(T`설정`) + (native && pro !== null ? setBox(T`이용권`, [setGo('shop', T`평생 이용권`, pro ? T`이용 중` : '')]) : '') + setBox(T`화면 언어`, [setSel(T`언어`, 'data-s="ui" id="k-ui"', [['', T`시스템 언어`], ...Object.entries(T.langs)], cf.ui || '')])
   + setBox(T`외우기`, [setSel(T`하루 새 카드`, 'data-s="day" id="k-day"', [5, 10, 15, 20, 30, 50, 100].map(n => [n, T`${n}장`]), cf.day), setSel(T`목표 기억률`, 'data-s="keep" id="k-keep"', [[.8, T`80% (적게 보기)`], [.85, '85%'], [.9, T`90% (보통)`], [.95, T`95% (자주 보기)`]], cf.keep), setSel(T`예문`, 'data-s="ex" id="k-ex"', EXS(), cf.ex || 'one'), setGo('partMenu', T`답에 보여 줄 것`, on === SHOWN().length ? T`모두` : T`${on}가지`)], T`하루 새 카드는 앞으로 만들 단어장에 쓰입니다. 이미 있는 단어장은 그 단어장의 설정에서 바꿉니다.`)
-  + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), speedRow(), ...(langs.some(readable2) ? [readRow()] : []), ...(langs.some(l => String(l).startsWith('ja')) && T.lang !== 'ja' ? [kjRow()] : []), ...(langs.length ? langs : [TEXTS[T.ui].sampleLang]).map(voiceRow)], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
+  + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), speedRow(), ...(langs.some(readable2) ? [readRow()] : []), ...(langs.some(l => String(l).startsWith('ja')) && T.lang !== 'ja' ? [kjRow()] : []), hearRow(), ...(langs.length ? langs : [TEXTS[T.ui].sampleLang]).map(voiceRow)], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
   + setBox(T`저장`, [setGo('backup', T`백업 파일 저장`, '', T`카드, 외운 기록, 그림, 소리를 모두 담습니다`), setGo('pickFile', T`백업 파일 불러오기`, ''), cards.size ? setGo('csv', T`카드를 CSV로 내보내기`, '', T`엑셀이나 안키에서 열 수 있습니다`) : ''], where)
   + `<p class="tail" style="margin:22px 14px 0">${T`복습 날짜는 FSRS로 계산합니다. 글꼴 Pretendard (SIL OFL 1.1), ts-fsrs · fflate · fzstd · sql.js · KaTeX (MIT).`}</p>`;
 };
@@ -1539,7 +1542,7 @@ const act = {
   group: (v, b) => go('group', { by: b.dataset.by, v, id: b.dataset.id }),
   soundMenu: () => {
     const l = S && S.cur ? langOf(cards.get(S.cur.c)) : '';
-    openSheet(`<h2>${T`발음`}</h2><p class="note" style="margin:0 0 8px">${T`들려줄 때`}</p>${seg('when', when(), WHEN, T`발음을 들려줄 때`)}<ul class="setbox in" style="margin-top:14px">${(l ? voiceRow(l) : '') + speedRow() + (readable2(l) ? readRow() : '') + (String(l).startsWith('ja') && T.lang !== 'ja' ? kjRow() : '')}</ul><div class="ui-acts"><button class="ui-main" data-a="close">${T`확인`}</button></div>`);
+    openSheet(`<h2>${T`발음`}</h2><p class="note" style="margin:0 0 8px">${T`들려줄 때`}</p>${seg('when', when(), WHEN, T`발음을 들려줄 때`)}<ul class="setbox in" style="margin-top:14px">${(l ? voiceRow(l) : '') + speedRow() + (readable2(l) ? readRow() : '') + (String(l).startsWith('ja') && T.lang !== 'ja' ? kjRow() : '') + (l && !isTerm(cards.get(S.cur.c)) ? hearRow() : '')}</ul><div class="ui-acts"><button class="ui-main" data-a="close">${T`확인`}</button></div>`);
   }, mode: v => { setConf({ mode: v }); render(); }, modeT: v => { setConf({ modeT: v }); render(); },
   deckMenu: () => deckSheet(decks.get(V.id)), newDeck: () => room() ? deckSheet() : full(), shop: () => shopSheet(),
   buy: async v => {
@@ -1725,7 +1728,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.role != null) { const i = +t.dataset.role; V.t.roles = V.t.roles.map((r, j) => j === i ? t.value : r === t.value && 'fbpoigj'.includes(r) ? '' : r); return render(); }
-  if (t.dataset.s) { const k = t.dataset.s; setConf({ [k]: ['ui', 'ex', 'voice', 'read', 'kj', 'sort'].includes(k) ? t.value : +t.value }); if (sheet.open) act.soundMenu(); return render(); }
+  if (t.dataset.s) { const k = t.dataset.s; setConf({ [k]: ['ui', 'ex', 'voice', 'read', 'kj', 'hear', 'sort'].includes(k) ? t.value : +t.value }); if (sheet.open) act.soundMenu(); return render(); }
   if (t.dataset.voice) { setConf({ voices: { ...conf().voices, [t.dataset.voice]: t.value } }); if (sheet.open) act.soundMenu(); return act.tryVoice(t.dataset.voice); }
   if (!t.dataset.k || t.tagName !== 'SELECT') return;
   V[t.dataset.k] = t.value; draft();

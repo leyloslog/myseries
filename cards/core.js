@@ -442,6 +442,158 @@
     return ui === 'ko' && /[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(text) ? pinyin(text) : '';
   }
 
+  /* ---------- 소리를 화면 언어의 글자로 (듣기 문제에서 스피커 위에 보인다) ---------- */
+  const sound = (() => {
+  const uni = (c, v, j = 0) => String.fromCharCode(0xac00 + (c * 21 + v) * 28 + j);
+  const CHO = [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'], JUNG = [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
+  const IPA_V = 'aɪ aʊ eɪ ɔɪ oʊ ɛ̃ ɑ̃ ɔ̃ œ̃ æ ʌ ɑ ɔ ə ɜ e ɛ i ɪ u ʊ o a y ø œ ɐ'.split(' '), IPA_C = 'tʃ dʒ p b t d k g f v θ ð s z ʃ ʒ h m n ŋ l r ʁ j w ɥ ɲ x β ɣ ɾ ʎ ɕ ʝ'.split(' ');
+  const IPA_T = new RegExp([...IPA_V, ...IPA_C].sort((a, b) => b.length - a.length).join('|'), 'g'), SHORT = /^[æʌəeɛɪʊɑ]$/;
+  /** 발음 기호를 낱말마다 소리 조각으로 나눈다. 기호가 아니면 null */
+  function ipa(text) {
+    const m = String(text || '').match(/[\/\[]([^\/\]]+)[\/\]]/), raw = m ? m[1] : /[ˈˌəɪʊæʌɑɔɛʃʒθðŋɡʁ]/.test(text) && !/[가-힣ぁ-ヿ一-鿿]/.test(text) ? text : '';
+    if (!raw) return null;
+    const s = raw.split(/[,;~]/)[0].normalize('NFD').replace(/[()ˈˌ'.ːˑ‿\u0329\u032f\u0361]/g, '').replace(/ɡ/g, 'g').replace(/[ɹɻ]/g, 'r').replace(/ɚ/g, 'ər').replace(/ɝ/g, 'ɜr').replace(/əʊ/g, 'oʊ').replace(/ɒ/g, 'ɔ').replace(/ʤ/g, 'dʒ').replace(/ʧ/g, 'tʃ').replace(/ɫ/g, 'l').replace(/ʀ/g, 'ʁ');
+    const out = s.trim().split(/[\s-]+/).map(w => w.match(IPA_T)).filter(Boolean); return out.length ? out : null;
+  }
+  /** handle, cancel의 끝은 모음이 거의 들리지 않는다. */
+  const faint = (c, v, n, nn) => v === 'ə' && n === 'l' && !nn && /^[ptkbdgsz]$/.test(c);
+  const isV = t => !!t && IPA_V.includes(t);
+  /** 모음 앞에 붙는 것(첫소리, 반모음)과 받침 자리를 갈라 차례로 알려 준다. */
+  function walk(w, open, close) {
+    for (let i = 0; i < w.length; i++) {
+      const t = w[i], n = w[i + 1], glide = x => x === 'w' || x === 'j' || x === 'ɥ';
+      if (isV(t)) open('', '', t, w[i - 1], n, w[i + 2]);
+      else if (glide(t) && isV(n)) { open('', t, n, w[i - 1], w[i + 2]); i++; }
+      else if (glide(n) && isV(w[i + 2])) { open(t, n, w[i + 2], w[i - 1], w[i + 3]); i += 2; }
+      else if (isV(n) && t !== 'ŋ') { open(t, '', n, w[i - 1], w[i + 2], w[i + 3]); i++; }
+      else close(t, w[i - 1], n, w[i + 2]);
+    }
+  }
+  const K_C = { p: 'ㅍ', b: 'ㅂ', t: 'ㅌ', d: 'ㄷ', k: 'ㅋ', g: 'ㄱ', f: 'ㅍ', v: 'ㅂ', θ: 'ㅅ', ð: 'ㄷ', s: 'ㅅ', z: 'ㅈ', ʃ: 'ㅅ', ʒ: 'ㅈ', tʃ: 'ㅊ', dʒ: 'ㅈ', h: 'ㅎ', m: 'ㅁ', n: 'ㄴ', l: 'ㄹ', r: 'ㄹ', ʁ: 'ㄹ', ɾ: 'ㄹ', ɲ: 'ㄴ', x: 'ㅎ', β: 'ㅂ', ɣ: 'ㄱ', ʎ: 'ㅇ', ʝ: 'ㅇ', ɕ: 'ㅅ', '': 'ㅇ' };
+  const K_V = { aɪ: 'ㅏㅣ', aʊ: 'ㅏㅜ', eɪ: 'ㅔㅣ', ɔɪ: 'ㅗㅣ', oʊ: 'ㅗ', 'ɛ̃': 'ㅐㅇ', 'ɑ̃': 'ㅏㅇ', 'ɔ̃': 'ㅗㅇ', 'œ̃': 'ㅚㅇ', æ: 'ㅐ', ʌ: 'ㅓ', ɑ: 'ㅏ', ɔ: 'ㅗ', ə: 'ㅓ', ɜ: 'ㅓ', e: 'ㅔ', ɛ: 'ㅔ', i: 'ㅣ', ɪ: 'ㅣ', u: 'ㅜ', ʊ: 'ㅜ', o: 'ㅗ', a: 'ㅏ', y: 'ㅟ', ø: 'ㅚ', œ: 'ㅚ', ɐ: 'ㅏ' };
+  const K_Y = { ㅏ: 'ㅑ', ㅐ: 'ㅒ', ㅓ: 'ㅕ', ㅔ: 'ㅖ', ㅗ: 'ㅛ', ㅜ: 'ㅠ' }, K_W = { ㅏ: 'ㅘ', ㅐ: 'ㅙ', ㅓ: 'ㅝ', ㅔ: 'ㅞ', ㅗ: 'ㅝ', ㅣ: 'ㅟ' };
+  function toHangul(words, fr) {
+    return words.map(w => {
+      const out = [], put = (c, v, j = 0) => out.push([CHO.indexOf(c), JUNG.indexOf(v), j]), last = () => out[out.length - 1], coda = (c, j) => { if (last() && !last()[2]) last()[2] = j; else put(c, 'ㅡ', j === 21 ? 21 : 0); };
+      walk(w, (c, g, v, p, n, nn) => {
+        let [a, b] = !fr && faint(c, v, n, nn) ? 'ㅡ' : fr && v === 'ə' ? 'ㅡ' : K_V[v], k = K_C[c];
+        if ((c === 'l' || c === 'ʎ' && fr) && last() && !last()[2]) last()[2] = 8;
+        if (['ʃ', 'ɲ', 'ʎ', 'ʝ', 'ɕ'].includes(c) || g === 'j') a = K_Y[a] || a;
+        if (fr && g === 'j' && c) { a = K_V[v][0]; put(k, 'ㅣ'); k = 'ㅇ'; g = ''; } if (fr && g === 'w' && !c && a === 'ㅣ') { a = 'ㅟ'; g = ''; }
+        if (g === 'w' || g === 'ɥ') { const m = fr ? '' : K_W[a]; if (c && !(m && 'kgh'.includes(c)) || fr) { put(k, g === 'ɥ' ? 'ㅟ' : fr || a === 'ㅜ' ? 'ㅜ' : 'ㅡ'); k = 'ㅇ'; } if (m) a = m; }
+        put(k, a); if (b === 'ㅇ') last()[2] = 21; else if (b) put('ㅇ', b);
+      }, (c, p, n) => {
+        if (!n && c === 's' && p === 't') return void last().splice(0, 3, 14, 18, 0); // wʌts → 워츠
+        if (!n && c === 'z' && p === 'd') return void last().splice(0, 3, 12, 18, 0);
+        if (c === 't' && n === 's') return put('ㅌ', 'ㅡ'); if (fr && c === 'k' && n === 's' && last()) return coda('', 1);
+        if (c === 't' && p === 'aʊ' && !n) return coda('', 19); // out → 아웃
+        if (c === 'm') coda('ㅁ', 16); else if (c === 'n') coda('ㄴ', 4); else if (c === 'ŋ') coda('ㅇ', 21); else if (c === 'l') coda('ㄹ', 8);
+        else if (c === 'r' && !fr) { if (['ɪ', 'i', 'e', 'ɛ', 'ʊ', 'u', 'aɪ', 'aʊ'].includes(p)) put('ㅇ', 'ㅓ'); else if (!isV(p)) put('ㄹ', 'ㅡ'); }
+        else if ('ptk'.includes(c) && !fr && SHORT.test(p || '') && last() && !last()[2] && !(n && 'lrmn'.includes(n))) coda('', { p: 17, t: 19, k: 1 }[c]);
+        else if (c === 'ʃ') put('ㅅ', n || fr ? 'ㅠ' : 'ㅣ'); else if (['tʃ', 'dʒ', 'ʒ'].includes(c)) put(K_C[c], fr && c === 'ʒ' ? 'ㅜ' : 'ㅣ');
+        else if (c === 'j') put('ㅇ', 'ㅣ'); else if (c === 'w') put('ㅇ', 'ㅜ'); else if (c === 'ɲ') put('ㄴ', 'ㅠ'); else if (c !== 'h') put(K_C[c] || 'ㅇ', 'ㅡ');
+      });
+      return out.map(x => uni(...x)).join('');
+    }).join(' ');
+  }
+  /* 가타카나. 줄마다 아 이 우 에 오 */
+  const row = s => s.split(' '), J = { '': row('ア イ ウ エ オ'), k: row('カ キ ク ケ コ'), g: row('ガ ギ グ ゲ ゴ'), s: row('サ シ ス セ ソ'), z: row('ザ ジ ズ ゼ ゾ'), t: row('タ ティ トゥ テ ト'), d: row('ダ ディ ドゥ デ ド'), n: row('ナ ニ ヌ ネ ノ'), h: row('ハ ヒ フ ヘ ホ'), b: row('バ ビ ブ ベ ボ'), p: row('パ ピ プ ペ ポ'), m: row('マ ミ ム メ モ'), r: row('ラ リ ル レ ロ'), f: row('ファ フィ フ フェ フォ'), y: row('ヤ イ ユ イェ ヨ'), w: row('ワ ウィ ウ ウェ ウォ'), ʃ: row('シャ シ シュ シェ ショ'), tʃ: row('チャ チ チュ チェ チョ'), dʒ: row('ジャ ジ ジュ ジェ ジョ'), ny: row('ニャ ニ ニュ ニェ ニョ'), ts: row('ツァ ツィ ツ ツェ ツォ') };
+  const J_C = { v: 'b', θ: 's', ð: 'z', ʒ: 'dʒ', l: 'r', ʁ: 'r', ɾ: 'r', ɲ: 'ny', x: 'h', β: 'b', ɣ: 'g', ʎ: 'y', ʝ: 'y', ɕ: 'ʃ' }, AT = 'aiueo';
+  const J_V = { aɪ: 'aイ', aʊ: 'aウ', eɪ: 'eイ', ɔɪ: 'oイ', oʊ: 'oー', 'ɛ̃': 'aン', 'ɑ̃': 'aン', 'ɔ̃': 'oン', 'œ̃': 'aン', æ: 'a', ʌ: 'a', ɑ: 'a', ɔ: 'oー', ə: 'a', ɜ: 'aー', e: 'e', ɛ: 'e', i: 'iー', ɪ: 'i', u: 'uー', ʊ: 'u', o: 'o', a: 'a', y: 'u', ø: 'u', œ: 'u', ɐ: 'a' };
+  const jRow = c => J[J_C[c] ?? c] || J[''], SMALL = { a: 'ャ', u: 'ュ', o: 'ョ', e: 'ェ', i: '' };
+  function toKatakana(words, fr, spell = '') {
+    return words.map(w => {
+      let out = '';
+      walk(w, (c, g, v, p, n, nn) => {
+        let k = J_V[v]; if (!fr && faint(c, v, n, nn)) { out += { t: 'ト', d: 'ド' }[c] || jRow(c)[2]; return; } if (v === 'ə' && c === 'ʃ' && n === 'n') k = 'o'; if (fr) k = k.replace('ー', ''); if (fr && v === 'ə') k = 'u';
+        if (v === 'ɑ' && n !== 'r' && (/o/.test(spell) || g === 'w')) k = 'o'; // stop은 ストップ
+        if (v === 'ə' && n === 'r' && isV(p)) k = 'a';
+        const a = k[0], i = AT.indexOf(a), R = jRow(c);
+        if (v === 'y' && !g) { out += (c ? (['ʃ', 'tʃ', 'dʒ', 'ʒ'].includes(c) ? R[2] : (c === 't' ? 'テ' : c === 'd' ? 'デ' : R[1]) + 'ュ') : 'ユ') + k.slice(1); return; }
+        if (g === 'j') out += c ? ['ʃ', 'tʃ', 'dʒ', 'ʒ'].includes(c) ? R[i] : (c === 't' ? 'テ' : c === 'd' ? 'デ' : R[1]) + SMALL[a] : J.y[i];
+        else if (g) out += c ? (c === 't' ? 'ト' : c === 'd' ? 'ド' : R[2]) + (a === 'a' ? 'ワ' : 'kg'.includes(c) ? J[''][i] : J.w[i]) : J.w[i];
+        else out += (v === 'æ' && 'kg'.includes(c) && c ? R[1] + 'ャ' : R[i]);
+        out += k.slice(1);
+      }, (c, p, n, nn) => {
+        const stop = !n && !fr && SHORT.test(p || '') && p !== 'ə' && ['p', 't', 'k', 'd', 'g', 'tʃ', 'dʒ', 'ʃ'].includes(c) ? 'ッ' : '';
+        if (fr && !n && /^[ʁzʒv]$/.test(c) && isV(p) && !/̃/.test(p)) out += 'ー';
+        if (c === 'n' || c === 'm' && /^[pb]$/.test(n || '')) out += 'ン'; else if (c === 'ŋ') out += n === 'k' || n === 'g' ? 'ン' : 'ング';
+        else if (c === 'r' && !fr) out = ['ə', 'ɑ'].includes(p) ? out + 'ー' : ['ɔ', 'ɜ'].includes(p) ? out : isV(p) ? out.replace(/ー$/, '') + 'ア' : out + 'ル';
+        else if (c === 'j') out += 'イ'; else if (c === 'w') out += 'ウ'; else if (c === 'h') out += '';
+        else out += stop + ({ t: n === 's' && !nn ? '' : 'ト', d: 'ド', tʃ: 'チ', dʒ: 'ジ', ʃ: 'シュ', ʒ: 'ジュ', ɲ: 'ニュ', s: p === 't' ? 'ツ' : 'ス' }[c] ?? jRow(c)[2]);
+      });
+      return out.replace(/ー+/g, 'ー');
+    }).join(' ');
+  }
+  /* 영어를 쓰는 사람에게: bonjour → bohn-zhoor */
+  const E_V = { aɪ: 'eye', aʊ: 'ow', eɪ: 'ay', ɔɪ: 'oy', oʊ: 'oh', 'ɛ̃': 'an', 'ɑ̃': 'ahn', 'ɔ̃': 'ohn', 'œ̃': 'uhn', æ: 'a', ʌ: 'uh', ɑ: 'ah', ɔ: 'aw', ə: 'uh', ɜ: 'uh', e: 'ay', ɛ: 'eh', i: 'ee', ɪ: 'ih', u: 'oo', ʊ: 'oo', o: 'oh', a: 'ah', y: 'ew', ø: 'uh', œ: 'uh', ɐ: 'ah' };
+  const E_C = { θ: 'th', ð: 'th', ʃ: 'sh', ʒ: 'zh', tʃ: 'ch', dʒ: 'j', ŋ: 'ng', ʁ: 'r', ɾ: 'r', j: 'y', ɥ: 'w', ɲ: 'ny', x: 'kh', β: 'b', ɣ: 'g', ʎ: 'y', ʝ: 'y', ɕ: 'sh' };
+  const toEnglish = words => words.map(w => {
+    const syl = []; let on = '';
+    w.forEach((t, i) => { if (isV(t)) { syl.push(on + E_V[t]); on = ''; return; }
+      let j = i; while (j < w.length && !isV(w[j])) j++; // 다음 모음까지
+      const left = j - i, x = E_C[t] || t, pair = /^[lrʁwjɥɾ]$/.test(w[j - 1]) && !/^[lrʁnmŋjw]$/.test(t);
+      if (syl.length && (j === w.length || left > 2 || left === 2 && !pair)) syl[syl.length - 1] += x; else on += x; });
+    return syl.join('-').replace(/ahy(?=-|$)/g, 'eye') || on;
+  }).join(' ');
+  /* 한어 병음을 가타카나로 */
+  const Z_I = { b: 'b', p: 'p', m: 'm', f: 'f', d: 'd', t: 't', n: 'n', l: 'r', g: 'g', k: 'k', h: 'h', j: 'dʒ', q: 'tʃ', x: 'ʃ', zh: 'dʒ', ch: 'tʃ', sh: 'ʃ', r: 'r', z: 'z', c: 'ts', s: 's', '': '' };
+  const Z_F = { a: 'aー', o: 'oー', ai: 'aイ', ei: 'eイ', ao: 'aオ', ou: 'oウ', an: 'aン', en: 'eン', ang: 'aン', eng: 'oン', ong: 'oン', i: 'iー', ia: 'iア', ie: 'iエ', iao: 'iアオ', iu: 'iウ', ian: 'iエン', in: 'iン', iang: 'iアン', ing: 'iン', iong: 'iオン', u: 'uー', ua: 'uア', uo: 'uオ', uai: 'uアイ', ui: 'uイ', uan: 'uアン', un: 'uン', uang: 'uアン', ü: 'yー', üe: 'yエ', üan: 'yエン', ün: 'yン', er: 'aル' };
+  const Z_E = { g: 'グー', k: 'クー', h: 'ホー', d: 'ダ', t: 'トー', l: 'ラ', n: 'ナ', m: 'マ', z: 'ズー', c: 'ツー', s: 'スー', zh: 'ジョー', ch: 'チョー', sh: 'ショー', r: 'ルー', '': 'ウー' };
+  const Z_0 = { zhi: 'ジー', chi: 'チー', shi: 'シー', ri: 'リー', zi: 'ズー', ci: 'ツー', si: 'スー', yi: 'イー', ya: 'ヤー', ye: 'イエ', yao: 'ヤオ', you: 'ヨウ', yan: 'イエン', yin: 'イン', yang: 'ヤン', ying: 'イン', yong: 'ヨン', wu: 'ウー', wa: 'ワー', wo: 'ウオ', wai: 'ワイ', wei: 'ウェイ', wan: 'ワン', wen: 'ウェン', wang: 'ワン', weng: 'ウォン', yu: 'ユー', yue: 'ユエ', yuan: 'ユエン', yun: 'ユン' };
+  function pinyinKana(text) {
+    const SYL = /(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(?:iang|iong|uang|uai|uan|iao|ian|ang|eng|ong|ing|üan|üe|ün|ai|ei|ao|ou|an|en|er|ia|ie|iu|in|ua|uo|ue|ui|un|a|o|e|i|u|ü)(?![aeiouü])(?:(?=[^a-zü]|$)|(?=(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])[aeiouü])|(?=r(?:$|[^a-zü])))(?:r(?![a-zü]))?/g;
+    return flat(String(text).normalize('NFC').toLowerCase()).replace(/[a-zü']+/g, w => w.split("'").map(p => p.replace(SYL, s => {
+      const er = s.length > 2 && /[^e]r$/.test(s); if (er) s = s.slice(0, -1);
+      if (Z_0[s]) return Z_0[s] + (er ? 'ル' : '');
+      const m = s.match(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcs])?(.+)$/), i = m[1] || ''; let f = m[2]; if (/^[jqx]$/.test(i)) f = f.replace(/^u/, 'ü'); if (/^[nl]$/.test(i) && f === 'ue') f = 'üe';
+      let o; if (f === 'e') o = Z_E[i] || 'ウー'; else { const k = Z_F[f]; if (!k) return s; o = (k[0] === 'y' ? /^[jqx]$/.test(i) ? J[Z_I[i]][2] : J[Z_I[i]][1] + 'ュ' : J[Z_I[i]][AT.indexOf(k[0])]) + k.slice(1); }
+      return (i === 'd' || i === 't') && f[0] === 'u' ? o.replace(/^ドゥ/, 'ドゥ') : o;
+    })).join(''));
+  }
+  /** 한글을 소리 나는 대로 바꾼 [첫소리, 가운뎃소리, 받침] 줄. 이어 읽기와 비음, ㅎ만 다룬다. */
+  const JONG = ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'], SPLIT = { ㄳ: 'ㄱㅅ', ㄵ: 'ㄴㅈ', ㄶ: 'ㄴㅎ', ㄺ: 'ㄹㄱ', ㄻ: 'ㄹㅁ', ㄼ: 'ㄹㅂ', ㄽ: 'ㄹㅅ', ㄾ: 'ㄹㅌ', ㄿ: 'ㄹㅍ', ㅀ: 'ㄹㅎ', ㅄ: 'ㅂㅅ' };
+  const REP = { ㄲ: 'ㄱ', ㅋ: 'ㄱ', ㄳ: 'ㄱ', ㄺ: 'ㄱ', ㄵ: 'ㄴ', ㄶ: 'ㄴ', ㅅ: 'ㄷ', ㅆ: 'ㄷ', ㅈ: 'ㄷ', ㅊ: 'ㄷ', ㅌ: 'ㄷ', ㅎ: 'ㄷ', ㄼ: 'ㄹ', ㄽ: 'ㄹ', ㄾ: 'ㄹ', ㅀ: 'ㄹ', ㄻ: 'ㅁ', ㅄ: 'ㅂ', ㅍ: 'ㅂ', ㄿ: 'ㅂ' }, HARD = { ㄱ: 'ㅋ', ㄷ: 'ㅌ', ㅂ: 'ㅍ', ㅈ: 'ㅊ' }, TENSE = { ㄱ: 'ㄲ', ㄷ: 'ㄸ', ㅂ: 'ㅃ', ㅅ: 'ㅆ', ㅈ: 'ㅉ' };
+  function spoken(word) {
+    const s = [...word].map(c => { const n = c.charCodeAt(0) - 0xac00; return [CHO[Math.floor(n / 588)], JUNG[Math.floor(n % 588 / 28)], JONG[n % 28]]; });
+    for (let i = 0; i < s.length; i++) {
+      const a = s[i], b = s[i + 1]; let j = a[2]; if (!b) { a[2] = REP[j] || j; break; } if (!j) continue;
+      if (/[ㅎㄶㅀ]/.test(j)) { const rest = { ㄶ: 'ㄴ', ㅀ: 'ㄹ' }[j] || ''; if (HARD[b[0]]) { b[0] = HARD[b[0]]; a[2] = rest; continue; } if (b[0] === 'ㅇ') { a[2] = rest; j = rest; if (!j) continue; } else if (b[0] === 'ㅅ') { b[0] = 'ㅆ'; a[2] = rest; continue; } }
+      if (b[0] === 'ㅇ') { if (j === 'ㅇ') continue; const two = SPLIT[j]; if (two) { a[2] = two[0]; b[0] = two[1] === 'ㅅ' ? 'ㅆ' : two[1]; } else { a[2] = ''; b[0] = b[1] === 'ㅣ' && j === 'ㅌ' ? 'ㅊ' : b[1] === 'ㅣ' && j === 'ㄷ' ? 'ㅈ' : j; } continue; }
+      j = REP[j] || j;
+      if (b[0] === 'ㅎ' && HARD[j]) { b[0] = a[2] === 'ㅈ' ? 'ㅊ' : HARD[j]; a[2] = ''; continue; }
+      if (/[ㄴㅁ]/.test(b[0])) j = { ㄱ: 'ㅇ', ㄷ: 'ㄴ', ㅂ: 'ㅁ' }[j] || j; if (j === 'ㄹ' && b[0] === 'ㄴ') b[0] = 'ㄹ'; if (j === 'ㄴ' && b[0] === 'ㄹ') j = 'ㄹ';
+      if (b[0] === 'ㄹ' && /[ㄱㄷㅂㅁㅇ]/.test(j)) { b[0] = 'ㄴ'; j = { ㄱ: 'ㅇ', ㄷ: 'ㄴ', ㅂ: 'ㅁ' }[j] || j; }
+      if (/[ㄱㄷㅂ]/.test(j) && TENSE[b[0]]) b[0] = TENSE[b[0]];
+      a[2] = j;
+    }
+    return s;
+  }
+  const H_V = { ㅏ: 'a', ㅑ: 'ya', ㅓ: 'o', ㅕ: 'yo', ㅗ: 'o', ㅛ: 'yo', ㅜ: 'u', ㅠ: 'yu', ㅡ: 'u', ㅣ: 'i', ㅐ: 'e', ㅔ: 'e', ㅒ: 'ye', ㅖ: 'ye', ㅘ: 'wa', ㅙ: 'we', ㅚ: 'we', ㅝ: 'wo', ㅞ: 'we', ㅟ: 'wi', ㅢ: 'wi' };
+  const H_C = { ㄱ: 'k', ㄲ: 'k', ㅋ: 'k', ㄴ: 'n', ㄷ: 't', ㄸ: 't', ㅌ: 't', ㄹ: 'r', ㅁ: 'm', ㅂ: 'p', ㅃ: 'p', ㅍ: 'p', ㅅ: 's', ㅆ: 's', ㅇ: '', ㅈ: 'tʃ', ㅉ: 'tʃ', ㅊ: 'tʃ', ㅎ: 'h' }, H_G = { ㄱ: 'g', ㄷ: 'd', ㅂ: 'b', ㅈ: 'dʒ' };
+  const H_R = { ...J, t: row('タ ティ トゥ テ ト'), d: row('ダ ディ ドゥ デ ド') };
+  const hangulKana = text => String(text).replace(/[가-힣]+/g, w => spoken(w).map(([c, v, j], i, all) => {
+    const p = all[i - 1], n = all[i + 1], k = H_G[c] && p && (!p[2] || /[ㄴㄹㅁㅇ]/.test(p[2])) ? H_G[c] : H_C[c], y = H_V[v], a = y[y.length - 1], x = AT.indexOf(a), R = H_R[k], palatal = k === 'tʃ' || k === 'dʒ';
+    let o = y.length === 1 ? R[x] : y[0] === 'y' ? (!k ? J.y[x] : palatal ? R[x] : k === 's' ? J.ʃ[x] : a === 'e' ? R[x] : R[1] + SMALL[a]) : !k ? J.w[x] : palatal ? R[x] : v === 'ㅢ' ? R[1] : R[2] + { a: 'ァ', i: 'ィ', e: 'ェ', o: 'ォ' }[a];
+    if (j) o += { ㄴ: 'ン', ㅇ: 'ン', ㅁ: 'ム', ㄹ: 'ル', ㄱ: n && /[ㄲㅋ]/.test(n[0]) ? 'ッ' : 'ク', ㅂ: n && /[ㅃㅍ]/.test(n[0]) ? 'ッ' : 'プ', ㄷ: n ? 'ッ' : 'ッ' }[j] || '';
+    return o;
+  }).join(''));
+  const RR_C = { ㄱ: 'g', ㄲ: 'kk', ㅋ: 'k', ㄴ: 'n', ㄷ: 'd', ㄸ: 'tt', ㅌ: 't', ㄹ: 'r', ㅁ: 'm', ㅂ: 'b', ㅃ: 'pp', ㅍ: 'p', ㅅ: 's', ㅆ: 'ss', ㅇ: '', ㅈ: 'j', ㅉ: 'jj', ㅊ: 'ch', ㅎ: 'h' }, RR_V = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'], RR_J = { ㄱ: 'k', ㄴ: 'n', ㄷ: 't', ㄹ: 'l', ㅁ: 'm', ㅂ: 'p', ㅇ: 'ng' };
+  const hangulRoman = text => String(text).replace(/[가-힣]+/g, w => spoken(w).map(([c, v, j], i, all) => { const p = all[i - 1]; return (p && p[2] === 'ㄹ' && c === 'ㄹ' ? 'l' : p && /[ㄱㄷㅂ]/.test(p[2]) && /[ㄲㄸㅃㅆㅉ]/.test(c) ? RR_C[c][0] === 'k' ? 'g' : { ㄸ: 'd', ㅃ: 'b', ㅆ: 's', ㅉ: 'j' }[c] : RR_C[c]) + RR_V[JUNG.indexOf(v)] + (RR_J[j] || ''); }).join(''));
+  /** 단어의 소리를 화면 언어의 글자로. 한국어는 한글, 일본어는 가타카나, 영어는 알파벳, 중국어는 로마자나 발음 기호. 알 수 없으면 '' */
+  function sound(c, lang, ui) {
+    const l = String(lang).slice(0, 2), f = bare(c.f || ''), p = String(c.p || '').trim(); if (l === ui) return '';
+    if (l === 'ja') return reading(KANA.test(p) && !HAN.test(p) ? p : f, l, ui);
+    if (l === 'ko') return !HANGUL.test(f) ? '' : ui === 'ja' ? hangulKana(f) : p && !HANGUL.test(p) ? p : hangulRoman(f);
+    if (l === 'zh') return !/[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]/i.test(p) ? '' : ui === 'ko' ? pinyin(p) : ui === 'ja' ? pinyinKana(p) : p;
+    const mine = { ko: /[가-힣][가-힣\s-]*/, ja: /[ァ-ヶー][ァ-ヶー\s・]*/ }[ui], own = mine && p.match(mine); if (own) return own[0].trim(); // 발음 칸에 이미 적혀 있다
+    const w = ipa(p), fr = l !== 'en'; if (!w) return p;
+    return ui === 'ko' ? toHangul(w, fr) : ui === 'ja' ? toKatakana(w, fr, f) : ui === 'en' ? toEnglish(w) : p;
+  }
+
+  return sound;
+  })();
+
   /* ---------- 한자에 읽는 법 맞추기 ---------- */
   const RUN = /[㐀-鿿々〆ヶ0-9０-９]+/g, RUBY = /[㐀-鿿々]/;
   /** 글과 읽는 법(띄어 적은 가나)을 맞춰 [글, 읽는 법, 읽는 법에서의 자리 처음, 끝]으로 나눈다. 한자가 아닌 마디는 읽는 법이 빈칸이다. 맞지 않으면 null.
@@ -553,6 +705,6 @@
     return newer(a, b);
   }
 
-  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge, kana, pinyin, reading, ruby, formKana, marks, bases, isNote, noteOf };
+  const Core = { say: { units: ['분', '시간', '일', '달', '년'], sheet: '시트가 없습니다', look: '그림을 보고 답하세요' }, examples, joinEx, forms, ankiMedia, guessUse, isEmoji, roleOf, parseCsv, readText, readJson, table, toCards, decode, readXlsx, readAnki, plain, toCsv, guessLang, hanLang, clozes, unitsOf, DAY, dayStart, dayKey, preview, gap, plan, weave, norm, same, typo, CLOZE, clozeText, bare, merge, kana, pinyin, reading, sound, ruby, formKana, marks, bases, isNote, noteOf };
   if (node) module.exports = Core; else root.Core = Core;
 })(typeof self !== 'undefined' ? self : this);
