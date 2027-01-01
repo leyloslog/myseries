@@ -17,7 +17,7 @@ const P = {
   lock: 'M7 11h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM8.500 11V8a3.500 3.500 0 0 1 7 0v3',
   gear: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 6a2 2 0 100 4 2 2 0 000-4zM9 14a2 2 0 100 4 2 2 0 000-4z', back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', x: 'M6 6l12 12M18 6 6 18', undo: 'M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H8',
   say: 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11', more: 'M5 11.500a.500.500 0 100 1 .500.500 0 000-1zM12 11.500a.500.500 0 100 1 .500.500 0 000-1zM19 11.500a.500.500 0 100 1 .500.500 0 000-1z', check: 'M5 12.500l4.500 4.500L19 7.500', spark: 'M11 4l1.800 5.200L18 11l-5.200 1.800L11 18l-1.800-5.200L4 11l5.200-1.800zM18.500 16v4M16.500 18h4',
-  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01', file: 'M7 3.500h7l4 4v13H7zM14 3.500v4h4', paste: 'M8 5H6v15.500h12V5h-2M9 3.500h6v3H9zM9 11h6M9 15h4', pen: 'M4.500 19.500l1-4L16 5l3 3L8.500 18.500z', flag: 'M12 4l2.500 5.200 5.700.700-4.200 3.900 1.100 5.600L12 16.600l-5.100 2.800 1.100-5.600L3.800 9.900l5.700-.700z', trash: 'M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13', pause: 'M9 6v12M15 6v12', move: 'M4 7h6l2 2h8v10H4zM10 14h5M13 12l2 2-2 2', copy: 'M9 9h11v11H9zM5 15V4h11',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01', file: 'M7 3.500h7l4 4v13H7zM14 3.500v4h4', paste: 'M8 5H6v15.500h12V5h-2M9 3.500h6v3H9zM9 11h6M9 15h4', pen: 'M4.500 19.500l1-4L16 5l3 3L8.500 18.500z', flag: 'M12 4l2.500 5.200 5.700.700-4.200 3.900 1.100 5.600L12 16.600l-5.100 2.800 1.100-5.600L3.800 9.900l5.700-.700z', trash: 'M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13', pause: 'M9 6v12M15 6v12', play: 'M8 5.500v13l10.500-6.500z', box: 'M4 5h16v4H4zM5.500 9v10.500h13V9M10 13h4', move: 'M4 7h6l2 2h8v10H4zM10 14h5M13 12l2 2-2 2', copy: 'M9 9h11v11H9zM5 15V4h11',
 };
 const ic = n => `<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
@@ -253,6 +253,8 @@ function shelf() {
   const by = conf().sort, at = local._open || {}, ds = sorted();
   return by === 'made' ? ds.sort((a, b) => made(b) - made(a)) : by === 'recent' ? ds.sort((a, b) => (at[b.id] || 0) - (at[a.id] || 0)) : ds;
 }
+/** 단어장에 off(일시정지)나 arc(보관)가 적혀 있으면 오늘 볼 카드, 묶음 학습, 위젯에서 모두 빠진다. 보관한 것은 보관함에서만 보인다. 외운 기록은 그대로 둔다. */
+const filed = d => !!(d && d.arc), rests = d => !!(d && (d.off || d.arc)), idle = c => rests(decks.get(c.d));
 const family = d => new Set([...decks.values()].filter(x => x === d || x.name.startsWith(d.name + '::')).map(x => x.id));
 const inDeck = d => { const f = family(d); return [...cards.values()].filter(c => f.has(c.d)); };
 const mainLang = l => (l || '').split('-')[0];
@@ -263,7 +265,7 @@ const LNAME = l => l === T.lang && l !== 'en' ? T`${LANGS[HOME[T.ui]].replace(/ 
 const useOf = d => d.use || (LETTERS.test(d.pk || '') ? 'abc' : C.guessUse(d.name));
 /** 화면(V)이 보여 주는 카드: 단어장 하나, 또는 언어·목적·분류로 모은 것 */
 function pool(v = V) {
-  if (v.n === 'deck') return inDeck(decks.get(v.id)).filter(c => !shut().has(c.id));
+  if (v.n === 'deck') { const d = decks.get(v.id); return inDeck(d).filter(c => !shut().has(c.id) && (filed(d) || !filed(decks.get(c.d)))); }
   const home = v.id && decks.has(v.id) ? family(decks.get(v.id)) : null, by = v.by;
   if (!by) return live();
   return live().filter(c => { const d = decks.get(c.d); return d && (!home || home.has(c.d)) && (by === 'lang' ? mainLang(d.lang) === v.v : by === 'use' ? useOf(d) === v.v : v.v ? (c.t || []).includes(v.v) : !(c.t || []).length); });
@@ -463,10 +465,10 @@ function render(fresh, y) {
   const keep = fresh ? 0 : scrollY;
   app.innerHTML = screens[V.n]();
   const inside = V.n === 'deck' || V.n === 'group';
-  nav.hidden = !inside && !TABS.some(t => t[0] === V.n) || !!V.sel;
+  nav.hidden = V.n === 'deck' && filed(decks.get(V.id)) || !inside && !TABS.some(t => t[0] === V.n) || !!V.sel;
   const tabs = TABS.map(([n, i, l]) => `<button type="button" data-a="tab" data-v="${n}" aria-pressed="${V.n === n}"${n === 'add' ? ' class="add"' : ''}>${ic(i)}${l}</button>`);
   // 단어장 안에서는 같은 크기의 학습과 추가를 가운데에 나란히 둔다. 묶음은 여러 단어장에 걸칠 수 있어 학습만 둔다.
-  nav.innerHTML = inside ? `<div class="ui-pill learn"><button type="button" data-a="learnMenu"${pool().length ? '' : ' disabled'}>${ic('cards')}${T`학습`}</button></div>${V.n === 'deck' && !shut().has(V.id) ? `<div class="ui-pill"><button type="button" class="add" data-a="addMenu">${ic('plus')}${T`추가`}</button></div>` : ''}` : `<div class="ui-pill">${tabs.slice(0, -1).join('')}</div><div class="ui-pill">${tabs[tabs.length - 1]}</div>`; nav.setAttribute('aria-label', T`메뉴`);
+  nav.innerHTML = inside ? `<div class="ui-pill learn"><button type="button" data-a="learnMenu"${pool().some(c => !idle(c)) ? '' : ' disabled'}>${ic('cards')}${T`학습`}</button></div>${V.n === 'deck' && !shut().has(V.id) ? `<div class="ui-pill"><button type="button" class="add" data-a="addMenu">${ic('plus')}${T`추가`}</button></div>` : ''}` : `<div class="ui-pill">${tabs.slice(0, -1).join('')}</div><div class="ui-pill">${tabs[tabs.length - 1]}</div>`; nav.setAttribute('aria-label', T`메뉴`);
   scrollTo(0, y || keep);
   math(); fillPics();
 }
@@ -490,13 +492,20 @@ screens.home = () => {
   return `${homeTop()}
   <section class="today">${n ? `<p>${T`모든 단어장에서 오늘 볼 카드`}</p><strong class="num">${num(n)}</strong><p>${T`새 카드 ${num(p.fresh.length)} · 복습 ${num(p.review.length + p.learn.length)}`}${today.n ? ` · ${T`오늘 ${num(today.n)}번 외움`}` : ''}</p>${seg('mode', cf.mode, MODES, T`외우는 방법`)}<div class="acts"><button class="ui-main" data-a="study">${ic('cards')}${T`학습하기`}</button></div>`
     : `<p>${cards.size ? T`오늘 볼 카드를 다 봤어요` : T`아직 카드가 없어요`}</p><p>${today.n ? `${T`오늘 ${num(today.n)}번 외웠습니다.`} ` : ''}${cards.size ? nextDue() : T`아래 추가에서 카드를 넣어 주세요.`}</p>`}</section>
-  <div class="h2row"><h2>${T`내 단어장`}</h2>${cf.view === 'tag' ? '' : `<label class="sorter"><span class="pickv">${SORTS().find(x => x[0] === (cf.sort || 'name'))[1]}</span><select data-s="sort" id="k-sort" aria-label="${T`정렬`}">${SORTS().map(([v, l]) => `<option value="${v}"${v === (cf.sort || 'name') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>${seg('view', cf.view, [['all', T`전체`], ['lang', T`언어별`], ['use', T`목적별`], ['tag', T`분류별`]], T`나눠 보기`)}<div class="view ${cf.view}">${sections()}</div>`;
+  <div class="h2row"><h2>${T`내 단어장`}</h2>${cf.view === 'tag' ? '' : `<label class="sorter"><span class="pickv">${SORTS().find(x => x[0] === (cf.sort || 'name'))[1]}</span><select data-s="sort" id="k-sort" aria-label="${T`정렬`}">${SORTS().map(([v, l]) => `<option value="${v}"${v === (cf.sort || 'name') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`}</div>${seg('view', cf.view, [['all', T`전체`], ['lang', T`언어별`], ['use', T`목적별`], ['tag', T`분류별`]], T`나눠 보기`)}<div class="view ${cf.view}">${sections()}</div>${away().length ? '<div style="height:20px"></div>' + list([row('arch', T`보관함`, { icon: 'box', v: num(away().length) })]) : ''}`;
 };
+const away = () => shelf().filter(filed);
+screens.arch = () => head('') + `<h1 class="ui-title">${T`보관함`}</h1><p class="ui-sub">${T`학습을 멈춰 둔 단어장입니다. 외운 기록은 그대로 있습니다.`}</p>${deckRows(away(), true)}`;
+/** 단어장에 작게 적는 마지막 학습날 */
+function lastDay(t) {
+  if (!t) return T`학습 기록 없음`; const s = C.dayStart(); if (t >= s) return T`오늘 학습함`; if (t >= shift(s, -1)) return T`어제 학습함`;
+  const d = new Date(t); return T`마지막 학습 ${d.toLocaleDateString(LOCALE[T.ui], s - t < 330 * C.DAY ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'numeric', day: 'numeric' })}`;
+}
 /** 단어장마다 {t: 모두, a: 새 카드, w: 복습}. 딸린 단어장까지 더한다. */
 function counts() {
   const { by } = tally(), all = {};
-  for (const c of cards.values()) { const x = all[c.d] = all[c.d] || { t: 0, m: 0 }; x.t++; if (Object.keys(c.s || {}).length) x.m++; }
-  return d => { const o = { t: 0, a: 0, w: 0, m: 0 }; for (const id of family(d)) { const x = by[id] || { fresh: 0, review: 0, learn: 0 }; o.a += x.fresh; o.w += x.review + x.learn; if (all[id]) { o.t += all[id].t; o.m += all[id].m; } } return o; };
+  for (const c of cards.values()) { const x = all[c.d] = all[c.d] || { t: 0, m: 0, l: 0 }; x.t++; for (const k in c.s || {}) x.l = Math.max(x.l, c.s[k].lr || 0); if (Object.keys(c.s || {}).length) x.m++; }
+  return d => { const o = { t: 0, a: 0, w: 0, m: 0, l: 0 }; for (const id of family(d)) { if (!filed(d) && filed(decks.get(id))) continue; const x = by[id] || { fresh: 0, review: 0, learn: 0 }; o.a += x.fresh; o.w += x.review + x.learn; if (all[id]) { o.t += all[id].t; o.m += all[id].m; o.l = Math.max(o.l, all[id].l); } } return o; };
 }
 const amount = o => `${T`${num(o.t)}장`}${o.a ? ` · ${T`오늘 새 카드 ${num(o.a)}`}` : ''}${o.w ? ` · ${T`복습 ${num(o.w)}`}` : ''}`;
 function deckRows(ds, tree) {
@@ -505,11 +514,11 @@ function deckRows(ds, tree) {
     const o = of(d), path = d.name.split('::'), full = path.pop(), top = path.join(' › ') || tree && d.lang && (abroad(d) ? LANGS[d.lang] : LNAME(mainLang(d.lang))) || '';
     // 위에 언어를 적었으면 '일본어 히라가나'에서 앞말을 되풀이하지 않는다. 괄호 안은 한 덩어리로 줄을 바꾼다.
     const name = LETTERS.test(d.pk || '') && top && full.startsWith(top + ' ') ? full.slice(top.length + 1) : full;
-    return `<li><button data-a="deck" data-v="${d.id}" aria-label="${esc(d.name.replace(/::/g, ' › '))}, ${amount(o)}">${top ? `<small>${esc(top)}</small>` : ''}<b>${esc(name).replace(/[(（][^)）]{1,14}[)）]/g, '<i>$&</i>')}</b><span class="meter"><i style="width:${o.t ? o.m / o.t * 100 : 0}%"></i></span><span class="num"><i>${T`${num(o.t)}장`}</i>${shut().has(d.id) ? `<em>${ic('lock')}${T`잠김`}</em>` : o.a + o.w ? `<em>${T`오늘 ${num(o.a + o.w)}`}</em>` : ''}</span></button></li>`;
+    return `<li><button data-a="deck" data-v="${d.id}"${rests(d) ? ' class="off"' : ''} aria-label="${esc(d.name.replace(/::/g, ' › '))}, ${amount(o)}, ${d.off ? T`일시정지` + ', ' : ''}${lastDay(o.l)}">${top ? `<small>${esc(top)}</small>` : ''}<b>${esc(name).replace(/[(（][^)）]{1,14}[)）]/g, '<i>$&</i>')}</b><span class="meter"><i style="width:${o.t ? o.m / o.t * 100 : 0}%"></i></span><span class="num"><i>${T`${num(o.t)}장`}</i>${shut().has(d.id) ? `<em>${ic('lock')}${T`잠김`}</em>` : d.off && !d.arc ? `<em>${ic('pause')}${T`일시정지`}</em>` : o.a + o.w ? `<em>${T`오늘 ${num(o.a + o.w)}`}</em>` : ''}</span><span class="last num">${lastDay(o.l)}</span></button></li>`;
   }).join('')}</ul>`;
 }
 function sections() {
-  const by = conf().view, ds = shelf();
+  const by = conf().view, ds = shelf().filter(d => !filed(d));
   if (by === 'all') return deckRows(ds, true);
   if (by === 'tag') {
     const tags = tagCount(live()), none = live().filter(c => !(c.t || []).length).length;
@@ -523,7 +532,7 @@ function sections() {
 }
 function nextDue() {
   let d = Infinity;
-  for (const c of live()) if (!c.z) for (const k in c.s || {}) d = Math.min(d, c.s[k].d);
+  for (const c of live()) if (!c.z && !idle(c)) for (const k in c.s || {}) d = Math.min(d, c.s[k].d);
   return d === Infinity ? '' : T`다음 복습은 ${d - Date.now() < 6e4 ? T`곧` : T`${C.gap(d - Date.now())} 뒤`}입니다.`;
 }
 
@@ -541,16 +550,17 @@ function studyBox(mine) {
   ${modeSeg(mine)[0]}<p class="note" style="margin-top:6px">${modeSeg(mine)[1].replace(/\. (?=\S)|。(?=\S)/, m => m.trim() + '<br>')}</p>
   ${V.n === 'deck' && mine.some(noMean) ? `<div class="acts"><button class="ui-main" data-a="fill" data-v="${V.id}">${ic('spark')}${T`뜻 없는 ${num(mine.filter(noMean).length)}장 AI로 채우기`}</button></div>` : ''}`;
 }
+const restBox = d => `<div class="ui-box upd"><p>${d.arc ? T`보관함에 있는 단어장입니다.` : T`학습을 일시정지했습니다.`}</p><p class="note">${T`오늘 볼 카드와 위젯에 나오지 않습니다. 외운 기록은 그대로입니다.`}</p><button class="ui-main" data-a="${d.arc ? 'keep' : 'rest'}" data-v="${d.id}">${d.arc ? T`보관함에서 꺼내기` : T`다시 학습하기`}</button></div>`;
 screens.deck = () => {
   const d = decks.get(V.id), mine = pool(), tags = tagCount(mine), top = head('', `<button class="ui-set" data-a="deckMenu" aria-label="${T`단어장 설정`}">${ic('gear')}${T`설정`}</button>`) + `<h1 class="ui-title">${esc(d.name.split('::').pop())}</h1>`, off = inDeck(d).length - mine.length;
   if (shut().has(d.id) && !mine.length) return top + `<p class="ui-sub num">${T`${num(off)}장`}</p>` + wall(T`이 단어장은 잠겨 있습니다.`, d.pk ? T`카드와 외운 기록은 지워지지 않았습니다. 구매하면 그대로 열립니다.` : T`무료로는 먼저 만든 단어장 ${FREE.decks}개까지 열립니다. 카드와 외운 기록은 지워지지 않았고, 구매하면 그대로 열립니다.`, d.pk ? 'pack' : 'shop', d.pk || '');
-  return top + `<p class="ui-sub num">${[T`${num(mine.length)}장`, LANGS[d.lang], USES[useOf(d)], d.rev ? T`뜻→단어도 묻기` : ''].filter(Boolean).join(' · ')}</p>${studyBox(mine)}
-  ${tags.length ? `<h2>${T`분류`}</h2><div class="chips wrap">${tags.slice(0, 24).map(([t, n]) => `<button data-a="group" data-by="tag" data-v="${esc(t)}" data-id="${d.id}">${esc(t)} <span class="num">${num(n)}</span></button>`).join('')}</div>` : ''}
+  return top + `<p class="ui-sub num">${[T`${num(mine.length)}장`, LANGS[d.lang], USES[useOf(d)], d.rev ? T`뜻→단어도 묻기` : ''].filter(Boolean).join(' · ')}</p>${rests(d) ? restBox(d) : studyBox(mine)}
+  ${tags.length && !filed(d) ? `<h2>${T`분류`}</h2><div class="chips wrap">${tags.slice(0, 24).map(([t, n]) => `<button data-a="group" data-by="tag" data-v="${esc(t)}" data-id="${d.id}">${esc(t)} <span class="num">${num(n)}</span></button>`).join('')}</div>` : ''}
   ${off ? wall(T`카드 ${num(off)}장이 잠겨 있습니다.`, T`무료로는 한 단어장에 ${FREE.cards}장까지 볼 수 있습니다. 나머지도 지워지지 않았고, 구매하면 그대로 열립니다.`) : ''}
-  ${oldPack(d) ? `<div class="ui-box upd"><p>${T`이 단어장에 새 내용이 있습니다.`}</p><p class="note">${T`예문, 쓰는 상황, 도움말을 더합니다. 외운 기록은 그대로입니다.`}</p><button class="ui-main" data-a="packUp" data-v="${d.id}">${T`새 내용 받기`}</button></div>` : ''}
+  ${oldPack(d) && !filed(d) ? `<div class="ui-box upd"><p>${T`이 단어장에 새 내용이 있습니다.`}</p><p class="note">${T`예문, 쓰는 상황, 도움말을 더합니다. 외운 기록은 그대로입니다.`}</p><button class="ui-main" data-a="packUp" data-v="${d.id}">${T`새 내용 받기`}</button></div>` : ''}
   ${LETTERS.test(d.pk || '') ? '<div style="height:14px"></div>' + list([row('chart', T`글자표로 보기`, { icon: 'cards', data: `data-v="${d.id}"`, note: T`한눈에 보고, 누르면 소리가 납니다` }), row('intro', T`처음 배우는 분께`, { icon: 'info', data: `data-v="${d.pk}"`, note: T`어떤 글자이고 왜 필요한지` })]) : ''}
   ${mine.filter(c => c.j).length > 4 ? '<div style="height:14px"></div>' + list([row('years', T`연표로 보기`, { icon: 'stats', data: `data-v="${d.id}"`, note: T`시대와 연도 순서로 훑어봅니다` })]) : ''}
-  <h2>${T`카드`}</h2>${mine.length ? list([...mine.sort((a, b) => b.c - a.c).slice(0, 8).map(cardRow), row('findIn', T`카드 모두 보기`, { icon: 'find', data: `data-v="${d.id}"`, v: num(mine.length) })]) : `<p class="note">${T`아래 추가를 눌러 카드를 넣어 보세요.`}</p>`}`;
+  <h2>${T`카드`}</h2>${mine.length ? list([...mine.sort((a, b) => b.c - a.c).slice(0, filed(d) ? V.show || 50 : 8).map(cardRow), filed(d) ? '' : row('findIn', T`카드 모두 보기`, { icon: 'find', data: `data-v="${d.id}"`, v: num(mine.length) })]) + (filed(d) && mine.length > (V.show || 50) ? `<button class="ui-soft" data-a="showMore">${T`더 보기`}</button>` : '') : `<p class="note">${T`아래 추가를 눌러 카드를 넣어 보세요.`}</p>`}`;
 };
 screens.group = () => {
   const mine = pool().sort((a, b) => b.c - a.c), d = V.id && decks.get(V.id), n = V.show || 50;
@@ -675,8 +685,8 @@ function shut() {
   queueMicrotask(() => { shutNow = null; });
   return out;
 }
-const live = () => { const x = shut(); return x.size ? [...cards.values()].filter(c => !x.has(c.id)) : [...cards.values()]; };
-const usable = () => sorted().filter(d => !shut().has(d.id));
+const live = () => { const x = shut(); return [...cards.values()].filter(c => !x.has(c.id) && !filed(decks.get(c.d))); };
+const usable = () => sorted().filter(d => !shut().has(d.id) && !filed(d));
 /** 그 단어장에 더 넣을 수 있는 장수. d가 없으면 새 단어장 */
 const space = d => d && shut().has(d.id) ? 0 : !locked() ? Infinity : !d ? FREE.cards : Math.max(0, cap(d) - [...cards.values()].filter(c => c.d === d.id).length);
 /** 넣을 카드 가운데 들어갈 자리가 있는 것만 */
@@ -935,7 +945,7 @@ function doImport() {
   for (const [c, , p] of fix) saveCard({ ...c, ...p });
   const old = hits.map(h => structuredClone(h.c)); for (const h of hits) saveCard(h.now);
   const newDeck = o => { const d = saveDeck({ id: uid(), day: conf().day, lang: V.lang, use: V.use, ...o }); news.push(d.id); return d; };
-  const deckFor = name => { let d = byName.get(name); if (!d) byName.set(name, d = newDeck({ name })); return d; };
+  const deckFor = name => { let d = byName.get(name); if (!d) byName.set(name, d = newDeck({ name })); else if (d.arc) byName.set(name, d = saveDeck({ ...d, arc: 0 })); return d; };
   const solo = !ok.length ? null : V.to === '+' ? newDeck({ name: freeName(V.name), ...(V.pk ? { pk: V.pk, pv: PACKV, n: ok.length } : {}), ...(V.eg ? { eg: 1 } : {}) }) : V.to === '*' ? null : decks.get(V.to);
   let at = Date.now() - ok.length;
   let last = fix.length ? decks.get(fix[0][0].d) : hits.length ? decks.get(hits[0].c.d) : null;
@@ -1026,7 +1036,7 @@ async function readFiles(list) {
 let S = null;
 /** only: 이 카드들만, items: 이 문제들만(방금 틀린 것) */
 function startStudy(cram, only, items) {
-  const mine = pool(), cf = conf();
+  const mine = pool().filter(c => !idle(c)), cf = conf();
   S = { cram, drill: cram === 'drill', mode: allTerm(mine) ? cf.modeT || 'auto' : cf.mode, undo: [], done: 0, ok: 0, all: 0, main: [], learn: [], miss: [], t0: Date.now() };
   if (items) S.main = shuffle(items);
   else if (S.drill) S.main = shuffle(mine.filter(c => !c.z && C.forms(c).length)).flatMap(c => shuffle(C.forms(c).map((f, i) => ({ c: c.id, u: 'v' + i }))).slice(0, 2)).slice(0, 30);
@@ -1289,7 +1299,7 @@ function goalBar(R = record()) {
   return `<button class="goal num" data-a="goalMenu"><b>${say}</b><span class="meter"><i style="width:${Math.min(100, R.today / g * 100)}%"></i></span><span>${T`오늘 ${num(R.today)}번`} <em>${T`목표 ${num(g)}번`}</em></span></button>`;
 }
 /** 자주 잊은 카드. 잊은 횟수가 많고 어려운 것부터 */
-const weakCards = () => live().filter(c => !c.z).map(c => [c, Object.values(c.s || {}).reduce((a, s) => a + s.l * 10 + (s.r > 2 && s.i > 7 ? s.i : 0), 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+const weakCards = () => live().filter(c => !c.z && !idle(c)).map(c => [c, Object.values(c.s || {}).reduce((a, s) => a + s.l * 10 + (s.r > 2 && s.i > 7 ? s.i : 0), 0)]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
 const STEP = { run: [3, 7, 14, 30, 50, 100, 200, 365], met: [10, 30, 50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 1e4], long: [5, 10, 30, 50, 100, 200, 500, 1000, 2000, 5000] };
 const SPAN = () => [['w', T`주`], ['m', T`달`], ['y', T`년`]];
 /** 한 기간의 기록. kind: w 주, m 달, y 년. off: 0은 지금, 1은 바로 앞. 앞 기간과는 같은 날수만큼 견준다. */
@@ -1347,7 +1357,7 @@ screens.stats = () => {
     const s = Object.values(c.s || {});
     if (c.z) { kinds[4]++; continue; }
     if (!s.length) kinds[0]++; else { const w = Math.min(...s.map(x => x.st === 2 ? x.sd : 0)); kinds[w >= 21 ? 3 : w > 0 ? 2 : 1]++; }
-    for (const x of s) { const i = x.d < start + C.DAY ? 0 : Math.floor((x.d - start) / C.DAY); if (i < 14) due[i]++; }
+    if (!idle(c)) for (const x of s) { const i = x.d < start + C.DAY ? 0 : Math.floor((x.d - start) / C.DAY); if (i < 14) due[i]++; }
   }
   const top = Math.max(1, ...due), pickB = V.b ?? 0, wd = new Date(start).getDay(), cells = 15 * 7 - (6 - wd);
   const heat = Array.from({ length: cells }, (_, i) => cells - 1 - i), best = Math.max(20, ...heat.map(n => at(-n).n || 0)), pickH = V.h ?? 0;
@@ -1507,6 +1517,15 @@ function deckSheet(d) {
   ${d ? `<div class="texts">${d.pk && shut().has(d.id) ? '' : `<button type="button" class="text" data-a="deckCsv">${T`CSV로 내보내기`}</button>`}<button type="button" class="text" data-a="deckDel">${T`단어장 지우기`}</button></div>` : ''}<div class="ui-acts"><button class="ui-main">${T`저장`}</button><button type="button" class="ui-soft" data-a="close">${T`취소`}</button></div></form>`);
 }
 
+/** 단어장과 그 안에 든 단어장에 일시정지(off)나 보관(arc)을 적거나 지운다. */
+function mark(id, k, on, offSay) {
+  const d = decks.get(id), to = d[k] ? 0 : 1, ds = [...family(d)].map(i => structuredClone(decks.get(i)));
+  if (sheet.open) sheet.close();
+  ds.forEach(x => saveDeck({ ...x, [k]: to })); settle(); toast(to ? on : offSay, () => ds.forEach(saveDeck));
+}
+/** 보관함이 비면 내 단어장으로 돌아간다. */
+function settle() { if (V.n === 'arch' && !away().length) { stack.length = 0; V = { n: 'home' }; } render(); }
+
 /* ================= 누르기 ================= */
 const act = {
   tab: v => tab(v), back, close: () => sheet.close(), yes: () => { sheet.close(); onYes(); }, flip: (v, b) => b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'),
@@ -1530,12 +1549,19 @@ const act = {
     toast(r.length ? T`구매를 복원했습니다` : T`구매 내역을 찾지 못했습니다. 구매한 애플 계정인지 확인해 주세요`);
   },
   deckCsv: () => { const d = decks.get(V.id); sheet.close(); download(d.name.replace(/[\\/:*?"<>|]+/g, '-') + '.csv', C.toCsv(inDeck(d).sort((a, b) => a.c - b.c), c => decks.get(c.d).name, TEXTS[T.ui].csv), 'text/csv'); },
-  deckDel: () => {
-    const d = decks.get(V.id), mine = inDeck(d), ds = [...family(d)].map(i => structuredClone(decks.get(i)));
+  // 단어장을 길게 누르면 나오는 창
+  hold: v => {
+    const d = decks.get(v), o = { data: `data-v="${v}"`, next: false };
+    openSheet(`<h2>${esc(d.name.split('::').pop())}</h2>${list([d.arc ? '' : row('rest', d.off ? T`다시 학습하기` : T`일시정지`, { ...o, icon: d.off ? 'play' : 'pause', note: d.off ? '' : T`다시 시작할 때까지 오늘 볼 카드에 나오지 않습니다` }),
+      row('keep', d.arc ? T`보관함에서 꺼내기` : T`보관하기`, { ...o, icon: 'box', note: d.arc ? '' : T`학습을 멈추고 보관함으로 옮깁니다` }), row('deckDel', T`지우기`, { ...o, icon: 'trash', note: T`카드와 외운 기록까지 지웁니다` })])}<div class="ui-acts"><button class="ui-soft" data-a="close">${T`취소`}</button></div>`);
+  },
+  rest: v => mark(v, 'off', T`학습을 일시정지했습니다`, T`다시 학습합니다`), keep: v => mark(v, 'arc', T`보관함으로 옮겼습니다`, T`보관함에서 꺼냈습니다`), arch: () => go('arch'),
+  deckDel: v => {
+    const d = decks.get(v || V.id), mine = inDeck(d), ds = [...family(d)].map(i => structuredClone(decks.get(i)));
     confirmSheet(T`단어장을 지울까요?`, T`'${d.name}'의 카드 ${num(mine.length)}장과 외운 기록을 지웁니다.`, T`지우기`, () => {
       const undoCards = removeCards(mine);
       for (const x of ds) { save('d-' + x.id, { id: x.id, del: 1, m: Date.now() }); decks.delete(x.id); }
-      stack.length = 0; V = { n: 'home' }; render(true);
+      if (V.n === 'deck') { stack.length = 0; V = { n: 'home' }; render(true); } else settle();
       toast(T`단어장을 지웠습니다`, () => { ds.forEach(saveDeck); undoCards(); });
     });
   },
@@ -1676,6 +1702,15 @@ async function addSound(f) {
   try { view.snd = await putMedia(SND[ext(f.name)] && !/^audio/.test(f.type) ? new Blob([f], { type: SND[ext(f.name)] }) : f); if (V === view) render(); } catch (e) { toast(e.say ? e.message : T`이 소리는 넣을 수 없습니다`); }
 }
 addEventListener('paste', e => { const f = V.n === 'edit' && canPic() && [...(e.clipboardData ? e.clipboardData.files : [])].find(f => /^image/.test(f.type)); if (f) { e.preventDefault(); addPhoto(f); } });
+/* 단어장을 길게 누르거나 오른쪽 단추로 누르면 일시정지, 보관, 지우기가 나온다. 손을 뗄 때 생기는 누름은 버린다. */
+let press = null, pressed = false;
+const unpress = () => { if (press) clearTimeout(press.t); press = null; };
+app.addEventListener('pointerdown', e => { unpress(); const b = e.target.closest('.decks button'); if (b && !e.button) press = { x: e.clientX, y: e.clientY, t: setTimeout(() => { press = null; pressed = true; act.hold(b.dataset.v); }, 450) }; });
+addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) unpress(); });
+for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, unpress);
+app.addEventListener('contextmenu', e => { const b = e.target.closest('.decks button'); if (!b) return; e.preventDefault(); unpress(); if (!sheet.open) act.hold(b.dataset.v); });
+addEventListener('pointerdown', () => { pressed = false; }, true);
+addEventListener('click', e => { if (pressed && e.detail) { pressed = false; e.preventDefault(); e.stopPropagation(); } }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) act[b.dataset.a](b.dataset.v, b); });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -1713,7 +1748,7 @@ addEventListener('visibilitychange', () => { if (document.hidden) { if (pushTime
    위젯은 이 요약만 읽는다. 날이 바뀌어도 맞도록 앞으로 이레치를 미리 셈해 둔다. */
 const WIDGET_MAX = 2000;
 function widgetData() {
-  const start = C.dayStart(), R = record(), all = live(), by = new Map(), key = C.dayKey(start), end = start + C.DAY;
+  const start = C.dayStart(), R = record(), all = live().filter(c => !idle(c)), by = new Map(), key = C.dayKey(start), end = start + C.DAY;
   const days = Array.from({ length: 7 }, (_, i) => {
     const run = i === 0 || i === 1 && R.today ? R.run : 0, left = sum(C.plan(all, deckOf, i ? shift(start, i) : Date.now(), all));
     return { from: i ? shift(start, i) : 0, done: i ? 0 : R.today, goal: goalOf(), run: T`${run}일 연속`, left: left ? T`남은 카드 ${num(left)}장` : '' };
@@ -1730,7 +1765,7 @@ function widgetData() {
     const [e, x] = C.examples(c)[0] || [];
     words.push({ i: c.id, d: c.d, f: cut(c.f, 80), b: cut(c.b, 120), p: cut(c.p || '', 60), e: cut(e || '', 140), x: cut(x || '', 140), l: langOf(c) || '', w: first ? 1 : 0 });
   }
-  return { v: 1, days, words, decks: sorted().map(d => ({ id: d.id, name: d.name.split('::').join(' › '), in: [...family(d)] })), t: { all: T`전체`, goal: T`오늘 목표`, show: T`뜻 보기`, none: T`단어장에 카드를 넣으면 여기에 나옵니다` } };
+  return { v: 1, days, words, decks: sorted().filter(d => !rests(d)).map(d => ({ id: d.id, name: d.name.split('::').join(' › '), in: [...family(d)] })), t: { all: T`전체`, goal: T`오늘 목표`, show: T`뜻 보기`, none: T`단어장에 카드를 넣으면 여기에 나옵니다` } };
 }
 let widgetTimer = 0, widgetSent = '';
 function widget(now) {

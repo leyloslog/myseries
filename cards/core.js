@@ -319,7 +319,7 @@
     for (const c of cards) {
       if (c.z) continue;
       const deck = deckOf(c.d);
-      if (!deck) continue;
+      if (!deck || deck.off || deck.arc) continue; // 일시정지하거나 보관한 단어장
       const units = unitsOf(c, deck), s = c.s || {};
       let busy = units.some(u => s[u] && s[u].lr >= start);
       for (const u of units) {
