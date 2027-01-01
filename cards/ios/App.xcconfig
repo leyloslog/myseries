@@ -1,0 +1,4 @@
+// 앱과 위젯이 함께 쓰는 이름과 서명 팀. 내 맥의 값은 Local.xcconfig에 적는다(open.sh가 만든다. 저장소에는 올리지 않는다).
+APP_ID = com.leylos.mywords
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"
