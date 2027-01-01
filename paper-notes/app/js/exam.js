@@ -64,7 +64,9 @@ const Exam = (() => {
     const r = run(), n = count(V.it), miss = n - done(), late = ending(); if (!late && !await ask($t('풀이를 끝낼까요?'), miss ? $t('아직 답하지 않은 문항이 {0}개 있습니다. 시간이 멈추고 채점할 수 있습니다.', miss) : $t('시간이 멈추고 채점할 수 있습니다.'), $t('끝내기')) || !on()) return;
     pause(true); if (late) r.el = limit(); r.end = Date.now(); const ov = limit() ? (r.el || 0) - limit() : 0; (V.it.tries ||= []).unshift({ d: today(), ms: r.el || 0, ...(ov > 999 && { ov }) }); V.it.st = TYPES.exam.st[2]; score(); mode = Object.keys(V.it.key || {}).length || !free() ? 'me' : 'key'; save(); if (late && n) open(); else draw(); Panel.show();
   }
-  async function again() { if (!await ask($t('다시 풀까요?'), $t('표시한 답과 시간, 동그라미와 찍이 지워집니다. 정답과 지난 기록, 시험지의 필기는 남습니다.'), $t('다시 풀기'))) return; V.it.run = { a: {}, q: {}, el: 0 }; mode = 'me'; V.it.st = TYPES.exam.st[1]; Mark.clear(); save(); draw(); }
+  // 정답을 넣지 않고 맞음으로 표시해 채점한 문항은, 그때 고른 답이 정답이다
+  const keepKey = () => { const it = V.it, a = it.run?.a || {}; for (const [n, v] of Object.entries(hands())) if (v === 1 && norm(a[n]) && !norm(it.key?.[n])) (it.key ||= {})[n] = a[n]; }, saved = () => Object.values(V.it.key || {}).filter(norm).length;
+  async function again() { if (!await ask($t('다시 풀까요?'), $t('표시한 답과 시간, 동그라미와 찍이 지워집니다. 정답과 지난 기록, 시험지의 필기는 남습니다.'), $t('다시 풀기'))) return; keepKey(); V.it.run = { a: {}, q: {}, el: 0 }; mode = 'me'; V.it.st = TYPES.exam.st[1]; Mark.clear(); save(); draw(); }
   function score() { const t = V.it.tries?.[0]; if (!V.it.run?.end || !t) return null; const g = grade(count(V.it), V.it.run.a, V.it.key, V.it.ex, hands()); delete t.tot; Object.assign(t, g); auto2(); return g; }
   const answered = (r, i) => norm(r?.a?.[i]) !== '', done = () => { let k = 0; for (let i = 1; i <= count(V.it); i++) k += answered(V.it.run, i); return k; };
 
@@ -118,7 +120,7 @@ const Exam = (() => {
     const f = $('.ofoot', box()); if (!f || !big) return; const r = run(), n = count(V.it), g = r.end && score(), pass = int(V.it.ex.pass), T = total(V.it.ex, n);
     if (mode === 'set') return fill(f, h('div', { class: 'osc' }, T.used ? [h('b', {}, $t('합계 {0}점', T.sum)), T.none ? h('span', {}, $t('배점 없는 문항 {0}개는 0점으로 셉니다', T.none)) : null] : h('span', {}, $t('배점을 비워 두면 100점으로 환산합니다'))), btn($t('완료'), () => { mode = 'me'; draw(); }, 'primary small'));
     fill(f, r.end ? [h('div', { class: 'osc' }, g.of ? [h('b', {}, ptText(g)), h('span', {}, $t('{0}문항 중 {1}개 맞음{2}{3}', g.of, g.ok, pass && g.of === n ? g.pt >= pass ? $t(' · 합격 점수 이상') : $t(' · 합격까지 {0}점', r2(pass - g.pt)) : '', g.of < n ? $t(' · 정답 {0}개 미입력', n - g.of) : ''))] : h('span', {}, $t('정답을 넣으면 바로 채점됩니다'))), btn($t('다시 풀기'), again, 'small')]
-      : [h('div', { class: 'osc' }, h('span', {}, $t('{0}문항 중 ', n), h('b', { class: 'cnt' }, done()), $t('개 답함'))), btn($t('끝내기'), finish, 'primary small')]);
+      : [h('div', { class: 'osc' }, h('span', {}, $t('{0}문항 중 ', n), h('b', { class: 'cnt' }, done()), $t('개 답함'), saved() > 0 && $t(' · 정답 {0}개 저장됨', saved()))), btn($t('끝내기'), finish, 'primary small')]);
   }
   function acts2() { const w = score()?.wrong || [], s = Wrong.sent(V.it.id), k = w.filter(i => s.has(i)).length, l = [w.length > 0 && btn(k ? $t('오답노트에 담기 ({0}/{1})', k, w.length) : $t('오답노트에 담기'), Wrong.begin, 'small')].filter(Boolean); return l.length ? h('div', { class: 'oact' }, l) : null; }
   function draw() {

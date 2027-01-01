@@ -85,7 +85,7 @@ const Store = (() => {
       const seen = new Set();
       for (const doc of s.docs) {
         const r = doc.data(), l = items.get(doc.id); seen.add(doc.id);
-        if (!l || (r.u || 0) > (l.u || 0)) { items.set(doc.id, structuredClone(r)); L.set('items', doc.id, items.get(doc.id)).catch(() => {}); }
+        if (!l || (r.u || 0) > (l.u || 0)) { const c = structuredClone(r); if (answers(l, c)) push(doc.id); items.set(doc.id, c); L.set('items', doc.id, items.get(doc.id)).catch(() => {}); }
         else if ((l.u || 0) > (r.u || 0) && !s.metadata.fromCache && !busy.has(doc.id) && !queue.has(doc.id)) push(doc.id);
       }
       if (!s.metadata.fromCache) {
@@ -97,6 +97,8 @@ const Store = (() => {
   }
 
   // ── 자료
+  // 기출의 정답은 여러 기기에서 열어 두어도 지워지지 않게 한다. 열어 둔 것(l)은 새 정답을 이어받고, 정답이 통째로 빠진 것(r)이 오면 가진 것을 돌려준다
+  function answers(l, r) { if (l?.kind !== 'exam' || r.kind !== 'exam') return false; const n = o => Object.keys(o || {}).length; if (n(r.key)) { l.key = structuredClone(r.key); return false; } if (!n(l.key)) return false; r.key = structuredClone(l.key); r.u = (r.u || 0) + 1; return true; }
   function putItem(it) { it.u = Math.max(Date.now(), (it.u || 0) + 1); items.set(it.id, it); L.set('items', it.id, it).catch(() => { state.error = $t('이 기기에 저장하지 못했습니다.'); }); push(it.id); emit(); }
   async function removeItem(id) {
     const it = items.get(id); if (!it) return;
