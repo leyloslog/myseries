@@ -6,7 +6,7 @@
   "swipe": ["위로 밀면 삭제,\n옆으로 넘기면 남기기", "한 장씩 빠르게 정리해요"],
   "similar": ["비슷한 사진은\n좋은 한 장만", "남길 사진을 골라 드려요"],
   "review": ["지우기 전에\n한 번 더 확인", "확인한 사진만 실제 갤러리에서 지워요"],
-  "search": ["사진 속 글자로\n찾아요", "사진은 휴대폰 밖으로 나가지 않아요"]
+  "search": ["사진 속 글자로\n찾아요", "영수증도 스크린샷도 바로 찾아요"]
  },
  "en": {
   "home": ["Your photos,\nsorted for you", "Albums by trip and by type"],
@@ -15,7 +15,7 @@
   "swipe": ["Swipe up to delete,\nsideways to keep", "Tidy up one photo at a time"],
   "similar": ["Keep the best of\nsimilar photos", "It suggests which one to keep"],
   "review": ["One last look\nbefore deleting", "Only what you confirm leaves your gallery"],
-  "search": ["Find photos by\nthe text in them", "Your photos never leave your phone"]
+  "search": ["Find photos by\nthe text in them", "Receipts and screenshots, found fast"]
  },
  "ja": {
   "home": ["写真の整理を\nおまかせ", "旅行別、種類別にアルバムができます"],
@@ -24,7 +24,7 @@
   "swipe": ["上にスワイプで削除、\n横にスワイプで残す", "1枚ずつ、すばやく整理"],
   "similar": ["似た写真は\nベストの1枚だけ", "残す写真を提案します"],
   "review": ["削除の前に\nもう一度確認", "確認した写真だけを端末から削除します"],
-  "search": ["写真の中の\n文字で探せる", "写真は端末の外に出ません"]
+  "search": ["写真の中の\n文字で探せる", "レシートもスクショもすぐ見つかる"]
  },
  "hans": {
   "home": ["照片整理，\n自动帮你分好", "按旅行和类型生成相簿"],
@@ -33,7 +33,7 @@
   "swipe": ["上滑删除，\n左右滑动保留", "一张一张，快速整理"],
   "similar": ["相似照片\n只留最好的一张", "帮你挑出值得保留的照片"],
   "review": ["删除之前\n再确认一次", "只删除你确认过的照片"],
-  "search": ["用照片里的文字\n找照片", "照片不会离开你的手机"]
+  "search": ["用照片里的文字\n找照片", "票据和截图，一搜就到"]
  },
  "hant": {
   "home": ["照片整理，\n自動幫你分好", "依旅行和類型建立相簿"],
@@ -42,6 +42,6 @@
   "swipe": ["上滑刪除，\n左右滑動保留", "一張一張，快速整理"],
   "similar": ["相似照片\n只留最好的一張", "幫你挑出值得保留的照片"],
   "review": ["刪除之前\n再確認一次", "只刪除你確認過的照片"],
-  "search": ["用照片裡的文字\n找照片", "照片不會離開你的手機"]
+  "search": ["用照片裡的文字\n找照片", "收據和截圖，一搜就到"]
  }
 }

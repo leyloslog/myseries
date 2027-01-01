@@ -97,7 +97,7 @@ def f(size, weight='Regular'):
 def screen(ago, text, draw, bg='white', mb=.6):
     im = Image.new('RGB', (360, 780), bg)
     g = ImageDraw.Draw(im)
-    g.text((24, 14), '9:41', font=f(15, 'SemiBold'), fill='black')
+    g.text((24, 14), '12:00', font=f(15, 'SemiBold'), fill='black')
     draw(g)
     add(im, ago, w=1080, mb=mb, shot=True, text=text)
 

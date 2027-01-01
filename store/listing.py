@@ -13,7 +13,7 @@ L['ko'] = dict(
            ('지울 사진을 찾아요', ['비슷한 사진 중에서 남길 한 장을 골라 드려요.', '흔들리거나 까맣게 나온 사진, 지난 인증번호 캡처를 모아 보여 줘요.', '용량이 큰 사진과 동영상을 큰 순서로 보여 줘요.', '한 장씩 볼 때는 위로 밀면 삭제, 옆으로 넘기면 남기기예요.']),
            ('확인하고 지워요', ['고른 사진은 목록에서 한 번 더 확인하고, 휴대폰이 띄우는 창에서 허용해야 지워져요.', '@trash']),
            ('찾고 모아 둬요', ['캡처와 문서에서 읽은 글자로 사진을 찾을 수 있어요.', '@albums']),
-           ('사진은 휴대폰 안에만', ['사진 분석은 휴대폰 안에서 해요. 사진과 찍은 곳, 읽은 글자를 밖으로 보내지 않아요.', '회원 가입과 광고가 없어요.', '분석에 쓰는 구글 ML Kit이 기기 정보와 사용 기록을 구글에 보낼 수 있어요. 자세한 내용은 개인정보 처리방침에 있어요.'])],
+           ('보기 편하게', ['두 손가락으로 벌리거나 오므려 사진과 앨범의 크기를 바꿔요.', '동영상은 누르면 바로 재생돼요.', '새로 찍은 사진만 이어서 정리하고, 새 사진이 쌓이면 알려 드려요.'])],
     trash=['지운 사진은 사진 앱의 ‘최근 삭제된 항목’에서 30일 동안 되살릴 수 있어요.', '지운 사진은 휴지통에 30일 동안 있고, 앱에서 바로 되돌릴 수 있어요.'],
     albums=['나눈 앨범을 사진 앱에도 만들 수 있어요. 사진은 원래 자리에 그대로 있어요.', '나눈 앨범을 갤러리에도 만들 수 있어요. 이때 사진 파일이 그 앨범으로 옮겨져요.'],
     outro='자동 분류는 틀릴 수 있어요. 잘못 나뉜 사진은 다른 앨범으로 옮길 수 있고, 앱이 확인 없이 사진을 지우는 일은 없어요.', new='첫 버전이에요.')
@@ -27,7 +27,7 @@ L['en'] = dict(
            ('Find what to delete', ['Get a suggestion for which of your similar photos to keep.', 'See blurry shots, dark shots, and old verification code screenshots together.', 'See large photos and videos, biggest first.', 'Go one by one: swipe up to delete, sideways to keep.']),
            ('Check, then delete', ['Review your list once more. Photos are deleted only after you allow it in your phone’s own dialog.', '@trash']),
            ('Search and collect', ['Find photos by the text in your screenshots and documents.', '@albums']),
-           ('Your photos stay on your phone', ['Photos are analyzed on your phone. Photos, their locations, and the text read from them are never sent anywhere.', 'No account and no ads.', 'Google ML Kit, used for the analysis, may send device information and usage data to Google. See the privacy policy for details.'])],
+           ('Made for browsing', ['Pinch to change the size of photos and albums.', 'Tap a video to play it right away.', 'Only new photos are sorted next time, with a reminder when they pile up.'])],
     trash=['Deleted photos can be recovered for 30 days from Recently Deleted in the Photos app.', 'Deleted photos stay in the trash for 30 days, and you can restore them right from the app.'],
     albums=['Create the sorted albums in the Photos app too. Your photos stay where they are.', 'Create the sorted albums in your gallery too. The photo files are moved into those albums.'],
     outro='Automatic sorting can make mistakes. You can move a photo to another album, and the app never deletes photos without your confirmation.', new='This is the first version.')
@@ -41,7 +41,7 @@ L['ja'] = dict(
            ('削除する写真を見つける', ['似た写真の中から、残す1枚を提案します。', 'ブレた写真、暗すぎる写真、古い認証コードのスクリーンショットをまとめて表示します。', '容量の大きい写真と動画を、大きい順に表示します。', '1枚ずつ見るときは、上にスワイプで削除、横にスワイプで残します。']),
            ('確認してから削除', ['選んだ写真は一覧でもう一度確認できます。端末が表示する画面で許可したときだけ削除されます。', '@trash']),
            ('探す、まとめる', ['スクリーンショットや書類から読み取った文字で写真を探せます。', '@albums']),
-           ('写真は端末の中だけ', ['写真の分析は端末の中で行います。写真、撮影場所、読み取った文字を外部に送ることはありません。', '会員登録も広告もありません。', '分析に使うGoogle ML Kitが、端末情報と使用状況をGoogleに送る場合があります。詳しくはプライバシーポリシーをご覧ください。'])],
+           ('見やすく、続けやすく', ['2本の指で広げたり狭めたりして、写真とアルバムのサイズを変えられます。', '動画はタップするとすぐに再生できます。', '次からは新しい写真だけを整理し、たまったらお知らせします。'])],
     trash=['削除した写真は、写真アプリの「最近削除した項目」から30日間は復元できます。', '削除した写真は30日間ゴミ箱に残り、アプリからすぐに元に戻せます。'],
     albums=['分類したアルバムを写真アプリにも作成できます。写真は元の場所に残ります。', '分類したアルバムをギャラリーにも作成できます。このとき写真ファイルはそのアルバムへ移動します。'],
     outro='自動分類は間違えることがあります。間違って分類された写真は別のアルバムに移せます。確認なしに写真を削除することはありません。', new='最初のバージョンです。')
@@ -55,7 +55,7 @@ L['hans'] = dict(
            ('找出可以删除的照片', ['从相似照片中推荐值得保留的一张。', '集中显示模糊、过暗的照片和过期的验证码截图。', '按从大到小显示占空间的照片和视频。', '逐张查看时，上滑删除，左右滑动保留。']),
            ('确认后再删除', ['选好的照片会在列表中再确认一次，只有在手机弹出的窗口中允许后才会删除。', '@trash']),
            ('查找与归集', ['可以用截图和文档中识别出的文字查找照片。', '@albums']),
-           ('照片只留在手机里', ['照片分析在手机上完成。照片、拍摄地点和识别出的文字都不会发送到外部。', '无需注册，没有广告。', '用于分析的 Google ML Kit 可能会向 Google 发送设备信息和使用数据。详情请查看隐私政策。'])],
+           ('看得更舒服', ['双指张开或捏合，即可调整照片和相簿的大小。', '点一下即可播放视频。', '之后只整理新照片，积累多了会提醒你。'])],
     trash=['删除的照片可在 30 天内从“照片”App 的“最近删除”中恢复。', '删除的照片会在回收站保留 30 天，也可以直接在 App 中恢复。'],
     albums=['也可以在“照片”App 中创建分好的相簿，照片仍保留在原处。', '也可以在相册中创建分好的相簿，照片文件会移到这些相簿中。'],
     outro='自动分类可能会出错。分错的照片可以移到其他相簿，App 绝不会未经确认就删除照片。', new='这是第一个版本。')
@@ -69,7 +69,7 @@ L['hant'] = dict(
            ('找出可以刪除的照片', ['從相似照片中推薦值得保留的一張。', '集中顯示模糊、過暗的照片和過期的驗證碼截圖。', '由大到小顯示佔空間的照片和影片。', '逐張檢視時，上滑刪除，左右滑動保留。']),
            ('確認後再刪除', ['選好的照片會在清單中再確認一次，只有在手機顯示的視窗中允許後才會刪除。', '@trash']),
            ('尋找與歸集', ['可以用截圖和文件中辨識出的文字尋找照片。', '@albums']),
-           ('照片只留在手機裡', ['照片分析在手機上完成。照片、拍攝地點和辨識出的文字都不會傳送到外部。', '無需註冊，沒有廣告。', '用於分析的 Google ML Kit 可能會向 Google 傳送裝置資訊和使用資料。詳情請參閱隱私權政策。'])],
+           ('看得更舒服', ['雙指張開或捏合，即可調整照片和相簿的大小。', '點一下即可播放影片。', '之後只整理新照片，累積多了會提醒你。'])],
     trash=['刪除的照片可在 30 天內從「照片」App 的「最近刪除」中復原。', '刪除的照片會在垃圾桶保留 30 天，也可以直接在 App 中復原。'],
     albums=['也可以在「照片」App 中建立分好的相簿，照片仍保留在原處。', '也可以在手機相簿中建立分好的相簿，照片檔案會移到這些相簿中。'],
     outro='自動分類可能會出錯。分錯的照片可以移到其他相簿，App 絕不會未經確認就刪除照片。', new='這是第一個版本。')

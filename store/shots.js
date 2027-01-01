@@ -84,7 +84,7 @@ div.f{position:absolute;top:${d.top}px;left:${(d.w - d.wide) / 2 - d.edge}px;wid
 .b i{position:absolute;right:${20 * k}px;top:${bar * .36}px;width:${20 * k}px;height:${10 * k}px;border:${1.2 * k}px solid #000;border-radius:${3 * k}px;padding:${1.3 * k}px}.b i:after{content:"";display:block;height:100%;background:#000;border-radius:${k}px}
 .b u{position:absolute;left:50%;top:${bar * .28}px;width:${13 * k}px;height:${13 * k}px;margin-left:${-6.5 * k}px;border-radius:50%;background:#000}
 img{display:block;width:100%}</style><h1>${title}</h1><p>${sub}</p>
-<div class="f">${bar ? `<div class="b"><span>9:41</span>${name === 'android' ? '<u></u>' : ''}<i></i></div>` : ''}<img src="data:image/png;base64,${shots[key]}"></div>`);
+<div class="f">${bar ? `<div class="b"><span>12:00</span>${name === 'android' ? '<u></u>' : ''}<i></i></div>` : ''}<img src="data:image/png;base64,${shots[key]}"></div>`);
     await p.evaluate(() => document.fonts.ready);
     const over = await p.evaluate(() => [...document.querySelectorAll('h1,p')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > innerWidth * .92; }).map(e => e.textContent));
     const lines = await p.evaluate(() => Math.round(document.querySelector('h1').offsetHeight / parseFloat(getComputedStyle(document.querySelector('h1')).lineHeight)));

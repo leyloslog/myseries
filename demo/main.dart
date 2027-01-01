@@ -105,7 +105,7 @@ class _Phone extends StatelessWidget {
                       left: 46,
                       top: 18,
                       child: Text(
-                        '9:41',
+                        '12:00',
                         style: TextStyle(
                           fontFamily: 'Pretendard',
                           fontSize: 17,

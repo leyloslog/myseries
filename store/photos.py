@@ -147,7 +147,7 @@ def build(lang, t):
     def shot(ago, text, draw, bg='white'):
         im = Image.new('RGB', (720, 1560), bg)
         g = ImageDraw.Draw(im)
-        g.text((48, 28), '9:41', font=font(30, True), fill='black')
+        g.text((48, 28), '12:00', font=font(30, True), fill='black')
         draw(im, g)
         add(im, ago * DAY, w=1206, mb=r.uniform(.4, 1.1), shot=True, text=text)
 
