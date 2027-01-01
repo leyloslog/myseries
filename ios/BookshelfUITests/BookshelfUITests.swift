@@ -107,12 +107,18 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(book.waitForExistence(timeout: 30))
         let moved = web.staticTexts.matching(NSPredicate(format: "label CONTAINS '옮겼습니다'")).firstMatch
         for _ in 0..<3 {
-            // 작은 화면에서는 책이 아래 메뉴에 가리므로 조금 올린다
-            if book.frame.midY > app.frame.height * 0.6 {
-                app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
-                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4)))
-                sleep(2)
+            // 책 가운데가 화면 가운데쯤 오게 맞춘다. 관성으로 더 밀리지 않게 천천히 끌고 잠깐 멈춘다
+            for _ in 0..<4 {
+                let off = book.frame.midY / app.frame.height - 0.42
+                if abs(off) < 0.08 { break }
+                let move = max(-0.3, min(0.3, off))
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5 + move / 2))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5 - move / 2)),
+                           withVelocity: .slow, thenHoldForDuration: 0.4)
+                sleep(1)
             }
+            print("label: 책 자리 \(book.frame) 화면 \(app.frame)")
+            shot("d-before")
             book.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 1.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.94)),
                        withVelocity: .slow, thenHoldForDuration: 0.6)
             if moved.waitForExistence(timeout: 8) { break }
