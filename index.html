@@ -1853,7 +1853,7 @@ if(mv){const f=await film(o,paintAt,BN,()=>me===turn);if(!f||me!==turn)return;pn
 let vid=false,busyV=false;const TIP=$('s-tip').textContent,VM=(()=>{try{if(!HTMLCanvasElement.prototype.captureStream)return'';return['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.42E028','video/mp4;codecs=avc1',...(/Chrom/.test(navigator.userAgent)?[]:['video/mp4']),'video/webm;codecs=vp9','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||''}catch{return''}})(),moves=()=>/^(sum|grid|runs)$/.test(J.t);
 const film=(o,paintAt,n,live)=>new Promise((ok,no)=>{const D=Math.min(9000,2800+n*110),W=1800,s=o.captureStream(30),m=new MediaRecorder(s,{mimeType:VM,videoBitsPerSecond:8e6}),out=[];let t0=0,done=false;const end=f=>{done=true;busyV=false;s.getTracks().forEach(t=>t.stop());f()};
 m.ondataavailable=e=>e.data.size&&out.push(e.data);m.onerror=()=>end(()=>no(m.error));m.onstop=()=>end(()=>ok(live()&&out.length?new Blob(out,{type:VM.split(';')[0]}):null));
-const step=now=>{if(done)return;if(!live()){if(m.state!=='inactive')m.stop();return}try{t0||=now;const e=now-t0-250;paintAt(Math.max(0,Math.min(1,e/D)));if(e>D+W)return m.stop()}catch(x){return end(()=>no(x))}requestAnimationFrame(step)};
+const step=now=>{if(done)return;if(!live()){if(m.state!=='inactive')m.stop();return}try{t0||=now;const e=now-t0-250;paintAt(Math.max(0,Math.min(1,e/D)));if(e>D+W){/* 느린 기기에서 마무리가 끝나지 않으면 계속 기다리게 두지 않는다 */setTimeout(()=>done||end(()=>no(new Error('slow'))),12e4);return m.stop()}}catch(x){return end(()=>no(x))}requestAnimationFrame(step)};
 busyV=true;paintAt(0);m.start(500);requestAnimationFrame(step)});
 // 녹화하다 다른 앱에 다녀오면 중간이 비므로 처음부터 다시 만든다
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&busyV&&$('share').open)draws()});

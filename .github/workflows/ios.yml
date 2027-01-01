@@ -68,6 +68,11 @@ jobs:
       - name: 앱과 위젯이 같은 폴더를 쓰는지
         if: always()
         run: find ~/Library/Developer/Xcode/DerivedData -name '*.xcent' | grep -v UITests | while read -r f; do echo "$f"; plutil -p "$f"; done
+      - name: 만든 비디오 꺼내기
+        if: always()
+        run: |
+          mkdir -p shots-video
+          find ~/Library/Developer/CoreSimulator/Devices -name '*.mp4' -path '*/tmp/*' -size +20k 2>/dev/null | head -1 | while read -r f; do cp "$f" shots-video/report.mp4; echo "MP4 $(base64 < "$f" | tr -d '\n')"; done
       - name: 화면 꺼내기
         if: always()
         run: for n in out home; do [ -d $n.xcresult ] && xcrun xcresulttool export attachments --path $n.xcresult --output-path shots-$n; done || true
@@ -78,6 +83,7 @@ jobs:
           import json, base64, subprocess, os
           import glob
           for d in glob.glob('shots-*/'):
+           if not os.path.exists(d + 'manifest.json'): continue
            for t in json.load(open(d + 'manifest.json')):
               for a in t['attachments']:
                   f = d + a['exportedFileName']
