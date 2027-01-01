@@ -1226,6 +1226,11 @@ function grades(c, u) {
   const hot = missed() ? 1 : 3;
   return `<div class="grades">${GRADES.map(([g, l]) => `<button data-a="grade" data-v="${g}" class="${g === hot ? 'hot' : ''}">${l}<small>${C.gap(S.next.v[g].d - now)}</small></button>`).join('')}</div>`;
 }
+/** 아이폰 앱의 진동. hold 길게 누름, edge 밀어서 답이 정해지는 자리, ok 정답과 목표, no 오답, near 오타, tick 스위치. 자주 누르는 단추에는 넣지 않는다. */
+const buzz = k => { if (native && native.buzz) native.buzz(k).catch(() => {}); };
+const buzzAnswer = () => buzz(S.right ? 'ok' : S.near ? 'near' : 'no');
+/** 오늘 목표를 막 채웠으면 한 번. 되돌렸다가 다시 눌러도 하루에 한 번만 */
+function buzzGoal() { const day = C.dayKey(Date.now()); if (local._goal !== day && ((days()[day] || {}).n || 0) >= goalOf()) { putLocal('_goal', day); buzz('ok'); } }
 function reveal() { S.shown = true; S.turn = true; render(); S.turn = false; voiceIt(true); }
 function grade(g) {
   const cur = S.cur, c = cards.get(cur.c), u = cur.u, old = (c.s || {})[u], ms = Math.min(6e4, Date.now() - S.t0), t = Date.now();
@@ -1237,7 +1242,7 @@ function grade(g) {
     saveCard({ ...c, s: { ...c.s, [u]: next } });
     if (next.st === 1 || next.st === 3) S.learn.push({ ...cur, d: next.d });
     snap.log = { n: 1, ms, [g > 1 ? 'ok' : 'no']: 1, ...(old ? {} : { fresh: 1 }), ...(old && old.st === 2 ? { rv: 1, rvok: g > 1 ? 1 : 0 } : {}) };
-    log(snap.log);
+    log(snap.log); buzzGoal();
   }
   S.next = null;
   S.undo.push(snap); if (S.undo.length > 50) S.undo.shift();
@@ -1256,7 +1261,7 @@ function undo() {
 /* 뒤집은 뒤 옆으로 밀기: 왼쪽은 몰라요, 오른쪽은 알아요 */
 let drag = null;
 app.addEventListener('pointerdown', e => { const f = e.target.closest('#face'); if (f && !e.target.closest('button')) drag = { x: e.clientX, y: e.clientY, f, mouse: e.pointerType === 'mouse' }; });
-app.addEventListener('pointermove', e => { if (!drag || drag.mouse || !S.shown) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > Math.abs(e.clientY - drag.y) && Math.abs(dx) > 12) { drag.on = true; drag.f.style.transform = `translateX(${dx * .6}px)`; drag.f.style.opacity = 1 - Math.min(.6, Math.abs(dx) / 400); } });
+app.addEventListener('pointermove', e => { if (!drag || drag.mouse || !S.shown) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > Math.abs(e.clientY - drag.y) && Math.abs(dx) > 12) { drag.on = true; drag.f.style.transform = `translateX(${dx * .6}px)`; drag.f.style.opacity = 1 - Math.min(.6, Math.abs(dx) / 400); } const far = !!drag.on && Math.abs(dx) > 90; if (far !== !!drag.far) { drag.far = far; buzz('edge'); } });
 const drop = e => {
   if (!drag) return;
   const dx = e.clientX - drag.x, on = drag.on, f = drag.f, still = Math.abs(dx) < 8 && Math.abs(e.clientY - drag.y) < 8;
@@ -1652,7 +1657,7 @@ const act = {
   paste: () => { if (sheet.open) sheet.close(); const set = V.d || (V.topic || '').trim(); go('paste', { text: '', d: V.d, topic: V.topic, use: set ? V.use : '', lang: set ? V.lang : '', fill: V.fill }); }, readPaste: () => { if (!(V.text || '').trim()) { V.err = T`먼저 내용을 붙여넣어 주세요.`; return render(); } toImport(C.readText(V.text), { to: V.d, fill: V.fill, lang: V.lang === 'none' ? HOME[T.ui] : V.lang, name: (V.topic || '').trim().split('\n')[0].slice(0, 24), use: V.use, topic: V.topic }); },
   pickFile: () => { if (sheet.open) sheet.close(); pickFile('', readFiles, true); }, doImport, sample: () => { toImport(C.readText(TEXTS[T.ui].sample), { name: TEXTS[T.ui].sampleName, lang: TEXTS[T.ui].sampleLang, use: 'travel', eg: 1 }); doImport(); },
   quit: () => { hush(); S = null; back(); }, show: reveal, grade: v => grade(+v), undo,
-  choose: v => { if (S.shown) return; const c = cards.get(S.cur.c); S.choice = +v; S.right = S.opts[v] === answerOf(c, S.cur.u); reveal(); },
+  choose: v => { if (S.shown) return; const c = cards.get(S.cur.c); S.choice = +v; S.right = S.opts[v] === answerOf(c, S.cur.u); buzzAnswer(); reveal(); },
   missed: () => { const list = S.miss.filter(x => cards.has(x.c)), kind = S.drill ? 'drill' : 'miss'; hush(); S = null; back(); startStudy(kind, null, list); },
   peek: (_, b) => b.classList.add('on'),
   say: () => { const c = cards.get(S.cur.c); if ((S.cur.u === 'r' || S.clue) && !S.shown || S.cur.u[0] === 'c' && !S.shown) return; if (S.cur.u[0] === 'v' && S.shown) return say(formOf(c, S.cur.u)[1], langOf(c)); sayCard(c); }, sayEx: v => { const c = cards.get(S.cur.c), e = (C.examples(c)[v] || [''])[0]; say(e, langOf(c, e)); }, nextEx: () => { S.exi++; const f = $('#face').scrollTop; render(); $('#face').scrollTop = f; },
@@ -1705,13 +1710,13 @@ addEventListener('paste', e => { const f = V.n === 'edit' && canPic() && [...(e.
 /* 단어장을 길게 누르거나 오른쪽 단추로 누르면 일시정지, 보관, 지우기가 나온다. 손을 뗄 때 생기는 누름은 버린다. */
 let press = null, pressed = false;
 const unpress = () => { if (press) clearTimeout(press.t); press = null; };
-app.addEventListener('pointerdown', e => { unpress(); const b = e.target.closest('.decks button'); if (b && !e.button) press = { x: e.clientX, y: e.clientY, t: setTimeout(() => { press = null; pressed = true; if (native && native.buzz) native.buzz().catch(() => {}); act.hold(b.dataset.v); }, 450) }; });
+app.addEventListener('pointerdown', e => { unpress(); const b = e.target.closest('.decks button'); if (b && !e.button) press = { x: e.clientX, y: e.clientY, t: setTimeout(() => { press = null; pressed = true; buzz('hold'); act.hold(b.dataset.v); }, 450) }; });
 addEventListener('pointermove', e => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) unpress(); });
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, unpress);
 app.addEventListener('contextmenu', e => { const b = e.target.closest('.decks button'); if (!b) return; e.preventDefault(); unpress(); if (!sheet.open) act.hold(b.dataset.v); });
 addEventListener('pointerdown', () => { pressed = false; }, true);
 addEventListener('click', e => { if (pressed && e.detail) { pressed = false; e.preventDefault(); e.stopPropagation(); } }, true);
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) act[b.dataset.a](b.dataset.v, b); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { if (b.getAttribute('role') === 'switch') buzz('tick'); act[b.dataset.a](b.dataset.v, b); } });
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'k-typed') return void (S.typed = t.value);
@@ -1729,7 +1734,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target;
-  if (f.dataset.f === 'type') { const c = cards.get(S.cur.c); S.typed = $('#k-typed').value.trim(); S.right = C.same(S.typed, c, S.cur.u); S.near = !S.right && C.typo(S.typed, c, S.cur.u, [...cards.values()].filter(x => x.d === c.d && x.id !== c.id)); return reveal(); }
+  if (f.dataset.f === 'type') { const c = cards.get(S.cur.c); S.typed = $('#k-typed').value.trim(); S.right = C.same(S.typed, c, S.cur.u); S.near = !S.right && C.typo(S.typed, c, S.cur.u, [...cards.values()].filter(x => x.d === c.d && x.id !== c.id)); buzzAnswer(); return reveal(); }
   if (f.dataset.f === 'deck') {
     const leaf = f.elements.name.value.trim().replace(/\s*::\s*/g, '::'), name = leaf && [f.elements.up && f.elements.up.value, leaf].filter(Boolean).join('::'), old = V.n === 'deck' && decks.get(V.id);
     if (!name) return;
