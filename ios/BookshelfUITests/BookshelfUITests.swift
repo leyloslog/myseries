@@ -107,7 +107,13 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(book.waitForExistence(timeout: 30))
         let moved = web.staticTexts.matching(NSPredicate(format: "label CONTAINS '옮겼습니다'")).firstMatch
         for _ in 0..<3 {
-            book.press(forDuration: 1.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.94)),
+            // 작은 화면에서는 책이 아래 메뉴에 가리므로 조금 올린다
+            if book.frame.midY > app.frame.height * 0.6 {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.4)))
+                sleep(2)
+            }
+            book.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).press(forDuration: 1.2, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: 0.94)),
                        withVelocity: .slow, thenHoldForDuration: 0.6)
             if moved.waitForExistence(timeout: 8) { break }
             print("label: 끌기를 놓쳐 다시 함")
