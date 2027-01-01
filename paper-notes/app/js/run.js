@@ -10,14 +10,15 @@ const Run = (() => {
   const sum = t => { const l = rows(t).filter(step), s = rows(t).flatMap(b => Steps.times(b.v)).reduce((a, x) => a + x.s, 0); return l.length ? [$t('{0}단계', l.length), s && $t('적힌 시간 {0}', span(s))].filter(Boolean).join(' · ') : ''; };
 
   /** 프로토콜에서 새 실험 기록을 만들어 바로 시작한다 */
+  let busy = false; // 두 번 눌러도 기록은 하나만 만든다
   async function start(p) {
-    const k = newItem(p.kind, { title: titleOf(p), date: today() }); Object.assign(k, { doc: 1, ml: 0, mr: 0, topics: [...p.topics || []], blanks: [{ id: uid(), after: '', w: 595, h: 842 }] }); Store.putItem(k); await App.open(k); begin(k, p, Proto.vof(p));
+    if (busy) return; busy = true; try { const k = newItem(p.kind, { title: titleOf(p), date: today() }); Object.assign(k, { doc: 1, ml: 0, mr: 0, topics: [...p.topics || []], blanks: [{ id: uid(), after: '', w: 595, h: 842 }] }); Store.putItem(k); await App.open(k); begin(k, p, Proto.vof(p)); } finally { busy = false; }
   }
   function begin(it, p, v) { if (!rows(p.f?.ps).length && !rows(p.vs?.find(x => x.v === v)?.f?.ps).length) return toast($t('방법 칸에 단계를 먼저 적어 주세요')); it.run = { p: p.id, v, at: Date.now(), n: 1, x: 0, m: [], s: {} }; it.pr = [...(it.pr || []).filter(x => x.i !== p.id), { i: p.id, v }]; if (it.st === TYPES[it.kind].st[0]) it.st = TYPES[it.kind].st[1]; save(it); open(it); }
   const save = it => { Store.putItem(it); Doc.sync(); watch(); };
 
   // 창이 닫혀 있어도 시간이 끝나면 화면에 알린다. 소리는 내지 않는다
-  const going = () => Store.live().filter(i => i.run).flatMap(i => Object.entries(i.run.s).flatMap(([k, s]) => Object.entries(s.e || {}).map(([n, e]) => ({ i, k, n, e })))).filter(x => x.e > 0);
+  const going = () => Store.live().filter(i => i.run?.s).flatMap(i => Object.entries(i.run.s).flatMap(([k, s]) => Object.entries(s.e || {}).map(([n, e]) => ({ i, k, n, e })))).filter(x => x.e > 0);
   function watch() { clearInterval(tick); if (going().length || win) tick = setInterval(beat, 500); }
   function beat() {
     const now = Date.now(); for (const x of going()) if (x.e <= now) { x.i.run.s[x.k].e[x.n] = -1; Store.putItem(x.i); const b = rows(text(x.i, 'ps'))[x.k]; toast($t('시간이 끝났습니다: {0}', (b?.v || titleOf(x.i)).slice(0, 40)), win?.it === x.i ? undefined : [$t('열기'), async () => { if (V.it !== x.i) await App.open(x.i); open(x.i); }]); if (win?.it === x.i) win.draw(); }
@@ -25,7 +26,7 @@ const Run = (() => {
   }
 
   function open(it) {
-    const p = of(it), r = it.run; if (!p) return toast($t('프로토콜을 찾지 못했습니다')); const S = rows(text(it, 'ps')), M = rows(text(it, 'pm')), C = rows(text(it, 'pc')), box = h('div', { class: 'run' }), st = i => r.s[i] ||= {}; let memo = -1;
+    const p = of(it), r = it.run; if (!p) return toast($t('프로토콜을 찾지 못했습니다')); if (win?.isConnected) { if (win.it === it) return; win.done(); } const S = rows(text(it, 'ps')), M = rows(text(it, 'pm')), C = rows(text(it, 'pc')), box = h('div', { class: 'run' }), st = i => r.s[i] ||= {}; let memo = -1;
     const total = S.filter(step).length, times = () => r.n * (r.x ? 1.1 : 1), tickBox = (on, label, f) => h('button', { type: 'button', class: 'ck', role: 'checkbox', 'aria-checked': !!on, 'aria-label': label, onclick: f });
     const timer = (i, t, n) => { const e = r.s[i]?.e?.[n]; return e > 0 ? h('button', { type: 'button', class: 'rtm go', 'aria-label': $t('{0} 멈추기', t.t), onclick: () => { delete st(i).e[n]; save(it); draw(); } }, icon('timer'), h('b', { data: { end: e } }, clock(e - Date.now()))) : h('button', { type: 'button', class: 'rtm' + (e === -1 ? ' end' : ''), 'aria-label': $t('{0} 재기', t.t), onclick: () => { (st(i).e ||= {})[n] = Date.now() + t.s * 1000; save(it); draw(); } }, icon(e === -1 ? 'check2' : 'timer'), t.t); };
     function draw() {
@@ -44,7 +45,7 @@ const Run = (() => {
   }
   /** 마치면 늘린 재료와 다르게 한 점, 걸린 시간을 실험 기록에 적는다. 방법 전체는 연결된 프로토콜이 보여 준다 */
   async function finish(it, d) {
-    const r = it.run, S = rows(text(it, 'ps')), left = S.filter((b, i) => step(b) && !r.s[i]?.d).length; if (left && !await ask($t('아직 {0}단계가 남았습니다', left), $t('여기까지만 기록에 넣고 마칠까요?'), $t('마치기'))) return;
+    const r = it.run; if (!r) return d.done(); const S = rows(text(it, 'ps')), left = S.filter((b, i) => step(b) && !r.s[i]?.d).length; if (left && !await ask($t('아직 {0}단계가 남았습니다', left), $t('여기까지만 기록에 넣고 마칠까요?'), $t('마치기'))) return; if (it.run !== r) return;
     const F = TYPES[it.kind].f, m = Proto.into(it.kind), put = (k, t) => { k ||= F[0]?.[0]; if (k && t) (it.f ||= {})[k] = [it.f[k], t].filter(Boolean).join('\n'); }, k = r.n * (r.x ? 1.1 : 1), now = Date.now(), last = Math.max(0, ...Object.values(r.s).map(s => s.d || 0)) || now; let no = 0;
     if (k !== 1) put(m.pm, [$t('시료 {0}개 기준', r.n) + (r.x ? $t(', 여유 10%') : ''), ...rows(text(it, 'pm')).map((b, i) => Blocks.isH(b.t) ? b.v : `- [${r.m.includes(i) ? 'x' : ' '}] ` + Steps.scale(b.v, k))].join('\n'));
     const mins = Math.max(1, Math.round((last - r.at) / 6e4)), diff = S.flatMap((b, i) => { if (!step(b)) return []; no++; return r.s[i]?.w ? [`- ${$t('{0}단계', no)}: ${r.s[i].w}`] : []; });

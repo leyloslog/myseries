@@ -99,7 +99,7 @@ const Store = (() => {
   // ── 자료
   // 기출의 정답은 여러 기기에서 열어 두어도 지워지지 않게 한다. 열어 둔 것(l)은 새 정답을 이어받고, 정답이 통째로 빠진 것(r)이 오면 가진 것을 돌려준다
   function answers(l, r) { if (l?.kind !== 'exam' || r.kind !== 'exam') return false; const n = o => Object.keys(o || {}).length; if (n(r.key)) { l.key = structuredClone(r.key); return false; } if (!n(l.key)) return false; r.key = structuredClone(l.key); r.u = (r.u || 0) + 1; return true; }
-  function putItem(it) { it.u = Math.max(Date.now(), (it.u || 0) + 1); items.set(it.id, it); L.set('items', it.id, it).catch(() => { state.error = $t('이 기기에 저장하지 못했습니다.'); }); push(it.id); emit(); }
+  function putItem(it) { if (!items.has(it.id) && typeof Tour !== 'undefined') Tour.own(it); it.u = Math.max(Date.now(), (it.u || 0) + 1); items.set(it.id, it); L.set('items', it.id, it).catch(() => { state.error = $t('이 기기에 저장하지 못했습니다.'); }); push(it.id); emit(); }
   async function removeItem(id) {
     const it = items.get(id); if (!it) return;
     if (it.asset && assets) await assets.delete(it.asset).catch(() => {});

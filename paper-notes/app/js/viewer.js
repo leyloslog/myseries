@@ -787,20 +787,22 @@ const VM = new Map(); // 메모 요소
   V.canPick = () => !!V.it?.hasPdf && hasWords();
   /** 고른 문장을 비교표의 어느 칸에 넣을지 고른다 */
   const toTable = (p, x, cx, cy) => V.it.kind === 'paper' && act($t('비교표에 넣기'), () => pop(cx, cy, h('p', { class: 'trout' }, h('b', {}, $t('어느 칸에 넣을까요?'))), h('div', { class: 'acts' }, Papers.fields().map(([k, n]) => act(n, () => Papers.put(V.it, k, x, p.key))))));
+  // 밑줄은 볼펜의 빨강, 파랑, 초록
+  const ULINES = [[PENS[1], $t('빨간색')], [PENS[2], $t('파란색')], [PENS[3], $t('초록색')]], uline = (c, n, on, f) => h('button', { type: 'button', class: 'uln', 'aria-label': n, 'aria-pressed': on, style: '--c:' + c, onclick: () => { hidePop(); f(); } }, $t('가'));
   function textPop(p, s, cx, cy, mark, w) {
     w ||= hasWords() && Words.at(p, s.r[0][0] + s.r[0][2] / 2, s.r[0][1] + s.r[0][3] / 2); if (w && w.x !== s.x) w = null; const know = hasWords() && Words.can(s.x) && Words.have(s.x), k = know || w;
-    pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, $t('{0}번', k.n))), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('형광 칠하기'), style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
-      actsOf(p, s, cx, cy, { mark, word: w ? [act($t('단어 보기'), () => Words.show()), act($t('또 모름'), () => Words.again(w.id)), act($t('단어 빼기'), () => Words.drop(w.id))] : null, line: true }));
+    pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, $t('{0}번', k.n))), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('형광 칠하기'), style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } })), h('i', { class: 'ulg' }), ULINES.map(([c, n]) => uline(c, $t('{0} 밑줄 긋기', n), false, () => V.add(p, { t: 'm', k: 'u', c, r: s.r, x: s.x })))),
+      actsOf(p, s, cx, cy, { mark, word: w ? [act($t('단어 보기'), () => Words.show()), act($t('또 모름'), () => Words.again(w.id)), act($t('단어 빼기'), () => Words.drop(w.id))] : null }));
   }
-  /** 고른 글에 할 일. 차례는 어디서나 같다: 복사, 밑줄, 메모, 단어, 비교표, 연결, 목차, 번역, 사전 */
-  function actsOf(p, s, cx, cy, { mark, word, line, del }) {
-    const z = s.r.at(-1); return h('div', { class: 'acts' }, act($t('복사'), () => copyText(s.x)), line && act($t('밑줄'), () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act($t('메모'), () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
+  /** 고른 글에 할 일. 차례는 어디서나 같다: 복사, 메모, 단어, 비교표, 연결, 목차, 번역, 사전 */
+  function actsOf(p, s, cx, cy, { mark, word, del }) {
+    const z = s.r.at(-1); return h('div', { class: 'acts' }, act($t('복사'), () => copyText(s.x)), act($t('메모'), () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
       word || hasWords() && Words.can(s.x) && act($t('단어 담기'), () => Words.add(p, s)), toTable(p, s.x, cx, cy), act($t('연결'), () => startLink(p, z[0] + z[2] + 2, z[1], s.x.slice(0, 20))), act($t('목차'), () => Toc.text(p, s)),
       Trans.on() && act($t('번역'), () => Trans.pop(p, s, cx, cy)), hasWords() && Words.can(s.x) && Words.dict(s.x), h('a', { href: Trans.google(s.x), target: '_blank', rel: 'noopener' }, $t('구글 번역')), mark && h('button', { type: 'button', onclick: mark }, $t('표시 고치기')), del);
   }
   V.pop = pop; V.mid = mid;
   function markPop(p, o, cx, cy) {
-    pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('색 바꾸기'), style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : null,
+    pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('색 바꾸기'), style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : o.t === 'm' && o.k === 'u' ? h('div', { class: 'sw' }, ULINES.map(([c, n]) => uline(c, $t('{0} 밑줄로', n), c === o.c, () => V.edit(p, o, { c })))) : null,
       actsOf(p, o, cx, cy, { del: act($t('지우기'), () => V.remove(p, o)) }));
   }
 

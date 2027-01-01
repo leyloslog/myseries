@@ -1,9 +1,9 @@
 'use strict';
-// 프로토콜: 실험노트와 함께 쓰는, 되풀이해서 쓰는 방법. 실험노트와 같은 카테고리의 자료이고 pt: 1이 붙는다.
+// 프로토콜: 자주 하는 실험의 방법. 실험 기록과 같은 카테고리의 자료이고 pt: 1이 붙는다.
 // 지금 버전은 ver, 지난 버전의 글은 vs: [{ v, d 날짜, f }]에 남는다. 실험 기록에는 어느 버전으로 했는지를 pr: [{ i, v }]로 적는다.
 const Proto = (() => {
   const is = i => isPt(i), all = k => Store.live().filter(i => i.kind === k && is(i)).sort((a, b) => titleOf(a).localeCompare(titleOf(b), LOC)), KEYS = PROTO_F.map(x => x[0]), vof = i => i.ver || 'v1';
-  // 실험노트의 어느 칸이 재료이고 어느 칸이 방법인지 이름으로 찾는다
+  // 실험 기록의 어느 칸이 재료이고 어느 칸이 방법인지 이름으로 찾는다
   const into = k => { const f = TYPES[k].f, g = r => f.find(x => r.test(canon(x[1])))?.[0]; return { pm: g(/재료|시약|준비|material|reagent|prepar|材料|試薬|準備|试剂|准备|試劑/i), ps: g(/방법|과정|순서|계획|method|procedure|step|protocol|plan|方法|手順|過程|过程|步骤|步驟|计划|計畫/i) }; };
   const texts = (i, v) => (!v || v === vof(i) ? i.f : i.vs?.find(x => x.v === v)?.f) || i.f || {}, untick = s => String(s || '').replace(/^( *- \[)[xX]\]/gm, '$1 ]');
   /** 새 프로토콜. from이 있으면 그 기록의 재료와 방법을 가져온다 */
@@ -39,7 +39,7 @@ const Proto = (() => {
   function beside(it, k) {
     const l = used(it), ks = l.length ? parts(it, k) : [], cards = ks.length ? l.map(({ x, p }) => { const f = texts(p, x.v), a = ks.filter(q => f[q]); return a.length > 0 && h('div', { class: 'pside' }, h('button', { type: 'button', class: 'pt', onclick: () => App.open(p) }, titleOf(p), h('small', {}, x.v)), a.map(q => [a.length > 1 && q !== a[0] && h('h4', {}, PROTO_F.find(y => y[0] === q)[1]), Blocks.view(f[q].replace(/^( *)- \[[ xX]?\] /gm, '$1- '))])); }).filter(Boolean) : []; return cards.length ? h('div', { class: 'psides' }, cards) : null;
   }
-  /** 홈의 실험노트: 기록 위에 프로토콜을 작은 카드로 함께 보여 준다 */
+  /** 홈의 실험: 기록 위에 프로토콜을 작은 카드로 함께 보여 준다 */
   const strip = (sp, topic, more) => h('section', { class: 'pstrip' }, h('h2', { class: 'gh' }, $t('프로토콜'), h('small', {}, all(sp).length || '')), h('div', { class: 'pcards' }, all(sp).filter(p => !topic || p.topics?.includes(topic)).map(p => h('article', { data: { pt: p.id } }, h('button', { type: 'button', class: 'pcard', onclick: () => App.open(p) }, h('b', {}, titleOf(p)), h('small', {}, [vof(p), Blocks.plain(p.f?.ps || p.f?.pm).slice(0, 40)].filter(Boolean).join(' · '))), ibtn($t('{0} 더 보기', titleOf(p)), 'more', e => more(e.currentTarget, p), 'tiny'))), h('button', { type: 'button', class: 'chip plus', onclick: () => App.open(make(sp)) }, icon('plus'), $t('새 프로토콜'))));
   /** 정리 페이지와 정리 칸의 한 줄: 프로토콜이면 버전, 실험 기록이면 쓴 프로토콜 */
   function row(it, after) {

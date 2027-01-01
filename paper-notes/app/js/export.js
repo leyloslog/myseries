@@ -140,7 +140,7 @@ const Exp = (() => {
   /** only가 있으면 그 노트만 담는다. 함께 쓰는 단어, 묶음, 카테고리도 들어간다 */
   async function backup(full, only) {
     const ids = only && new Set(only.map(i => i.id)), mine = i => !ids || ids.has(i.id) || i.kind === 'word' && ids.has(i.i) || i.kind === 'cat' && only.some(o => o.kind === i.id);
-    const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del && mine(i)), ann: {} }; for (const i of o.items) if (!Store.SIDE.includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
+    const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del && mine(i)), ann: {} }; for (const i of o.items) if (i.kind === 'song' || !Store.SIDE.includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
     const name = only ? safe(titleOf(only[0])) : $t('{0} 백업 {1}', APPNAME, today()), text = JSON.stringify(o); if (!full) return Zip.pack([['backup.json', new Blob([text])]]).then(b => save(name + EXT, b)).catch(e => { if (e?.code === 'zip') toast(e.message); });
     const list = o.items.filter(i => i.hasPdf), files = [['backup.json', new Blob([text])]]; let miss = 0;
     for (const [n, i] of list.entries()) { toast($t('PDF를 모으는 중 ({0}/{1})', n + 1, list.length)); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }

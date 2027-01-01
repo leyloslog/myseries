@@ -35,6 +35,7 @@ const ICONS = {
   pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', marker: 'M9 14l-3 3v2h5l1.500-1.500M9 14l3.500 3.500L20 10l-3.500-3.500zM4 21h16',
   eraser: 'M8 19h12M4.500 14.500l9-9 6 6-7.500 7.500H8.500z M9 10l6 6', lasso: 'M12 5c5 0 8 2.200 8 5s-3 5-8 5-8-2.200-8-5 3-5 8-5zM8 14.500c-2 1-2 4 .5 4s2 2 0 2.500',
   text: 'M5 7V5h14v2M12 5v14M9 19h6', note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8 8h8M8 12h5', link: 'M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1',
+  width: 'M4 5.500h16M4 10.500h16v2H4zM4 17h16v3.500H4z', recall: 'M4 4.500h7v15H4zM13 4.500h7v15h-7zM6 8.500h3M6 11.500h3M6 14.500h2',
   fold: 'M4 12h16M8.500 4.500L12 8l3.500-3.500M8.500 19.500L12 16l3.500 3.500', undo: 'M8.500 5l-4.500 4.500L8.500 14M4.500 9.500H15a5 5 0 010 10h-5', redo: 'M15.500 5l4.500 4.500L15.500 14M19.500 9.500H9a5 5 0 000 10h5',
   panel: 'M4 5h16v14H4zM14 5v14', more: 'M5.500 11.500a.5.5 0 100 1 .5.5 0 000-1zM12 11.500a.5.5 0 100 1 .5.5 0 000-1zM18.500 11.500a.5.5 0 100 1 .5.5 0 000-1z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l4 4',
   left: 'M9 4h11v16H9zM9 4H4v16h5M4 9h5M4 13h5', right: 'M15 4H4v16h11zM15 4h5v16h-5M15 9h5M15 13h5', finger: 'M9 12V5a1.500 1.500 0 013 0v6l5 1.500c1.500.5 2 1.500 1.700 3L18 20H10l-4-5c-1-1.500.5-2.500 1.500-1.700z',
@@ -110,7 +111,7 @@ function popover(at, kids, role) {
   return popEl;
 }
 addEventListener('pointerdown', e => {
-  if (!popEl || popEl.contains(e.target) || subEl?.contains(e.target) || isAt(e.target) || popAt.tagName === 'SELECT' && over(popAt, e)) return;
+  if (!popEl || popEl.contains(e.target) || subEl?.contains(e.target) || isAt(e.target) || e.target.closest?.('.tcard') || popAt.tagName === 'SELECT' && over(popAt, e)) return;
   e.shut = true; closeMenu(); if (e.target.closest?.('#sc')) e.stopPropagation(); // 창을 닫으려고 누른 자리에 점이 찍히지 않게
 }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { closeMenu(); e.stopPropagation(); } }, true);

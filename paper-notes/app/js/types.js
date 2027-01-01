@@ -50,7 +50,7 @@ const MEMO = { s: 6.5, m: 8, l: 10 }, memoPt = () => MEMO[Store.settings().memo]
 const spaceOf = k => Object.keys(BASE_S).find(s => s !== 'all' && BASE_S[s].kinds.includes(k)) || (SPACES[k] ? k : 'study');
 function setKind(it, k) { it.kind = k; if (!TYPES[k].st.includes(it.st)) it.st = TYPES[k].st[0]; it.turn = TYPES[k].turn || 0; if (k === 'exam') it.ex ||= { c: 5 }; Store.putItem(it); }
 // 정리 칸: 지금 종류의 칸에, 다른 종류일 때 적어 둔 글이 있으면 뒤에 붙인다
-// 실험노트에는 되풀이해서 쓰는 방법(프로토콜)을 함께 둔다. 같은 카테고리의 자료이고 pt가 붙는다. proto.js 참고
+// 실험에는 자주 쓰는 방법(프로토콜)을 함께 둔다. 같은 카테고리의 자료이고 pt가 붙는다. proto.js 참고
 const PROTO_F = [['pm', $t('재료·시약'), '', 'todo'], ['ps', $t('방법'), '', 'num'], ['pc', $t('주의할 점'), '', 'li'], ['pv', $t('이번 버전에서 바뀐 점'), '']];
 const labOf = k => { const c = catOf(k); return !!c && (/실험|연구|experiment|research|\blab\b|実験|研究|实验|實驗/i.test([c.name, ...(c.f || []).map(x => x[1])].map(canon).join()) || c.ic === 'flask'); }, isPt = i => !!i?.pt && labOf(i.kind);
 const fieldName = k => [...Object.values(BASE_T).flatMap(t => t.f), ...PROTO_F, ...CASE_F].find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || { flow: $t('흐름'), wtd: $t('오늘 할 일') }[k] || $t('메모');

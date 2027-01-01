@@ -25,7 +25,7 @@ const Media = (() => {
     let u; for (let d = c, k = 1; ; k *= .8) { u = d.toDataURL('image/jpeg', .85); if (u.length <= PART * MAX) break; d = shrink(c, c.width, c.height, Math.max(c.width, c.height) * k * .8); }
     const id = uid(), n = Math.ceil(u.length / PART); for (let i = n - 1; i >= 0; i--) put('im~' + id + (i ? '~' + i : ''), { u: Date.now(), v: u.slice(i * PART, (i + 1) * PART), ...(i ? {} : { n }) }); return id;
   }
-  function src(id) { const d = id && V.ann?.docs.get('im~' + id); if (!d) return ''; let u = d.v; for (let i = 1; i < (d.n || 1); i++) { const q = V.ann.docs.get(`im~${id}~${i}`); if (!q) return ''; u += q.v; } return u; }
+  function src(id, docs = V.ann?.docs) { const d = id && docs?.get('im~' + id); if (!d) return ''; let u = d.v; for (let i = 1; i < (d.n || 1); i++) { const q = docs.get(`im~${id}~${i}`); if (!q) return ''; u += q.v; } return u; }
   const load = u => u ? new Promise(ok => { const m = new Image(); m.onload = () => ok(m); m.onerror = () => ok(null); m.src = u; }) : null;
   // 동영상의 첫 장면. 못 읽어도 넣을 수는 있다
   async function first(blob) {

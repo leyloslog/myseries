@@ -11,7 +11,7 @@ const Pro = (() => {
   function set(v) { if (!shop || own === !!v) return; own = !!v; if (sheet) { const { m, go } = sheet; if (own) { m.done(); toast($t('이제 제한 없이 쓸 수 있습니다')); go?.(); } else sheet.draw(); } }
   window.__shop = set;
   const ready = (async () => { if (shop) own = true, set((await shop('state').catch(() => { sells = false; return null; }))?.own ?? true); })(); // 답을 듣기 전에는 막지 않는다
-  const full = () => own, ok = (k, n) => own || n < FREE[k];
+  const full = () => own, practice = k => k === 'conti' ? Tour.on : k === 'wrong' && V.it?.sample === 2, ok = (k, n) => own || n < FREE[k] || practice(k); // 사용법을 따라 하는 동안에는 무료로도 해 볼 수 있다
 
   /** 구매 창. k: 무엇에서 막혔는지, go: 사고 나서 이어서 할 일 */
   function open(k, go) {

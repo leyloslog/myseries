@@ -1,5 +1,5 @@
 'use strict';
-// 직접 만든 카테고리(임상노트, 실험노트…)의 통계. 골라 넣은 정보로 세고, 막대를 누르면 그 기록만 모아 본다
+// 직접 만든 카테고리(임상, 실험…)의 통계. 골라 넣은 정보로 세고, 막대를 누르면 그 기록만 모아 본다
 const Stat = (() => {
   const PER = { all: '', year: $t('올해'), m3: $t('최근 3달'), month: $t('이번 달') }, ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   const ym = i => (i.bib?.date || ymd(new Date(i.at))).slice(0, 7), month = ym, say = (k, v) => k === 'month' ? dayName(v + '-01', MONTH) : k === 'st' ? $t(v) : v; // 날짜를 적지 않은 기록은 만든 날로 센다
