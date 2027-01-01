@@ -75,7 +75,7 @@ div.f{position:absolute;top:${d.top}px;left:${(d.w - d.wide) / 2 - d.edge}px;wid
 .f span{position:absolute;left:${(pad ? 20 : 52) * k}px;top:${y * k}px;font-size:${f * k}px;line-height:1;font-weight:700}
 .f i{position:absolute;right:${(pad ? 20 : 44) * k}px;top:${(y + f * .12) * k}px;width:${f * 1.5 * k}px;height:${f * .75 * k}px;border:${1.2 * k}px solid #000;border-radius:${3.5 * k}px;padding:${1.4 * k}px}.f i:after{content:"";display:block;height:100%;background:#000;border-radius:${1.5 * k}px}
 .f u{position:absolute;left:50%;top:${11 * k}px;width:${124 * k}px;height:${36 * k}px;margin-left:${-62 * k}px;border-radius:${18 * k}px;background:#000}
-img{display:block;width:100%}</style><h1>${title}</h1><p>${sub}</p><div class="f"><img src="data:image/png;base64,${shots[key]}"><span>9:41</span>${pad ? '' : '<u></u>'}<i></i></div>`);
+img{display:block;width:100%}</style><h1>${title}</h1><p>${sub}</p><div class="f"><img src="data:image/png;base64,${shots[key]}"><span>12:00</span>${pad ? '' : '<u></u>'}<i></i></div>`);
     await p.evaluate(() => Promise.all([document.fonts.ready, document.images[0].decode()]));
     const over = await p.evaluate(() => [...document.querySelectorAll('h1,p')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > innerWidth * .92; }).map(e => e.textContent));
     const lines = await p.evaluate(() => Math.round(document.querySelector('h1').offsetHeight / parseFloat(getComputedStyle(document.querySelector('h1')).lineHeight)));

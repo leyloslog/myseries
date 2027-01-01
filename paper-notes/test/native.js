@@ -46,7 +46,7 @@ class Phone { // App.swift의 NoteStore와 같은 규칙
   const until = async (p, f, a) => { for (let k = 0; ; k++) { const r = await p.evaluate(f, a); if (r) return r; if (k >= 60 && OUT) await p.screenshot({ path: OUT + 'fail.png' }); assert(k < 60, '기다리다 끝남: ' + f + (await p.evaluate(() => ' 화면: ' + $('#toast').textContent + ' | ' + (V.it?.id || '서재') + ' | ' + $('#vload').textContent + ' | 메모 ' + V.all?.('n').length))); await p.waitForTimeout(80); } }, shot = async (p, k) => { if (OUT) { await p.waitForTimeout(300); await p.screenshot({ path: OUT + 'app-' + k + '.png' }); } };
   let p = await launch(), pdf;
 
-  await step('첫 화면: 앱에 담긴 글꼴, 인터넷 없이 열린다', async () => { assert(await p.evaluate(async () => (await document.fonts.load('600 16px "Pretendard Variable"', '가')).length > 0)); assert.deepEqual(out, []); assert.match(await p.textContent('#sync'), /이 기기에만 저장됨/); await shot(p, 'home'); });
+  await step('첫 화면: 앱에 담긴 글꼴, 인터넷 없이 열린다', async () => { assert(await p.evaluate(async () => (await document.fonts.load('600 16px "Pretendard Variable"', '가')).length > 0)); assert.deepEqual(out, []); assert.match(await p.textContent('#sync'), /이 기기에 저장됨/); await shot(p, 'home'); });
   await step('이름: 휴대폰 언어를 따르고, 다섯 언어가 아니면 영어다. 아이폰의 홈 화면 이름과 같다', async () => {
     const X = JSON.parse(fs.readFileSync(path.join(__dirname, '../native/ios/InfoPlist.xcstrings'))).strings.CFBundleDisplayName.localizations, was = phone;
     assert.deepEqual(await p.evaluate(() => [['ko-KR'], ['en-GB'], ['ja'], ['zh-CN'], ['zh-Hant-HK'], ['zh-TW'], ['fr', 'de'], ['fr', 'ja'], []].map(l => NAMES[langFor(l)])), ['나의 노트', 'My Notes', 'マイノート', '我的笔记', '我的筆記', '我的筆記', 'My Notes', 'マイノート', 'My Notes']);

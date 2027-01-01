@@ -21,8 +21,8 @@ L['ko'] = dict(
            ('실험노트', ['되풀이하는 방법은 프로토콜로 적어 두고, 실험하면서 옆에 띄워 봐요.', '실험을 시작하면 단계마다 체크하고, 시간을 재고, 시료 수에 맞춰 양을 계산해요.', '어느 버전의 프로토콜로 했는지 기록에 남아요.']),
            ('쓰기', ['@pen', '글, 체크리스트, 사진, 동영상을 함께 넣어요.', '중요한 부분만 남기고 사이를 접어서 봐요.']),
            ('이런 것도 있어요', ['기출문제를 답안지와 타이머를 띄워 놓고 풀고, 동그라미와 빗금으로 채점해요.', '틀린 문제를 두르면 오답노트에 담기고, 출처와 가려 둔 정답을 바로 볼 수 있어요.', '외울 곳에 테이프를 붙였다 떼고, 빈 쪽에 떠올려 쓴 뒤 원본과 비교해요.', '@widget']),
-           ('내 기기 안에', ['회원 가입도 광고도 없고, 노트는 기기에 저장돼요.', '@cloud', '자료까지 담은 백업 파일로 저장해 둘 수 있어요.', '한국어, 영어, 일본어, 중국어로 쓸 수 있어요. 설정에서 언어를 바꿀 수 있어요.', '@pro'])],
-    pen=['Apple Pencil이나 손가락으로 쓰고, 형광펜과 올가미를 써요.', '펜이나 손가락으로 쓰고, 형광펜과 올가미를 써요.'], cloud=['앱을 나갈 때 내 iCloud에 저절로 백업하고, 새 기기에서 되살릴 수 있어요.', ''], pro=['무료로 쓸 수 있어요. 평생 이용권을 한 번 사면 논문 비교, 새 카테고리, 홈 화면 카테고리, 콘티, 기출 채점의 수 제한이 없어지고 오답노트를 쓸 수 있어요.', ''], widget=['캘린더, 최근 노트, 바로 쓰기를 홈 화면 위젯으로 봐요.', ''],
+           ('백업과 내보내기', ['@cloud', 'PDF와 동영상까지 담은 백업 파일을 만들 수 있어요.', '현재 페이지, 전체 페이지, 정리 페이지를 골라 PDF나 JPG로 내보내요.', '한국어, 영어, 일본어, 중국어로 쓸 수 있어요. 설정에서 언어를 바꿀 수 있어요.', '@pro'])],
+    pen=['Apple Pencil이나 손가락으로 쓰고, 형광펜과 올가미를 써요.', '펜이나 손가락으로 쓰고, 형광펜과 올가미를 써요.'], cloud=['앱을 나갈 때 내 iCloud에 저절로 백업하고, 새 기기에서 되살릴 수 있어요.', ''], pro=['앱 내 구입: 평생 이용권을 사면 논문 비교, 새 카테고리, 홈 화면 카테고리, 콘티, 기출 채점을 수 제한 없이 쓰고 오답노트도 쓸 수 있어요.', ''], widget=['캘린더, 최근 노트, 바로 쓰기를 홈 화면 위젯으로 봐요.', ''],
     outro='PubMed 검색, 유튜브 영상 보기, 바깥 링크 열기에는 인터넷이 필요해요.', new='첫 버전이에요.')
 L['en'] = dict(
     app='My Notes', name='My Notes - Study & Research', subtitle='Papers, clinical, labs & music',
@@ -37,8 +37,8 @@ L['en'] = dict(
            ('Lab notes', ['Save methods you repeat as protocols and keep them open beside your experiment.', 'Run a protocol step by step with checkmarks, timers and amounts scaled to your samples.', 'Your record shows which version of the protocol you used.']),
            ('Writing', ['@pen', 'Add text, checklists, photos and videos.', 'Fold away the parts you don’t need and keep what matters in view.']),
            ('Also included', ['Solve past exams with an answer sheet and timer on screen, then grade with circles and slashes.', 'Circle a wrong question to add it to your mistakes notebook, with its source and a hidden answer.', 'Cover what you want to memorize with tape, or write from memory on a blank page and compare.', '@widget']),
-           ('Stays on your device', ['No account and no ads. Your notes are stored on your device.', '@cloud', 'Save a backup file that includes your documents.', 'Available in English, Korean, Japanese and Chinese. Change the language in Settings.', '@pro'])],
-    pen=['Write with Apple Pencil or your finger, with a highlighter and lasso.', 'Write with a stylus or your finger, with a highlighter and lasso.'], cloud=['Backs up to your own iCloud when you leave the app, so you can restore on a new device.', ''], pro=['Free to use. A one-time purchase of lifetime access removes the limits on compared papers, new categories, categories on Home, setlists and graded exams, and adds the mistakes notebook.', ''], widget=['Add widgets for your calendar, recent notes and quick start.', ''],
+           ('Backup and export', ['@cloud', 'Save a backup file that includes your PDFs and videos.', 'Export the current page, all pages or the summary page as PDF or JPG.', 'Available in English, Korean, Japanese and Chinese. Change the language in Settings.', '@pro'])],
+    pen=['Write with Apple Pencil or your finger, with a highlighter and lasso.', 'Write with a stylus or your finger, with a highlighter and lasso.'], cloud=['Backs up to your own iCloud when you leave the app, so you can restore on a new device.', ''], pro=['In-app purchase: lifetime access removes the limits on compared papers, new categories, categories on Home, setlists and graded exams, and adds the mistakes notebook.', ''], widget=['Add widgets for your calendar, recent notes and quick start.', ''],
     outro='Searching PubMed, watching YouTube videos and opening links need an internet connection.', new='This is the first version.')
 L['ja'] = dict(
     app='マイノート', name='マイノート - 勉強と研究', subtitle='論文、臨床ノート、楽譜、議事録、実験ノート',
@@ -53,8 +53,8 @@ L['ja'] = dict(
            ('実験ノート', ['繰り返す方法はプロトコルとして保存し、実験中に横に開いておけます。', '実験を始めると、手順ごとにチェックし、時間を計り、試料数に合わせて量を計算します。', 'どの版のプロトコルを使ったかが記録に残ります。']),
            ('書く', ['@pen', 'テキスト、チェックリスト、写真、動画も入れられます。', '大事な部分だけを残して、間を折りたためます。']),
            ('こんな機能も', ['過去問を、解答用紙とタイマーを開いたまま解いて、丸と斜線で採点できます。', '間違えた問題を囲むと間違いノートに入り、出典と隠した正答をすぐに見られます。', '覚えたい所をテープで隠したり、白紙に思い出して書いて原本と比べたりできます。', '@widget']),
-           ('端末の中に保存', ['会員登録も広告もありません。ノートは端末に保存されます。', '@cloud', '資料も含めたバックアップファイルを保存できます。', '日本語、英語、韓国語、中国語に対応。言語は設定で変えられます。', '@pro'])],
-    pen=['Apple Pencilや指で書き、蛍光ペンと投げなわも使えます。', 'ペンや指で書き、蛍光ペンと投げなわも使えます。'], cloud=['アプリを離れるとご自身のiCloudに自動でバックアップし、新しい端末で復元できます。', ''], pro=['無料で使えます。買い切り版を一度購入すると、論文の比較、新しいカテゴリ、ホームのカテゴリ、セットリスト、過去問の採点の数の制限がなくなり、間違いノートも使えます。', ''], widget=['カレンダー、最近のノート、すぐに書くをホーム画面のウィジェットに置けます。', ''],
+           ('バックアップと書き出し', ['@cloud', 'PDFや動画も含めたバックアップファイルを作れます。', '今のページ、すべてのページ、整理ページを選んで、PDFかJPGで書き出せます。', '日本語、英語、韓国語、中国語に対応。言語は設定で変えられます。', '@pro'])],
+    pen=['Apple Pencilや指で書き、蛍光ペンと投げなわも使えます。', 'ペンや指で書き、蛍光ペンと投げなわも使えます。'], cloud=['アプリを離れるとご自身のiCloudに自動でバックアップし、新しい端末で復元できます。', ''], pro=['App内課金：買い切り版を購入すると、論文の比較、新しいカテゴリ、ホームのカテゴリ、セットリスト、過去問の採点の数の制限がなくなり、間違いノートも使えます。', ''], widget=['カレンダー、最近のノート、すぐに書くをホーム画面のウィジェットに置けます。', ''],
     outro='PubMedの検索、YouTube動画の再生、外部リンクを開くにはインターネット接続が必要です。', new='最初のバージョンです。')
 L['hans'] = dict(
     app='我的笔记', name='我的笔记 - 学习与研究', subtitle='论文、临床笔记、乐谱、会议记录、实验笔记',
@@ -69,8 +69,8 @@ L['hans'] = dict(
            ('实验笔记', ['把重复使用的方法存成实验方案，实验时放在旁边对照。', '开始实验后，可逐步勾选、计时，并按样品数计算用量。', '记录中会保留所用实验方案的版本。']),
            ('书写', ['@pen', '还可以加入文字、清单、照片和视频。', '只留下重要部分，把中间折叠起来。']),
            ('还有这些', ['做真题时把答题卡和计时器放在屏幕上，用圆圈和斜线批改。', '圈出错题即可加入错题本，随时查看出处和隐藏的答案。', '用胶带遮住要背的地方，或在白纸上默写后与原页对照。', '@widget']),
-           ('保存在设备上', ['无需注册，没有广告，笔记保存在你的设备上。', '@cloud', '可以保存包含资料的备份文件。', '支持中文、英语、日语和韩语，可在设置中更改语言。', '@pro'])],
-    pen=['用 Apple Pencil 或手指书写，还有荧光笔和套索。', '用手写笔或手指书写，还有荧光笔和套索。'], cloud=['离开 App 时自动备份到你自己的 iCloud，可以在新设备上恢复。', ''], pro=['可以免费使用。一次购买终身版后，论文比较、新建类别、主页类别、曲目单和真题批改不再限制数量，并可使用错题本。', ''], widget=['可以在主屏幕添加日历、最近笔记和快速书写小组件。', ''],
+           ('备份和导出', ['@cloud', '可以生成包含 PDF 和视频的备份文件。', '选择当前页面、全部页面或整理页，导出为 PDF 或 JPG。', '支持中文、英语、日语和韩语，可在设置中更改语言。', '@pro'])],
+    pen=['用 Apple Pencil 或手指书写，还有荧光笔和套索。', '用手写笔或手指书写，还有荧光笔和套索。'], cloud=['离开 App 时自动备份到你自己的 iCloud，可以在新设备上恢复。', ''], pro=['App 内购买：购买终身版后，论文比较、新建类别、主页类别、曲目单和真题批改不再限制数量，并可使用错题本。', ''], widget=['可以在主屏幕添加日历、最近笔记和快速书写小组件。', ''],
     outro='搜索 PubMed、观看 YouTube 视频和打开外部链接需要联网。', new='这是第一个版本。')
 L['hant'] = dict(
     app='我的筆記', name='我的筆記 - 學習與研究', subtitle='論文、臨床筆記、樂譜、會議紀錄、實驗筆記',
@@ -85,8 +85,8 @@ L['hant'] = dict(
            ('實驗筆記', ['把重複使用的方法存成實驗步驟，實驗時放在旁邊對照。', '開始實驗後，可逐步勾選、計時，並依樣品數計算用量。', '紀錄中會保留所用實驗步驟的版本。']),
            ('書寫', ['@pen', '還可以加入文字、清單、照片和影片。', '只留下重要部分，把中間摺疊起來。']),
            ('還有這些', ['寫考古題時把答案卡和計時器放在螢幕上，用圓圈和斜線批改。', '圈出錯題即可加入錯題本，隨時查看出處和隱藏的答案。', '用膠帶遮住要背的地方，或在白紙上默寫後與原頁對照。', '@widget']),
-           ('儲存在裝置上', ['無需註冊，沒有廣告，筆記儲存在你的裝置上。', '@cloud', '可以儲存包含資料的備份檔案。', '支援中文、英文、日文和韓文，可在設定中變更語言。', '@pro'])],
-    pen=['用 Apple Pencil 或手指書寫，還有螢光筆和套索。', '用手寫筆或手指書寫，還有螢光筆和套索。'], cloud=['離開 App 時自動備份到你自己的 iCloud，可以在新裝置上恢復。', ''], pro=['可以免費使用。一次購買終身版後，論文比較、新增類別、首頁類別、曲目單和考古題批改不再限制數量，並可使用錯題本。', ''], widget=['可以在主畫面加入行事曆、最近筆記和快速書寫小工具。', ''],
+           ('備份和輸出', ['@cloud', '可以產生包含 PDF 和影片的備份檔案。', '選擇目前頁面、全部頁面或整理頁，輸出為 PDF 或 JPG。', '支援中文、英文、日文和韓文，可在設定中變更語言。', '@pro'])],
+    pen=['用 Apple Pencil 或手指書寫，還有螢光筆和套索。', '用手寫筆或手指書寫，還有螢光筆和套索。'], cloud=['離開 App 時自動備份到你自己的 iCloud，可以在新裝置上恢復。', ''], pro=['App 內購買：購買終身版後，論文比較、新增類別、首頁類別、曲目單和考古題批改不再限制數量，並可使用錯題本。', ''], widget=['可以在主畫面加入行事曆、最近筆記和快速書寫小工具。', ''],
     outro='搜尋 PubMed、觀看 YouTube 影片和開啟外部連結需要網路連線。', new='這是第一個版本。')
 
 

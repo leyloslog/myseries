@@ -1,7 +1,7 @@
 #!/bin/bash
 # 시뮬레이터에서 앱을 켠다. PDF를 넣고 필기한 뒤 앱을 껐다 켜서 남아 있는지, 글꼴·PDF 일꾼·PubMed·백업이 되는지 본다.
 set -u
-app=build/Build/Products/Debug-iphonesimulator/MyNotes.app; id=com.leylos.mynotes; mkdir -p shots
+app=build/Build/Products/Debug-iphonesimulator/MyNotes.app; id=com.leylos.mynotes.test; mkdir -p shots
 ls "$app" "$app/app" "$app/web" "$app/PlugIns/MyNotesWidget.appex" || exit 1
 dev=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for r,l in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in r for d in l if d['name'].startswith('$1')][-1])")
 xcrun simctl boot "$dev"; xcrun simctl bootstatus "$dev" -b >/dev/null
@@ -22,7 +22,7 @@ run() { # 이름, 자바스크립트, 있어야 할 결과
 }
 until='const until = async f => { for (let i = 0; i < 200; i++) { if (await f()) return; await new Promise(r => setTimeout(r, 100)); } throw new Error("기다리다 끝남 " + f + " " + document.body.innerText.slice(0, 200)); }; await until(() => Store.state.remote === "off");'
 # 막 켠 시뮬레이터는 첫 실행이 몇 분 걸릴 때가 있다
-wait=300 run 1-home 'await until(async () => (await document.fonts.load("600 16px \"Pretendard Variable\"", "가")).length); await until(() => Store.state.remote !== "wait"); return "home top=" + Math.round(document.body.getBoundingClientRect().top) + " sync=" + document.querySelector("#sync").textContent;' '이 기기에만 저장됨'
+wait=300 run 1-home 'await until(async () => (await document.fonts.load("600 16px \"Pretendard Variable\"", "가")).length); await until(() => Store.state.remote !== "wait"); return "home top=" + Math.round(document.body.getBoundingClientRect().top) + " sync=" + document.querySelector("#sync").textContent;' '이 기기에 저장됨'
 # 7MB가 넘는 PDF로, 3MB씩 나누어 저장하는 자리까지 지난다. 파일을 고르는 창 대신 앱이 받는 자리에 바로 넣는다.
 run 2-write 'const d = await PDFLib.PDFDocument.create(), g = d.addPage([400, 560]); g.drawText("Angelica gigas test page", { x: 40, y: 480 }); const pdf = new Uint8Array(await new Blob([await d.save(), "\n%" + "x".repeat(7e6) + "\n"]).arrayBuffer()); const t = new DataTransfer(); t.items.add(new File([pdf], "시험 노트.pdf", { type: "application/pdf" })); const f = document.querySelector("#file"); f.files = t.files; f.dispatchEvent(new Event("change")); await until(() => document.querySelector(".modal footer .primary")); document.querySelector(".modal footer .primary").click(); await until(() => V.pages[0] && V.pages[0].ink); V.memoAt(V.pages[0], 0, 100, { v: "아이폰 메모" }, false); const b = await Store.getPDF(V.it); __leave(); document.dispatchEvent(new Event("visibilitychange")); await new Promise(r => setTimeout(r, 1500)); return "write same=" + (b.byteLength === pdf.length && Zip.crc(new Uint8Array(b)) === Zip.crc(pdf)) + " text=" + (await V.pageText(1)).trim();' 'same=true text=Angelica gigas test page'
 run 3-again 'await until(() => V.pages[0] && V.pages[0].ink && V.all("n").length); return "again " + V.all("n")[0].o.v + " / " + V.it.title;' 'again 아이폰 메모'
