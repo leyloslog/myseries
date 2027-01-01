@@ -8,8 +8,8 @@ const Case = (() => {
   const REST = ['종류', '나이대·성별', '교수', '걸린 시간(분)'], wide = new Set();
   function props(i) { const l = propsOf(i); if (!clinOf(i.kind)) return [l, -1]; const a = l.filter(x => !REST.includes(canon(x[1])) || ptext(i, x[0])); return a.length === l.length ? [l, -1] : wide.has(i.id) ? [l, 0] : [a, l.length - a.length]; }
   const more = (i, n, after) => n < 0 ? null : h('div', { class: 'prow' }, h('span'), h('button', { type: 'button', class: 'pval none pmore', onclick: () => { n ? wide.add(i.id) : wide.delete(i.id); after(); } }, n ? $t('정보 더 적기 {0}개', n) : $t('줄여 보기')));
-  /** 번호로 적는 칸(과정)에는 글을 붙여넣어 단계로 나누는 단추를 단다. 할 일 칸(준비)에도 넣을 수 있다 */
-  const cut = (i, start) => start === 'num' && clinOf(i.kind), cuts = (i, k) => { const l = TYPES[i.kind].f; return [...l.filter(x => x[0] === k), ...l.filter(x => x[3] === 'todo')]; };
+  /** 번호로 적는 칸(임상노트의 과정, 실험노트의 방법)에는 글을 붙여넣어 단계로 나누는 단추를 단다. 할 일 칸(준비, 재료·시약)에도 넣을 수 있다 */
+  const cut = (i, start) => start === 'num' && !isPt(i) && (clinOf(i.kind) || labOf(i.kind)), cuts = (i, k) => { const l = TYPES[i.kind].f; return [...l.filter(x => x[0] === k), ...l.filter(x => x[3] === 'todo')]; };
   // 수술명이나 진단명이 같은 지난 케이스. 새로 시작하기 전에 그때 배운 점과 주의할 점을 먼저 본다
   function before(i) {
     if (!clinOf(i.kind)) return []; const ks = (TYPES[i.kind].p || []).filter(x => ['수술·검사명', '진단명'].includes(canon(x[1]))).map(x => x[0]), mine = ks.map(k => pvals(i, k).map(v => v.toLowerCase())), day = o => o.bib?.date || ''; if (!mine.flat().length) return [];

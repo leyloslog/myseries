@@ -71,7 +71,7 @@ const Lib = (() => {
   // 자료를 길게 누르면 고르기가 켜지고 그 자료가 골라진다. 손을 뗄 때 열리지 않게 이어지는 누르기는 한 번 막는다
   function holdPick() {
     const box = $('#items'); let t, at, held = false; const stop = () => clearTimeout(t);
-    box.addEventListener('pointerdown', e => { held = false; stop(); const a = e.target.closest('.it'); if (!a || e.button || e.target.closest('select,.ib')) return; at = [e.clientX, e.clientY]; t = setTimeout(() => { held = true; if (!picking) { picking = true; picked.clear(); } picked.add(a.dataset.it); navigator.vibrate?.(12); render(); }, 480); });
+    box.addEventListener('pointerdown', e => { held = false; stop(); const a = e.target.closest('.it'); if (!a || e.button || e.target.closest('.ib') || $$('select', a).some(s => over(s, e))) return; at = [e.clientX, e.clientY]; t = setTimeout(() => { held = true; if (!picking) { picking = true; picked.clear(); } picked.add(a.dataset.it); navigator.vibrate?.(12); render(); }, 480); });
     box.addEventListener('pointermove', e => { if (at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 9) stop(); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, stop); $('.shelf').addEventListener('scroll', stop, { passive: true });
     box.addEventListener('click', e => { if (held) { held = false; e.stopPropagation(); e.preventDefault(); } }, true); box.addEventListener('contextmenu', e => { if (e.target.closest('.it')) e.preventDefault(); });
   }

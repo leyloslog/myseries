@@ -54,7 +54,7 @@ const Run = (() => {
 
   // ───────── 붙여넣어 단계로 나누기: 설명서, 논문, 교과서의 글을 그대로 붙인다. F: 넣을 수 있는 칸들
   function paste(p, after, F) {
-    const lab = !F; F ||= [['ps', $t('방법'), '', 'num'], ['pm', $t('재료·시약'), '', 'todo']]; let to = F[0][0], l = []; const num = () => F.find(x => x[0] === to)[3] === 'num'; const out = h('div', { class: 'rprev' }), ta = h('textarea', { id: 'rpaste', rows: 6, placeholder: lab ? $t('설명서나 논문의 방법을 붙여넣으세요') : $t('교과서나 강의 자료의 글을 붙여넣으세요'), 'aria-label': $t('붙여넣을 글'), oninput: () => draw() }), kind = h('div');
+    const lab = labOf(p.kind); F ||= [['ps', $t('방법'), '', 'num'], ['pm', $t('재료·시약'), '', 'todo']]; let to = F[0][0], l = []; const num = () => F.find(x => x[0] === to)[3] === 'num'; const out = h('div', { class: 'rprev' }), ta = h('textarea', { id: 'rpaste', rows: 6, placeholder: lab ? $t('설명서나 논문의 방법을 붙여넣으세요') : $t('교과서나 강의 자료의 글을 붙여넣으세요'), 'aria-label': $t('붙여넣을 글'), oninput: () => draw() }), kind = h('div');
     const draw = () => { l = Steps.split(ta.value); fill(kind, F.length > 1 && segs(F.map(x => [x[0], x[1]]), to, v => { to = v; draw(); }, $t('넣을 칸'))); fill(out, l.length > 0 && [h('h3', {}, num() ? $t('{0}단계로 나눴습니다', l.length) : $t('{0}줄로 나눴습니다', l.length)), h(num() ? 'ol' : 'ul', {}, l.map(x => h('li', {}, x, lab && Steps.times(x).map(t => h('small', {}, icon('timer'), t.t)))))]); }; draw();
     const m = modal($t('붙여넣어 단계로 나누기'), [kind, ta, out], [btn($t('넣기'), () => { if (!l.length) return ta.focus(); (p.f ||= {})[to] = [p.f[to], ...l.map((x, i) => (num() ? '1. ' : '- [ ] ') + x)].filter(Boolean).join('\n'); if (num()) p.f[to] = Blocks.text(Blocks.parse(p.f[to])); Store.putItem(p); m.done(); after(); toast($t('{0}개를 넣었습니다', l.length)); }, 'primary')]); m.classList.add('tall'); ta.focus();
   }

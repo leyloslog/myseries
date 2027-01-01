@@ -98,7 +98,7 @@ function ask(title, msg, yes, danger) {
 }
 // 단추에 붙는 작은 창. 같은 단추를 다시 누르거나 바깥을 누르면 닫힌다.
 let popAt = null, popEl = null, subEl = null;
-function closeMenu() { subEl?.remove(); subEl = null; popEl?.remove(); popAt?.setAttribute('aria-expanded', 'false'); popEl = popAt = null; }
+function closeMenu() { const done = popEl?.done; subEl?.remove(); subEl = null; popEl?.remove(); popAt?.setAttribute('aria-expanded', 'false'); popEl = popAt = null; done?.(); }
 // 목록이 새로 그려져 단추가 바뀌어도 이름(id)이 같으면 같은 단추로 본다
 const isAt = e => popAt === e || popAt.contains(e) || !!popAt.id && !!e.closest?.('#' + popAt.id);
 function popover(at, kids, role) {
@@ -110,7 +110,7 @@ function popover(at, kids, role) {
   return popEl;
 }
 addEventListener('pointerdown', e => {
-  if (!popEl || popEl.contains(e.target) || subEl?.contains(e.target) || isAt(e.target)) return;
+  if (!popEl || popEl.contains(e.target) || subEl?.contains(e.target) || isAt(e.target) || popAt.tagName === 'SELECT' && over(popAt, e)) return;
   e.shut = true; closeMenu(); if (e.target.closest?.('#sc')) e.stopPropagation(); // 창을 닫으려고 누른 자리에 점이 찍히지 않게
 }, true);
 addEventListener('keydown', e => { if (e.key === 'Escape' && popEl) { closeMenu(); e.stopPropagation(); } }, true);
@@ -127,6 +127,14 @@ function submenu(at, items) {
   subEl = h('div', { class: 'menu', role: 'menu' }, rows(items)); subEl.at = at; at.setAttribute('aria-expanded', 'true'); popEl.after(subEl); const p = popEl.getBoundingClientRect(), r = at.getBoundingClientRect(), w = subEl.offsetWidth;
   subEl.style.left = (p.right + 6 + w <= innerWidth - 8 ? p.right + 6 : Math.max(8, p.left - w - 6)) + 'px'; subEl.style.top = clamp(r.top - 8, 8, Math.max(8, innerHeight - subEl.offsetHeight - 8)) + 'px';
 }
+// 고르는 칸(select)도 기기의 메뉴 대신 이 앱의 목록으로 연다. 기기의 메뉴가 뜨지 않게 칸은 손길을 받지 않고(style.css), 그 자리를 누른 것을 여기서 받는다
+const over = (s, e) => { const r = s.getBoundingClientRect(); return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+function openSelect(s) {
+  const row = o => ({ label: o.textContent, on: o.value === s.value, do: () => { if (o.value === s.value) return; s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); } });
+  const l = [...s.children].flatMap(o => o.tagName === 'OPTGROUP' ? [h('small', { class: 'mgh' }, o.label), ...[...o.children].map(row)] : [row(o)]); s.closest('.menu') ? submenu(s, l) : menu(s, l); const t = [...(subEl || popEl)?.querySelectorAll('.tick') || []].find(x => x.textContent); t?.parentNode.scrollIntoView({ block: 'nearest' });
+}
+addEventListener('click', e => { const t = e.target, s = t.tagName === 'SELECT' ? t : t.querySelectorAll && e.detail ? [...t.querySelectorAll('select')].find(s => over(s, e)) : null; if (!s) return; e.preventDefault(); e.stopPropagation(); if (!s.disabled) openSelect(s); }, true);
+addEventListener('keydown', e => { if (e.target.tagName === 'SELECT' && ['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); openSelect(e.target); } }, true);
 const toggle = (label, on, f, sub, off) => h('button', { type: 'button', class: 'swrow', role: 'switch', 'aria-checked': on, disabled: off, onclick: f }, h('span', {}, label, sub && h('small', {}, sub)), h('i', { class: 'switch' }));
 /** 홈의 작은 단추: 아이콘, 이름, 개수 */
 const hchip = (ic, name, n, f, on) => h('button', { type: 'button', class: 'chip wbar', 'aria-pressed': on, onclick: f }, icon(ic), h('span', {}, name), n ? h('small', {}, n) : null);
