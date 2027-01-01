@@ -312,3 +312,5 @@ ruby{ruby-position:over}rt{font-size:max(.5em,9.5px);line-height:1.2;font-weight
 
 .decks button{-webkit-user-select:none;user-select:none;touch-action:manipulation}.decks .last{grid-row:5;display:block;margin-top:2px;font-size:11px}.decks .off>:is(b,.meter){opacity:.45}.decks .off em{color:var(--dim)}
 .heard{margin:0 0 18px;font-size:30px;font-weight:700;line-height:1.3;letter-spacing:-.02em;text-align:center;overflow-wrap:anywhere}
+.ui-dialog .mover{max-width:none}.mover span.ico{visibility:hidden}.storyopt{min-height:44px}
+.lic{margin:0;max-height:min(60vh,560px);overflow-y:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;font-size:12px;line-height:1.5;color:var(--dim)}

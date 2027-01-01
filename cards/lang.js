@@ -383,7 +383,7 @@ for (const [k, ...v] of [
 ['백업 파일 불러오기', 'Restore from a backup file', '载入备份文件', 'バックアップファイルを読み込む'],
 ['카드를 CSV로 내보내기', 'Export cards as CSV', '将卡片导出为 CSV', 'カードをCSVで書き出す'],
 ['엑셀이나 안키에서 열 수 있습니다', 'Opens in Excel or Anki', '可用 Excel 或 Anki 打开', 'ExcelやAnkiで開けます'],
-['복습 날짜는 FSRS로 계산합니다. 글꼴 Pretendard (SIL OFL 1.1), ts-fsrs · fflate · fzstd · sql.js · KaTeX (MIT).', 'Review dates are calculated with FSRS. Pretendard font (SIL OFL 1.1), ts-fsrs · fflate · fzstd · sql.js · KaTeX (MIT).', '复习日期由 FSRS 计算。字体 Pretendard（SIL OFL 1.1），ts-fsrs · fflate · fzstd · sql.js · KaTeX（MIT）。', '復習日はFSRSで計算します。フォント Pretendard（SIL OFL 1.1）、ts-fsrs · fflate · fzstd · sql.js · KaTeX（MIT）。'],
+['오픈소스 라이선스', 'Open-source licenses', '开源许可', 'オープンソースライセンス'],
 ['여기서는 파일을 저장할 수 없습니다', 'Files can’t be saved here', '这里无法保存文件', 'ここではファイルを保存できません'],
 ['파일을 저장했습니다', 'File saved', '文件已保存', 'ファイルを保存しました'],
 ['파일을 저장하지 않았습니다', 'File not saved', '未保存文件', 'ファイルを保存しませんでした'],

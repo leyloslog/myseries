@@ -1391,7 +1391,7 @@ let ST = { k: 'day', off: 0, dark: 0, seed: 1 }, turn = 0;
 const KINDS = () => [['day', T`오늘`], ['month', T`한 달`], ['year', T`한 해`], ['deck', T`단어장`], ['word', T`단어`]];
 function storySheet() {
   const S1 = { month: 'm', word: 'm', year: 'y' }[ST.k], was = sheet.querySelector('.story');
-  const top = `<h2>${T`이미지로 저장`}</h2>${seg('stKind', ST.k, KINDS(), T`이미지 종류`)}${S1 ? mover('stOff', span(S1, ST.off)) : ''}`;
+  const top = `<h2>${T`이미지로 저장`}</h2>${seg('stKind', ST.k, KINDS(), T`이미지 종류`)}${S1 ? mover('stOff', span(S1, ST.off)) : `<div class="mover"><span class="ico"></span><b class="num">${dayName(C.dayStart())}</b><span class="ico"></span></div>`}`; // 종류를 바꿔도 창과 그림이 움직이지 않게 줄을 늘 둔다
   openSheet(`${top}<img class="story" alt="${T`저장할 이미지 미리보기`}"${was && was.src ? ` src="${was.src}"` : ''}><div class="storyopt">${seg('stTone', ST.dark, [[0, T`흰 배경`], [1, T`검은 배경`]], T`배경`)}${ST.k === 'word' ? `<button class="text" data-a="stMix">${T`다른 단어로`}</button>` : ''}</div><p class="note">${T`저장 단추가 듣지 않으면 그림을 길게 눌러 저장하세요.`}</p><div class="ui-acts"><button class="ui-main" data-a="stSave" disabled>${T`저장`}</button><button class="ui-soft" data-a="close">${T`닫기`}</button></div>`);
   drawStory().catch(() => toast(T`이미지를 만들지 못했습니다. 다시 시도해 주세요.`));
 }
@@ -1436,10 +1436,10 @@ async function drawStory() {
     if (!done.length) none(T`아직 외운 카드가 없습니다.`);
   } else {
     name = M.name + ' ' + T`단어`; title(T`새로 외운 단어`, T`${num(learned.length)}장`); t(M.name, CL, y + 8, 32, 400, sub); y += 44;
-    for (const c of words) { t(C.bare(c.f).replace(/\s+/g, ' '), CL, y + 62, 46, 700, ink, 'left', WIDE); t(C.bare(String(c.b || '').split('\n')[0]).replace(/\s+/g, ' '), CL, y + 108, 30, 400, sub, 'left', WIDE); y += 134; line(); }
+    for (const c of words) { t(C.bare(c.f).replace(/\s+/g, ' '), CL, y + 56, 46, 700, ink, 'left', WIDE); t(C.bare(String(c.b || '').split('\n')[0]).replace(/\s+/g, ' '), CL, y + 98, 30, 400, sub, 'left', WIDE); y += 118; line(); }
     if (!words.length) none(T`이 기간에는 외운 날이 없습니다.`);
   }
-  const out = document.createElement('canvas'); out.width = CW; out.height = CH; const G = out.getContext('2d'); G.fillStyle = paper; G.fillRect(0, 0, CW, CH); G.drawImage(cv, 0, TOP + Math.max(0, Math.round((cv.height - y) / 2)));
+  const out = document.createElement('canvas'); out.width = CW; out.height = CH; const G = out.getContext('2d'); G.fillStyle = paper; G.fillRect(0, 0, CW, CH); G.drawImage(cv, 0, TOP + 120); // 어느 그림이나 제목이 같은 자리에서 시작한다
   // 크롬의 toBlob은 한가할 때까지 미뤄 6초 넘게 걸릴 때가 있어 바로 만드는 쪽을 쓴다.
   const raw = atob(out.toDataURL('image/png').split(',')[1]), png = new Blob([Uint8Array.from(raw, x => x.charCodeAt(0))], { type: 'image/png' }); if (me !== turn) return;
   ST.png = png; ST.file = `${T`나의 단어장`}-${name.replace(/[\\/:*?"<>|.]/g, ' ').trim()}.png`;
@@ -1470,7 +1470,7 @@ screens.settings = () => {
   + setBox(T`외우기`, [setSel(T`하루 새 카드`, 'data-s="day" id="k-day"', [5, 10, 15, 20, 30, 50, 100].map(n => [n, T`${n}장`]), cf.day), setSel(T`목표 기억률`, 'data-s="keep" id="k-keep"', [[.8, T`80% (적게 보기)`], [.85, '85%'], [.9, T`90% (보통)`], [.95, T`95% (자주 보기)`]], cf.keep), setSel(T`예문`, 'data-s="ex" id="k-ex"', EXS(), cf.ex || 'one'), setGo('partMenu', T`답에 보여 줄 것`, on === SHOWN().length ? T`모두` : T`${on}가지`)], T`하루 새 카드는 앞으로 만들 단어장에 쓰입니다. 이미 있는 단어장은 그 단어장의 설정에서 바꿉니다.`)
   + setBox(T`발음`, [setSel(T`들려줄 때`, 'data-s="voice" id="k-when"', WHEN, when()), speedRow(), ...(langs.some(readable2) ? [readRow()] : []), ...(langs.some(l => String(l).startsWith('ja')) && T.lang !== 'ja' ? [kjRow()] : []), hearRow(), ...(langs.length ? langs : [TEXTS[T.ui].sampleLang]).map(voiceRow)], T`듣기 방법으로 외울 때는 언제나 먼저 들려줍니다.`)
   + setBox(T`저장`, [setGo('backup', T`백업 파일 저장`, '', T`카드, 외운 기록, 그림, 소리를 모두 담습니다`), setGo('pickFile', T`백업 파일 불러오기`, ''), cards.size ? setGo('csv', T`카드를 CSV로 내보내기`, '', T`엑셀이나 안키에서 열 수 있습니다`) : ''], where)
-  + `<p class="tail" style="margin:22px 14px 0">${T`복습 날짜는 FSRS로 계산합니다. 글꼴 Pretendard (SIL OFL 1.1), ts-fsrs · fflate · fzstd · sql.js · KaTeX (MIT).`}</p>`;
+  + `<ul class="setbox" style="margin-top:22px">${setGo('licenses', T`오픈소스 라이선스`, '')}</ul>`;
 };
 const VOICE_TRY = { en: 'Practice makes perfect.', ja: '毎日少しずつ覚えましょう。', zh: '每天学一点。', es: 'Poco a poco se llega lejos.', fr: 'Petit à petit, l’oiseau fait son nid.', de: 'Übung macht den Meister.', ko: '매일 조금씩 외워요.' };
 const base64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.onerror = no; f.readAsDataURL(blob); });
@@ -1488,6 +1488,8 @@ function askRestore(j) {
   const n = Object.entries(j.docs || {}).reduce((a, [k, d]) => a + (k[0] === 'k' ? Object.values(d.cards).filter(c => !c.del).length : 0), 0);
   confirmSheet(T`백업을 불러올까요?`, T`카드 ${num(n)}장이 들어 있습니다. 지금 있는 카드와 합치고, 같은 카드는 나중에 고친 쪽을 남깁니다.`, T`불러오기`, () => {
     takeMedia(j);
+    // 새로 깐 앱이면 먼저 만진 설정이 있어도 백업의 설정을 쓴다.
+    const mine = docs.get('set'), his = j.docs.set; if (mine && his) { const old = !cards.size || (his.m || 0) > (mine.m || 0); j.docs.set = { ...(old ? mine : his), ...(old ? his : mine), m: Date.now() }; }
     for (const k in j.docs) if (/^(d-|k-|s-|set$)/.test(k)) { absorb(k, j.docs[k]); save(k); }
     stack.length = 0; V = { n: 'home' }; render(true); toast(T`백업을 불러왔습니다`);
   });
@@ -1687,6 +1689,7 @@ const act = {
   story: () => { ST = { k: 'day', off: 0, dark: 0, seed: 1 }; storySheet(); }, stKind: v => { ST.k = v; ST.off = 0; storySheet(); }, stTone: v => { ST.dark = +v; storySheet(); }, stOff: v => { if (locked() && ST.off + +v > 0) return shopSheet(T`지난 기록의 이미지는 평생 이용권으로 만들 수 있습니다. 이번 달과 올해는 무료입니다.`); ST.off = Math.max(0, ST.off + +v); storySheet(); }, stMix: () => { ST.seed++; storySheet(); }, stSave: () => ST.png && download(ST.file, ST.png, 'image/png'),
   heat: v => { V.h = +v; render(); }, due: v => { V.b = +v; render(); },
   tryVoice: l => say(VOICE_TRY[l.split('-')[0]] || 'Hello', l),
+  licenses: () => openSheet(`<h2>${T`오픈소스 라이선스`}</h2><pre class="lic">${esc(window.LICENSES)}</pre><div class="ui-acts"><button class="ui-main" data-a="close">${T`닫기`}</button></div>`),
   backup: async () => { const media = await allMedia(); download(T`단어장 백업 ${C.dayKey(Date.now())}.json`, JSON.stringify({ app: 'my-cards', v: 1, docs: Object.fromEntries(docs), media }), 'application/json'); },
   csv: () => download(T`단어장 ${C.dayKey(Date.now())}.csv`, C.toCsv([...cards.values()].filter(c => !(shut().has(c.id) && (decks.get(c.d) || {}).pk)).sort((a, b) => a.c - b.c), c => (decks.get(c.d) || { name: '' }).name, TEXTS[T.ui].csv), 'text/csv'),
 };

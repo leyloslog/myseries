@@ -269,7 +269,7 @@ def abroad(id, cards):
             L[g] = {k: v for k, v in o.items() if v}
         c['L'] = L
     return cards
-# ---------- 일본어 한자: 훈음과 한자마다 나눈 읽는 법. texts.js의 KANJI, YOMI 줄을 바꾼다 ----------
+# ---------- 일본어 한자: 훈음과 한자마다 나눈 읽는 법. texts.js의 KANJI, YOMI 줄과 설정에서 보는 라이선스(LICENSES) 줄을 바꾼다 ----------
 def kanji(out):
     K = dict(l.rstrip('\n').split(' ', 1) for l in open('kanji.txt', encoding='utf-8')); Y = {}
     for l in open('yomi.txt', encoding='utf-8'):
@@ -282,8 +282,8 @@ def kanji(out):
             if han.search(c['f']): Y.setdefault(c['f'], c['p'])
     assert not set(han.findall(used)) - set(K), set(han.findall(used)) - set(K)
     for a, b in Y.items(): assert '|' not in b or len(b.split('|')) == len(a), a
-    s = open('../texts.js', encoding='utf-8').read(); s = re.sub(r'\nwindow\.(KANJI|YOMI) = .*', '', s); at = s.index('\nwindow.SHAPES')
-    out = ''.join(f'\nwindow.{n} = {json.dumps(v, ensure_ascii=False, separators=(",", ":"))};' for n, v in (('KANJI', {k: v.split('|') for k, v in K.items()}), ('YOMI', Y)))
+    s = open('../texts.js', encoding='utf-8').read(); s = re.sub(r'\nwindow\.(KANJI|YOMI|LICENSES) = .*', '', s); at = s.index('\nwindow.SHAPES')
+    out = ''.join(f'\nwindow.{n} = {json.dumps(v, ensure_ascii=False, separators=(",", ":"))};' for n, v in (('KANJI', {k: v.split('|') for k, v in K.items()}), ('YOMI', Y), ('LICENSES', '\n\n'.join(re.sub(r'(?<=\S) ?\n(?=[a-z])', ' ', open(f, encoding='utf-8').read().strip().replace('.=====', '.\n\n=====')) for f in ('../vendor/LICENSES.txt', '../ios/offline/LICENSES.txt')))))
     open('../texts.js', 'w', encoding='utf-8').write(s[:at] + out + s[at:])
 # ---------- 처음 안내와 글자표 ----------
 INTRO = json.load(open('intro.json', encoding='utf-8'))
