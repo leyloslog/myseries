@@ -17,7 +17,7 @@ const Exam = (() => {
   const dec = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return x >= 0 ? Math.round(x * 100) / 100 : null; }, r2 = x => Math.round(x * 100) / 100;
   const ptOf = (ex, i) => dec(ex?.pts?.[i]) ?? dec(ex?.pt);
   function total(ex, n) { const r = { sum: 0, none: 0 }; for (let i = 1; i <= n; i++) { const p = ptOf(ex, i); p == null ? r.none++ : r.sum += p; } r.sum = r2(r.sum); r.used = r.none < n; return r; }
-  // 정답을 넣은 문항만 센다. 손으로 매긴 문항(hand: 1 맞음, 0 틀림)은 그것이 먼저다. 모두 고르기는 고른 것이 정답과 똑같아야 맞음. 배점이 있으면 점수의 합, 없으면 100점으로 바꾼 값
+  // 정답을 넣은 문항만 센다. 손으로 매긴 문항(hand: 1 맞음, 0 틀림)은 그것이 먼저다. 답이 여러 개면 고른 것이 정답과 모두 같아야 맞음. 배점이 있으면 점수의 합, 없으면 100점으로 바꾼 값
   function grade(n, a = {}, key = {}, ex, hand = {}) { const r = { ok: 0, of: 0, wrong: [] }, use = total(ex, n).used; let got = 0, tot = 0; for (let i = 1; i <= n; i++) { const m = hand[i]; if (m == null && !norm(key[i])) continue; const p = ptOf(ex, i) || 0; r.of++; tot += p; if (m ?? (norm(a[i]) === norm(key[i]))) { r.ok++; got += p; } else r.wrong.push(i); } r.pt = use ? r2(got) : r.of ? Math.round(r.ok / r.of * 100) : 0; if (use) r.tot = r2(tot); return r; }
   const ptText = t => t.tot != null && t.tot !== 100 ? $t('{0}/{1}점', t.pt, t.tot) : $t('{0}점', t.pt), picks = v => norm(v).split(',').filter(Boolean);
   const spent = (r, now = Date.now()) => r ? (r.el || 0) + (r.at ? Math.max(0, now - r.at) : 0) : 0;
@@ -39,7 +39,7 @@ const Exam = (() => {
       row($t('제한 시간'), h('div', { class: 'unit' }, inp('min', $t('예: 150'), { inputMode: 'numeric' }), $t('분'))),
       row($t('문항 수'), h('div', { class: 'unit' }, inp('n', $t('예: 100'), { inputMode: 'numeric' }), $t('문항'))),
       row($t('보기 수'), segs([3, 4, 5].map(c => [c, $t('{0}개', c)]), ex.c || 5, c => { ex.c = c; on(); draw(); }, $t('보기 수'))),
-      row($t('모두 고르기'), inp('m', $t('예: 3, 7-9'))), row($t('주관식'), inp('w', $t('예: 16-22, 29'))), row($t('합격 점수'), h('div', { class: 'unit' }, inp('pass', $t('예: 60'), { inputMode: 'numeric' }), $t('점'))));
+      row($t('주관식'), inp('w', $t('예: 16-22, 29'))), row($t('합격 점수'), h('div', { class: 'unit' }, inp('pass', $t('예: 60'), { inputMode: 'numeric' }), $t('점'))));
     draw(); let dl = $('#exams'); if (!dl) document.body.append(dl = h('datalist', { id: 'exams' })); fill(dl, names().map(n => h('option', { value: n }))); return box;
   }
   const exOf = i => i.ex ||= { c: 5 }, count = i => Math.min(300, int(i.ex?.n));
@@ -81,12 +81,13 @@ const Exam = (() => {
   async function draw2() { const k = await Mark.every(results()); toast(k ? $t('{0}문항을 시험지에 표시했습니다', k) : (await Mark.where()).size ? $t('이미 모두 표시했습니다') : $t('시험지에서 문항 번호를 찾지 못했습니다. 문항을 눌러 표시해 주세요.')); }
   const canAll = () => !!V.it.run?.end && Object.keys(results()).length > 0, gradeOpts = () => canAll() ? h('div', { class: 'oa' }, h('button', { type: 'button', onclick: draw2 }, icon('check2'), $t('모두 표시'))) : null;
 
-  const kinds = ex => { const w = numbers(ex.w), m = numbers(ex.m); return i => w.has(i) ? 'w' : m.has(i) ? 'm' : 'o'; };
-  // 문항 설정: 배점과 고르는 방식
+  // 객관식은 몇 개든 고를 수 있어서, 문항은 객관식(o)과 주관식(w)뿐이다
+  const kinds = ex => { const w = numbers(ex.w); return i => w.has(i) ? 'w' : 'o'; };
+  // 문항 설정: 배점과 객관식·주관식
   function setrow(i, kd) {
     const ex = V.it.ex, e = h('div', { class: 'or os', data: { i } }, h('b', { class: 'onum' }, i),
       h('input', { class: 'ow', inputMode: 'decimal', enterKeyHint: 'next', autocomplete: 'off', 'aria-label': $t('{0}번 배점', i), value: ex.pts?.[i] ?? '', placeholder: dec(ex.pt) ?? $t('배점'), oninput: x => { const v = dec(x.target.value); ex.pts ||= {}; if (v == null) delete ex.pts[i]; else ex.pts[i] = v; if (V.it.run?.end) score(); save(); foot(); }, onkeydown: x => { if (x.key === 'Enter') { const q = e.nextElementSibling?.querySelector('.ow'); q ? (q.focus(), q.select()) : x.target.blur(); } } }),
-      segs([['o', $t('하나')], ['m', $t('모두')], ['w', $t('주관식')]], kd(i), k => { const w = numbers(ex.w), m = numbers(ex.m); w.delete(i); m.delete(i); if (k === 'w') w.add(i); if (k === 'm') m.add(i); ex.w = pack(w); ex.m = pack(m); if (V.it.run?.end) score(); save(); e.replaceWith(setrow(i, kinds(ex))); }, $t('{0}번 고르는 방식', i)));
+      segs([['o', $t('객관식')], ['w', $t('주관식')]], kd(i), k => { const w = numbers(ex.w); k === 'w' ? w.add(i) : w.delete(i); ex.w = pack(w); if (V.it.run?.end) score(); save(); e.replaceWith(setrow(i, kinds(ex))); }, $t('{0}번 답하는 방식', i)));
     return e;
   }
   const setall = ex => h('label', { class: 'oall' }, h('span', {}, $t('모든 문항 배점'), h('small', {}, $t('다른 문항만 아래에 따로 적으세요'))), h('input', { id: 'x-pt', inputMode: 'decimal', autocomplete: 'off', value: ex.pt ?? '', placeholder: $t('예: 2'), oninput: e => { const v = dec(e.target.value); if (v == null) delete ex.pt; else ex.pt = v; if (V.it.run?.end) score(); save(); foot(); for (const o of $$('.os .ow', box())) o.placeholder = v ?? $t('배점'); } }));
@@ -95,11 +96,11 @@ const Exam = (() => {
     if (mode === 'set') return setrow(i, kd);
     const k = kd(i), pt = ptOf(V.it.ex, i), it = V.it, r = run(), key = it.key || {}, C = it.ex.c || 5, K = mode === 'key', src = K ? key : r.a, fin = !!r.end, byHand = hands()[i], now = fin && !K ? byHand ?? auto(i) : null, graded = now != null, ok = now === 1;
     const put = (v, re) => { const o = K ? it.key ||= {} : r.a; if (v === '') delete o[i]; else o[i] = v; if (fin) score(); save(); foot(); mini(); if (re) { const n = row(i, kd); e.replaceWith(n); n.querySelector(`[data-c="${re}"]`)?.focus({ preventScroll: true }); } };
-    const mine = picks(src[i]), right = graded && norm(key[i]) ? picks(key[i]) : [], tap = c => { if (k !== 'm') return put(mine.length === 1 && mine[0] === c ? '' : c, c); const s = new Set(mine); s.has(c) ? s.delete(c) : s.add(c); put([...s].sort().join(','), c); };
+    const mine = picks(src[i]), right = graded && norm(key[i]) ? picks(key[i]) : [], tap = c => { const s = new Set(mine); s.has(c) ? s.delete(c) : s.add(c); put([...s].sort().join(','), c); };
     const e = h('div', { class: 'or' + (r.q[i] && !K ? ' chk' : '') + (graded ? ok ? ' ok' : ' no' : ''), data: { i } },
-      h('button', { type: 'button', class: 'onum', 'aria-label': $t('{0}번 다시 볼 문제', i), 'aria-pressed': !!r.q[i], disabled: K, onclick: () => { r.q[i] ? delete r.q[i] : r.q[i] = 1; save(); e.replaceWith(row(i, kd)); mini(); } }, i, (k === 'm' || pt != null) && h('small', {}, [k === 'm' && $t('모두'), pt != null && $t('{0}점', pt)].filter(Boolean).join('·'))),
+      h('button', { type: 'button', class: 'onum', 'aria-label': $t('{0}번 다시 볼 문제', i), 'aria-pressed': !!r.q[i], disabled: K, onclick: () => { r.q[i] ? delete r.q[i] : r.q[i] = 1; save(); e.replaceWith(row(i, kd)); mini(); } }, i, (k === 'o' && mine.length > 1 || pt != null) && h('small', {}, [k === 'o' && mine.length > 1 && $t('{0}개', mine.length), pt != null && $t('{0}점', pt)].filter(Boolean).join('·'))),
       k === 'w' ? h('input', { class: 'ow', 'aria-label': $t('{0}번 답', i), value: src[i] || '', placeholder: K ? $t('정답') : $t('답'), disabled: fin && !K, autocomplete: 'off', oninput: x => put(x.target.value.trim()) })
-        : h('div', { class: 'ob', role: 'group', 'aria-label': $t('{0}번{1}', i, k === 'm' ? $t(' 모두 고르기') : '') }, Array.from({ length: C }, (_, c) => String(c + 1)).map(c => h('button', { type: 'button', data: { c }, class: right.includes(c) ? 'key' : '', 'aria-pressed': mine.includes(c), disabled: fin && !K, onclick: () => tap(c) }, c))),
+        : h('div', { class: 'ob', role: 'group', 'aria-label': $t('{0}번 답', i) }, Array.from({ length: C }, (_, c) => String(c + 1)).map(c => h('button', { type: 'button', data: { c }, class: right.includes(c) ? 'key' : '', 'aria-pressed': mine.includes(c), disabled: fin && !K, onclick: () => tap(c) }, c))),
       graded && !ok && k === 'w' && key[i] ? h('small', {}, key[i]) : null,
       fin && !K && h('button', { type: 'button', class: 'omk', 'aria-label': $t('{0}번 {1}', i, now == null ? $t('채점 안 함') : ok ? $t('맞음') : $t('틀림')), onclick: () => setHand(i, now == null ? 1 : now === 1 ? 0 : byHand == null ? 1 : null) }, now == null ? h('i') : Mark.pic(ok ? 'o' : 'x')));
     return e;

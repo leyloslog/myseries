@@ -56,8 +56,8 @@ async function seed(d) {
   const paper = add('paper', 'paper', 'Notes in the margin help readers recall what they read a week later', {st: '읽는 중', topics: [say('읽기')], bib: {authors: ['Reader, A', 'Writer, B', 'Margin, C'], year: '2026', journal: 'Example document'}, f: {summary: say('여백에 메모한 사람이 일주일 뒤 두 배쯤 더 기억했다.'), method: say('60명을 셋으로 나눠 비교')}}, 5); await Store.putPDF(paper, buf(d.paper));
   const exam = add('exam', 'exam', say('생명과학 연습 문제'), {st: '푸는 중', ex: {c: 5, name: say('생명과학 연습 문제'), min: 20, n: 8, date: day(12)}}, 4); await Store.putPDF(exam, buf(d.exam));
   const score = add('score', 'score', say('환희의 송가'), {st: '연습 중', met: {bpm: 96, beat: 4}, bib: {authors: ['Beethoven, L. v.']}, f: {spots: say('9마디부터 왼손을 작게')}}, 3); await Store.putPDF(score, buf(d.score));
-  add('clin', 'clin', say('복강경 담낭절제술 참관'), {cs: 'op', st: '끝남', bib: {date: day(-2)}, p: {k1: say('수술·시술'), k2: say('간담췌외과'), k3: say('담석증'), k4: say('참관'), k5: '70'}, f: {
-    cop: say('담석으로 통증이 되풀이되어 수술을 하기로 했다.'), c2: say('- [x] 해부 그림 다시 보기\n- [x] 기구 이름 외우기\n- [ ] 봉합 순서 확인'), c3: say('1. 투관침을 넣고 시야를 확보\n2. 담낭관과 담낭동맥 주변을 박리\n3. 구조를 확인한 뒤 클립하고 자르기\n4. 담낭을 꺼내고 지혈 확인'),
+  add('clin', 'clin', say('복강경 담낭절제술 참관'), {st: '끝남', bib: {date: day(-2)}, p: {k1: say('수술·시술'), k2: say('간담췌외과'), k3: say('담석증'), k4: say('참관'), k5: '70'}, f: {
+    c1: say('담석으로 통증이 되풀이되어 수술을 하기로 했다.'), c2: say('- [x] 해부 그림 다시 보기\n- [x] 기구 이름 외우기\n- [ ] 봉합 순서 확인'), c3: say('1. 투관침을 넣고 시야를 확보\n2. 담낭관과 담낭동맥 주변을 박리\n3. 구조를 확인한 뒤 클립하고 자르기\n4. 담낭을 꺼내고 지혈 확인'),
     c4: say('박리 전에 구조물 두 개만 남는지 여러 번 확인했다.'), c5: say('자르기 전에 멈추고 다시 확인하는 까닭을 알게 되었다.'), c6: say('- 카메라가 흐려지면 바로 말하기\n- 기구를 건네는 순서 미리 익히기')}}, 2);
   add('meet', 'meet', say('12월 연구실 회의'), {st: '하는 중', bib: {date: day(0)}, p: {q1: [say('지도교수'), say('연구원 3명')], q2: say('정기 회의')}, f: {
     m1: `## ${say('설문 문항 정하기')}\n${say('문항이 길어서 답하는 데 15분이 걸린다')}\n${say('비슷한 문항이 네 개 있다')}\n=> ${say('문항을 20개로 줄인다')}\n- [ ] ${say('고친 설문지 돌리기')} @${day(2)}\n## ${say('장비 예약')}\n${say('다음 달은 원심분리기를 쓰는 팀이 많다')}\n=> ${say('화요일 오전에 쓴다')}\n- [x] ${say('예약표에 적기')}\n- [ ] ${say('시약 주문')} @${day(5)}`, m2: say('새 설문지로 받은 답 다섯 개 가져오기')}}, 1);

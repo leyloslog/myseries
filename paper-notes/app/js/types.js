@@ -53,8 +53,8 @@ function setKind(it, k) { it.kind = k; if (!TYPES[k].st.includes(it.st)) it.st =
 // 실험노트에는 되풀이해서 쓰는 방법(프로토콜)을 함께 둔다. 같은 카테고리의 자료이고 pt가 붙는다. proto.js 참고
 const PROTO_F = [['pm', $t('재료·시약'), '', 'todo'], ['ps', $t('방법'), '', 'num'], ['pc', $t('주의할 점'), '', 'li'], ['pv', $t('이번 버전에서 바뀐 점'), '']];
 const labOf = k => { const c = catOf(k); return !!c && (/실험|연구|experiment|research|\blab\b|実験|研究|实验|實驗/i.test([c.name, ...(c.f || []).map(x => x[1])].map(canon).join()) || c.ic === 'flask'); }, isPt = i => !!i?.pt && labOf(i.kind);
-const fieldName = k => [...Object.values(BASE_T).flatMap(t => t.f), ...PROTO_F, ...Object.values(CASE_F).flat()].find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || { flow: $t('흐름'), wtd: $t('오늘 할 일') }[k] || $t('메모');
-const fieldsOf = i => { const f = isPt(i) ? PROTO_F : Case.fields(i) || TYPES[i.kind].f; return [...f, ...Object.keys(i.f || {}).filter(k => i.f[k] && !f.some(x => x[0] === k)).map(k => [k, fieldName(k), ''])]; };
+const fieldName = k => [...Object.values(BASE_T).flatMap(t => t.f), ...PROTO_F, ...CASE_F].find(x => x[0] === k)?.[1] || [...Store.items.values()].find(c => c.kind === 'cat' && c.fn?.[k])?.fn[k] || { flow: $t('흐름'), wtd: $t('오늘 할 일') }[k] || $t('메모');
+const fieldsOf = i => { const f = isPt(i) ? PROTO_F : TYPES[i.kind].f; return [...f, ...Object.keys(i.f || {}).filter(k => i.f[k] && !f.some(x => x[0] === k)).map(k => [k, fieldName(k), ''])]; };
 // 과·교수처럼 값을 골라 넣는 정보. 자료의 p에 들어간다
 // 모양은 세 가지다: 하나 고르기(''), 여러 개 고르기('m'), 숫자('n')
 const propsOf = i => { const p = TYPES[i.kind].p || []; return isPt(i) ? p.filter(x => /종류|프로젝트|type|project|種類|プロジェクト|类型|類型|项目|專案/i.test(canon(x[1]))) : p; };
