@@ -57,13 +57,17 @@ const Mark = (() => {
   }
   /** OMR에서 바꾼 것을 시험지에도 그린다. v: 1, 0, null(지움). 시험지에 놓을 자리가 있으면 true */
   async function put(n, v) { const it = V.it, m = await where(); if (V.it !== it) return false; const was = of(n), q = m.get(n); if (!q && !was.length) return false; const ops = drop(was); if (v != null) { if (q) ops.push(at(v ? 'o' : 'x', n, q)); else { const { p, o } = was[0], b = Ink.pts(o).box; ops.push(add(p, stroke(v ? 'o' : 'x', n, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b[2] - b[0] - o.w * 2))); } } V.apply(ops.filter(Boolean)); return true; }
-  /** 채점한 결과를 시험지에 한꺼번에 그린다. r: { 문항: 1 | 0 } */
-  async function every(r) { const it = V.it, m = await where(); if (V.it !== it) return 0; const have = hand(), ops = Object.entries(r).filter(([n]) => have[n] == null && m.has(+n)).map(([n, v]) => at(v ? 'o' : 'x', +n, m.get(+n))).filter(Boolean); V.apply(ops); return ops.length; }
+  /** 채점한 결과를 시험지에 그리고, 결과가 달라진 것은 바꾼다. r: { 문항: 1 | 0 }, was: 지난번에 저절로 그린 것. 바뀐 것이 없으면 null */
+  async function sync(r, was) {
+    const it = V.it, m = await where(); if (V.it !== it) return null; const have = hand(), am = { ...was }, ops = [];
+    for (const n of m.keys()) { const v = r[n], a = was[n]; if (v === a) continue; if (a == null ? have[n] == null : have[n] === a) { ops.push(...drop(of(n))); if (v != null) ops.push(at(v ? 'o' : 'x', n, m.get(n))); } if (v == null) delete am[n]; else am[n] = v; }
+    if (JSON.stringify(am) === JSON.stringify(was)) return null; const l = ops.filter(Boolean); if (l.length) V.apply(l, false); return am;
+  }
   const clear = () => { const l = drop(all()); if (l.length) V.apply(l, false); };
   function opts() {
     const l = all(), c = k => l.filter(m => m.o.mk === k).length, auto = !!byKey(), k = auto ? '' : V.pen.grade.k, b = (q, n) => h('button', { type: 'button', 'aria-pressed': k === q, 'aria-label': n, onclick: () => { V.pen.grade.k = q; V.pen.grade.by = 0; App.savePens(); App.bar(); } }, pic(q), h('span', {}, c(q)));
     return h('div', { class: 'seg mkseg', role: 'group', 'aria-label': $t('채점 표시') }, Exam.truth() && h('button', { type: 'button', 'aria-pressed': auto, onclick: () => { V.pen.grade.by = 1; App.savePens(); App.bar(); } }, $t('정답대로')), b('o', $t('맞음')), b('x', $t('틀림')));
   }
-  return { where, near, hand, tap, put, every, clear, opts, pic, get any() { return all().length > 0; } };
+  return { where, near, hand, tap, put, sync, clear, opts, pic, get any() { return all().length > 0; } };
 })();
 if (typeof module !== 'undefined') module.exports = Mark;

@@ -65,11 +65,12 @@ const Exam = (() => {
     pause(true); if (late) r.el = limit(); r.end = Date.now(); const ov = limit() ? (r.el || 0) - limit() : 0; (V.it.tries ||= []).unshift({ d: today(), ms: r.el || 0, ...(ov > 999 && { ov }) }); V.it.st = TYPES.exam.st[2]; score(); mode = Object.keys(V.it.key || {}).length || !free() ? 'me' : 'key'; save(); if (late && n) open(); else draw(); Panel.show();
   }
   async function again() { if (!await ask($t('다시 풀까요?'), $t('표시한 답과 시간, 동그라미와 찍이 지워집니다. 정답과 지난 기록, 시험지의 필기는 남습니다.'), $t('다시 풀기'))) return; V.it.run = { a: {}, q: {}, el: 0 }; mode = 'me'; V.it.st = TYPES.exam.st[1]; Mark.clear(); save(); draw(); }
-  function score() { const t = V.it.tries?.[0]; if (!V.it.run?.end || !t) return null; const g = grade(count(V.it), V.it.run.a, V.it.key, V.it.ex, hands()); delete t.tot; Object.assign(t, g); return g; }
+  function score() { const t = V.it.tries?.[0]; if (!V.it.run?.end || !t) return null; const g = grade(count(V.it), V.it.run.a, V.it.key, V.it.ex, hands()); delete t.tot; Object.assign(t, g); auto2(); return g; }
   const answered = (r, i) => norm(r?.a?.[i]) !== '', done = () => { let k = 0; for (let i = 1; i <= count(V.it); i++) k += answered(V.it.run, i); return k; };
 
   // ── 채점. 시험지에 그린 동그라미·찍(mark.js)과 OMR에서 누른 것(run.m)이 정답 비교보다 먼저다
-  const hands = () => ({ ...V.it.run?.m, ...Mark.hand() }), marked1 = i => !!(i.mk || Object.keys(i.key || {}).length || Object.keys(i.run?.m || {}).length || i.tries?.some(t => t.of)), free = () => marked1(V.it) || Pro.ok('mark', all().filter(i => i !== V.it && marked1(i)).length);
+  const hands = () => ({ ...V.it.run?.m, ...Object.fromEntries(Object.entries(Mark.hand()).filter(([n, v]) => V.it.run?.am?.[n] !== v)) }), // 저절로 그린 것은 정답을 따라가므로 뺀다
+     marked1 = i => !!(i.mk || Object.keys(i.key || {}).length || Object.keys(i.run?.m || {}).length || i.tries?.some(t => t.of)), free = () => marked1(V.it) || Pro.ok('mark', all().filter(i => i !== V.it && marked1(i)).length);
   /** 이 시험지를 채점해도 되는지. 안 되면 이용권을 묻고, 사면 go를 이어서 한다 */
   const may = go => free() || void Pro.open('mark', go);
   const auto = i => norm(V.it.key?.[i]) ? norm(V.it.run?.a?.[i]) === norm(V.it.key[i]) ? 1 : 0 : null;
@@ -78,8 +79,14 @@ const Exam = (() => {
   let sig = ''; const sigOf = () => JSON.stringify([Mark.hand(), Mark.any]);
   function marked() { if (!on() || V.lent) return; const s = sigOf(); if (s === sig) return; sig = s; if (Mark.any) V.it.mk = 1; score(); save(); draw(); App.bar(); }
   const results = () => { const o = {}; for (let i = 1; i <= count(V.it); i++) { const v = V.it.run?.m?.[i] ?? auto(i); if (v != null) o[i] = v; } return o; };
-  async function draw2() { const k = await Mark.every(results()); toast(k ? $t('{0}문항을 시험지에 표시했습니다', k) : (await Mark.where()).size ? $t('이미 모두 표시했습니다') : $t('시험지에서 문항 번호를 찾지 못했습니다. 문항을 눌러 표시해 주세요.')); }
-  const canAll = () => !!V.it.run?.end && Object.keys(results()).length > 0, gradeOpts = () => canAll() ? h('div', { class: 'oa' }, h('button', { type: 'button', onclick: draw2 }, icon('check2'), $t('모두 표시'))) : null;
+  const canAll = () => !!V.it.run?.end && Object.keys(results()).length > 0;
+  // 문항 번호를 읽을 수 있는 시험지에는 채점 결과를 저절로 그린다. run.am은 저절로 그린 결과라서, 손으로 바꾸거나 지운 것은 다시 건드리지 않는다
+  let wait = 0; const told = new Set();
+  function auto2() { clearTimeout(wait); wait = setTimeout(async () => {
+    const it = V.it, r = on() && it.run; if (!r?.end || V.lent || !V.pdf || !free() || !canAll() && !r.am) return; const n = (await Mark.where()).size; if (V.it !== it || it.run !== r || !r.end) return;
+    if (!n) { if (mode !== 'key' && !Mark.any && canAll() && !told.has(it.id)) { told.add(it.id); toast($t('문항 번호를 읽지 못했습니다. 채점 도구로 1번부터 차례로 눌러 주세요')); } return; }
+    const am = await Mark.sync(results(), r.am || {}); if (am && V.it === it && it.run === r) { r.am = am; save(); }
+  }, 250); }
 
   // 객관식은 몇 개든 고를 수 있어서, 문항은 객관식(o)과 주관식(w)뿐이다
   const kinds = ex => { const w = numbers(ex.w); return i => w.has(i) ? 'w' : 'o'; };
@@ -113,7 +120,7 @@ const Exam = (() => {
     fill(f, r.end ? [h('div', { class: 'osc' }, g.of ? [h('b', {}, ptText(g)), h('span', {}, $t('{0}문항 중 {1}개 맞음{2}{3}', g.of, g.ok, pass && g.of === n ? g.pt >= pass ? $t(' · 합격 점수 이상') : $t(' · 합격까지 {0}점', r2(pass - g.pt)) : '', g.of < n ? $t(' · 정답 {0}개 미입력', n - g.of) : ''))] : h('span', {}, $t('정답을 넣으면 바로 채점됩니다'))), btn($t('다시 풀기'), again, 'small')]
       : [h('div', { class: 'osc' }, h('span', {}, $t('{0}문항 중 ', n), h('b', { class: 'cnt' }, done()), $t('개 답함'))), btn($t('끝내기'), finish, 'primary small')]);
   }
-  function acts2() { const w = score()?.wrong || [], s = Wrong.sent(V.it.id), k = w.filter(i => s.has(i)).length, l = [V.pdf && canAll() && btn($t('시험지에 표시'), draw2, 'small'), w.length > 0 && btn(k ? $t('오답노트에 담기 ({0}/{1})', k, w.length) : $t('오답노트에 담기'), Wrong.begin, 'small')].filter(Boolean); return l.length ? h('div', { class: 'oact' }, l) : null; }
+  function acts2() { const w = score()?.wrong || [], s = Wrong.sent(V.it.id), k = w.filter(i => s.has(i)).length, l = [w.length > 0 && btn(k ? $t('오답노트에 담기 ({0}/{1})', k, w.length) : $t('오답노트에 담기'), Wrong.begin, 'small')].filter(Boolean); return l.length ? h('div', { class: 'oact' }, l) : null; }
   function draw() {
     const o = box(), p = pip(); if (!on()) { o.hidden = p.hidden = true; big = false; return; }
     asked = ending(); const it = V.it, ex = exOf(it), r = run(), n = count(it), kd = kinds(ex); o.hidden = !big; p.hidden = big; $('#vwrap').classList.toggle('omron', big); $('#bomr').classList.toggle('on', big);
@@ -133,7 +140,7 @@ const Exam = (() => {
   function open() { if (!on()) return; closeMenu(); Panel.toggle(false, true); V.hidePop(); big = true; draw(); const n = count(V.it), r = run(); if (n && !r.end) { let i = 1; while (i < n && answered(r, i)) i++; if (i > 3) $(`.or[data-i="${i}"]`, box())?.scrollIntoView({ block: 'center' }); } }
   function small() { if (!big) return; if (box().contains(document.activeElement)) document.activeElement.blur(); big = false; if (mode === 'set') mode = 'me'; draw(); }
   // 자료를 열 때. 지난번에 앱이 꺼져 시간이 멈추지 않았으면, 마지막으로 켜져 있던 때까지만 센다
-  function enter() { big = false; mode = 'me'; if (on()) sig = sigOf(); const r = on() && V.it.run; if (r?.at) { const b = pref.get('beat', null); r.el = (r.el || 0) + Math.max(0, (b?.i === V.it.id && b.t >= r.at ? b.t : Math.max(r.at, V.it.u || 0)) - r.at); r.at = 0; save(); } draw(); }
+  function enter() { big = false; mode = 'me'; if (on()) sig = sigOf(); const r = on() && V.it.run; if (r?.at) { const b = pref.get('beat', null); r.el = (r.el || 0) + Math.max(0, (b?.i === V.it.id && b.t >= r.at ? b.t : Math.max(r.at, V.it.u || 0)) - r.at); r.at = 0; save(); } draw(); if (on() && V.it.run?.end) auto2(); }
   function sync() { $('#bomr').hidden = !on(); if (on()) return big || draw(); if (!pip().hidden || big) draw(); }
   const leave = () => { if (on()) pause(true); clearInterval(tick); tick = null; big = false; box().hidden = pip().hidden = true; $('#vwrap').classList.remove('omron'); };
 
@@ -151,6 +158,6 @@ const Exam = (() => {
     $('#bomr').onclick = () => big ? small() : open();
   }
   const text = i => { const x = i.ex || {}, L = [[$t('시험'), [x.name, x.round, x.subj].filter(Boolean).join(' ')], [$t('시험일'), x.date && `${x.date} (${dday(x.date)})`], [$t('제한 시간'), x.min && $t('{0}분', x.min)], [$t('문항'), x.n && $t('{0}문항', x.n)], [$t('배점 합계'), total(x, int(x.n)).used && $t('{0}점', total(x, int(x.n)).sum)], [$t('합격 점수'), x.pass && $t('{0}점', x.pass)]].filter(l => l[1]).map(([a, b]) => `- ${a}: ${b}`); if (i.tries?.length) L.push('', $t('## 푼 기록'), '', ...i.tries.map(t => `- ${t.d} · ${clock(t.ms)}${t.ov ? ` (+${clock(t.ov)})` : ''}${t.of ? ` · ${ptText(t)} (${t.ok}/${t.of})${t.wrong?.length ? $t(' · 틀린 문항 {0}', t.wrong.join(', ')) : ''}` : ''}`)); return L.length ? [...L, ''] : []; };
-  return { numbers, may, truth: () => canAll() ? results() : null, total: () => count(V.it), unhand, marked, gradeOpts, dleft, dday, day, form, share, open, small, enter, leave, sync, panel, init, text, start, pause, ptText };
+  return { numbers, may, truth: () => canAll() ? results() : null, total: () => count(V.it), unhand, marked, dleft, dday, day, form, share, open, small, enter, leave, sync, panel, init, text, start, pause, ptText };
 })();
 if (typeof module !== 'undefined') module.exports = Exam;
