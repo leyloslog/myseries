@@ -31,6 +31,8 @@ async function shoot(browser, lang, name) {
     }
     r.abort();
   });
+  // 예시 기록이 2026년이므로 언제 찍어도 같은 날 낮 12시로 맞춘다
+  await ctx.clock.setFixedTime(new Date('2026-12-30T12:00:00+09:00'));
   // 앱 안에서 열었을 때의 화면으로 찍는다
   await ctx.addInitScript(() => { window.ShelfApp = {platform: 'ios', widget: async () => true, save: async () => true, server() {}}; });
   const p = await ctx.newPage(); p.setDefaultTimeout(8000);
@@ -83,7 +85,7 @@ div.f{position:absolute;top:${d.top}px;left:${(d.w - d.wide) / 2 - d.edge}px;wid
 .b i{position:absolute;right:${(big > 1 ? 32 : 20) * k}px;top:${bar * .39}px;width:${20 * big * k}px;height:${10 * big * k}px;border:${1.2 * k}px solid #000;border-radius:${3 * k}px;padding:${1.3 * k}px}.b i:after{content:"";display:block;height:100%;background:#000;border-radius:${k}px}
 .b u{position:absolute;left:50%;top:${bar * .28}px;width:${13 * k}px;height:${13 * k}px;margin-left:${-6.5 * k}px;border-radius:50%;background:#000}
 img{display:block;width:100%}</style><h1>${title}</h1><p>${sub}</p>
-<div class="f"><div class="b"><span>9:41</span>${name === 'android' ? '<u></u>' : ''}<i></i></div><img src="data:image/png;base64,${shots[key]}"></div>`);
+<div class="f"><div class="b"><span>12:00</span>${name === 'android' ? '<u></u>' : ''}<i></i></div><img src="data:image/png;base64,${shots[key]}"></div>`);
     await p.evaluate(() => Promise.all([document.fonts.ready, document.querySelector('img').decode()]));
     // 창이 떠 있어 어두워진 화면이면 상태 표시줄도 같은 색으로 맞춘다
     await p.evaluate(() => { const i = document.querySelector('img'), c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.drawImage(i, 3, 3, 1, 1, 0, 0, 1, 1); document.querySelector('.b').style.background = `rgb(${[...x.getImageData(0, 0, 1, 1).data].slice(0, 3)})`; });

@@ -14,7 +14,7 @@ L['ko'] = dict(
            ('읽은 만큼 남겨요', ['표지에 포스트잇을 붙이고, 메모와 구절을 적어요.', '책을 찍은 사진에 형광펜을 칠하고, 사진 속 글자를 읽어 적을 수 있어요.', '여러 번 읽은 책은 회차별로 기록해요.', '타이머로 읽은 시간을 재요.']),
            ('영화도 함께', ['본 영화와 보고 싶은 영화를 나의 영화관에 모아요.', '좋아하는 작품끼리 컬렉션으로 묶고, 얼마나 봤는지 확인해요.']),
            ('돌아봐요', ['권수, 쪽수, 별점을 월별, 연도별로 보여 줘요.', '정산, 표지 모음, 구절을 이미지로 저장해요.', '@widget']),
-           ('기록은 기기 안에만', ['책과 영화 기록, 메모, 사진은 기기 안에 저장해요. 백업 파일로 직접 보관할 수 있어요.', '회원 가입과 광고가 없어요.', '검색할 때는 검색어를 서버로 보내요. 자세한 내용은 개인정보 처리방침에 있어요.'])],
+           ('기록 보관과 백업', ['책과 영화 기록, 메모, 사진은 기기 안에 저장해요. 백업 파일로 직접 보관할 수 있어요.', '검색할 때는 검색어를 서버로 보내요. 자세한 내용은 개인정보 처리방침에 있어요.'])],
     widget=['홈 화면 위젯으로 내 책장, 내 영화, 적어 둔 문장, 통계를 볼 수 있어요. (iOS 17 이상)', None],
     outro='앱을 지우면 기록도 지워져요. 기기를 바꾸거나 앱을 지우기 전에는 설정에서 백업해 주세요.', new='첫 버전이에요.')
 L['en'] = dict(
@@ -28,7 +28,7 @@ L['en'] = dict(
            ('Keep what you read', ['Stick notes on the cover, and write down thoughts and lines.', 'Highlight a photo of a page, and read the text from it.', 'Keep separate records for each time you reread a book.', 'Time your reading with the timer.']),
            ('Films too', ['Keep films you have watched and want to watch in My Cinema.', 'Group titles into collections and see how far you have come.']),
            ('Look back', ['See books, pages, and ratings by month and year.', 'Save your report, covers, or a favorite line as an image.', '@widget']),
-           ('Your records stay on your device', ['Book and film records, notes, and photos are stored on your device. You can keep a backup file yourself.', 'No account and no ads.', 'When you search, your search text is sent to a server. See the privacy policy for details.'])],
+           ('Storage and backup', ['Book and film records, notes, and photos are stored on your device. You can keep a backup file yourself.', 'When you search, your search text is sent to a server. See the privacy policy for details.'])],
     widget=['See your shelf, films, saved lines, and statistics in Home Screen widgets. (iOS 17 or later)', None],
     outro='Deleting the app deletes your records. Back up from Settings before you switch devices or remove the app.', new='This is the first version.')
 L['ja'] = dict(
@@ -42,7 +42,7 @@ L['ja'] = dict(
            ('読んだことを残す', ['表紙に付せんを貼り、メモや文章を書けます。', 'ページの写真に蛍光ペンを引いたり、写真の文字を読み取ったりできます。', '何度も読んだ本は、回ごとに記録できます。', 'タイマーで読書時間を計れます。']),
            ('映画も一緒に', ['観た映画と観たい映画を、わたしの映画館にまとめます。', '好きな作品をコレクションにまとめ、どこまで観たか確認できます。']),
            ('振り返る', ['冊数、ページ数、評価を月別、年別に表示します。', 'まとめ、表紙一覧、文章を画像で保存できます。', '@widget']),
-           ('記録は端末の中だけ', ['本と映画の記録、メモ、写真は端末の中に保存します。バックアップファイルをご自身で保管できます。', '会員登録も広告もありません。', '検索するときは検索語をサーバーに送信します。詳しくはプライバシーポリシーをご覧ください。'])],
+           ('記録の保管とバックアップ', ['本と映画の記録、メモ、写真は端末の中に保存します。バックアップファイルをご自身で保管できます。', '検索するときは検索語をサーバーに送信します。詳しくはプライバシーポリシーをご覧ください。'])],
     widget=['ホーム画面のウィジェットで、本棚、映画、書き留めた文章、統計を見られます。（iOS 17以降）', None],
     outro='アプリを削除すると記録も削除されます。機種変更やアプリの削除の前に、設定からバックアップしてください。', new='最初のバージョンです。')
 L['hans'] = dict(
@@ -56,7 +56,7 @@ L['hans'] = dict(
            ('留下读过的痕迹', ['在封面上贴便利贴，写下笔记和摘录。', '在书页照片上划重点，还能识别照片中的文字。', '读过多次的书可以按次数分别记录。', '用计时器记录阅读时间。']),
            ('电影也一起', ['把看过和想看的电影放进我的影院。', '把喜欢的作品整理成收藏集，查看完成了多少。']),
            ('回顾', ['按月、按年查看本数、页数和评分。', '把统计、封面合集和摘录保存为图片。', '@widget']),
-           ('记录只在设备中', ['图书和电影记录、笔记、照片都保存在设备中，也可以自行保存备份文件。', '无需注册，没有广告。', '搜索时，搜索词会发送到服务器。详情请参阅隐私政策。'])],
+           ('保存与备份', ['图书和电影记录、笔记、照片都保存在设备中，也可以自行保存备份文件。', '搜索时，搜索词会发送到服务器。详情请参阅隐私政策。'])],
     widget=['通过主屏幕小组件查看书架、电影、摘录和统计。（iOS 17 或更高版本）', None],
     outro='删除应用时，记录也会一并删除。更换设备或删除应用之前，请在设置中备份。', new='这是第一个版本。')
 
@@ -74,7 +74,10 @@ for lang, t in L.items():
     out[lang] = dict(apple=apple, google=google)
     checks = [('애플 이름', len(t['name']), 30), ('부제', len(t['subtitle']), 30), ('홍보 문구', len(t['promo']), 170), ('검색어(바이트)', len(t['keywords'].encode()), 100),
               ('애플 설명', len(apple['description']), 4000), ('구글 이름', len(t['name']), 30), ('짧은 설명', len(t['short']), 80), ('구글 설명', len(google['description']), 4000), ('새 기능', len(t['new']), 500)]
-    n = sum(a > m for _, a, m in checks) + ('Android' in str(apple)) + any(w in str(google) for w in ('iPhone', 'iOS', 'iCloud'))
+    # 소개 글은 기능만 말한다. 무료, 광고 없음, 회원 가입 없음은 쓰지 않는다
+    sales = [w for w in ('무료', '광고', '가입', 'free', 'No ads', 'no ads', 'account', '無料', '広告', '会員登録', '免费', '广告', '注册') if w in str(apple) + str(google)]
+    if sales: print('기능이 아닌 홍보:', lang, sales)
+    n = len(sales) + sum(a > m for _, a, m in checks) + ('Android' in str(apple)) + any(w in str(google) for w in ('iPhone', 'iOS', 'iCloud'))
     bad += n
     print(lang, *(f'{a} {b}/{m}{"  넘침!" if b > m else ""}' for a, b, m in checks), '문제 ' + str(n), sep=' | ')
 json.dump(out, open(sys.argv[1], 'w'), ensure_ascii=False, indent=1)
