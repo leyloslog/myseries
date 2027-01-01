@@ -76,7 +76,7 @@ final class ShelfViewController: UIViewController {
 
     // MARK: 햅틱
 
-    /// 책을 들 때, 칸을 지날 때, 내려놓을 때. 아이폰 설정에서 햅틱을 끄면 저절로 울리지 않는다.
+    /// 책을 들 때, 칸을 지날 때, 내려놓을 때, 완독했을 때, 삭제 경고창이 뜰 때. 아이폰 설정에서 햅틱을 끄면 저절로 울리지 않는다.
     private func haptic(_ kind: String) -> Bool {
         switch kind {
         case "lift":
@@ -88,6 +88,7 @@ final class ShelfViewController: UIViewController {
             tick.prepare()
         case "drop": drop.impactOccurred()
         case "ok": notice.notificationOccurred(.success)
+        case "warn": notice.notificationOccurred(.warning)
         default: return false
         }
         return true
