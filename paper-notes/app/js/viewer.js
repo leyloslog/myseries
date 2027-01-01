@@ -1,7 +1,9 @@
 'use strict';
 // 읽기 화면: PDF·좌우 여백·필기·접기·메모·링크. 좌표는 모두 '쪽 왼쪽 위가 0,0인 PDF 포인트'다.
 // 왼쪽 여백은 음수 x, 오른쪽 여백은 쪽 너비보다 큰 x에 있다.
-const PENS = ['#1b1b1f', '#2340b8', '#c8281e', '#1d7a4a', '#8a3fb0', '#d96400'];
+const PENS = ['#393939', '#ff6969', '#54a3ff', '#4c9f50', '#2e3459'], SLOTS = 6; // 색은 여섯 자리까지. 기본은 다섯이고 마지막 자리는 비어 있다
+// 어두운 노트에서는 기본색을 이 색으로 보여 준다. 393939는 어두운 종이에서 보이지 않아 밝은 회색이 된다(shade)
+const NPENS = { '#ff6969': '#ff5370', '#54a3ff': '#82aaff', '#4c9f50': '#48a446', '#2e3459': '#426693' };
 const HILITES = ['#ffe45c', '#bdf2a6', '#aedcff', '#ffc4dd', '#ffd3a3'];
 const CREASE = 28, GAP = 14;
 const PAPERS = { line: $t('줄노트'), dot: $t('도트노트'), grid: $t('모눈노트'), none: $t('민노트'), staff: $t('오선지') };
@@ -12,8 +14,11 @@ const V = {
   pen: { pen: { k: 'p', c: PENS[0], w: 1.1 }, marker: { c: HILITES[0], w: 12, line: false }, eraser: { r: 8, part: false }, lasso: { k: 'free' }, text: { c: PENS[0], s: 16 }, grade: { k: 'o', by: 1 }, tape: { k: 'line', w: 20 }, ...pref.get('pens', {}) },
   gest: { undo: 1, redo: 1, dbl: 1, hold: 1, scrib: 1, loop: 1, ...pref.get('gest', {}) },
 };
-// 기본 색 뒤에 직접 넣은 색을 붙인다. 넣은 색은 설정에 두어 모든 기기에서 같다
-V.colors = t => [...(t === 'marker' ? HILITES : PENS), ...(Store.settings().colors?.[t] || [])];
+// 고른 여섯 색(pal)은 설정에 두어 모든 기기에서 같다. 고치기 전에는 기본 다섯과, 예전에 넣은 색 가운데 마지막 것을 보여 준다
+V.base = t => t === 'marker' ? HILITES : PENS;
+V.colors = t => { const s = Store.settings(); return s.pal?.[t] || [...V.base(t), ...(s.colors?.[t] || []).slice(-1)]; };
+// 예전 기본색으로 쓰던 펜은 가장 가까운 새 기본색으로 바꿔 둔다
+for (const k of ['pen', 'text']) { const o = V.pen[k], n = { '#1b1b1f': 0, '#c8281e': 1, '#d96400': 1, '#2340b8': 2, '#1d7a4a': 3, '#8a3fb0': 4 }[o?.c]; if (n != null) o.c = PENS[n]; }
 const VM = new Map(); // 메모 요소
 
 (() => {
@@ -239,7 +244,7 @@ const VM = new Map(); // 메모 요소
   const shades = new Map();
   /** 흰 종이에 맞춘 펜 색을 어두운 종이에서 읽히는 같은 계열의 밝은 색으로 바꾼다 */
   function shade(c) {
-    if (shades.has(c)) return shades.get(c); const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return c; const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255), a = Math.max(r, g, b), z = Math.min(r, g, b), l = (a + z) / 2, d = a - z, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, H = !d ? 0 : a === r ? ((g - b) / d + 6) % 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    if (NPENS[c?.toLowerCase?.()]) return NPENS[c.toLowerCase()]; if (shades.has(c)) return shades.get(c); const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c || ''); if (!m) return c; const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255), a = Math.max(r, g, b), z = Math.min(r, g, b), l = (a + z) / 2, d = a - z, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, H = !d ? 0 : a === r ? ((g - b) / d + 6) % 6 : a === g ? (b - r) / d + 2 : (r - g) / d + 4;
     const L = Math.max(l, .97 - .58 * l), C = (1 - Math.abs(2 * L - 1)) * s, X = C * (1 - Math.abs(H % 2 - 1)), k = L - C / 2, o = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][Math.floor(H) % 6].map(v => Math.round((v + k) * 255).toString(16).padStart(2, '0')).join(''); shades.set(c, '#' + o); return '#' + o;
   }
   V.shade = shade; const fg = p => V.dark(p) ? '#f2f2f7' : '#000';
@@ -284,17 +289,18 @@ const VM = new Map(); // 메모 요소
   }
 
   function marks(g, p, cap, fg = '#000') {
+    // 그은 순서대로 쌓는다. 형광펜은 비치는 색이라 겹친 곳이 짙어지고, 글씨 위에 칠하면 글씨가 비쳐 보이고, 형광펜 위에 쓴 글씨는 제 색 그대로다
     for (const o of p.objs.values()) {
-      if (o.t === 'm' && o.k === 'h') { g.fillStyle = Ink.tone ? Ink.tone(o.c, 'h') : o.c; for (const r of o.r) g.fillRect(r[0], r[1], r[2], r[3]); }
-    }
-    for (const o of p.objs.values()) if (o.t === 's' && o.k === 'h') Ink.draw(g, o);
-    for (const o of p.objs.values()) {
-      if (o.t === 'm' && o.k === 'u') { g.fillStyle = Ink.tone ? Ink.tone(o.c, 'u') : o.c; for (const r of o.r) g.fillRect(r[0], r[1] + r[3] - .4, r[2], 1.3); }
+      over2(g, o);
+      if (o.t === 'm' && o.k === 'h') { g.fillStyle = Ink.tone ? Ink.tone(o.c, 'h') : o.c; g.beginPath(); for (const r of o.r) g.rect(r[0], r[1], r[2], r[3]); g.fill(); }
+      else if (o.t === 's') Ink.draw(g, o); else if (o.t === 'g') { if (o.id !== V.hide) Music.draw(g, o); }
+      else if (o.t === 'm' && o.k === 'u') { g.fillStyle = Ink.tone ? Ink.tone(o.c, 'u') : o.c; for (const r of o.r) g.fillRect(r[0], r[1] + r[3] - .4, r[2], 1.3); }
       else if (o.t === 'q') { g.strokeStyle = fg; g.lineWidth = 1.1; const a = o.r[0], b = o.r[o.r.length - 1]; g.beginPath(); g.moveTo(a[0] + 4, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] - 1); g.lineTo(a[0] - 1.5, a[1] + 7); g.moveTo(b[0] + b[2] - 4, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] + 1); g.lineTo(b[0] + b[2] + 1.5, b[1] + b[3] - 7); g.stroke(); }
       else if (o.t === 'n' && o.a && !cap) { g.strokeStyle = '#b0b0b5'; g.lineWidth = .7; g.lineCap = 'round'; const ex = o.x > o.a[0] ? o.x : o.x + o.w; g.beginPath(); g.moveTo(o.a[0], o.a[1]); g.lineTo(ex, o.y + 9); g.stroke(); g.fillStyle = fg; g.beginPath(); g.arc(o.a[0], o.a[1], 1.5, 0, 7); g.fill(); }
     }
-    for (const o of p.objs.values()) if (o.t === 's' && o.k !== 'h') Ink.draw(g, o); else if (o.t === 'g' && o.id !== V.hide) Music.draw(g, o);
+    g.globalCompositeOperation = 'source-over';
   }
+  const over2 = (g, o) => { g.globalCompositeOperation = o.k === 'h' && !Ink.tone && (o.t === 's' || o.t === 'm') ? 'multiply' : 'source-over'; };
   V.marks = marks;
   function eachSeg(p, g, k, f) { for (const s of p.segs) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(0, s.v * k, p.ink.width, (s.y1 - s.y0) * V.z * k); g.clip(); const q = V.z * k; g.setTransform(q, 0, 0, q, V.ml * q, (s.v - s.y0 * V.z) * k); f(g); g.restore(); } }
   const over1 = p => [...p.objs.values()].some(o => { const b = ext(p, o); return b && (b[3] > p.h + .5 || b[1] < -4); });
@@ -647,7 +653,7 @@ const VM = new Map(); // 메모 요소
     } else if (t === 'marker') {
       if (!G.moved) return; G.line = true; G.st.raw = null; G.st.p = ends(G, locate(e.clientX, e.clientY, G.p), .5); drawSt();
     } else if (t === 'text') {
-      const a = locate(e.clientX, e.clientY, G.p); if (G.runs && !G.a) G.a = nearest(G.runs, G.x, G.y);
+      if (V.canPick() && V.pen.text.w) return; const a = locate(e.clientX, e.clientY, G.p); if (G.runs && !G.a) G.a = nearest(G.runs, G.x, G.y);
       if (G.a) { G.s = select(G.runs, G.a, nearest(G.runs, a.x, a.y)); showSel(G.p, G.s, '#d9d9de'); }
     } else if (t === 'tape') { if (!G.moved) return; const a = locate(e.clientX, e.clientY, G.p), r = Tape.shape(G, a); liveIn(G.p, G.y, g => { g.globalAlpha = .75; g.fillStyle = Tape.color(); g.fillRect(...r); g.globalAlpha = 1; });
     } else if (t === 'eraser') { for (const q of ev) erase(locate(q.clientX, q.clientY)); }
@@ -730,7 +736,7 @@ const VM = new Map(); // 메모 요소
   function fastAdd(p, n) {
     const q = Ink.pts(n).box; if (q[3] > p.h || q[1] < -4) return V.apply([{ p, id: n.id, b: null, a: n }]);
     p.dead.delete(n.id); p.objs.set(n.id, n); p.dirty.add(n.s); V.undoS.push([{ p, id: n.id, b: null, a: n }]); if (V.undoS.length > 200) V.undoS.shift(); V.redoS = [];
-    if (n.k === 'h') redraw(p); else if (p.ink) toned(p, () => eachSeg(p, p.ink.getContext('2d'), p.k, g => Ink.draw(g, n)));
+    if (p.ink) toned(p, () => eachSeg(p, p.ink.getContext('2d'), p.k, g => { over2(g, n); Ink.draw(g, n); }));
     save(); V.onchange?.('ink');
   }
   function restoreErase(g) { if (!g.erased.size) return; g.fresh?.forEach((q, id) => q.p.objs.delete(id)); g.erased.forEach((q, id) => { if (q.b) q.p.objs.set(id, q.b); }); [...new Set([...g.erased.values()].map(q => q.p))].forEach(redraw); }
@@ -758,10 +764,11 @@ const VM = new Map(); // 메모 요소
     const texting = V.tool === 'text'; if (g.was) return; if (V.tool === 'grade') return Mark.tap(g.p, g.x, g.y); const im = V.tool !== 'music' && g.x > -V.ml && (g.act ? (o => o?.k === 'r' && o)(seek({ ...g }, Media.at)) : texting ? (o => o?.k === 'r' && o)(seek({ ...g }, Media.at)) : seek(g, Media.at)); if (im) return im.k === 'r' ? Cite.open(im.src.i, im.src) : Media.pick(g.p, im.id);
     const { p, x, y } = g; if (V.tool === 'music') { const m = seek(g, Music.find); return m ? musicPop(g.p, m.o, m.i, e.clientX, e.clientY) : Music.place(p, x, y); } // 쓰던 글 상자를 닫으려고 누른 것이다
     const w = Words.at(p, x, y), saved = m => { const s = { r: w.r, x: w.x }; showSel(p, s, '#d9d9de'); textPop(p, s, e.clientX, e.clientY, m, w); }; // 담은 단어도 처음과 같은 창을 연다
-    const pick = texting && p.n && hasWords(); // 형광펜을 칠한 문장 안의 낱말도 고를 수 있게, 글자 도구에서는 낱말이 먼저다
+    const pick = texting && p.n && hasWords() && !V.pen.text.w; // 형광펜을 칠한 문장 안의 낱말도 고를 수 있게, 글자 도구에서는 낱말이 먼저다
     for (const o of [...p.objs.values()].reverse()) if ((o.t === 'm' || o.t === 'q') && o.r.some(q => x > q[0] - 2 && x < q[0] + q[2] + 2 && y > q[1] - 2 && y < q[1] + q[3] + 2)) { const m = () => markPop(p, o, e.clientX, e.clientY); return w ? saved(m) : pick && !Words.can(o.x) ? wordTap(g, e, m) : m(); }
     if (w) return saved();
-    if (pick && (!p.text || nearest(p.text, x, y, true))) return wordTap(g, e, () => p.text && !nearest(p.text, x, y, true) && Sheet.write(p, x, y));
+    if (pick && (!p.text || nearest(p.text, x, y, true))) return wordTap(g, e);
+    if (texting && p.n && hasWords() && !V.pen.text.w && x > 0 && x < p.w) return; // 고르는 동안에는 본문에 글 상자를 만들지 않는다
     if (p.txt && !g.act && x > 0 && x < p.w) { V.typed = true; return Sheet.type(p, e.clientY); }
     if (!g.act && V.tool === 'note') return V.memoAt(p, clamp(x - 6, -V.ml, p.w + V.mr - 60), clamp(y - 8, 0, p.h - 30)); if (!g.act && V.tool === 'link') return startLink(p, x, y); // 손가락으로 쓰기를 꺼도 메모와 연결은 놓을 수 있다
     if (texting) { V.typed = true; return Sheet.write(p, x, y); } // 펜슬을 쓰는 동안에도 글자 도구는 손가락으로 누를 수 있다
@@ -770,28 +777,31 @@ const VM = new Map(); // 메모 요소
   V.turn = d => { if (!V.pages.length) return; const w = V.page(where().p); let i = w.i + d; while (V.pages[i] && !V.pages[i].vh) i += d; const p = V.pages[i]; if (p) sc().scrollTop = Math.max(0, p.top - (p.hd || 0) * V.z - 4); };
 
   // 고른 글자에 할 일
-  function pop(cx, cy, ...kids) { const e = $('#pop'); fill(e, kids); e.hidden = false; $('#toast').hidden = true; const r = $('#vwrap').getBoundingClientRect(); e.style.left = clamp(cx - r.left - e.offsetWidth / 2, 8, r.width - e.offsetWidth - 8) + 'px'; const y = cy - r.top; e.style.top = clamp(y + 22 + e.offsetHeight > r.height ? y - e.offsetHeight - 30 : y + 22, 8, r.height - e.offsetHeight - 8) + 'px'; }
+  function pop(cx, cy, ...kids) { const e = $('#pop'); fill(e, kids); e.hidden = false; $('#toast').hidden = true; const r = $('#vwrap').getBoundingClientRect(), q = $('#panel').getBoundingClientRect(), W = q.width && q.left < r.right - 1 && q.left > r.left + 200 ? q.left - r.left : r.width; e.style.maxWidth = Math.min(440, W - 16) + 'px'; e.style.left = clamp(cx - r.left - e.offsetWidth / 2, 8, Math.max(8, W - e.offsetWidth - 8)) + 'px'; const y = cy - r.top; e.style.top = clamp(y + 22 + e.offsetHeight > r.height ? y - e.offsetHeight - 30 : y + 22, 8, r.height - e.offsetHeight - 8) + 'px'; }
   function hidePop() { const e = $('#pop'); if (e && !e.hidden) { e.hidden = true; clearLive(); } }
   V.hidePop = hidePop; V.pop = pop;
   const act = (label, f) => h('button', { type: 'button', onclick: () => { hidePop(); f(); } }, label);
   const mid = s => { const q = s.r[0]; return [V.mr || !V.ml ? q[0] + q[2] + 2 : q[0] - 2, q[1] + q[3] / 2]; };
   const hasWords = () => TYPES[V.it.kind].tabs.includes('word');
-  const canQuote = () => TYPES[V.it.kind].tabs.includes('quote');
+  /** 글을 고를 수 있는 PDF인지 */
+  V.canPick = () => !!V.it?.hasPdf && hasWords();
   /** 고른 문장을 비교표의 어느 칸에 넣을지 고른다 */
   const toTable = (p, x, cx, cy) => V.it.kind === 'paper' && act($t('비교표에 넣기'), () => pop(cx, cy, h('p', { class: 'trout' }, h('b', {}, $t('어느 칸에 넣을까요?'))), h('div', { class: 'acts' }, Papers.fields().map(([k, n]) => act(n, () => Papers.put(V.it, k, x, p.key))))));
   function textPop(p, s, cx, cy, mark, w) {
-    const lab = V.label(p.key); w ||= hasWords() && Words.at(p, s.r[0][0] + s.r[0][2] / 2, s.r[0][1] + s.r[0][3] / 2); if (w && w.x !== s.x) w = null; const know = hasWords() && Words.can(s.x) && Words.have(s.x), k = know || w;
+    w ||= hasWords() && Words.at(p, s.r[0][0] + s.r[0][2] / 2, s.r[0][1] + s.r[0][3] / 2); if (w && w.x !== s.x) w = null; const know = hasWords() && Words.can(s.x) && Words.have(s.x), k = know || w;
     pop(cx, cy, k && (k.b || k.n > 1) && h('p', { class: 'trout' }, h('b', {}, k.f), k.b ? ' ' + k.b : '', k.n > 1 && h('i', { class: 'wn' }, $t('{0}번', k.n))), h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('형광 칠하기'), style: '--c:' + c, onclick: () => { hidePop(); V.add(p, { t: 'm', k: 'h', c, r: s.r, x: s.x }); } }))),
-      h('div', { class: 'acts' }, w ? [act($t('단어 보기'), () => Words.show()), act($t('또 모름'), () => Words.again(w.id)), act($t('단어 빼기'), () => Words.drop(w.id))] : hasWords() && Words.can(s.x) && act($t('단어 담기'), () => Words.add(p, s)), act($t('밑줄'), () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act($t('메모'), () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
-        toTable(p, s.x, cx, cy), canQuote() && act($t('옮길 문장'), () => { V.add(p, { t: 'q', r: s.r, x: s.x, v: '' }); toast($t('옮길 문장에 담았습니다 ({0}쪽)', lab)); V.showPanel?.('quote'); }),
-        AI.on() && act($t('번역'), () => AI.selection(p, s, cx, cy)), act($t('연결'), () => startLink(p, s.r[s.r.length - 1][0] + s.r[s.r.length - 1][2] + 2, s.r[s.r.length - 1][1], s.x.slice(0, 20))), act($t('목차'), () => Toc.text(p, s)), act($t('복사'), () => copyText(s.x)), mark && h('button', { type: 'button', onclick: mark }, $t('표시 고치기')),
-        hasWords() && Words.can(s.x) && Words.dict(s.x),
-        h('a', { href: 'https://translate.google.com/?sl=auto&tl=' + LANGS[LANG][3] + '&op=translate&text=' + encodeURIComponent(s.x.slice(0, 1800)), target: '_blank', rel: 'noopener' }, $t('구글 번역'))));
+      actsOf(p, s, cx, cy, { mark, word: w ? [act($t('단어 보기'), () => Words.show()), act($t('또 모름'), () => Words.again(w.id)), act($t('단어 빼기'), () => Words.drop(w.id))] : null, line: true }));
+  }
+  /** 고른 글에 할 일. 차례는 어디서나 같다: 복사, 밑줄, 메모, 단어, 비교표, 연결, 목차, 번역, 사전 */
+  function actsOf(p, s, cx, cy, { mark, word, line, del }) {
+    const z = s.r.at(-1); return h('div', { class: 'acts' }, act($t('복사'), () => copyText(s.x)), line && act($t('밑줄'), () => V.add(p, { t: 'm', k: 'u', c: '#1b1b1f', r: s.r, x: s.x })), act($t('메모'), () => V.memoAt(p, 0, s.r[0][1], { a: mid(s), q: s.x.slice(0, 220) })),
+      word || hasWords() && Words.can(s.x) && act($t('단어 담기'), () => Words.add(p, s)), toTable(p, s.x, cx, cy), act($t('연결'), () => startLink(p, z[0] + z[2] + 2, z[1], s.x.slice(0, 20))), act($t('목차'), () => Toc.text(p, s)),
+      Trans.on() && act($t('번역'), () => Trans.pop(p, s, cx, cy)), hasWords() && Words.can(s.x) && Words.dict(s.x), h('a', { href: Trans.google(s.x), target: '_blank', rel: 'noopener' }, $t('구글 번역')), mark && h('button', { type: 'button', onclick: mark }, $t('표시 고치기')), del);
   }
   V.pop = pop; V.mid = mid;
   function markPop(p, o, cx, cy) {
     pop(cx, cy, o.t === 'm' && o.k === 'h' ? h('div', { class: 'sw' }, V.colors('marker').map(c => h('button', { type: 'button', 'aria-label': $t('색 바꾸기'), style: '--c:' + c, onclick: () => { hidePop(); V.edit(p, o, { c }); } }))) : null,
-      h('div', { class: 'acts' }, hasWords() && Words.can(o.x) && act($t('단어 담기'), () => Words.add(p, o)), act($t('메모'), () => V.memoAt(p, 0, o.r[0][1], { a: mid(o), q: o.x.slice(0, 220) })), toTable(p, o.x, cx, cy), o.t === 'm' && canQuote() && act($t('옮길 문장'), () => { V.add(p, { t: 'q', r: o.r, x: o.x, v: '' }); V.showPanel?.('quote'); }), AI.on() && act($t('번역'), () => AI.selection(p, o, cx, cy)), act($t('복사'), () => copyText(o.x)), act($t('지우기'), () => V.remove(p, o))));
+      actsOf(p, o, cx, cy, { del: act($t('지우기'), () => V.remove(p, o)) }));
   }
 
   // 올가미
@@ -800,12 +810,12 @@ const VM = new Map(); // 메모 요소
     clearLive(); if (!poly || poly.length < 4) return; const inn = (p, poly) => [...p.objs.values()].filter(o => o.t === 's' ? Ink.lassoed(o, poly) : o.t === 'g' ? (b => Ink.inside((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, poly))(Music.box(o)) : o.t === 'i' ? !p.txt && !o.lk && Ink.inside(o.x + o.w / 2, o.y + o.h / 2, poly) : o.t === 'n' ? Ink.inside(o.x + o.w / 2, o.y + 12, poly) : o.t === 't' ? Ink.inside(o.x + Math.min(o.w / 2, 40), o.y + (o.h || 24) / 2, poly) : o.t === 'k' && Ink.inside(o.x, o.y, poly)); let os = inn(p, poly); if (!os.length) for (const [q, x, y] of around(p, 0, 0).slice(1)) { const l = poly.map(a => [a[0] + x, a[1] + y]), r = inn(q, l); if (r.length) { p = q; poly = l; os = r; break; } } // 앞 쪽에서 넘어온 것
     const X = poly.map(q => q[0]), Y = poly.map(q => q[1]), b = [Math.max(-V.ml, Math.min(...X)), Math.max(0, Math.min(...Y)), Math.min(p.w + V.mr, Math.max(...X)), Math.min(p.h, Math.max(...Y))].map(v => +v.toFixed(1)), cap = p.n && V.pdf && b[2] - b[0] > 10 && b[3] - b[1] > 10 && b[2] > 0 && b[0] < p.w ? b : null; // 두른 네모를 캡처한다
     if (V.binding) { const id = V.binding, q = V.holds(id), l = os.filter(ties); V.binding = null; if (q && l.length) { V.tool = 'hand'; V.ontool?.(); return tie(q, q.objs.get(id), l.map(o => o.id), true); } return toast($t('묶을 글 상자나 손글씨가 없습니다')); }
-    if (!os.length && !cap) return; V.sel = { p, ids: os.map(o => o.id), box: os.length ? boxOf(os) : cap, cap }; drawSel(0, 0); selPop();
+    if (!os.length && !cap) return; V.sel = { p, ids: os.map(o => o.id), box: b, cap, poly }; drawSel(0, 0); selPop(); // 두른 모양은 그대로 둔다
   }
   const selObjs = () => V.sel.ids.map(i => V.sel.p.objs.get(i)).filter(Boolean);
-  function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) { g.globalAlpha = .6; selObjs().forEach(o => o.t === 's' ? Ink.draw(g, o) : o.t === 'g' && Music.draw(g, o)); } g.globalAlpha = 1; g.strokeStyle = fg(s.p); g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
+  function drawSel(dx, dy) { const s = V.sel; hideOnly(); liveIn(s.p, s.box[1], g => { g.translate(dx, dy); if (dx || dy) { g.globalAlpha = .6; selObjs().forEach(o => o.t === 's' ? Ink.draw(g, o) : o.t === 'g' && Music.draw(g, o)); } g.globalAlpha = 1; g.strokeStyle = fg(s.p); g.lineWidth = 1.2 / V.z; g.setLineDash([5 / V.z, 4 / V.z]); if (s.poly) { g.beginPath(); s.poly.forEach(q => g.lineTo(q[0], q[1])); g.closePath(); g.stroke(); } else g.strokeRect(s.box[0], s.box[1], s.box[2] - s.box[0], s.box[3] - s.box[1]); }); }
   const hideOnly = () => { $('#pop').hidden = true; };
-  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { const os = selObjs(), ks = os.filter(o => o.t === 'k'), rest = os.filter(o => o.t !== 'k'), go = rest.map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: V.reach(p, o.y + dy, 0, p.h - 5) } })), pins = ks.map(o => ({ p, o, q: p, x: o.x + dx, y: clamp(o.y + dy, 2, p.h - 2) })), ids = new Set(V.sel.ids), more = [...p.objs.values()].filter(o => o.t === 'k' && !ids.has(o.id)).map(k => [k, members(p, k)]).filter(([, l]) => l.length && l.every(m => ids.has(m.o.id))).flatMap(([k, l]) => haul(p, k, l, dx, dy).filter(x => !ids.has(x.id))); V.apply([...go, ...pinOps(pins), ...more]); const q = V.holds(V.sel.ids[0]); if (q) V.sel.p = q; V.sel.box = boxOf(selObjs()); } if (!selObjs().length) { V.sel = null; return clearLive(); } drawSel(0, 0); selPop(); }
+  function moveSel(dx, dy) { const p = V.sel.p; if (Math.hypot(dx, dy) > .5) { const os = selObjs(), ks = os.filter(o => o.t === 'k'), rest = os.filter(o => o.t !== 'k'), go = rest.map(o => ({ p, id: o.id, b: o, a: o.t === 's' ? { ...o, d: Ink.move(o, dx, dy) } : o.t === 'g' ? Music.shift(p, o, dx, dy) : { ...o, x: o.x + dx, y: V.reach(p, o.y + dy, 0, p.h - 5) } })), pins = ks.map(o => ({ p, o, q: p, x: o.x + dx, y: clamp(o.y + dy, 2, p.h - 2) })), ids = new Set(V.sel.ids), more = [...p.objs.values()].filter(o => o.t === 'k' && !ids.has(o.id)).map(k => [k, members(p, k)]).filter(([, l]) => l.length && l.every(m => ids.has(m.o.id))).flatMap(([k, l]) => haul(p, k, l, dx, dy).filter(x => !ids.has(x.id))); V.apply([...go, ...pinOps(pins), ...more]); const q = V.holds(V.sel.ids[0]); if (q) V.sel.p = q; V.sel.poly = null; V.sel.cap = null; V.sel.box = boxOf(selObjs()); } if (!selObjs().length) { V.sel = null; return clearLive(); } drawSel(0, 0); selPop(); }
   // 고른 것을 옆의 연결 표시에 묶는 단추. 이미 묶였으면 푼다
   function tieBtn(p, end) { const os = selObjs(), k = pinFor(p, os); if (!k) return null; const ids = os.filter(ties).map(o => o.id), cur = members(p, k).map(m => m.o.id), on = !ids.every(i => cur.includes(i)); return h('button', { type: 'button', onclick: end(() => tie(p, k, ids, on)) }, on ? $t('연결에 묶기') : $t('연결에서 풀기')); }
   function selPop() {

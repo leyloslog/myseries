@@ -99,12 +99,12 @@ const Cite = (() => {
   }
   const wins = [win(0), win(1)].slice(0, MAX), up = () => wins.filter(w => w.on).sort((a, b) => b.at - a.at);
   // 반쪽으로 펴면 노트도 나머지 반쪽에 맞춘다. 반쪽 창은 하나만 둔다
-  let was = false; function sync(w) { if (w.split) wins.forEach(q => q !== w && q.split && q.unwide()); const on = wins.some(q => q.split); $('#reader').classList.toggle('ud', on && Floats.TALL()); if (on === was) return; was = on; $('#reader').classList.toggle('split', on); if (on) Panel.toggle(false, true); wins.forEach(q => q.foot()); }
+  const rest = []; let was = false; function sync(w) { const l = [...wins, ...rest]; if (w.split) l.forEach(q => q !== w && q.split && q.unwide()); const on = l.some(q => q.split); $('#reader').classList.toggle('ud', on && Floats.TALL()); if (on === was) return; was = on; $('#reader').classList.toggle('split', on); if (on) Panel.toggle(false, true); wins.forEach(q => q.foot()); }
   /** 지금 연 자료의 옆에 논문을 반쪽으로 편다 */
   function half(id, to) { wins.slice(1).forEach(w => w.close()); const r = open(id, to); if (r) { const i = Store.items.get(id); i.op = Date.now(); Store.putItem(i); wins[0].half(); } return r; }
   /** 두 편을 같이 연다 */
   async function pair(a, b) { await App.open(a); if (V.it?.id === a.id) return half(b.id); }
-  const end = () => wins.forEach(w => w.split && w.close());
+  const end = () => [...wins, ...rest].forEach(w => w.split && w.close()), join = w => { if (!rest.includes(w)) rest.push(w); }; // 번역 창도 반쪽으로 편다
   // 접어 둔 동그라미에는 첫 저자와 연도를 적는다
   const tag = i => { const a = (i.bib?.authors?.[0] || '').split(',')[0].trim() || titleOf(i); return [h('b', {}, a.length > 7 ? a.slice(0, 6) + '…' : a), i.bib?.year && h('small', {}, i.bib.year)]; };
   /** 논문을 연다. 이미 떠 있으면 그 창에서 자리만 옮기고, 두 편이 다 떠 있으면 오래전에 본 창을 바꾼다 */
@@ -114,5 +114,5 @@ const Cite = (() => {
   }
   /** 이 노트에 가져온 것들. 정리 페이지에 모아 보여 준다 */
   const all = () => V.all('i').filter(x => x.o.k === 'r');
-  return { CAP, choose, open, half, pair, end, get split() { return was; }, close: () => wins.forEach(w => w.close()), tall, card, fill: fillCard, all, label, get on() { return up().length; }, get item() { return up()[0]?.item || null; } };
+  return { CAP, choose, open, half, pair, end, sync, join, get split() { return was; }, close: () => wins.forEach(w => w.close()), tall, card, fill: fillCard, all, label, get on() { return up().length; }, get item() { return up()[0]?.item || null; } };
 })();

@@ -26,6 +26,7 @@ final class NoteController: UIViewController {
     private let store = NoteStore()
     private lazy var cloud = NoteCloud(store)
     private let shop = Shop()
+    private let translator = Translator()
     private var player: VideoPanel?
     private static weak var shown: NoteController?
     private static var link: URL?
@@ -79,7 +80,22 @@ final class NoteController: UIViewController {
     private func follow() {
         guard loaded, let url = Self.link else { return }
         Self.link = nil
+        if url.isFileURL { return bring(url) }
         web.callAsyncJavaScript("await window.__go(url)", arguments: ["url": url.absoluteString], in: nil, in: .page)
+    }
+
+    /// 파일 앱이나 메시지에서 누른 .mynotes 파일. 앱의 폴더로 옮겨 담은 뒤, 지금 자료와 합칠지는 화면 쪽에서 묻는다.
+    private func bring(_ url: URL) {
+        let open = url.startAccessingSecurityScopedResource()
+        store.run({ [weak self] _, error in
+            if open { url.stopAccessingSecurityScopedResource() }
+            guard error == nil else { return }
+            self?.web.evaluateJavaScript("window.__import && __import(); true")
+        }) { store in
+            try store.adopt(url, "blobs", "_import")
+            if url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) }
+            return true
+        }
     }
 
     /// 다른 앱으로 넘어갈 때 쓰던 글을 마저 저장하고, 바뀐 것을 iCloud에 백업한다.
@@ -168,6 +184,9 @@ extension NoteController: WKScriptMessageHandlerWithReply {
             let act = s("act")
             Task { @MainActor in reply(await shop.answer(act), nil) }
         case "cloud": cloud.answer(m, reply)
+        case "trans":
+            let act = s("act"), to = s("to"), list = m["list"] as? [String] ?? []
+            Task { @MainActor in reply(await translator.answer(act, list, to, in: self), nil) }
         case "peek":
             guard VideoPanel.valid(id) else { return reply(nil, "bad id") }
             Task { @MainActor in reply(await VideoPanel.peek(id), nil) }

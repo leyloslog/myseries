@@ -281,7 +281,7 @@ extension NoteStore {
     /// 자료와 필기 전부를 한 덩어리로. n은 사람이 만든 자료의 수(지운 것과 설정은 뺀다)
     func bundle() throws -> (Data, Int) {
         let items = try list("items", ""), ann = try list("ann", "")
-        let own: Set<String> = ["word", "cat", "settings", "grp", "conti"]
+        let own: Set<String> = ["word", "cat", "settings", "grp", "conti", "song"]
         let n = items.values.filter { text in
             guard let i = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else { return false }
             return i["del"] == nil && !own.contains(i["kind"] as? String ?? "")

@@ -93,7 +93,7 @@ function editDlg(title, body, save, onclose) {
 function ask(title, msg, yes, danger) {
   return new Promise(res => {
     let ok = false;
-    const m = modal(title, h('p', {}, msg), [btn($t('취소'), () => m.done()), btn(yes, () => { ok = true; m.done(); }, danger ? 'danger' : 'primary')], () => res(ok));
+    const m = modal(title, msg && h('p', {}, msg), [btn($t('취소'), () => m.done()), btn(yes, () => { ok = true; m.done(); }, danger ? 'danger' : 'primary')], () => res(ok)); m.classList.add('mini');
   });
 }
 // 단추에 붙는 작은 창. 같은 단추를 다시 누르거나 바깥을 누르면 닫힌다.

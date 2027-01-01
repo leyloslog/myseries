@@ -3,18 +3,18 @@
 // 기본 종류는 여기에 있고, 사용자가 만든 카테고리(cats.js)는 저장소에서 읽어 같은 모양으로 보여 준다.
 const RD = ['안 읽음', '읽는 중', '다 읽음', '다시 볼 것'];
 const BASE_T = {
-  paper: { name: $t('논문'), st: RD, ml: 0, mr: 300, paper: 'line', cite: 1, tabs: ['info', 'quote', 'word', 'ref', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'pmid'],
+  paper: { name: $t('논문'), st: RD, ml: 0, mr: 300, paper: 'line', cite: 1, tabs: ['info', 'memo', 'word', 'toc', 'ref', 'ai'], bib: ['title', 'authors', 'year', 'journal', 'volume', 'issue', 'pages', 'doi', 'pmid'],
     f: [['motive', $t('학습동기'), $t('이 논문을 읽는 이유, 이 연구가 시작된 까닭')], ['summary', $t('핵심 요약'), $t('무엇을 물었고 무엇을 알아냈는지')], ['method', $t('연구방법'), $t('시료, 설계, 분석 방법')], ['mine', $t('내 연구와 이어지는 점'), $t('가져다 쓸 방법, 비교할 결과, 반박할 점')]] },
-  book: { name: $t('전공서적'), st: RD, ml: 0, mr: 260, paper: 'line', cite: 1, tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'year', 'edition', 'publisher'],
+  book: { name: $t('전공서적'), st: RD, ml: 0, mr: 260, paper: 'line', cite: 1, tabs: ['info', 'memo', 'word', 'toc', 'ai'], bib: ['title', 'authors', 'year', 'edition', 'publisher'],
     f: [['unit', $t('단원 정리'), $t('단원마다 핵심 내용')], ['terms', $t('중요 개념'), $t('용어와 뜻')], ['unsure', $t('아직 모르는 것'), $t('다시 찾아볼 내용')]] },
-  note: { name: $t('학습노트'), st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'toc', 'word', 'memo', 'ai'], bib: ['title', 'subject', 'date'],
+  note: { name: $t('학습노트'), st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'memo', 'word', 'toc', 'ai'], bib: ['title', 'subject', 'date'],
     f: [['summary', $t('핵심 정리'), ''], ['body', $t('본문'), ''], ['question', $t('질문'), $t('수업이나 공부 중 생긴 질문')]] },
-  sem: { name: $t('세미나·학회'), st: ['정리 전', '정리 중', '정리 끝', '다시 볼 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'toc', 'word', 'memo', 'ai'], bib: ['title', 'date'], p: [['spk', $t('발표자'), []], ['host', $t('학회·모임'), []]],
+  sem: { name: $t('세미나·학회'), st: ['정리 전', '정리 중', '정리 끝', '다시 볼 것'], ml: 0, mr: 200, paper: 'line', tabs: ['info', 'memo', 'word', 'toc', 'ai'], bib: ['title', 'date'], p: [['spk', $t('발표자'), []], ['host', $t('학회·모임'), []]],
     f: [['core', $t('핵심 내용'), '', 'li'], ['question', $t('질문'), $t('물어볼 것, 나온 질문과 답')], ['mine', $t('내 연구에 쓸 점'), ''], ['find', $t('찾아볼 논문'), '', 'todo']] },
-  etc: { name: $t('기타 자료'), st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'toc', 'quote', 'word', 'memo', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', $t('메모'), '']] },
-  exam: { name: $t('기출문제'), st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'word', 'memo'], bib: ['title'],
+  etc: { name: $t('기타 자료'), st: RD, ml: 0, mr: 220, paper: 'line', tabs: ['info', 'memo', 'word', 'toc', 'ai'], bib: ['title', 'authors', 'date'], f: [['summary', $t('메모'), '']] },
+  exam: { name: $t('기출문제'), st: ['안 풂', '푸는 중', '다 풂', '다시 풀 것'], ml: 0, mr: 0, paper: 'line', tabs: ['info', 'memo', 'word'], bib: ['title'],
     f: [['wrong', $t('오답 정리'), $t('틀린 까닭과 다시 볼 개념')]] },
-  wrong: { name: $t('오답노트'), st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 0, paper: 'none', tabs: ['info', 'toc', 'memo'], bib: ['title'], f: [['summary', $t('핵심 정리'), '']] },
+  wrong: { name: $t('오답노트'), st: ['정리 전', '정리 중', '정리 끝', '복습할 것'], ml: 0, mr: 0, paper: 'none', tabs: ['info', 'memo', 'toc'], bib: ['title'], f: [['summary', $t('핵심 정리'), '']] },
   score: { name: $t('악보'), st: ['연습 전', '연습 중', '완성'], ml: 0, mr: 0, paper: 'staff', turn: 1, hide: ['text', 'fold'], tabs: ['info', 'memo'], bib: ['title', 'authors'],
     f: [['spots', $t('연습할 곳'), $t('마디 번호와 주의할 점')]] },
 };

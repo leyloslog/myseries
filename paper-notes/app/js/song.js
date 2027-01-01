@@ -89,7 +89,7 @@ const Song = (() => {
   function edit(it, id) {
     const s = list(it).find(s => s.id === id); if (!s) return; closeMenu(); V.hidePop(); if (innerWidth <= 1000) Panel.toggle(false);
     if (!win) win = Floats.open({ id: 'songw', key: 'songw', label: $t('키와 송폼'), min: [270, 200], size: () => Floats.NAR() ? [innerWidth - 24, Math.round(innerHeight * .44)] : [350, Math.min(560, innerHeight - 150)], body: h('div', { class: 'fbody' }), onclose: () => { win = null; wid = ''; if (V.it) Panel.refresh(); } });
-    wid = id; const face = () => { const s = list(it).find(s => s.id === id); if (s && win) win.title(name(it, s), [h('b', {}, s.key || $t('키')), h('small', {}, $t('송폼'))]); }; fill($('.fbody', win.el), editor(s, q => { change(it, q); face(); }, { place: true, name: titleOf(it), more: () => h('div', { class: 'link' }, btn($t('키와 송폼 지우기'), () => drop(it, id, close))) })); face(); win.min(false);
+    wid = id; const face = () => { const s = list(it).find(s => s.id === id); if (s && win) win.title(name(it, s), [h('b', {}, s.key || $t('키')), h('small', {}, $t('송폼'))]); }; fill($('.fbody', win.el), editor(s, q => { change(it, q); face(); }, { place: true, name: titleOf(it), more: () => h('div', { class: 'link' }, btn($t('레퍼토리에서 고르기'), () => Reper.pick(s => { Reper.put(it, id, s); edit(it, id); })), btn($t('레퍼토리에 저장'), () => { document.activeElement?.blur?.(); Reper.keep(it, id); }), btn($t('키와 송폼 지우기'), () => drop(it, id, close))) })); face(); win.min(false);
   }
   /** 악보를 하나 정하고 적는 창을 연다. at은 사진이나 쪽의 목록 */
   function start(p, at) {

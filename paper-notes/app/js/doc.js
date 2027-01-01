@@ -55,7 +55,7 @@ const Blocks = (() => {
     // 글씨: 제목1~3과 본문, 그리고 색. 쓰던 줄에 바로 적용되고 창은 이어서 고를 수 있게 남는다
     function look(at) {
       const e = ta(cur); if (!e) return; const box = h('div', { class: 'lk' }), draw = () => fill(box, h('div', { class: 'lks', role: 'group', 'aria-label': $t('글씨 크기') }, [['h', $t('제목1')], ['h2', $t('제목2')], ['h3', $t('제목3')], ['p', $t('본문')]].map(([t, n]) => h('button', { type: 'button', class: 'lk-' + t, 'aria-pressed': t === 'p' ? !isH(l[cur].t) : l[cur].t === t, onclick: () => { if (t === 'p' ? isH(l[cur].t) : l[cur].t !== t) turn(cur, t === 'p' ? l[cur].t : t); draw(); } }, n))),
-        h('div', { class: 'sw', role: 'group', 'aria-label': $t('글씨 색') }, ['#000000', ...V.colors('pen').filter(c => !/^#(000000|111111|1b1b1f)$/i.test(c))].map((c, i) => h('button', { type: 'button', 'aria-label': i ? $t('글씨 색 {0}', c) : $t('글씨 색 기본'), 'aria-pressed': i ? l[cur].c === c : !l[cur].c, style: '--c:' + c, onclick: () => { if (i) l[cur].c = c; else delete l[cur].c; list.children[cur].style.color = i ? c : ''; list.children[cur].classList.toggle('co', !!i); mark(); emit(); draw(); } })))); draw(); Sym.pop(at, box, e);
+        h('div', { class: 'sw', role: 'group', 'aria-label': $t('글씨 색') }, ['#000000', ...V.colors('pen').filter(c => !/^#(000000|111111|1b1b1f|393939)$/i.test(c))].map((c, i) => h('button', { type: 'button', 'aria-label': i ? $t('글씨 색 {0}', c) : $t('글씨 색 기본'), 'aria-pressed': i ? l[cur].c === c : !l[cur].c, style: '--c:' + c, onclick: () => { if (i) l[cur].c = c; else delete l[cur].c; list.children[cur].style.color = i ? c : ''; list.children[cur].classList.toggle('co', !!i); mark(); emit(); draw(); } })))); draw(); Sym.pop(at, box, e);
     }
     // Tab: 한 단계 아래로. 더 내릴 데가 없으면 맨 앞으로 돌아온다. 보통 글은 바로 위 목록의 하위 글머리가 된다
     function indent(i) { const b = l[i], u = l[i - 1]; if (!b || solid(b)) return; if (LIST.includes(b.t)) b.n = b.n >= 3 ? 0 : b.n + 1; else { b.t = 'li'; b.n = u && LIST.includes(u.t) ? Math.min(3, u.n + 1) : 0; } }
@@ -142,8 +142,8 @@ const Doc = (() => {
   }
   // 논문에서 가져온 것. 누르면 논문 창에서 그 자리가 열린다
   function cites() {
-    const l = Cite.all(); if (it.kind === 'paper' || !l.length && !catOf(it.kind)) return null;
-    return h('section', { class: 'dsec' }, h('h2', {}, $t('참고 논문')), l.length > 0 && h('div', { class: 'dgrid' }, l.map(x => h('button', { type: 'button', class: 'dcard dref', onclick: () => Cite.open(x.o.src.i, x.o.src) }, x.o.im && h('img', { src: Media.src(x.o.im) || 'data:,', alt: $t('논문 캡처') }), x.o.q && h('p', {}, x.o.q), h('small', {}, x.o.v)))), h('button', { type: 'button', class: 'dlast', onclick: () => Cite.choose() }, $t('논문에서 가져오기')));
+    const l = Cite.all(); const no = flowOf(it.kind) || it.kind === 'score'; if (it.kind === 'paper' || !l.length && (no || !catOf(it.kind))) return null;
+    return h('section', { class: 'dsec' }, h('h2', {}, $t('참고 논문')), l.length > 0 && h('div', { class: 'dgrid' }, l.map(x => h('button', { type: 'button', class: 'dcard dref', onclick: () => Cite.open(x.o.src.i, x.o.src) }, x.o.im && h('img', { src: Media.src(x.o.im) || 'data:,', alt: $t('논문 캡처') }), x.o.q && h('p', {}, x.o.q), h('small', {}, x.o.v)))), !no && h('button', { type: 'button', class: 'dlast', onclick: () => Cite.choose() }, $t('논문에서 가져오기')));
   }
   const sign = () => JSON.stringify(Cite.all().map(x => [x.o.id, x.o.v, !!Media.src(x.o.im)])) + JSON.stringify(V.all('q', 'n').map(x => [x.o.id, x.o.v, x.o.im?.length, x.p.key, (x.o.im || []).map(([i]) => !!V.ann?.docs.get('im~' + i))]));
   const draw1 = () => draw();

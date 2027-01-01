@@ -20,7 +20,7 @@ const Papers = (() => {
     }
     const text = (i, k) => k === Q ? (ex.get(i.id) || []).map(q => said(i, q)).join('\n') : Blocks.clean(i.f?.[k] || '');
     // 발췌 칸: 문장을 누르면 어느 칸에 넣을지 고른다
-    const cellQ = i => { const a = ex.get(i.id) || []; return h('div', { class: 'cmpq' }, a.map(q => h('button', { type: 'button', 'aria-haspopup': 'true', onclick: e => menu(e.currentTarget, [...fields().map(([k, n]) => ({ label: $t('‘{0}’에 넣기', n), do: () => { if (put(i, k, q.x, q.p)) draw(); } })), '-', { label: $t('논문에서 보기'), do: () => { m.done(); App.open(i, { p: q.p, y: Math.max(0, q.y - 60) }); } }]) }, h('span', {}, q.x), h('small', {}, $t('{0}쪽', label(i, q.p))))), !a.length && h('p', { class: 'dim' }, busy ? $t('찾는 중') : $t('없음'))); };
+    const cellQ = i => { const a = ex.get(i.id) || []; return h('div', { class: 'cmpq' }, a.map(q => h('button', { type: 'button', 'aria-haspopup': 'true', onclick: e => menu(e.currentTarget, [...fields().map(([k, n]) => ({ label: $t('‘{0}’에 넣기', n), do: () => { if (put(i, k, q.x, q.p)) draw(); } })), '-', { label: $t('인용으로 복사'), do: () => copyText(cited({ i, p: q.p, x: q.x })) }, { label: $t('EndNote용 복사'), do: () => endnote(q.x, i.bib) }, { label: $t('논문에서 보기'), do: () => { m.done(); App.open(i, { p: q.p, y: Math.max(0, q.y - 60) }); } }]) }, h('span', {}, q.x), h('small', {}, $t('{0}쪽', label(i, q.p))))), !a.length && h('p', { class: 'dim' }, busy ? $t('찾는 중') : $t('없음'))); };
     const draw = () => { const l = show(), C = cols(), at = $('.cmpw', box)?.scrollLeft || 0, tops = $$('.cmpq', box).map(e => e.scrollTop); fill(box, pickT(list, topic, t => { topic = t; few = null; draw(); }), !Pro.full() && pool().length > Pro.FREE.cmp && h('div', { class: 'link cmpn' }, btn($t('비교할 논문 고르기 ({0}/{1})', l.length, pool().length), choose, 'small')), h('div', { class: 'chips ccol', role: 'group', 'aria-label': $t('보일 칸') }, F.map(([k, n]) => h('button', { type: 'button', class: 'chip ck2', 'aria-pressed': !off.includes(k), onclick: () => { off = off.includes(k) ? off.filter(x => x !== k) : off.length < F.length - 1 ? [...off, k] : off; pref.set('cmpoff', off); draw(); } }, n))),
       !l.length ? h('p', { class: 'empty' }, $t('비교할 논문이 없습니다.')) : h('div', { class: 'cmpw' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, $t('논문')), C.map(([, n]) => h('th', {}, n)))), h('tbody', {}, l.map(i => h('tr', {}, h('th', {}, h('button', { type: 'button', class: 'cmpt', onclick: () => { m.done(); App.open(i); } }, h('b', {}, titleOf(i)), h('small', {}, [Bib.byline(i.bib), i.bib?.year].filter(Boolean).join(', '))), ibtn($t('표에서 빼기'), 'x', () => { out.add(i.id); few?.delete(i.id); draw(); }, 'tiny')), C.map(c => h('td', {}, c[0] === Q ? cellQ(i) : h('button', { type: 'button', 'aria-label': $t('{0} {1} 고치기', titleOf(i), c[1]), onclick: () => edit(i, c) }, i.f?.[c[0]] ? Blocks.view(i.f[c[0]]) : h('span', { class: 'dim' }, $t('비어 있음'))))))))))); const w = $('.cmpw', box); if (w) w.scrollLeft = at; $$('.cmpq', box).forEach((e, k) => { e.scrollTop = tops[k] || 0; }); };
     // 워드에 붙이면 표로 들어가도록, 화면 밖에 보통 표를 만들어 복사한다
@@ -29,7 +29,7 @@ const Papers = (() => {
       const q = s => '"' + s.replace(/"/g, '""') + '"', plain = [[$t('논문'), ...C.map(c => c[1])], ...l.map(i => [`${src(i)}\n${titleOf(i)}`, ...C.map(([k]) => text(i, k))])].map(r => r.map(q).join('\t')).join('\n'); let ok = false;
       const on = e => { e.preventDefault(); e.clipboardData.setData('text/html', T.outerHTML); e.clipboardData.setData('text/plain', plain); ok = true; }; document.addEventListener('copy', on, true); try { document.execCommand('copy'); } catch { /* 아래에서 글로 복사 */ } document.removeEventListener('copy', on, true); ok ? toast($t('표를 복사했습니다. 워드나 엑셀에 붙여넣으세요.')) : copyText(plain);
     }
-    const m = modal($t('논문 비교표'), box, [btn($t('옮길 문장'), () => { m.done(); quotes(topic); }), btn($t('동시에 보기'), () => two(show(), () => m.done())), btn($t('표 복사'), copy, 'primary')], () => Lib.render()); m.classList.add('tall', 'wide'); draw(); const live = () => box.isConnected; gather(list, ex, () => { draw(); tell?.(); }, live).finally(() => { busy = false; if (live()) { draw(); tell?.(); } });
+    const m = modal($t('논문 비교표'), box, [btn($t('동시에 보기'), () => two(show(), () => m.done())), btn($t('표 복사'), copy, 'primary')], () => Lib.render()); m.classList.add('tall', 'wide'); draw(); const live = () => box.isConnected; gather(list, ex, () => { draw(); tell?.(); }, live).finally(() => { busy = false; if (live()) { draw(); tell?.(); } });
   }
 
   // 두 편 고르기. 두 편뿐이면 바로 연다
@@ -40,7 +40,7 @@ const Papers = (() => {
   }
 
   // ───────── 논문마다 모은 발췌: 옮길 문장, 형광펜과 밑줄을 그은 글, 다른 노트에 발췌해 둔 문장
-  const KIND = [$t('옮길 문장'), $t('표시한 문장'), $t('노트에 발췌한 문장')], one = s => s.replace(/\s+/g, ' ').trim(), said = (i, q) => $t('"{0}" ({1}쪽)', one(q.x), label(i, q.p));
+  const KIND = [$t('담아 둔 문장'), $t('표시한 문장'), $t('노트에 발췌한 문장')], one = s => s.replace(/\s+/g, ' ').trim(), said = (i, q) => $t('"{0}" ({1}쪽)', one(q.x), label(i, q.p));
   async function gather(list, ex, tell, alive) {
     const objs = async (n, f) => { const l = []; for (const [k, d] of await Store.readAnn(n.id).catch(() => [])) if (k.startsWith('a~')) for (const o of d.o || []) { const r = o.x !== 1 && f(o, k.split('~')[1]); if (r) l.push(r); } return l; }, by = new Map(list.map(i => [i.id, i]));
     const push = (id, l) => { const a = ex.get(id) || []; for (const q of l.sort((a, b) => a.g - b.g || +a.p.slice(1) - +b.p.slice(1) || a.y - b.y)) { q.x = one(q.x); if (q.x && !a.some(z => z.x === q.x)) a.push(q); } ex.set(id, a); }, each = async (l, f) => { for (let k = 0; k < l.length && alive(); k += 8) { await Promise.all(l.slice(k, k + 8).map(f)); if (alive()) tell(); } };
@@ -60,17 +60,5 @@ const Papers = (() => {
   function endnote(x, bib) { const t = Bib.temp(bib); if (!t) return toast($t('저자와 연도가 있어야 합니다. 정리 칸에서 채워 주세요.')); copyText(`${x} ${t}`); }
   const acts = (x, bib, plain) => h('div', { class: 'acts qa' }, h('button', { type: 'button', onclick: () => copyText(plain) }, $t('인용으로 복사')), h('button', { type: 'button', onclick: () => endnote(x, bib) }, $t('EndNote용 복사')));
   async function read(i) { const l = []; for (const [k, d] of await Store.readAnn(i.id)) if (k.startsWith('a~')) for (const o of d.o || []) if (o.t === 'q' && !o.x1 && o.r) l.push({ i, p: k.split('~')[1], y: o.r[0][1], x: o.x, v: o.v || '', id: o.id }); return l.sort((a, b) => +a.p.slice(1) - +b.p.slice(1) || a.y - b.y); }
-  async function quotes(topic = '') {
-    const list = Store.live().filter(i => i.kind === 'paper' && i.hasPdf), all = [], box = h('div', { class: 'qall' }); let q = '', wait = list.length;
-    const inp = h('input', { type: 'search', id: 'qq', placeholder: $t('문장, 메모, 저자에서 찾기'), oninput: () => { q = inp.value.trim().toLowerCase(); draw(); } }), tops = h('div'), out = h('div');
-    const draw = () => {
-      const have = [...new Set(all.map(x => x.i))]; if (topic && !wait && !have.some(i => i.topics?.includes(topic))) topic = ''; fill(tops, pickT(have, topic, t => { topic = t; draw(); }));
-      const l = all.filter(x => (!topic || x.i.topics?.includes(topic)) && (!q || [x.x, x.v, titleOf(x.i), ...(x.i.bib?.authors || [])].join(' ').toLowerCase().includes(q))), T = topic ? [topic] : [...topics(l.map(x => x.i)), ''];
-      fill(out, T.map(t => { const a = l.filter(x => t ? x.i.topics?.includes(t) : !x.i.topics?.length); return a.length > 0 && h('section', {}, h('h2', { class: 'gh' }, t || $t('주제 없음'), h('small', {}, a.length)), a.map(x => h('article', { class: 'q' }, h('blockquote', {}, x.x), x.v && h('p', { class: 'qv' }, x.v), h('button', { type: 'button', class: 'at', onclick: () => { m.done(); App.open(x.i, { p: x.p, y: Math.max(0, x.y - 60) }); } }, $t('{0} · {1}쪽', src(x.i), label(x.i, x.p))), acts(x.x, x.i.bib, cited(x))))); }),
-        wait > 0 ? h('p', { class: 'dim' }, $t('논문을 읽는 중 ({0}/{1})', list.length - wait, list.length)) : !l.length && h('p', { class: 'empty' }, q ? $t('맞는 문장이 없습니다.') : $t('논문에서 글자 도구로 문장을 끌어 고른 뒤 ‘옮길 문장’을 누르면 여기에 모입니다.')));
-    };
-    add(box, [inp, tops, out]); const m = modal($t('옮길 문장 모음'), box, [btn($t('보이는 문장 모두 복사'), () => { const l = all.filter(x => (!topic || x.i.topics?.includes(topic)) && (!q || [x.x, x.v, titleOf(x.i), ...(x.i.bib?.authors || [])].join(' ').toLowerCase().includes(q))); l.length ? copyText(l.map(x => cited(x) + (x.v ? '\n→ ' + x.v : '')).join('\n\n')) : toast($t('복사할 문장이 없습니다')); })]); m.classList.add('tall'); draw();
-    for (let k = 0; k < list.length; k += 8) { const got = await Promise.all(list.slice(k, k + 8).map(i => read(i).catch(() => []))); if (!box.isConnected) return; all.push(...got.flat()); wait = Math.max(0, list.length - k - 8); draw(); }
-  }
-  return { table, two, put, fields, quotes, acts, cited };
+  return { table, two, put, fields, acts, cited };
 })();

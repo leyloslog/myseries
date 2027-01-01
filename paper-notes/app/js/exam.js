@@ -61,7 +61,7 @@ const Exam = (() => {
   const more = () => { run().go = 1; if (!V.it.run.at) V.it.run.at = Date.now(); save(); draw(); };
   const askRow = () => ending() && h('div', { class: 'pask' }, h('button', { type: 'button', class: 'btn primary small', onclick: finish }, $t('채점하기')), h('button', { type: 'button', class: 'btn small', onclick: more }, $t('계속하기')));
   async function finish() {
-    const r = run(), n = count(V.it), miss = n - done(), late = ending(); if (!late && !await ask($t('풀이를 끝낼까요?'), miss ? $t('아직 답하지 않은 문항이 {0}개 있습니다. 시간이 멈추고 채점할 수 있습니다.', miss) : $t('시간이 멈추고 채점할 수 있습니다.'), $t('끝내기')) || !on()) return;
+    const r = run(), n = count(V.it), miss = n - done(), late = ending(); if (!late && !await ask($t('풀이를 끝낼까요?'), miss ? $t('아직 답하지 않은 문항이 {0}개 있습니다.', miss) : '', $t('끝내기')) || !on()) return;
     pause(true); if (late) r.el = limit(); r.end = Date.now(); const ov = limit() ? (r.el || 0) - limit() : 0; (V.it.tries ||= []).unshift({ d: today(), ms: r.el || 0, ...(ov > 999 && { ov }) }); V.it.st = TYPES.exam.st[2]; score(); mode = Object.keys(V.it.key || {}).length || !free() ? 'me' : 'key'; save(); if (late && n) open(); else draw(); Panel.show();
   }
   // 정답을 넣지 않고 맞음으로 표시해 채점한 문항은, 그때 고른 답이 정답이다
@@ -72,7 +72,7 @@ const Exam = (() => {
 
   // ── 채점. 시험지에 그린 동그라미·찍(mark.js)과 OMR에서 누른 것(run.m)이 정답 비교보다 먼저다
   const hands = () => ({ ...V.it.run?.m, ...Object.fromEntries(Object.entries(Mark.hand()).filter(([n, v]) => V.it.run?.am?.[n] !== v)) }), // 저절로 그린 것은 정답을 따라가므로 뺀다
-     marked1 = i => !!(i.mk || Object.keys(i.key || {}).length || Object.keys(i.run?.m || {}).length || i.tries?.some(t => t.of)), free = () => marked1(V.it) || Pro.ok('mark', all().filter(i => i !== V.it && marked1(i)).length);
+     marked1 = i => !!(i.mk || Object.keys(i.key || {}).length || Object.keys(i.run?.m || {}).length || i.tries?.some(t => t.of)), free = () => !!V.it.sample || marked1(V.it) || Pro.ok('mark', all().filter(i => i !== V.it && !i.sample && marked1(i)).length);
   /** 이 시험지를 채점해도 되는지. 안 되면 이용권을 묻고, 사면 go를 이어서 한다 */
   const may = go => free() || void Pro.open('mark', go);
   const auto = i => norm(V.it.key?.[i]) ? norm(V.it.run?.a?.[i]) === norm(V.it.key[i]) ? 1 : 0 : null;

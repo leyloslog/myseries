@@ -28,7 +28,10 @@ Claude 아티팩트로 올려 쓴다. 빌드 과정은 없고 `app/`이 그대�
 | `app/js/steps.js` | 프로토콜 글 읽기: 걸리는 시간 찾기, 시료 수만큼 양 늘리기, 붙여넣은 글을 단계로 나누기 |
 | `app/js/run.js` | 실험 진행 창: 단계 체크, 타이머, 다르게 한 점(기록의 `run`에 남아 이어서 한다) |
 | `app/js/proto.js` | 실험노트와 함께 쓰는 프로토콜: 고르기, 옆에 띄우기, 버전 |
-| `app/js/papers.js` | 논문 비교표, 주제별 옮길 문장, EndNote용 인용 복사 |
+| `app/js/papers.js` | 논문 비교표와 발췌, EndNote용 인용 복사 |
+| `app/js/trans.js` | 고른 문장 번역, 논문 옆에 쪽 번역 나란히 보기, 다른 AI에 붙여넣을 요청문 |
+| `app/js/reper.js` | 레퍼토리: 곡의 제목·키·송폼·메트로놈을 저장해 악보와 콘티에서 쓰기 |
+| `app/js/tour.js` | 사용법: 연습 노트에서 하나씩 눌러 보며 따라 하기 |
 | `app/js/words.js` | 모르는 단어 담기, 같은 단어 묶어 세기, 아무 AI에나 붙여넣을 요청문과 답 읽기, 나의 단어장(별개 아티팩트)에 붙여넣을 CSV |
 | `app/js/store.js` | 이 기기(IndexedDB)와 계정 저장소를 맞추기, 두 기기 필기 합치기 |
 | `app/js/media.js` | 사진·동영상·유튜브: 넣기, 끌어다 놓기, 붙여넣기, 그리기, 재생, 사진 묶음 PDF |
@@ -64,7 +67,9 @@ node test/toc.js      # 목차 만들기, 연결 표시와 글 상자 함께 움
 node test/case.js     # 케이스, 실험 진행, 도구 묶음, 어두운 노트 색
 node test/link.js     # 연결선, 도구 다시 누르기, 펜슬 두 번 톡, 표지
 node test/words.js    # 단어: 담기, 채우기, 보내기
-node test/plan.js     # 기한, 프로토콜, 비교표, 옮길 문장 모음, 사진 붙여넣기, 곡 목차
+node test/fresh.js    # 여섯 색, 형광펜, 레퍼토리, 번역, 사용법 따라 하기, 나의 노트 파일
+node test/look.js ja  # 새 창들이 언어와 화면 크기마다 넘치지 않는지
+node test/plan.js     # 기한, 프로토콜, 비교표, 사진 붙여넣기, 곡 목차
 node test/design.js   # 디자인: 디자인-지침.md의 크기·자리·색을 다섯 화면에서 잰다
 node test/media.js    # 사진, 동영상, 유튜브, 송폼
 node test/join.js     # 이어지는 쪽, 글씨 크기·색, 논문 창 두 개, 송폼 창, 이어진 음표
@@ -90,6 +95,8 @@ node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (p
 - 웹 화면(`app/`)을 고치지 않고 그대로 쓴다. `native/web/bridge.js`가 저장·파일 내보내기·복사를 휴대폰 기능으로, `pubmed.js`가 PubMed 커넥터를 NCBI 공개 주소로 잇는다. 이 둘은 안드로이드에서도 그대로 쓴다: 새로 만들 것은 `op`(`list get has set del chunk keep share copy copyImage`)에 답하는 쪽뿐이다.
 - `native/ios`: Xcode 프로젝트. `app/`과 `native/web`을 폴더째 참조하므로 화면을 고치면 ▶만 다시 누르면 된다. 설치 방법은 `native/ios/설치하기.md`.
 - 자료는 앱 안의 파일(`Application Support/notes`)에 한 항목씩 저장한다. Claude의 계정 저장소와는 이어지지 않고, 백업 파일로 옮긴다.
+- 기기 번역(`Translate.swift`): iOS 18부터 애플 번역으로 기기 안에서 옮긴다. 시뮬레이터에는 없다.
+- `.mynotes` 파일(`MyNotes-Info.plist`): 백업과 노트 하나 저장에 쓰는 이 앱의 확장자. 속은 zip이고, 브라우저에서는 `.zip`으로 저장한다.
 - iCloud 자동 백업(`Cloud.swift`): 앱을 나갈 때 바뀐 것만 사용자의 iCloud에 맞춘다. 기기마다 폴더가 따로라 서로 덮어쓰지 않는다. iCloud 권한은 `MyNotes-iCloud.entitlements`로 Release에만 넣는다. 무료 계정으로는 이 권한에 서명할 수 없기 때문이다.
 - 번역·요약(AI 탭)은 Claude 안에서만 되므로 앱에서는 보이지 않는다.
 - GitHub의 맥에서 빌드하고 시뮬레이터로 써 본다: `.github/workflows/notes-ios.yml`, `native/ios/check.sh`.

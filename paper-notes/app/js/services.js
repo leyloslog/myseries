@@ -45,7 +45,9 @@ const AI = (() => {
   const TR = to => `과학 문헌 번역가로서 자료를 ${to}로 옮기세요. 문단을 유지하고, 전문 용어는 처음 나올 때 원어를 괄호로 함께 쓰고, 유전자·화합물·통계 기호·수치·인용 번호는 그대로 두세요. 빠뜨리거나 덧붙이지 말고 번역문만 쓰세요. ${DATA}`;
   return {
     init: async () => { s = await window.claude?.use?.('sample').catch(() => null) ?? null; lim = s ? await s.limits().catch(() => null) : null; },
-    on: () => !!s, why, stop: () => ctl?.abort(),
+    on: () => !!s, why, range, stop: () => ctl?.abort(),
+    /** 문단들을 차례대로 옮긴다 */
+    async lines(list, to) { const p = `${TR(to)}\n자료는 문자열의 JSON 배열입니다. 같은 차례, 같은 개수의 JSON 배열 하나로만 답하세요.\n${wrap(JSON.stringify(list))}`; if (list.length === 1) return [(await s(TR(to) + '\n' + wrap(list[0]), { signal: start() })).text.trim()]; const r = await s.json(p, { signal: start() }); if (!Array.isArray(r) || r.length !== list.length) throw { code: 'invalid_json' }; return r; },
     async page(n, to, onText) {
       const t = await V.pageText(n);
       if (t.length < 20) { const im = await images([n]); if (!im) throw { code: 'scan' }; return (await s(TR(to) + '\n자료는 첨부한 쪽 사진입니다.', { images: im, signal: start(), onText })).text; }

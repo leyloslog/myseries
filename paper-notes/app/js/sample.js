@@ -18,11 +18,16 @@ const Sample = (() => {
     if (y < 180) next(); y -= 6; put('References', B, 12, 237, 17); T.refs.forEach((r, i) => { pg.drawText(`${i + 1}.`, { x, y, size: 9, font: R }); put(r, R, 9, 237, 11.5, 14); y -= 4; }); d.setTitle(T.title); return (await d.save()).buffer;
   }
   async function open() {
-    const old = Store.live().find(i => i.sample); if (old) return App.open(old);
+    const old = Store.live().find(i => i.sample === 1); if (old) return App.open(old);
     const it = newItem('paper', { title: $t('{0} 연습 문서', APPNAME) }); it.sample = 1; it.first = ''; it.topics = [$t('연습')]; it.f = { motive: $t('앱에 익숙해지기 위한 연습 문서입니다. 자유롭게 써 보고 지워도 됩니다.') }; await Store.putPDF(it, await make()); await App.open(it);
     const p = V.pages[0], runs = await V.text(1), line = s => runs.filter(r => r.s.includes(s))[0], sel = (a, b) => { const i = runs.findIndex(r => r.s.includes(a)), j = runs.findIndex((r, k) => k >= i && r.s.includes(b)); const q = runs.slice(i, j + 1).filter(r => r.s.trim()); return { r: q.map(r => [r.x, r.y, r.w, r.h].map(v => +v.toFixed(1))), x: Bib.joinLines(q.map(r => r.s)) }; };
     const s1 = sel('notes sit far', 'soon lost'); if (s1.r.length) { V.add(p, { t: 'm', k: 'h', c: HILITES[0], ...s1 }, false); V.memoAt(p, 0, s1.r[0][1], { a: V.mid(s1), q: s1.x.slice(0, 90), v: $t('메모와 원문이 선으로 이어집니다. 위쪽 띠를 끌어 옮겨 보세요.') }, false); }
     const a = line('The paragraph below'), b = line('closes into'); if (a && b && b.y > a.y) V.add(p, { t: 'f', y0: a.y + 14, y1: b.y - 2, o: 1 }, false); V.undoS = [];
   }
-  return { open, make };
+  /** 사용법에서 쓰는 다섯 문항짜리 시험지 */
+  async function exam() {
+    const { PDFDocument, StandardFonts } = PDFLib, d = await PDFDocument.create(), R = await d.embedFont(StandardFonts.TimesRoman), B = await d.embedFont(StandardFonts.TimesRomanBold), pg = d.addPage([595, 842]); pg.drawText('Practice test', { x: 52, y: 776, size: 20, font: B });
+    [['3 + 4 =', [5, 6, 7, 8, 9]], ['12 - 5 =', [4, 5, 6, 7, 8]], ['6 x 3 =', [12, 15, 18, 21, 24]], ['20 / 4 =', [2, 3, 4, 5, 6]], ['9 + 8 =', [15, 16, 17, 18, 19]]].forEach(([q, l], i) => { const y = 720 - i * 120; pg.drawText(`${i + 1}. ${q}`, { x: 52, y, size: 13, font: R }); l.forEach((v, k) => pg.drawText(`(${k + 1}) ${v}`, { x: 70 + k * 90, y: y - 28, size: 12, font: R })); }); return (await d.save()).buffer;
+  }
+  return { open, make, exam };
 })();

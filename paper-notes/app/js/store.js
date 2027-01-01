@@ -161,7 +161,7 @@ const Store = (() => {
   }
   const dropFile = async m => { await L.del('blobs', m.f).catch(() => {}); if (m.as && assets) await assets.delete(m.as).catch(() => {}); };
   async function dropMedia(it, f) { const m = (it.media || []).find(x => x.f === f); if (!m) return; it.media = it.media.filter(x => x !== m); putItem(it); await dropFile(m); }
-  const live = () => [...items.values()].filter(i => !i.del && !['settings', 'word', 'cat', 'grp', 'conti'].includes(i.kind));
+  const SIDE = ['settings', 'word', 'cat', 'grp', 'conti', 'song'], live = () => [...items.values()].filter(i => !i.del && !SIDE.includes(i.kind)); // SIDE: 노트가 아닌 물건
   const settings = () => items.get('settings') || { id: 'settings', kind: 'settings', topics: [], research: '' };
-  return { init, items, live, settings, putItem, removeItem, openAnn, readAnn, writeAnn, putPDF, getPDF, putMedia, getMedia, dropMedia, state, onchange: f => subs.add(f), misc: L, mergeAnn };
+  return { init, items, live, SIDE, settings, putItem, removeItem, openAnn, readAnn, writeAnn, putPDF, getPDF, putMedia, getMedia, dropMedia, state, onchange: f => subs.add(f), misc: L, mergeAnn };
 })();

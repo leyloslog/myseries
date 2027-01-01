@@ -1,4 +1,4 @@
-// 기한, 프로토콜, 세미나, 회의록, 비교표, 옮길 문장 모음, 사진 붙여넣기, 곡 목차, 긴 송폼. node test/plan.js
+// 기한, 프로토콜, 세미나, 회의록, 비교표, 사진 붙여넣기, 곡 목차, 긴 송폼. node test/plan.js
 const { chromium } = require('playwright'), assert = require('assert'), { server, attach } = require('./mock.js'), OUT = process.env.OUT || ''; let n = 0, bad = 0;
 const step = async (t, f) => { try { await f(); n++; console.log('✓ ' + t); } catch (e) { bad++; console.log('✗ ' + t + '\n   ' + String(e.stack).slice(0, 900)); if (process.env.BAIL) { console.log(p0?.errors); process.exit(1); } } }; let p0;
 (async () => {
@@ -57,10 +57,9 @@ const step = async (t, f) => { try { await f(); n++; console.log('✓ ' + t); } 
     await p.click('[aria-label="Chelex extraction revisited 연구방법 고치기"]'); await p.locator('dialog').last().locator('textarea').click(); await p.keyboard.type('Chelex 5%'); await shot('cmpedit'); await p.locator('dialog').last().locator('footer .primary').click(); await p.locator('dialog').last().locator('header .ib').click(); assert.match(await p.textContent('.cmp'), /Chelex 5%/);
     await p.click('text=표 복사'); const html = await p.evaluate(async () => { const [i] = await navigator.clipboard.read(); return i.types.includes('text/html') ? (await i.getType('text/html')).text() : ''; }); assert.match(html, /<table[\s\S]*Ahn, 2022[\s\S]*Direct PCR/); assert.match(await clip(), /"논문"\t"발췌"\t"핵심 요약"/); await done();
   });
-  await step('옮길 문장 모음: 주제별로 모이고, EndNote 인용을 붙여 복사하고, 누르면 그 자리로 간다', async () => {
-    await p.click('.hbar >> text=비교표'); await p.click('dialog footer >> text=옮길 문장'); assert.equal(await p.locator('dialog').count(), 1); await until(() => document.querySelectorAll('.qall .q').length === 3); assert.deepEqual(await p.$$eval('.qall .gh', a => a.map(x => x.textContent)), ['추출1', 'STR2'].sort((x, y) => x.localeCompare(y, 'ko'))); await shot('quotes'); await phone('quotesphone'); await p.fill('#qq', '서론'); assert.equal(await p.locator('.qall .q').count(), 1);
-    await p.click('.qall >> text=EndNote용 복사'); assert.equal(await clip(), 'Sentence of 2022 {Ahn, 2022}'); await p.click('.qall >> text=인용으로 복사'); assert.equal(await clip(), '"Sentence of 2022" (Ahn, 2022, 1196쪽)'); await p.click('.qall .at'); await until(() => V.it && V.pages.length === 2 && V.where()?.p === 'p2'); assert.equal(await p.locator('dialog').count(), 0);
-    await p.evaluate(() => { if (document.querySelector('#reader').classList.contains('nopanel')) Panel.toggle(true); Panel.go('quote'); }); await p.click('#pbody >> text=EndNote용 복사'); assert.equal(await clip(), 'Sentence of 2022 {Ahn, 2022}'); await shot('qpanel'); await p.click('#bback');
+  await step('비교표의 발췌에서 EndNote 인용을 붙여 복사하고, 누르면 그 자리로 간다', async () => {
+    await p.click('.hbar >> text=비교표'); await p.click('.cmpq >> text=Sentence of 2022'); await p.click('.menu >> text=EndNote용 복사'); assert.equal(await clip(), 'Sentence of 2022 {Ahn, 2022}'); await p.click('.cmpq >> text=Sentence of 2022'); await p.click('.menu >> text=인용으로 복사'); assert.equal(await clip(), '"Sentence of 2022" (Ahn, 2022, 1196쪽)');
+    await p.click('.cmpq >> text=Sentence of 2022'); await p.click('.menu >> text=논문에서 보기'); await until(() => V.it && V.pages.length === 2 && V.where()?.p === 'p2'); assert.equal(await p.locator('dialog').count(), 0); await p.click('#bback');
   });
   await step('쪽 추가의 사진 불러오기에서 복사한 사진을 붙여넣는다', async () => {
     await p.evaluate(async () => { const i = newItem('score', { title: '주일 악보' }); i.blanks = [{ id: 'b1', after: '', w: 595, h: 842 }, { id: 'b2', after: 'bb1', w: 595, h: 842 }]; Store.putItem(i); await App.open(i); }); await until(() => V.pages.length === 2); const add = async () => { await p.click('#bnote'); await p.click('text=이 쪽 뒤에 쪽 추가'); await p.click('.menu >> text=사진 불러오기'); };

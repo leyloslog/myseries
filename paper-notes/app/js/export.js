@@ -91,13 +91,13 @@ const Exp = (() => {
       if (p.q) await img(Wrong.image(p.q), 0, 0);
       if (Sheet.has(p, 'b')) await img(await Sheet.image(p, 0, 0, 'b'), 0, 0);
       for (const o of os) if (o.t === 'i') { const u = await Media.card(o); if (!u) continue; await img({ url: u, w: o.w, h: o.h }, o.x, o.y); if (o.k === 'y') { const A = pt(o.x, o.y), B = pt(o.x + o.w, o.y + o.h); pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(A[0], B[0]), Math.min(A[1], B[1]), Math.max(A[0], B[0]), Math.max(A[1], B[1])], Border: [0, 0, 0], A: { Type: 'Action', S: 'URI', URI: P.PDFString.of(Media.link(o)) } }))); } }
-      if (os.some(o => o.k === 'h')) { const gs = pg.node.newExtGState('YB', mul); L.push(op('q'), op('gs', gs)); for (const o of os) { if (o.t === 'm' && o.k === 'h') { L.push(fillC(o.c)); o.r.forEach(r => rect(...r)); } else if (o.t === 's' && o.k === 'h') stroke(o); } L.push(op('Q')); }
+      const gs = os.some(o => o.k === 'h') && pg.node.newExtGState('YB', mul); // 화면처럼 그은 순서대로 쌓는다
       function stroke(o) {
         const q = Ink.pts(o).p; L.push(op('RG', ...rgb(o.c)), op('J', 1), op('j', 1)); if (q.length === 1) { L.push(op('w', Ink.width(o.k, o.w, q[0][2])), op('m', q[0][0], q[0][1]), op('l', q[0][0] + .01, q[0][1]), op('S')); return; }
         const W = i => +(Math.round(Ink.width(o.k, o.w, (q[i - 1][2] + q[i][2]) / 2) * 8) / 8 || .12).toFixed(3); let cw = W(1), mx = q[0][0], my = q[0][1]; L.push(op('w', cw), op('m', mx, my));
         for (let i = 1; i < q.length; i++) { const w = W(i), A = q[i - 1], B = q[i], end = i === q.length - 1, nx = end ? B[0] : (A[0] + B[0]) / 2, ny = end ? B[1] : (A[1] + B[1]) / 2; if (w !== cw) { L.push(op('S'), op('w', w), op('m', mx, my)); cw = w; } L.push(op('c', mx + (A[0] - mx) * 2 / 3, my + (A[1] - my) * 2 / 3, nx + (A[0] - nx) * 2 / 3, ny + (A[1] - ny) * 2 / 3, nx, ny)); mx = nx; my = ny; } L.push(op('S'));
       }
-      for (const o of os) { if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'g') { L.push(fillC(o.c)); Music.trace(o, (c, ...n) => L.push(op(c, ...n))); } else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
+      for (const o of os) { if (o.t === 'm' && o.k === 'h') L.push(op('q'), op('gs', gs), fillC(o.c), ...o.r.map(r => op('re', ...r)), op('f'), op('Q')); else if (o.t === 's' && o.k === 'h') { L.push(op('q'), op('gs', gs)); stroke(o); L.push(op('Q')); } else if (o.t === 'm' && o.k === 'u') { L.push(fillC(o.c)); o.r.forEach(r => rect(r[0], r[1] + r[3] - .4, r[2], 1.3)); } else if (o.t === 'q') { L.push(fillC('#000000')); const s = o.r[0], e = o.r[o.r.length - 1]; rect(s[0] - 2, s[1] - 1.5, 1.3, 9); rect(s[0] - 2, s[1] - 1.5, 6, 1.3); rect(e[0] + e[2] + 1, e[1] + e[3] - 7, 1.3, 9); rect(e[0] + e[2] - 4, e[1] + e[3] + .8, 6, 1.3); } else if (o.t === 's' && o.k !== 'h') stroke(o); else if (o.t === 'g') { L.push(fillC(o.c)); Music.trace(o, (c, ...n) => L.push(op(c, ...n))); } else if (o.t === 'n' && o.a) L.push(op('RG', .69, .69, .71), op('w', .7), op('m', ...o.a), op('l', o.x > o.a[0] ? o.x : o.x + o.w, o.y + 9), op('S')); }
       if (Sheet.has(p, 't')) await img(await Sheet.image(p, a, b, 't'), -a, 0);
       for (const o of os) if (o.t === 'n') await img(card(o.v || '', o.q, o.w, o.c, false, await V.images(o)), o.x, o.y); else if (o.t === 'k') { const cd = card((o.ret ? '← ' : '→ ') + (o.v || ''), '', Math.min(150, 26 + (o.v || '').length * 9), '#000000', true); await img(cd, o.x, o.y); box.set(o, [pg, pt(o.x, o.y), pt(o.x + cd.w, o.y + cd.h)]); }
       for (const t of cut && part1 ? [] : Song.tags(p0)) await img(t, t.x, t.y);
@@ -135,13 +135,17 @@ const Exp = (() => {
   async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast($t('원본 PDF가 이 기기에 없습니다')); }
 
   // ── 백업: 서지·정리·필기는 json 하나. PDF까지 담으면 그 json과 원본을 zip으로 묶는다(이미 압축된 파일이라 그대로 담는다)
-  async function backup(full) {
-    const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del), ann: {} }; for (const i of o.items) if (!['word', 'cat', 'grp', 'conti'].includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
-    const name = $t('{0} 백업 {1}', APPNAME, today()), text = JSON.stringify(o); if (!full) return save(name + '.json', text).catch(() => {});
+  // 확장자는 이 앱의 것(.mynotes)이다. 아이폰과 아이패드에서는 파일을 누르면 이 앱이 열린다
+  const EXT = window.nativeNote ? '.mynotes' : '.zip'; // 브라우저에서는 정해진 확장자만 저장할 수 있다. 안은 같아서 서로 불러온다
+  /** only가 있으면 그 노트만 담는다. 함께 쓰는 단어, 묶음, 카테고리도 들어간다 */
+  async function backup(full, only) {
+    const ids = only && new Set(only.map(i => i.id)), mine = i => !ids || ids.has(i.id) || i.kind === 'word' && ids.has(i.i) || i.kind === 'cat' && only.some(o => o.kind === i.id);
+    const o = { app: 'yeobaek', v: 1, at: today(), items: [...Store.items.values()].filter(i => !i.del && mine(i)), ann: {} }; for (const i of o.items) if (!Store.SIDE.includes(i.kind)) o.ann[i.id] = Object.fromEntries(await Store.readAnn(i.id));
+    const name = only ? safe(titleOf(only[0])) : $t('{0} 백업 {1}', APPNAME, today()), text = JSON.stringify(o); if (!full) return Zip.pack([['backup.json', new Blob([text])]]).then(b => save(name + EXT, b)).catch(e => { if (e?.code === 'zip') toast(e.message); });
     const list = o.items.filter(i => i.hasPdf), files = [['backup.json', new Blob([text])]]; let miss = 0;
     for (const [n, i] of list.entries()) { toast($t('PDF를 모으는 중 ({0}/{1})', n + 1, list.length)); const b = await Store.getPDF(i).catch(() => null); if (b) files.push([`pdf/${i.id}.pdf`, new Blob([b])]); else miss++; }
-    for (const i of o.items) for (const m of i.media || []) { const b = await Store.getMedia(i, m.f).catch(() => null); if (b) files.push([`media/${m.f}`, b]); else miss++; }
-    try { await save(name + '.zip', await Zip.pack(files)); if (miss) modal($t('파일 일부가 빠졌습니다'), h('p', {}, $t('원본이 이 기기에 없는 PDF와 동영상 {0}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.', miss))); } catch (e) { if (e?.code === 'zip') toast(e.message); }
+    $('#toast').hidden = true; for (const i of o.items) for (const m of i.media || []) { const b = await Store.getMedia(i, m.f).catch(() => null); if (b) files.push([`media/${m.f}`, b]); else miss++; }
+    try { await save(name + EXT, await Zip.pack(files)); if (miss) modal($t('파일 일부가 빠졌습니다'), h('p', {}, $t('원본이 이 기기에 없는 PDF와 동영상 {0}개는 담지 못했습니다. 그 자료의 필기와 정리는 들어 있습니다.', miss))); } catch (e) { if (e?.code === 'zip') toast(e.message); }
   }
   async function restoreZip(f) {
     const m = await Zip.open(f), j = m.get('backup.json'); if (!j) throw new Error($t('{0}에서 만든 백업이 아닙니다.', APPNAME));
@@ -152,8 +156,8 @@ const Exp = (() => {
   }
   // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
   function backupDlg(pick, papers) {
-    const m = modal($t('백업'), h('div', { class: 'steps' }, Cloud.view(() => m.done()), h('h3', {}, $t('파일로 저장')), h('p', { class: 'dim' }, $t('모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF와 동영상까지 담으세요.')), h('div', { class: 'link' }, btn($t('PDF·동영상까지 담아 저장'), () => { m.done(); backup(true); }, 'primary'), btn($t('PDF 없이 저장'), () => { m.done(); backup(); })),
-      h('h3', {}, $t('불러오기')), h('p', { class: 'dim' }, $t('저장해 둔 백업 파일(.zip, .json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.')), btn($t('백업 불러오기'), () => { m.done(); pick(); }),
+    const m = modal($t('백업'), h('div', { class: 'steps' }, Cloud.view(() => m.done()), h('h3', {}, $t('파일로 저장')), h('p', { class: 'dim' }, $t('모든 노트를 {0} 파일 하나로 저장합니다. 앱을 지웠다 다시 깔아도 이 파일을 불러오면 필기, 정리 페이지, 단어까지 그대로 이어서 고칠 수 있습니다.', EXT)), h('div', { class: 'link' }, btn($t('PDF·동영상까지 담아 저장'), () => { m.done(); backup(true); }, 'primary'), btn($t('PDF 없이 저장'), () => { m.done(); backup(); })),
+      h('h3', {}, $t('불러오기')), h('p', { class: 'dim' }, $t('저장해 둔 백업 파일을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.')), btn($t('백업 불러오기'), () => { m.done(); pick(); }),
       papers && [h('h3', {}, $t('EndNote로 보내기')), h('p', { class: 'dim' }, $t('지금 목록에 보이는 논문의 서지를 EndNote용 파일로 저장합니다. 주제를 골라 두면 그 논문만 들어갑니다.')), btn($t('EndNote로 보내기'), () => { m.done(); papers(); })]));
   }
   // 읽기 화면의 내보내기: 어떤 페이지를, 어떤 형식으로. 글·원본·서지는 아래에 따로 둔다
@@ -166,10 +170,10 @@ const Exp = (() => {
       go.disabled = !page && !doc; fill(box, h('h3', {}, $t('페이지')), h('div', { class: 'chips' }, V.cur && chip($t('현재 페이지'), V.name(V.cur), page === 'cur', () => { page = page === 'cur' ? '' : 'cur'; }), V.pages.length > 0 && chip($t('전체 페이지'), $t('{0}쪽', V.pages.length), page === 'all', () => { page = page === 'all' ? '' : 'all'; }), D && chip($t('정리 페이지'), '', doc, () => { doc = !doc; })),
         h('h3', {}, $t('형식')), segs([['pdf', 'PDF'], ['jpg', 'JPG']], fmt, v => { fmt = v; draw(); }, $t('형식')), h('h3', {}, $t('다른 파일')), h('div', { class: 'opts' }, rest));
     };
-    const rest = [[$t('정리 노트 저장 (글)'), $t('정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다'), notes], it.hasPdf && [$t('원본 PDF 저장'), $t('필기가 없는 처음 파일입니다'), original], TYPES[it.kind].cite && [$t('EndNote로 내보내기'), $t('서지와 정리 내용을 EndNote용 파일로 만듭니다'), () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')));
+    const rest = [[$t('나의 노트 파일 저장'), $t('다시 불러와 필기까지 이어서 고칠 수 있는 {0} 파일입니다', EXT), () => { Doc.flush(); Panel.flush(); backup(true, [it]); }], [$t('정리 노트 저장 (글)'), $t('정리 칸, 단어, 메모를 글로 모읍니다'), notes], it.hasPdf && [$t('원본 PDF 저장'), $t('필기가 없는 처음 파일입니다'), original], TYPES[it.kind].cite && [$t('EndNote로 내보내기'), $t('서지와 정리 내용을 EndNote용 파일로 만듭니다'), () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')));
     draw(); const m = modal($t('내보내기'), box, [go]);
   }
-  async function restore(o, quiet) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings', 'grp', 'conti'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } if (!quiet) toast($t('백업에서 자료 {0}개를 되살렸습니다', n)); return n; }
+  async function restore(o, quiet) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!Store.SIDE.includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } if (!quiet) toast($t('백업에서 자료 {0}개를 되살렸습니다', n)); return n; }
   return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, safe, refs, library, notes, pdf, out, original, annotated, backup, backupDlg, share, restore, restoreZip, notesText, withNotes };
 })();
 

@@ -20,6 +20,8 @@
     paste: () => ask({ op: 'paste' }),
     // 평생 이용권: 'state' 샀는지, 'price' 값, 'buy' 사기, 'restore' 되살리기
     shop: act => ask({ op: 'shop', act }),
+    // 기기에 들어 있는 번역: 'state' 쓸 수 있는지, 'run' { list, to } 차례대로 옮긴 글
+    trans: (act, v) => ask({ op: 'trans', act, ...v }),
     // iCloud 자동 백업: 'state' 지금 모습, 'on' 켜고 끄기, 'save' 지금, 'open'·'file' 되살리기, 'drop' 지우기
     cloud: (act, v) => ask({ op: 'cloud', act, ...v }),
     store: {
@@ -54,5 +56,7 @@
     write: async ([item]) => ask({ op: 'copyImage', data: await base64(await item.data['image/png']) }),
   });
   // 앱이 뒤로 갈 때 쓰던 글까지 저장한다. pagehide를 흉내 내면 시험 타이머까지 멈추므로 글만 내린다.
+  // 파일 앱에서 .mynotes를 눌렀을 때. 휴대폰이 _import에 넣어 두고 부른다
+  window.__import = async () => { const k = '_import'; try { const b = await nativeNote.store.get('blobs', k); await nativeNote.store.del('blobs', k); if (!b) return; await App.ready; if (V.it) document.querySelector('#bback').click(); Lib.restore(new File([b], 'backup.mynotes')); } catch (e) { toast(String(e?.message || e)); } };
   window.__leave = () => { document.activeElement?.blur?.(); Doc.flush(); Panel.flush(); };
 })();
