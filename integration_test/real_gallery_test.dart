@@ -135,6 +135,14 @@ void main() {
 
     // 여행 묶기와 진짜 앨범 만들기. 시스템 확인 창 → 허용
     final trip = {for (var i = 1; i <= 5; i++) id('trip_$i')};
+    // 갤러리는 시간대가 없는 사진의 날짜를 비워 둔다. 넣은 날이 아니라 찍은 날이어야 한다.
+    expect(model.item(id('trip_1'))!.createdAt, DateTime(2026, 1, 1, 10, 20));
+    expect(model.item(id('trip_5'))!.createdAt, DateTime(2026, 1, 5, 14, 20));
+    expect(
+      model.items.map((p) => p.createdAt).toList(),
+      model.items.map((p) => p.createdAt).toList()..sort((a, b) => b.compareTo(a)),
+      reason: '찍은 순서',
+    );
     expect(model.trips.single.name, '26나고야');
     expect(model.trips.single.ids.toSet(), trip);
     expect(model.analyzedCount, expected, reason: '되돌린 사진도 분류가 남는다');

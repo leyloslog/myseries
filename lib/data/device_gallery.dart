@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 
@@ -60,12 +61,29 @@ class DeviceGallery implements Gallery {
     _entities
       ..clear()
       ..addAll(found);
-    return [for (final e in found.values) _toItem(e)];
+    if (!Platform.isAndroid) return [for (final e in found.values) _toItem(e)];
+    final taken = await _takenDates();
+    // Android는 휴대폰에 넣은 순서로 준다. 찍은 순서로 다시 놓는다.
+    return [for (final e in found.values) _toItem(e, taken[e.id])]..sort((a, b) {
+      final order = b.createdAt.compareTo(a.createdAt);
+      return order != 0 ? order : int.parse(b.id).compareTo(int.parse(a.id));
+    });
+  }
+
+  /// 갤러리가 찍은 날짜를 모르는 사진의 날짜를 파일에서 읽는다(TakenDates.kt).
+  static const _dates = MethodChannel('photo_tidy/dates');
+  static Future<Map<String, int>> _takenDates() async {
+    try {
+      return await _dates.invokeMapMethod<String, int>('find') ?? const {};
+    } on PlatformException catch (e) {
+      debugPrint('찍은 날짜를 읽지 못함: $e');
+      return const {};
+    }
   }
 
   static final _shotFolder = RegExp('screenshot|스크린샷|スクリーンショット|截图|截圖|截屏|螢幕');
 
-  static PhotoItem _toItem(AssetEntity e) {
+  static PhotoItem _toItem(AssetEntity e, [int? taken]) {
     // iOS는 PHAssetMediaSubtype.photoScreenshot(1 << 2), Android는 폴더 이름으로 안다.
     final path = (e.relativePath ?? '').toLowerCase();
     final screenshot =
@@ -73,7 +91,7 @@ class DeviceGallery implements Gallery {
         (Platform.isIOS ? e.subtype & 4 != 0 : _shotFolder.hasMatch(path));
     return PhotoItem(
       id: e.id,
-      createdAt: e.createDateTime,
+      createdAt: taken == null ? e.createDateTime : DateTime.fromMillisecondsSinceEpoch(taken),
       modifiedAt: e.modifiedDateTime,
       width: e.width,
       height: e.height,

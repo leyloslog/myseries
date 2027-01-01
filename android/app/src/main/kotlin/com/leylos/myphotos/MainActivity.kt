@@ -49,6 +49,19 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        MethodChannel(messenger, "photo_tidy/dates").setMethodCallHandler { call, result ->
+            if (call.method == "find") {
+                thread {
+                    val found = runCatching { TakenDates.find(applicationContext) }
+                    Handler(Looper.getMainLooper()).post {
+                        found.fold({ result.success(it) }, { result.error("dates", it.message, null) })
+                    }
+                }
+            } else {
+                result.notImplemented()
+            }
+        }
+
         MethodChannel(messenger, "photo_tidy/reminder").setMethodCallHandler { call, result ->
             if (call.method == "set") {
                 NewPhotosJob.set(
