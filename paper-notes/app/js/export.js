@@ -66,7 +66,7 @@ const Exp = (() => {
   }
   const inv = m => { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
   const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-  async function annotated(src, pages, it, part) {
+  async function annotated(src, pages, it, part, docs = !part && Doc.on(it)) {
     const P = PDFLib, doc = src ? await P.PDFDocument.load(src.slice(0), { updateMetadata: false }) : await P.PDFDocument.create(), pj = src ? await V.loadPDF(src) : null;
     if (src) {
       const orig = doc.getPages(); pages.forEach(p => { p._pg = p.n ? orig[p.n - 1] : null; });
@@ -104,16 +104,34 @@ const Exp = (() => {
       L.push(op('Q')); pg.pushOperators(...L);
     }
     for (const [o, [pg, u, v]] of box) { const d = o.to.i === it.id && tm.get(o.to.p); if (!d) continue; pg.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [Math.min(u[0], v[0]), Math.min(u[1], v[1]), Math.max(u[0], v[0]), Math.max(u[1], v[1])], Border: [0, 0, 0], Dest: [d.pg.ref, 'XYZ', null, d.pt(0, Math.max(0, o.to.y - 40))[1], null] }))); }
-    pj?.destroy(); pages.forEach(p => delete p._pg); if (Doc.on(it) && !part) await docPages(doc); return doc.save();
+    pj?.destroy(); pages.forEach(p => delete p._pg); if (docs) await docPages(doc); return doc.save();
   }
   // 정리 페이지를 PDF의 맨 앞에 넣는다
   async function docPages(doc) { let n = 0; for (const c of await Doc.paint()) { const im = await doc.embedPng(c.toDataURL('image/png')); doc.insertPage(n++, [595, 842]).drawImage(im, { x: 0, y: 0, width: 595, height: 842 }); c.width = 0; } }
-  async function docPdf() { try { const doc = await PDFLib.PDFDocument.create(); await docPages(doc); await save($t('{0} 정리.pdf', safe(titleOf(V.it))), new Blob([await doc.save()], { type: 'application/pdf' })); } catch (e) { if (!e?.code) { console.error(e); toast($t('PDF를 만들지 못했습니다')); } } }
-  async function pdf() {
-    toast($t('PDF를 만드는 중')); V.flush();
-    try { const src = V.it.hasPdf ? await Store.getPDF(V.it) : null; if (V.it.hasPdf && !src) return toast($t('원본 PDF가 이 기기에 없습니다')); await save($t('{0} 필기.pdf', safe(titleOf(V.it))), new Blob([await annotated(src, V.pages, V.it)], { type: 'application/pdf' })); }
-    catch (e) { if (/encrypt/i.test(e?.message || '')) toast($t('암호로 보호된 PDF라 필기를 넣어 내보낼 수 없습니다')); else if (!e?.code) { console.error(e); toast($t('PDF를 만들지 못했습니다: {0}', e?.message || '')); } }
+  const PDF = b => new Blob([b], { type: 'application/pdf' });
+  /** 고른 페이지를 내보낸다. page: 'cur' 지금 페이지, 'all' 모두, 없으면 노트는 빼고. doc: 정리 페이지. fmt: 'pdf' | 'jpg' */
+  async function out({ page = 'all', doc = Doc.on(V.it), fmt = 'pdf' } = {}) {
+    const it = V.it, t = safe(titleOf(it)), one = page === 'cur', name = !page ? $t('{0} 정리', t) : one ? t + ' ' + safe(V.name(V.cur)) : $t('{0} 필기', t); toast(fmt === 'jpg' ? $t('JPG를 만드는 중') : $t('PDF를 만드는 중')); V.flush();
+    try {
+      let b; if (!page) { const d = await PDFLib.PDFDocument.create(); await docPages(d); b = await d.save(); }
+      else { const src = it.hasPdf ? await Store.getPDF(it) : null; if (it.hasPdf && !src) return toast($t('원본 PDF가 이 기기에 없습니다')); b = await annotated(src, one ? [V.cur] : V.pages, it, one, doc); }
+      if (fmt !== 'jpg') return await save(name + '.pdf', PDF(b));
+      const l = await jpgs(b, name); if (l.length === 1) await save(l[0][0], l[0][1]); else if (dl?.saveAll) await dl.saveAll(l.map(([filename, data]) => ({ filename, data }))); else await save(name + '.zip', await Zip.pack(l));
+    } catch (e) { if (/encrypt/i.test(e?.message || '')) toast($t('암호로 보호된 PDF라 필기를 넣어 내보낼 수 없습니다')); else if (!e?.code) { console.error(e); toast($t('내보내지 못했습니다: {0}', e?.message || '')); } }
   }
+  // 만든 PDF를 한 쪽씩 그림으로 바꾼다. 아이폰의 캔버스 한도(1,600만 화소) 안에서 또렷하게
+  async function jpgs(b, name) {
+    const d = await V.loadPDF(b), n = d.numPages, out = [];
+    try {
+      for (let i = 1; i <= n; i++) {
+        if (n > 1) toast($t('JPG를 만드는 중 ({0}/{1})', i, n)); const g = await d.getPage(i), u = g.getViewport({ scale: 1 }), c = document.createElement('canvas'), v = g.getViewport({ scale: Math.min(3, 4000 / Math.max(u.width, u.height), Math.sqrt(12e6 / (u.width * u.height))) });
+        c.width = Math.round(v.width); c.height = Math.round(v.height); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); await g.render({ canvasContext: x, viewport: v }).promise;
+        const j = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .9)); c.width = c.height = 0; g.cleanup(); if (!j) throw new Error($t('그림이 너무 큽니다')); out.push([n > 1 ? `${name} ${String(i).padStart(String(n).length, '0')}.jpg` : name + '.jpg', j]);
+      }
+    } finally { d.destroy(); }
+    return out;
+  }
+  const pdf = () => out();
   async function original() { const b = await Store.getPDF(V.it).catch(() => null); b ? save(safe(titleOf(V.it)) + '.pdf', new Blob([b], { type: 'application/pdf' })).catch(() => {}) : toast($t('원본 PDF가 이 기기에 없습니다')); }
 
   // ── 백업: 서지·정리·필기는 json 하나. PDF까지 담으면 그 json과 원본을 zip으로 묶는다(이미 압축된 파일이라 그대로 담는다)
@@ -134,14 +152,55 @@ const Exp = (() => {
   }
   // 설정의 '백업' 하나에 저장과 불러오기를 함께 둔다
   function backupDlg(pick, papers) {
-    const m = modal($t('백업'), h('div', { class: 'steps' }, h('h3', {}, $t('저장')), h('p', { class: 'dim' }, $t('모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF와 동영상까지 담으세요.')), h('div', { class: 'link' }, btn($t('PDF·동영상까지 담아 저장'), () => { m.done(); backup(true); }, 'primary'), btn($t('PDF 없이 저장'), () => { m.done(); backup(); })),
+    const m = modal($t('백업'), h('div', { class: 'steps' }, Cloud.view(() => m.done()), h('h3', {}, $t('파일로 저장')), h('p', { class: 'dim' }, $t('모든 자료의 서지, 정리, 필기, 단어, 카테고리를 파일 하나로 저장합니다. 다른 기기나 앱으로 옮길 때는 PDF와 동영상까지 담으세요.')), h('div', { class: 'link' }, btn($t('PDF·동영상까지 담아 저장'), () => { m.done(); backup(true); }, 'primary'), btn($t('PDF 없이 저장'), () => { m.done(); backup(); })),
       h('h3', {}, $t('불러오기')), h('p', { class: 'dim' }, $t('저장해 둔 백업 파일(.zip, .json)을 고르면 지금 자료와 합칩니다. 같은 자료는 더 최근 것이 남습니다.')), btn($t('백업 불러오기'), () => { m.done(); pick(); }),
       papers && [h('h3', {}, $t('EndNote로 보내기')), h('p', { class: 'dim' }, $t('지금 목록에 보이는 논문의 서지를 EndNote용 파일로 저장합니다. 주제를 골라 두면 그 논문만 들어갑니다.')), btn($t('EndNote로 보내기'), () => { m.done(); papers(); })]));
   }
-  // 읽기 화면의 내보내기: 어떤 자료든 같은 자리에서 고른다
+  // 읽기 화면의 내보내기: 어떤 페이지를, 어떤 형식으로. 글·원본·서지는 아래에 따로 둔다
+  let fmt = 'pdf';
   function share() {
-    const it = V.it, m = modal($t('내보내기'), h('div', { class: 'opts' }, [[$t('필기한 PDF 저장'), Doc.on(it) ? $t('정리 페이지를 맨 앞에 두고, 필기와 메모를 그려 넣습니다') : $t('PDF에 필기와 메모를 그려 넣습니다'), pdf], Doc.on(it) && [$t('정리 페이지만 저장 (PDF)'), $t('정리한 글과 메모, 캡처를 자료집 한 부로 만듭니다'), docPdf], [$t('정리 노트 저장 (글)'), $t('정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다'), notes], it.hasPdf && [$t('원본 PDF 저장'), $t('필기가 없는 처음 파일입니다'), original], TYPES[it.kind].cite && [$t('EndNote로 내보내기'), $t('서지와 정리 내용을 EndNote용 파일로 만듭니다'), () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')))));
+    const it = V.it, D = Doc.on(it), box = h('div', { class: 'steps' }); let page = 'all', doc = D;
+    const chip = (n, sub, on, f) => h('button', { type: 'button', class: 'chip', 'aria-pressed': on, onclick: () => { f(); draw(); } }, n, sub && h('small', {}, ' ' + sub));
+    const go = btn($t('내보내기'), () => { m.done(); out({ page, doc, fmt }); }, 'primary');
+    const draw = () => {
+      go.disabled = !page && !doc; fill(box, h('h3', {}, $t('페이지')), h('div', { class: 'chips' }, V.cur && chip($t('현재 페이지'), V.name(V.cur), page === 'cur', () => { page = page === 'cur' ? '' : 'cur'; }), chip($t('전체 페이지'), $t('{0}쪽', V.pages.length), page === 'all', () => { page = page === 'all' ? '' : 'all'; }), D && chip($t('정리 페이지'), '', doc, () => { doc = !doc; })),
+        h('h3', {}, $t('형식')), segs([['pdf', 'PDF'], ['jpg', 'JPG']], fmt, v => { fmt = v; draw(); }, $t('형식')), h('h3', {}, $t('다른 파일')), h('div', { class: 'opts' }, rest));
+    };
+    const rest = [[$t('정리 노트 저장 (글)'), $t('정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다'), notes], it.hasPdf && [$t('원본 PDF 저장'), $t('필기가 없는 처음 파일입니다'), original], TYPES[it.kind].cite && [$t('EndNote로 내보내기'), $t('서지와 정리 내용을 EndNote용 파일로 만듭니다'), () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')));
+    draw(); const m = modal($t('내보내기'), box, [go]);
   }
-  async function restore(o) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings', 'grp', 'conti'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } toast($t('백업에서 자료 {0}개를 되살렸습니다', n)); }
-  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, safe, refs, library, notes, pdf, original, annotated, backup, backupDlg, share, restore, restoreZip, notesText, withNotes };
+  async function restore(o, quiet) { let n = 0; for (const i of o.items || []) { const c = Store.items.get(i.id); if (!c || c.del || (i.u || 0) > (c.u || 0)) { const { asset, ...r } = i; Store.putItem(c && !c.del ? { ...i, u: c.u } : { ...r, ...(asset ? { asset } : {}) }); if (!['word', 'cat', 'settings', 'grp', 'conti'].includes(i.kind)) n++; } for (const [k, v] of Object.entries(o.ann?.[i.id] || {})) await Store.writeAnn(i.id, k, v); } if (!quiet) toast($t('백업에서 자료 {0}개를 되살렸습니다', n)); return n; }
+  return { init: async () => { dl = await window.claude?.use?.('downloads').catch(() => null) ?? null; }, save, safe, refs, library, notes, pdf, out, original, annotated, backup, backupDlg, share, restore, restoreZip, notesText, withNotes };
+})();
+
+// 아이폰 앱의 iCloud 자동 백업. 쓰는 일은 앱(Cloud.swift)이 앱을 나갈 때마다 하고, 여기서는 보여 주고 되살린다
+const Cloud = (() => {
+  const ask = (act, v) => window.nativeNote?.cloud?.(act, v), nap = t => new Promise(r => setTimeout(r, t));
+  const when = t => new Date(t).toLocaleString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const word = s => s.busy ? $t('백업하는 중') : s.why === 'account' ? $t('설정 앱에서 iCloud Drive를 켜 주세요') : s.up === 'full' ? $t('iCloud 저장 공간이 부족합니다') : s.why ? $t('백업하지 못했습니다: {0}', s.why) : !s.at ? $t('앱을 나갈 때 저절로 백업합니다') : s.up === 'wait' ? $t('{0} · iCloud로 올리는 중', when(s.at)) : $t('마지막 백업 {0}', when(s.at));
+  let working = 0;
+  function view(close) {
+    if (!window.nativeNote?.cloud) return null; const box = h('div', { class: 'cloud' }); let was = '', last = {};
+    const draw = s => {
+      s = last = s.busy ? { ...last, ...s } : s;
+      const k = JSON.stringify(s); if (k === was) return; was = k; if (s.none) return fill(box);
+      const act = async (a, v) => { try { draw(await ask(a, v)); } catch (e) { toast($t('백업하지 못했습니다: {0}', e?.message || e)); } };
+      fill(box, toggle($t('iCloud 자동 백업'), s.on, () => act('on', { on: !s.on }), s.on ? word(s) : $t('꺼져 있습니다')), s.on && s.why !== 'account' && h('div', { class: 'link' }, btn($t('지금 백업'), () => act('save'))),
+        (s.list?.length || s.more) && h('h3', {}, $t('iCloud에 있는 백업')), s.more && h('p', { class: 'dim' }, $t('iCloud에서 찾는 중')), (s.list || []).map(b => h('div', { class: 'cbk' }, h('span', {}, h('b', {}, when(b.at)), h('small', {}, [b.own ? $t('이 기기') : b.name, $t('자료 {0}개', b.n)].join(' · '))), btn($t('되살리기'), () => { close(); back(b); }), (!b.own || !s.on) && ibtn($t('백업 지우기'), 'x', () => { const q = modal($t('이 백업을 지울까요?'), h('p', {}, $t('{0}의 백업이 iCloud에서 지워지고 되돌릴 수 없습니다. 이 기기의 자료는 그대로입니다.', when(b.at))), [btn($t('취소'), () => q.done()), btn($t('지우기'), () => { q.done(); act('drop', { id: b.id }); }, 'primary')]); }))));
+    };
+    (async () => { for (let i = 0; i === 0 || box.isConnected; i++) { try { draw(await ask('state')); } catch { return fill(box); } await nap(i < 20 ? 1000 : 4000); } })(); return box;
+  }
+  // iCloud에만 있는 파일은 먼저 내려받는다. 3분 동안 아무것도 오지 않으면 그만둔다
+  async function get(act, v) { for (let k = 0; k < 180; k++) { const r = await ask(act, v); if (!r?.wait) return r; await nap(1000); } return { none: 1 }; }
+  async function back(b) {
+    if (working) return; working = 1;
+    try {
+      toast($t('iCloud에서 받는 중')); const r = await get('open', { id: b.id }); if (!r.data) throw new Error($t('iCloud에서 받지 못했습니다. 인터넷을 확인하고 다시 해 주세요.')); const raw = JSON.parse(r.data), o = { items: Object.values(raw.items).map(x => JSON.parse(x)).filter(i => !i.del), ann: {} };
+      for (const [k, v] of Object.entries(raw.ann)) { const [i, ...q] = k.split('|'); (o.ann[i] ||= {})[q.join('|')] = JSON.parse(v); } const n = await Exp.restore(o, 1);
+      const want = o.items.flatMap(i => [i.hasPdf && i.id, ...(i.media || []).map(m => m.f)]).filter(Boolean); let miss = 0, d = 0;
+      for (const k of want) { toast($t('PDF와 동영상을 받는 중 ({0}/{1})', ++d, want.length)); if (!(await get('file', { id: b.id, key: k })).ok) miss++; }
+      Lib.render?.(); if (miss) modal($t('파일 일부를 받지 못했습니다'), h('p', {}, $t('PDF와 동영상 {0}개가 아직 iCloud에서 오지 않았습니다. 잠시 뒤 되살리기를 다시 누르면 빠진 것만 받습니다.', miss))); else toast($t('백업에서 자료 {0}개를 되살렸습니다', n));
+    } catch (e) { modal($t('되살리지 못했습니다'), h('p', {}, e?.message || String(e))); } finally { working = 0; }
+  }
+  return { view, back };
 })();

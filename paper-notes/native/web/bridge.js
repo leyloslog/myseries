@@ -20,6 +20,8 @@
     paste: () => ask({ op: 'paste' }),
     // 평생 이용권: 'state' 샀는지, 'price' 값, 'buy' 사기, 'restore' 되살리기
     shop: act => ask({ op: 'shop', act }),
+    // iCloud 자동 백업: 'state' 지금 모습, 'on' 켜고 끄기, 'save' 지금, 'open'·'file' 되살리기, 'drop' 지우기
+    cloud: (act, v) => ask({ op: 'cloud', act, ...v }),
     store: {
       async get(s, k) {
         if (s === 'blobs') { if (!await ask({ op: 'has', store: s, key: k })) return undefined; const r = await fetch('/_file/blobs/' + encodeURIComponent(k)); return r.arrayBuffer(); }
@@ -38,7 +40,9 @@
   };
 
   const caps = {
-    downloads: { async save({ filename, data }) { if (!await ask({ op: 'share', id: await upload(data), name: filename })) throw fail('declined'); return { status: 'saved' }; } },
+    downloads: { async save({ filename, data }) { if (!await ask({ op: 'share', id: await upload(data), name: filename })) throw fail('declined'); return { status: 'saved' }; },
+      // 그림 여러 장은 공유 창 하나에 함께 넣는다. 사진 앱에 한 번에 저장할 수 있다
+      async saveAll(files) { const l = []; for (const f of files) l.push({ id: await upload(f.data), name: f.filename }); if (!await ask({ op: 'share', files: l })) throw fail('declined'); return { status: 'saved' }; } },
     mcp: { callTool: async (server, tool, input) => ({ payload: await window.pubmed[tool](input) }) },
   };
   window.claude = { use: async name => caps[name] || null };

@@ -90,6 +90,7 @@ node test/e2e.js      # 실제 브라우저에서 펜·손가락 입력까지 (p
 - 웹 화면(`app/`)을 고치지 않고 그대로 쓴다. `native/web/bridge.js`가 저장·파일 내보내기·복사를 휴대폰 기능으로, `pubmed.js`가 PubMed 커넥터를 NCBI 공개 주소로 잇는다. 이 둘은 안드로이드에서도 그대로 쓴다: 새로 만들 것은 `op`(`list get has set del chunk keep share copy copyImage`)에 답하는 쪽뿐이다.
 - `native/ios`: Xcode 프로젝트. `app/`과 `native/web`을 폴더째 참조하므로 화면을 고치면 ▶만 다시 누르면 된다. 설치 방법은 `native/ios/설치하기.md`.
 - 자료는 앱 안의 파일(`Application Support/notes`)에 한 항목씩 저장한다. Claude의 계정 저장소와는 이어지지 않고, 백업 파일로 옮긴다.
+- iCloud 자동 백업(`Cloud.swift`): 앱을 나갈 때 바뀐 것만 사용자의 iCloud에 맞춘다. 기기마다 폴더가 따로라 서로 덮어쓰지 않는다. iCloud 권한은 `MyNotes-iCloud.entitlements`로 Release에만 넣는다. 무료 계정으로는 이 권한에 서명할 수 없기 때문이다.
 - 번역·요약(AI 탭)은 Claude 안에서만 되므로 앱에서는 보이지 않는다.
 - GitHub의 맥에서 빌드하고 시뮬레이터로 써 본다: `.github/workflows/notes-ios.yml`, `native/ios/check.sh`.
 

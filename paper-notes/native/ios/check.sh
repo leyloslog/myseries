@@ -37,6 +37,19 @@ python3 -c "import json,sys; w=json.load(open(sys.argv[1])); print('위젯 자�
 SIMCTL_CHILD_NOTES_URL="mynotes://cal" run 8-link 'await until(() => document.querySelector("#calw")); return "link " + document.querySelector("#calw").textContent.includes("시료 정리");' 'link true'
 # 평생 이용권: 사지 않은 앱에서는 한도를 넘을 때 구매 창이 뜨고, 상품을 못 받아도 앱이 멈추지 않는지
 run 91-shop 'await Pro.ready; await until(() => !document.querySelector("#library").hidden || V.pages[0]); if (V.pages[0]) document.querySelector("#bback").click(); for (let i = 0; i < 5; i++) Store.putItem({ id: "ct" + i, kind: "conti", at: i + 1, t: "콘티 " + i, d: "2027-01-01", l: [] }); Conti.make([]); await new Promise(r => setTimeout(r, 2500)); const d = document.querySelector("dialog"); return "shop full=" + Pro.full() + " " + d.querySelector("h2").textContent + " " + d.querySelector("footer").textContent;' 'shop full=false 평생 이용권'
+# iCloud 자동 백업: 시뮬레이터에는 iCloud가 없어 앱 안의 보통 폴더로 대신한다. 앱을 나가면 저절로 백업되는지, 지운 노트와 PDF가 같은 내용으로 되살아나는지
+export SIMCTL_CHILD_NOTES_CLOUD=1; ask='const ask = (act, v) => nativeNote.cloud(act, v), mine = async () => { const s = await ask("state"); return !s.busy && s.list.find(x => x.own); };'
+run 92-cloud "$ask"' await until(mine); await until(() => !document.querySelector("#library").hidden || V.pages[0]); const i = Store.live().find(x => x.hasPdf); i.bib = { ...i.bib, title: "백업 시험" }; Store.putItem(i); await new Promise(r => setTimeout(r, 800)); return "cloud n=" + ((await mine()).n > 0);' 'cloud n=true'
+home="$(xcrun simctl get_app_container "$dev" $id data)/Library/Application Support/cloud-test/Backup"
+xcrun simctl launch "$dev" com.apple.mobilesafari >/dev/null; for i in $(seq 30); do python3 - "$home" <<'P' && break; sleep 1; done
+import glob, json, sys, zlib
+d = glob.glob(sys.argv[1] + '/*/info.json')[0][:-9]; z = json.loads(zlib.decompress(open(d + 'notes.z', 'rb').read(), -15))
+if not any('백업 시험' in v for v in z['items'].values()): sys.exit(1)
+print('나갈 때 백업됨', json.load(open(d + 'info.json')), len(z['items']), len(z['ann']), len(glob.glob(d + 'files/*')))
+P
+[ "$i" = 30 ] && { echo "::error::앱을 나갈 때 백업되지 않음"; ls -lR "$home"; exit 1; }
+run 93-restore "$ask"' await until(mine); await ask("on", { on: false }); await until(async () => !(await ask("state")).busy); const b = await mine(), i = Store.live().find(x => x.hasPdf), crc = async () => Zip.crc(new Uint8Array(await Store.getPDF(Store.items.get(i.id)))), was = await crc(), ann = (await Store.readAnn(i.id)).size; if (V.it) await V.close(); await Store.removeItem(i.id); await new Promise(r => setTimeout(r, 800)); const gone = !await Store.getPDF({ id: i.id }).catch(() => null); await Cloud.back(b); const back = await crc() === was && (await Store.readAnn(i.id)).size === ann && titleOf(Store.items.get(i.id)); await ask("drop", { id: b.id }); const left = (await ask("state")).list.length; Exp.backupDlg(() => {}, null); await new Promise(r => setTimeout(r, 1200)); const t = document.querySelector(".cloud").textContent; await ask("on", { on: true }); return "restore gone=" + gone + " ann=" + (ann > 0) + " back=" + back + " left=" + left + " " + t;' 'restore gone=true ann=true back=백업 시험 left=0 iCloud 자동 백업꺼져 있습니다'
+unset SIMCTL_CHILD_NOTES_CLOUD
 # 이름: 휴대폰 언어마다 홈 화면 이름과 앱 안의 제목이 같은지. 다섯 언어가 아니면 영어
 name() { # 언어, 폴더, 이름
   for b in "$app" "$app/PlugIns/MyNotesWidget.appex"; do got=$(plutil -extract CFBundleDisplayName raw "$b/$2.lproj/InfoPlist.strings"); [ "$got" = "$3" ] || { echo "::error::$1 이름이 다름: $got"; exit 1; }; done

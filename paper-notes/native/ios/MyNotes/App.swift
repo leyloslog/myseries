@@ -24,6 +24,7 @@ struct NoteScreen: UIViewControllerRepresentable {
 final class NoteController: UIViewController {
     private var web: WKWebView!
     private let store = NoteStore()
+    private lazy var cloud = NoteCloud(store)
     private let shop = Shop()
     private var player: VideoPanel?
     private static weak var shown: NoteController?
@@ -81,25 +82,25 @@ final class NoteController: UIViewController {
         web.callAsyncJavaScript("await window.__go(url)", arguments: ["url": url.absoluteString], in: nil, in: .page)
     }
 
-    /// 다른 앱으로 넘어갈 때 쓰던 글을 마저 저장한다.
+    /// 다른 앱으로 넘어갈 때 쓰던 글을 마저 저장하고, 바뀐 것을 iCloud에 백업한다.
     @objc private func leave() {
         let app = UIApplication.shared
         var id = UIBackgroundTaskIdentifier.invalid
         let end = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
-        id = app.beginBackgroundTask(expirationHandler: end)
-        web.evaluateJavaScript("window.__leave && __leave(); true") { [store] _, _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.settle(end) }
+        id = app.beginBackgroundTask { [cloud] in cloud.pause(); end() }
+        web.evaluateJavaScript("window.__leave && __leave(); true") { [store, cloud] _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.settle { cloud.save(end) } } // 마저 저장한 뒤에 iCloud로
         }
     }
 
     /// 공유 창을 띄운다. '파일에 저장', 에어드롭, 메일, 다른 앱으로 보내기가 여기 있다.
-    private func share(_ file: URL, _ reply: @escaping (Any?, String?) -> Void) {
-        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+    private func share(_ files: [URL], _ reply: @escaping (Any?, String?) -> Void) {
+        let sheet = UIActivityViewController(activityItems: files, applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
         sheet.popoverPresentationController?.permittedArrowDirections = []
         sheet.completionWithItemsHandler = { _, done, _, _ in
-            try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+            for f in files { try? FileManager.default.removeItem(at: f.deletingLastPathComponent()) }
             reply(done, nil)
         }
         present(sheet, animated: true)
@@ -128,11 +129,11 @@ extension NoteController: WKScriptMessageHandlerWithReply {
         case "chunk": let first = m["first"] as? Bool ?? false, data = s("data"); store.run(reply) { try $0.chunk(id, first, data); return true }
         case "keep": store.run(reply) { try $0.keep(id, box, key); return true }
         case "share":
-            let name = s("name")
-            store.run({ [weak self] path, error in
-                guard let self, let path = path as? String else { return reply(nil, error ?? "no file") }
-                self.share(URL(fileURLWithPath: path), reply)
-            }) { try $0.named(id, name).path }
+            let files = m["files"] as? [[String: String]] ?? [["id": id, "name": s("name")]]
+            store.run({ [weak self] paths, error in
+                guard let self, let paths = paths as? [String], !paths.isEmpty else { return reply(nil, error ?? "no file") }
+                self.share(paths.map { URL(fileURLWithPath: $0) }, reply)
+            }) { store in try files.map { try store.named($0["id"] ?? "", $0["name"] ?? "").path } }
         case "copy": UIPasteboard.general.string = s("text"); reply(true, nil)
         case "copyImage":
             guard let data = Data(base64Encoded: s("data")), let image = UIImage(data: data) else { return reply(nil, "bad image") }
@@ -162,6 +163,7 @@ extension NoteController: WKScriptMessageHandlerWithReply {
         case "shop":
             let act = s("act")
             Task { @MainActor in reply(await shop.answer(act), nil) }
+        case "cloud": cloud.answer(m, reply)
         case "peek":
             guard VideoPanel.valid(id) else { return reply(nil, "bad id") }
             Task { @MainActor in reply(await VideoPanel.peek(id), nil) }
@@ -189,6 +191,7 @@ extension NoteController: WKNavigationDelegate, WKUIDelegate {
     func webView(_ w: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
         follow()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [cloud] in cloud.save() } // 지난번에 하다 만 백업이 있으면 잇는다
         #if DEBUG // 자동 검사용: NOTES_URL은 위젯에서 누른 것처럼 열고, NOTES_JS에 적힌 자바스크립트는 돌려서 결과를 찍는다.
         if let u = ProcessInfo.processInfo.environment["NOTES_URL"].flatMap({ URL(string: $0) }) { Self.go(u) }
         guard let js = ProcessInfo.processInfo.environment["NOTES_JS"] else { return }
@@ -304,15 +307,31 @@ final class NoteStore: @unchecked Sendable {
         }
     }
 
+    /// 부른 줄에서 기다렸다가 바로 받는다. 화면 쪽 줄에서는 부르지 않는다.
+    func now<T>(_ work: (NoteStore) throws -> T) rethrows -> T { try queue.sync { try work(self) } }
+
     func settle(_ done: @escaping () -> Void) { queue.async { DispatchQueue.main.async(execute: done) } }
 
     private func folder(_ box: String) -> URL { root.appendingPathComponent(Self.boxes.contains(box) ? box : "misc") }
-    private func safe(_ key: String) -> String { key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "_" }
-    func file(_ box: String, _ key: String) -> URL { folder(box).appendingPathComponent(safe(key)) }
+    static func safe(_ key: String) -> String { key.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "_" }
+    func file(_ box: String, _ key: String) -> URL { folder(box).appendingPathComponent(Self.safe(key)) }
+    /// 파일 이름을 그대로 아는 때
+    func path(_ box: String, _ name: String) -> URL { folder(box).appendingPathComponent(name) }
+    func files(_ box: String) -> [URL] { (try? fm.contentsOfDirectory(at: folder(box), includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey])) ?? [] }
+
+    /// 백업에서 온 파일을 들인다. 옮기다 멈춰도 반쪽짜리가 남지 않는다.
+    func adopt(_ from: URL, _ box: String, _ key: String) throws {
+        try fm.createDirectory(at: folder(box), withIntermediateDirectories: true)
+        try fm.createDirectory(at: temp, withIntermediateDirectories: true)
+        let t = temp.appendingPathComponent(UUID().uuidString)
+        try fm.copyItem(at: from, to: t)
+        try del(box, key)
+        try fm.moveItem(at: t, to: file(box, key))
+    }
 
     func list(_ box: String, _ prefix: String) throws -> [String: String] {
         guard fm.fileExists(atPath: folder(box).path) else { return [:] }
-        let start = prefix.isEmpty ? "" : safe(prefix)
+        let start = prefix.isEmpty ? "" : Self.safe(prefix)
         var out: [String: String] = [:]
         for f in try fm.contentsOfDirectory(at: folder(box), includingPropertiesForKeys: nil) where f.lastPathComponent.hasPrefix(start) {
             if let key = f.lastPathComponent.removingPercentEncoding { out[key] = try String(contentsOf: f, encoding: .utf8) }
@@ -335,7 +354,7 @@ final class NoteStore: @unchecked Sendable {
         if fm.fileExists(atPath: f.path) { try fm.removeItem(at: f) }
     }
 
-    private func part(_ id: String) -> URL { temp.appendingPathComponent(safe(id)) }
+    private func part(_ id: String) -> URL { temp.appendingPathComponent(Self.safe(id)) }
 
     func chunk(_ id: String, _ first: Bool, _ text: String) throws {
         guard let data = Data(base64Encoded: text) else { throw CocoaError(.fileReadCorruptFile) }
@@ -357,7 +376,7 @@ final class NoteStore: @unchecked Sendable {
 
     /// 내보낼 파일에 이름을 붙인다.
     func named(_ id: String, _ name: String) throws -> URL {
-        let dir = temp.appendingPathComponent("out-" + safe(id))
+        let dir = temp.appendingPathComponent("out-" + Self.safe(id))
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let to = dir.appendingPathComponent(name.replacingOccurrences(of: "/", with: "-"))
         try fm.moveItem(at: part(id), to: to)
