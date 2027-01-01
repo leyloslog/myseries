@@ -128,8 +128,8 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(moved.exists, "끌어 놓으면 상태가 바뀌어야 한다")
     }
 
-    /// 정산을 비디오로 만들어 저장 창까지 띄운다. 아이폰의 웹 화면이 실제로 녹화할 수 있는지 본다.
-    func testReportVideo() {
+    /// (정산 화면에서 끝나므로 이름을 Z로 시작해 맨 뒤에 돈다) 정산을 비디오로 만들어 저장 창까지 띄운다. 아이폰의 웹 화면이 실제로 녹화할 수 있는지 본다.
+    func testZReportVideo() {
         let app = XCUIApplication()
         app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
@@ -138,8 +138,8 @@ final class BookshelfUITests: XCTestCase {
         sleep(2)
         tap(any(web, "정산"))
         tap(any(web, "한 해"))
-        tap(web.buttons["이미지로 저장"], until: web.buttons["비디오"])
-        tap(web.buttons["비디오"])
+        tap(web.buttons["이미지로 저장"], until: any(web, "비디오"))
+        tap(any(web, "비디오"))
         sleep(3)
         shot("v-making")
         XCTAssertTrue(web.staticTexts["비디오를 다 만들었습니다."].waitForExistence(timeout: 60), "비디오가 만들어져야 한다")
@@ -149,6 +149,28 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'ActivityListView'")).firstMatch.waitForExistence(timeout: 30), "저장할 곳을 고르는 창")
         sleep(2)
         shot("v-sheet")
+    }
+
+    /// 둘러보기: 열고, 두 손가락으로 벌려 표지를 펼치고, 눌러서 상세를 연다.
+    func testLookAround() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
+        sleep(2)
+        tap(web.buttons["둘러보기"], until: any(web, "기울이기"))
+        sleep(1)
+        shot("w-spines")
+        web.pinch(withScale: 3, velocity: 2)
+        sleep(2)
+        shot("w-open")
+        web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)).tap()
+        XCTAssertTrue(web.buttons["기록 보기"].waitForExistence(timeout: 15), "표지를 누르면 상세가 열려야 한다")
+        sleep(1)
+        shot("w-detail")
+        tap(web.buttons["기록 보기"])
+        XCTAssertTrue(any(web, "책 정보 복사").waitForExistence(timeout: 15), "책장에서 그 책이 열려야 한다")
     }
 
     func testFirstLaunchAsksServer() {

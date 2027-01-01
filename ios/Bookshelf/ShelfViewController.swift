@@ -1,3 +1,4 @@
+import CoreMotion
 import UIKit
 import WebKit
 import WidgetKit
@@ -11,6 +12,7 @@ final class ShelfViewController: UIViewController {
     private let drop = UIImpactFeedbackGenerator(style: .rigid)
     private let tick = UISelectionFeedbackGenerator()
     private let notice = UINotificationFeedbackGenerator()
+    private let motion = CMMotionManager()
     private static weak var current: ShelfViewController?
     private static var pending: (kind: String, id: String)?
 
@@ -21,6 +23,7 @@ final class ShelfViewController: UIViewController {
       save: (name, data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'save', name, data }),
       widget: (data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'widget', data }),
       haptic: (kind) => window.webkit.messageHandlers.shelf.postMessage({ do: 'haptic', kind }),
+      tilt: (on) => window.webkit.messageHandlers.shelf.postMessage({ do: 'tilt', on }),
       server: () => window.webkit.messageHandlers.shelf.postMessage({ do: 'server' })
     };
     """
@@ -90,6 +93,21 @@ final class ShelfViewController: UIViewController {
         case "ok": notice.notificationOccurred(.success)
         case "warn": notice.notificationOccurred(.warning)
         default: return false
+        }
+        return true
+    }
+
+    // MARK: 기울이기
+
+    /// 둘러보기 화면이 열려 있는 동안만 중력 방향을 재서 화면에 넘긴다. 값은 저장하거나 밖으로 보내지 않는다.
+    private func tilt(_ on: Bool) -> Bool {
+        motion.stopDeviceMotionUpdates()
+        guard on else { return true }
+        guard motion.isDeviceMotionAvailable else { return false }
+        motion.deviceMotionUpdateInterval = 1.0 / 40
+        motion.startDeviceMotionUpdates(to: .main) { [weak self] data, _ in
+            guard let self, let g = data?.gravity else { return }
+            self.web.evaluateJavaScript("window.shelfTilt?.(\(g.x),\(g.y),\(g.z))", completionHandler: nil)
         }
         return true
     }
@@ -175,6 +193,8 @@ extension ShelfViewController: WKScriptMessageHandlerWithReply {
             replyHandler(true, nil)
         case "haptic":
             replyHandler(haptic(body["kind"] as? String ?? ""), nil)
+        case "tilt":
+            replyHandler(tilt(body["on"] as? Bool ?? false), nil)
         case "widget":
             let ok = (body["data"] as? String).map { ShelfStore.save(Data($0.utf8)) } ?? false
             if ok { WidgetCenter.shared.reloadAllTimelines() }
@@ -199,7 +219,10 @@ extension ShelfViewController: WKNavigationDelegate, WKUIDelegate {
         }
     }
 
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loaded = false }
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        loaded = false
+        motion.stopDeviceMotionUpdates()
+    }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         loaded = true
