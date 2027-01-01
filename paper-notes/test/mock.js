@@ -26,9 +26,9 @@ async function attach(ctx, o = {}) {
   }, { none: o.none });
   return page;
 }
-/** 도구 고르기. 묶음 안의 도구는 ‘넣기’나 ‘가리기’를 열어서 고른다. 이미 고른 도구면 그대로 둔다 */
+/** 도구 고르기. 묶음 안의 도구는 ‘넣기’나 ‘도구’를 열어서 고른다. 이미 고른 도구면 그대로 둔다 */
 async function pickTool(p, t) {
-  const g = { 메모: ['put', 'note'], 연결: ['put', 'link'], 테이프: ['cover', 'tape'], 접기: ['cover', 'fold'] }[t], b = p.locator(`#tools .tool:has-text("${t}")`).first();
+  const g = { 메모: ['put', 'note'], 연결: ['more', 'link'], 테이프: ['more', 'tape'], 접기: ['more', 'fold'] }[t], b = p.locator(`#tools .tool:has-text("${t}")`).first();
   if (g) { if (await p.evaluate(() => V.tool) === g[1]) return; await p.evaluate(() => App.tool('hand')); await p.click('#g' + g[0]); if (await p.evaluate(() => V.tool) !== g[1]) await p.click(`.menu >> text="${t}"`); return; }
   if (await b.getAttribute('aria-pressed') !== 'true') await b.click();
 }

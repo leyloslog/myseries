@@ -1,8 +1,8 @@
 'use strict';
 const App = (() => {
-  const TOOLS = [['hand', $t('넘기기')], ['pen', $t('펜'), 1], ['marker', $t('형광펜')], ['eraser', $t('지우개')], ['lasso', $t('올가미')], ['grade', $t('채점')], ['music', $t('음표'), 1], ['text', $t('글자')], ['put', $t('넣기'), 1], ['cover', $t('가리기')]];
+  const TOOLS = [['hand', $t('넘기기')], ['pen', $t('펜'), 1], ['marker', $t('형광펜')], ['eraser', $t('지우개')], ['lasso', $t('올가미')], ['grade', $t('채점')], ['music', $t('음표'), 1], ['text', $t('글자')], ['put', $t('넣기'), 1], ['more', $t('도구')]];
   // 늘 쓰는 도구만 밖에 두고, 가끔 쓰는 것은 두 묶음에 담는다. 고른 도구가 있으면 묶음 단추가 그 도구로 바뀐다
-  const GROUP = { put: [['note', $t('메모')], ['link', $t('연결')]], cover: [['tape', $t('테이프')], ['fold', $t('접기')]] };
+  const GROUP = { put: [['note', $t('메모')]], more: [['link', $t('연결')], ['tape', $t('테이프')], ['fold', $t('접기')]] };
   const HINT = { note: $t('메모를 놓을 자리를 누르세요'), link: $t('시작할 자리와 갈 곳을 차례로 누르세요'), fold: $t('접을 부분을 위아래로 끄세요'), hand: '' };
   const savePens = () => pref.set('pens', V.pen);
   function setTool(t) { V.binding = null; Exam.small(); Metro.small(); if (innerWidth <= 1000) Panel.toggle(false); if (V.tool !== t) V.hidePop(); V.tool = t; pref.set('tool', t); V.cancelLink(); bar(); if (t === 'music' && !pref.get('tipMus')) { pref.set('tipMus', 1); toast($t('오선을 누르면 놓이고, 놓은 것은 끌어서 옮깁니다. 누르면 고칠 수 있습니다.')); } if (t === 'text' && !pref.get('tipText')) { pref.set('tipText', 1); toast($t('빈 곳을 누르면 글을 씁니다. PDF의 낱말은 누르고, 문장은 끌어서 고릅니다.')); } }
@@ -44,8 +44,8 @@ const App = (() => {
   function bar() {
     if (hidden(V.tool)) V.tool = 'hand';
     fill($('#tools'), TOOLS.map(([t, n, gap]) => {
-      const l = GROUP[t]?.filter(([k]) => !hidden(k)); if (l ? !l.length : hidden(t)) return null; const one = t === 'cover' && l.length === 1, on = l?.find(([k]) => one || k === V.tool), k = on ? on[0] : t; // 하나만 남은 묶음은 그 도구를 바로 보여 준다
-      return [gap && h('i', { class: 'tgap' }), h('button', { type: 'button', class: 'tool', id: l ? 'g' + t : undefined, data: { t: k }, ...(l && !on ? { 'aria-haspopup': 'true' } : {}), 'aria-pressed': V.tool === k, onclick: l && !on ? e => group(e, t, l) : () => setTool(k === V.tool ? 'hand' : k) }, icon({ put: 'plus', cover: 'eyeoff' }[k] || k), h('span', {}, on ? on[1] : n))];
+      const l = GROUP[t]?.filter(([k]) => !hidden(k)); if (l ? !l.length : hidden(t)) return null; const one = t === 'more' && l.length === 1, on = l?.find(([k]) => one || k === V.tool), k = on ? on[0] : t; // 하나만 남은 묶음은 그 도구를 바로 보여 준다
+      return [gap && h('i', { class: 'tgap' }), h('button', { type: 'button', class: 'tool', id: l ? 'g' + t : undefined, data: { t: k }, ...(l && !on ? { 'aria-haspopup': 'true' } : {}), 'aria-pressed': V.tool === k, onclick: l && !on ? e => group(e, t, l) : () => setTool(k === V.tool ? 'hand' : k) }, icon({ put: 'plus', more: 'tools' }[k] || k), h('span', {}, on ? on[1] : n))];
     }));
     const O = $('#opts'), left = O.dataset.t === V.tool ? O.scrollLeft : 0; O.dataset.t = V.tool; fill(O, opts()); Sheet.show(V.dock || Sheet.on && textOpts()); O.scrollLeft = left; undoState(); $('#opts').classList.toggle('tip', !!$('#opts .hint')); $('#sc').dataset.tool = V.tool; zoomInfo(); Exam.sync(); Metro.sync();
   }
