@@ -146,11 +146,11 @@ const Exam = (() => {
   function init() {
     place = Floats.card(pip(), 'pip', '.xp,.pask');
     // 시험지를 누르면 작은 창으로. 닫으려고 누른 자리에 필기가 남지 않게 한다
-    $('#sc').addEventListener('pointerdown', e => { if (big) { small(); e.stopImmediatePropagation(); } }, true);
+    $('#sc').addEventListener('pointerdown', e => { if (big && V.tool !== 'grade') { small(); e.stopImmediatePropagation(); } }, true);
     addEventListener('pagehide', () => { if (on()) pause(true); }); addEventListener('pageshow', e => { if (e.persisted) draw(); });
     $('#bomr').onclick = () => big ? small() : open();
   }
   const text = i => { const x = i.ex || {}, L = [[$t('시험'), [x.name, x.round, x.subj].filter(Boolean).join(' ')], [$t('시험일'), x.date && `${x.date} (${dday(x.date)})`], [$t('제한 시간'), x.min && $t('{0}분', x.min)], [$t('문항'), x.n && $t('{0}문항', x.n)], [$t('배점 합계'), total(x, int(x.n)).used && $t('{0}점', total(x, int(x.n)).sum)], [$t('합격 점수'), x.pass && $t('{0}점', x.pass)]].filter(l => l[1]).map(([a, b]) => `- ${a}: ${b}`); if (i.tries?.length) L.push('', $t('## 푼 기록'), '', ...i.tries.map(t => `- ${t.d} · ${clock(t.ms)}${t.ov ? ` (+${clock(t.ov)})` : ''}${t.of ? ` · ${ptText(t)} (${t.ok}/${t.of})${t.wrong?.length ? $t(' · 틀린 문항 {0}', t.wrong.join(', ')) : ''}` : ''}`)); return L.length ? [...L, ''] : []; };
-  return { numbers, may, unhand, marked, gradeOpts, dleft, dday, day, form, share, open, small, enter, leave, sync, panel, init, text, start, pause, ptText };
+  return { numbers, may, truth: () => canAll() ? results() : null, total: () => count(V.it), unhand, marked, gradeOpts, dleft, dday, day, form, share, open, small, enter, leave, sync, panel, init, text, start, pause, ptText };
 })();
 if (typeof module !== 'undefined') module.exports = Exam;

@@ -39,10 +39,20 @@ const Mark = (() => {
   const hand = () => Object.fromEntries(all().filter(m => m.o.n).map(m => [m.o.n, m.o.mk === 'o' ? 1 : 0]));
   const drop = l => l.map(({ p, o }) => ({ p, id: o.id, b: o, a: null })), add = (p, o) => { const a = V.make(p, o); return { p, id: a.id, b: null, a }; };
   const at = (k, n, q) => { const p = V.page(q.p), s = clamp(q.h * 3.2, 30, 46); return p && add(p, stroke(k, n, q.x + q.w / 2, q.y + q.h / 2, s)); };
+  // 정답대로: 누르면 그 문항의 결과가 맞음이면 동그라미, 틀림이면 찍이 그려진다. 번호를 못 읽는 시험지는 누르는 차례대로 1번부터다
+  const byKey = () => V.pen.grade.by !== 0 && Exam.truth();
+  async function follow(p, x, y) {
+    const it = V.it, old = all().find(m => hit(m, p, x, y)), m = await where(); if (V.it !== it) return; const R = Exam.truth() || {}, have = hand(), away = q => Math.hypot(q.x + q.w / 2 - x, q.y + q.h / 2 - y); let n = old?.o.n;
+    if (!old) { const c = [...m].filter(([, q]) => q.p === p.key && away(q) < 24).sort((a, b) => away(a[1]) - away(b[1]))[0]; n = c ? c[0] : near(m, p.key, x, y); if (!n || !c && have[n] != null) { n = 0; for (let i = 1; i <= Exam.total(); i++) if (have[i] == null) { n = i; break; } if (!n || m.has(n)) return n ? toast($t('문항 번호를 눌러 주세요')) : undefined; } }
+    if (!old && R[n] == null) return toast($t('{0}번은 정답이 없습니다. 맞음이나 틀림을 골라 표시하세요', n));
+    // 이미 그린 것을 누르면 반대로 바꾸고, 한 번 더 누르면 지운다
+    const was = old && n ? of(n) : old ? [old] : of(n), cur = was[0]?.o.mk, right = R[n] == null ? null : R[n] ? 'o' : 'x', k = !cur ? right : cur === (right || 'o') ? cur === 'o' ? 'x' : 'o' : null, ops = drop(was); if (k) { if (m.get(n)) ops.push(at(k, n, m.get(n))); else ops.push(add(p, old ? again(old, k) : stroke(k, n, x, y, 38))); } Exam.unhand(n); V.apply(ops.filter(Boolean));
+  }
+  const hit = (m, p, x, y) => { if (m.p !== p) return false; const b = Ink.pts(m.o).box; return x > b[0] - 4 && x < b[2] + 4 && y > b[1] - 4 && y < b[3] + 4; }, again = ({ o }, k) => { const b = Ink.pts(o).box; return stroke(k, o.n, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(b[2] - b[0], b[3] - b[1]) - o.w * 2); };
   async function tap(p, x, y) {
-    const it = V.it, k = V.pen.grade.k; if (!Exam.may(() => tap(p, x, y))) return; const old = all().find(m => { if (m.p !== p) return false; const b = Ink.pts(m.o).box; return x > b[0] - 4 && x < b[2] + 4 && y > b[1] - 4 && y < b[3] + 4; });
+    const it = V.it, k = V.pen.grade.k; if (!Exam.may(() => tap(p, x, y))) return; if (byKey()) return follow(p, x, y); const old = all().find(m => hit(m, p, x, y));
     const m = await where(); if (V.it !== it) return; const n = old ? old.o.n : near(m, p.key, x, y), was = old ? [old] : n ? of(n) : [], same = was.some(q => q.o.mk === k), ops = drop(was);
-    if (!same) { if (n && m.get(n) && !old) ops.push(at(k, n, m.get(n))); else if (old) { const b = Ink.pts(old.o).box; ops.push(add(p, stroke(k, n, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.max(b[2] - b[0], b[3] - b[1]) - old.o.w * 2))); } else ops.push(add(p, stroke(k, 0, x, y, 38))); }
+    if (!same) { if (n && m.get(n) && !old) ops.push(at(k, n, m.get(n))); else if (old) ops.push(add(p, again(old, k))); else ops.push(add(p, stroke(k, 0, x, y, 38))); }
     if (n) Exam.unhand(n); V.apply(ops.filter(Boolean));
   }
   /** OMR에서 바꾼 것을 시험지에도 그린다. v: 1, 0, null(지움). 시험지에 놓을 자리가 있으면 true */
@@ -51,8 +61,8 @@ const Mark = (() => {
   async function every(r) { const it = V.it, m = await where(); if (V.it !== it) return 0; const have = hand(), ops = Object.entries(r).filter(([n]) => have[n] == null && m.has(+n)).map(([n, v]) => at(v ? 'o' : 'x', +n, m.get(+n))).filter(Boolean); V.apply(ops); return ops.length; }
   const clear = () => { const l = drop(all()); if (l.length) V.apply(l, false); };
   function opts() {
-    const l = all(), c = k => l.filter(m => m.o.mk === k).length, k = V.pen.grade.k, b = (q, n) => h('button', { type: 'button', 'aria-pressed': k === q, 'aria-label': n, onclick: () => { V.pen.grade.k = q; App.savePens(); App.bar(); } }, pic(q), h('span', {}, c(q)));
-    return h('div', { class: 'seg mkseg', role: 'group', 'aria-label': $t('채점 표시') }, b('o', $t('맞음')), b('x', $t('틀림')));
+    const l = all(), c = k => l.filter(m => m.o.mk === k).length, auto = !!byKey(), k = auto ? '' : V.pen.grade.k, b = (q, n) => h('button', { type: 'button', 'aria-pressed': k === q, 'aria-label': n, onclick: () => { V.pen.grade.k = q; V.pen.grade.by = 0; App.savePens(); App.bar(); } }, pic(q), h('span', {}, c(q)));
+    return h('div', { class: 'seg mkseg', role: 'group', 'aria-label': $t('채점 표시') }, Exam.truth() && h('button', { type: 'button', 'aria-pressed': auto, onclick: () => { V.pen.grade.by = 1; App.savePens(); App.bar(); } }, $t('정답대로')), b('o', $t('맞음')), b('x', $t('틀림')));
   }
   return { where, near, hand, tap, put, every, clear, opts, pic, get any() { return all().length > 0; } };
 })();
