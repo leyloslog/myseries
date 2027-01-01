@@ -23,6 +23,7 @@ final class ShelfViewController: UIViewController {
       save: (name, data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'save', name, data }),
       widget: (data) => window.webkit.messageHandlers.shelf.postMessage({ do: 'widget', data }),
       haptic: (kind) => window.webkit.messageHandlers.shelf.postMessage({ do: 'haptic', kind }),
+      pro: (kind) => window.webkit.messageHandlers.shelf.postMessage({ do: 'pro', kind }),
       tilt: (on) => window.webkit.messageHandlers.shelf.postMessage({ do: 'tilt', on }),
       server: () => window.webkit.messageHandlers.shelf.postMessage({ do: 'server' })
     };
@@ -52,6 +53,7 @@ final class ShelfViewController: UIViewController {
         if #available(iOS 16.4, *) { web.isInspectable = true }
         #endif
         view.addSubview(web)
+        Store.listen { [weak self] own in self?.web.evaluateJavaScript("window.shelfPro?.(\(own))", completionHandler: nil) }
         web.load(URLRequest(url: ShelfSchemeHandler.home))
     }
 
@@ -193,6 +195,12 @@ extension ShelfViewController: WKScriptMessageHandlerWithReply {
             replyHandler(true, nil)
         case "haptic":
             replyHandler(haptic(body["kind"] as? String ?? ""), nil)
+        case "pro":
+            let kind = body["kind"] as? String ?? ""
+            Task { @MainActor in
+                let answer = await Store.run(kind)
+                replyHandler(answer, answer == nil ? "bad" : nil)
+            }
         case "tilt":
             replyHandler(tilt(body["on"] as? Bool ?? false), nil)
         case "widget":

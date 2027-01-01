@@ -1,0 +1,39 @@
+{
+  "identifier" : "5C1A7E20",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "12000",
+      "familyShareable" : false,
+      "internalID" : "5C1A7E21",
+      "localizations" : [
+        {
+          "description" : "둘러보기, 정산 비디오, 내 영화, 위젯, 컬렉션",
+          "displayName" : "전체 기능",
+          "locale" : "ko"
+        },
+        {
+          "description" : "Look around, report video, films and widgets",
+          "displayName" : "Full version",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.leylos.mybooks.pro",
+      "referenceName" : "전체 기능",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "ko",
+    "_storefront" : "KOR"
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

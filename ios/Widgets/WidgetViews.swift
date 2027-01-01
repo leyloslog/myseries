@@ -38,6 +38,13 @@ struct EmptyShelfView: View {
     }
 }
 
+/// 전체 기능을 사기 전의 문장과 통계 위젯. 누르면 구입 창이 열린다.
+struct LockedView: View {
+    var body: some View {
+        EmptyShelfView(text: say("전체 기능을 열면\n여기에 보입니다", "Open the full version\nto see this here", "すべての機能を開くと\nここに表示されます", "开启完整功能后\n会显示在这里"))
+    }
+}
+
 /// 최근 읽은 책의 책등
 struct SpinesView: View {
     let books: [ShelfData.Picture]

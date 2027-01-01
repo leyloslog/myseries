@@ -72,7 +72,7 @@ jobs:
         if: always()
         run: |
           mkdir -p shots-video
-          find ~/Library/Developer/CoreSimulator/Devices -name '*.mp4' -path '*/tmp/*' -size +20k 2>/dev/null | head -1 | while read -r f; do cp "$f" shots-video/report.mp4; echo "MP4 $(base64 < "$f" | tr -d '\n')"; done
+          find ~/Library/Developer/CoreSimulator/Devices -name '*.mp4' -path '*/tmp/*' -size +20k 2>/dev/null | while read -r f; do ls -l "$f"; cp "$f" shots-video/; case "$f" in *둘러보기*|*둘러보기*) ;; *) echo "MP4 $(base64 < "$f" | tr -d '\n')";; esac; done
       - name: 화면 꺼내기
         if: always()
         run: for n in out home; do [ -d $n.xcresult ] && xcrun xcresulttool export attachments --path $n.xcresult --output-path shots-$n; done || true

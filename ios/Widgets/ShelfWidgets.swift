@@ -160,6 +160,7 @@ struct FilmsWidget: Widget {
 struct QuoteEntry: TimelineEntry {
     var date: Date
     var quote: ShelfData.Quote?
+    var locked = false
     var cover: ShelfData.Picture?
 }
 
@@ -174,6 +175,7 @@ struct QuoteProvider: AppIntentTimelineProvider {
     }
 
     private func entry(_ date: Date, _ data: ShelfData) -> QuoteEntry {
+        guard data.l != true else { return QuoteEntry(date: date, locked: true) }
         guard !data.q.isEmpty else { return QuoteEntry(date: date) }
         let quote = data.q[Int(date.timeIntervalSince1970 / Self.every) % data.q.count]
         return QuoteEntry(date: date, quote: quote, cover: data.c[quote.k + ":" + quote.id])
@@ -183,7 +185,7 @@ struct QuoteProvider: AppIntentTimelineProvider {
     func snapshot(for choice: QuoteChoice, in context: Context) async -> QuoteEntry { entry(Date(), load(choice)) }
     func timeline(for choice: QuoteChoice, in context: Context) async -> Timeline<QuoteEntry> {
         let data = load(choice), now = Date()
-        guard data.q.count > 1 else { return Timeline(entries: [entry(now, data)], policy: .never) }
+        guard data.q.count > 1, data.l != true else { return Timeline(entries: [entry(now, data)], policy: .never) }
         let next = (floor(now.timeIntervalSince1970 / Self.every) + 1) * Self.every
         let later = (0..<8).map { entry(Date(timeIntervalSince1970: next + Double($0) * Self.every), data) }
         return Timeline(entries: [entry(now, data)] + later, policy: .atEnd)
@@ -193,8 +195,10 @@ struct QuoteProvider: AppIntentTimelineProvider {
 struct QuoteWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "quote", intent: QuoteChoice.self, provider: QuoteProvider()) { entry in
-            Sized { QuoteView(quote: entry.quote, cover: entry.cover, size: $0) }
-                .widgetURL(ShelfLink.url(entry.quote?.k ?? "book", entry.quote?.id ?? ""))
+            Sized { size in
+                if entry.locked { LockedView() } else { QuoteView(quote: entry.quote, cover: entry.cover, size: size) }
+            }
+                .widgetURL(ShelfLink.url(entry.quote?.k ?? "book", entry.locked ? "pro" : entry.quote?.id ?? ""))
         }
         .configurationDisplayName(say("적어 둔 문장", "Saved lines", "保存した文章", "记下的句子"))
         .description(say("책과 영화에서 적어 둔 문장을 표지와 함께 보여 줍니다. 세 시간마다 바뀝니다.", "Lines you saved, with the cover. Changes every three hours.", "保存した文章を表紙と一緒に表示します。3時間ごとに変わります。", "与封面一起显示记下的句子，每三小时更换。"))
@@ -209,13 +213,15 @@ struct StatsEntry: TimelineEntry {
     var film = false
     var page = StatsPage.year
     var stats: ShelfData.Stats?
+    var locked = false
 }
 
 /// 날짜가 바뀌면 앱을 열지 않아도 다시 센다
 struct StatsProvider: AppIntentTimelineProvider {
     private func entry(_ date: Date, _ choice: StatsChoice) -> StatsEntry {
-        StatsEntry(date: date, film: choice.kind?.id == "film", page: StatsPage(rawValue: choice.page?.id ?? "") ?? .year,
-                   stats: ShelfStore.load()?.s[choice.kind?.id ?? "book"])
+        let data = ShelfStore.load()
+        return StatsEntry(date: date, film: choice.kind?.id == "film", page: StatsPage(rawValue: choice.page?.id ?? "") ?? .year,
+                          stats: data?.s[choice.kind?.id ?? "book"], locked: data?.l == true)
     }
 
     func placeholder(in context: Context) -> StatsEntry { StatsEntry(date: Date()) }
@@ -230,8 +236,12 @@ struct StatsProvider: AppIntentTimelineProvider {
 struct StatsWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "stats", intent: StatsChoice.self, provider: StatsProvider()) { entry in
-            Sized { StatsView(sum: StatsSum(entry.stats, now: entry.date), film: entry.film, page: entry.page, size: $0) }
-                .widgetURL(ShelfLink.url(entry.film ? "film" : "book", entry.page == .month ? "report:m" : "report:y"))
+            Sized { size in
+                if entry.locked { LockedView() } else {
+                    StatsView(sum: StatsSum(entry.stats, now: entry.date), film: entry.film, page: entry.page, size: size)
+                }
+            }
+                .widgetURL(ShelfLink.url(entry.film && !entry.locked ? "film" : "book", entry.locked ? "pro" : entry.page == .month ? "report:m" : "report:y"))
         }
         .configurationDisplayName(say("통계", "Statistics", "統計", "统计"))
         .description(say("올해와 목표, 이번 달, 별점을 보여 줍니다. 길게 눌러 책과 영화, 통계 종류를 고릅니다.", "This year and your goal, this month, or ratings. Touch and hold to choose.", "今年と目標、今月、評価を表示します。長押しで選べます。", "显示今年与目标、本月或评分。长按即可选择。"))

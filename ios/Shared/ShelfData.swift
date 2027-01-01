@@ -30,6 +30,8 @@ struct ShelfData: Codable {
     var q: [Quote] = []
     var c: [String: Picture] = [:]
     var s: [String: Stats] = [:]
+    /// 전체 기능을 사지 않아 문장과 통계 위젯이 잠겨 있으면 true
+    var l: Bool?
 
     /// 다 읽은(본) 날의 목록. 해와 달이 바뀌어도 앱을 열지 않고 다시 셀 수 있게 날짜째로 둔다.
     struct Stats: Codable {
@@ -48,6 +50,7 @@ struct ShelfData: Codable {
         q = try box.decodeIfPresent([Quote].self, forKey: .q) ?? []
         c = try box.decodeIfPresent([String: Picture].self, forKey: .c) ?? [:]
         s = try box.decodeIfPresent([String: Stats].self, forKey: .s) ?? [:]
+        l = try box.decodeIfPresent(Bool.self, forKey: .l)
     }
 
     /// 새로 받은 것이 대신 그린 그림이면, 전에 받아 둔 실제 사진을 계속 쓴다
