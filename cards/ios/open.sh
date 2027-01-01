@@ -1,9 +1,9 @@
 #!/bin/bash
 # 나의 단어장을 받아(다시 실행하면 최신 버전으로 바꿔) Xcode로 연다. 전에 고른 서명 팀과 앱 번호는 그대로 쓴다.
-# 앱 번호를 바꾸려면 뒤에 적는다:  bash open.sh com.내이름.mywords
+# 앱 번호를 바꾸려면 뒤에 적는다:  bash open.sh com.leylos.mywords.test  (.test로 끝나면 시험용이라 이용권 없이 모두 열린다)
 set -euo pipefail
 main() {
-  local dir="${CARDS_DIR:-$HOME/MyCards}" from="${CARDS_FROM:-https://github.com/leyloslog/-.git}" branch=claude/confident-hypatia-b4n3rt
+  local dir="${CARDS_DIR:-$HOME/MyCards}" from="${CARDS_FROM:-https://github.com/leyloslog/myseries.git}" branch=claude/confident-hypatia-b4n3rt
   local ios="$dir/cards/ios" team="" id="${1:-}"
   local project="$ios/MyCards.xcodeproj/project.pbxproj" mine="$ios/Local.xcconfig"
   if [ -d "$dir/.git" ]; then

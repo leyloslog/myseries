@@ -27,7 +27,7 @@ async function shoot(browser, lang, name) {
   await p.addInitScript(() => { window.webkit = { messageHandlers: { cards: { postMessage: m => window.__ask(m) } } }; });
   await p.addInitScript({ content: fs.readFileSync(path.join(root, 'ios/MyCards/bridge.js'), 'utf8').replace('__LANGS__', JSON.stringify([LOCALE[lang]])) });
   await p.route(/^https:/, r => r.abort());
-  await p.clock.setSystemTime(new Date(2027, 0, 22, 9, 41)); // 달 초에 찍으면 한 달 기록이 비어 보인다
+  await p.clock.setSystemTime(new Date(2027, 0, 22, 12, 0)); // 달 초에 찍으면 한 달 기록이 비어 보인다
   await p.goto(base); await p.waitForSelector('h1');
   const t = async (a, v) => { await p.locator(`[data-a="${a}"]${v != null ? `[data-v="${v}"]` : ''}:visible`).first().click(); await p.waitForTimeout(120); };
   const snap = async k => { await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500); shots[k] = (await p.screenshot()).toString('base64'); };
@@ -80,7 +80,7 @@ h1{position:absolute;top:${d.pad}px;width:100%;font-size:${d.title}px;line-heigh
 p{position:absolute;top:${d.pad + d.title * 2.44 + d.sub * .75}px;width:100%;font-size:${d.sub}px;line-height:1.3;font-weight:500;letter-spacing:-.01em;color:#6c6c70}
 .f{position:absolute;top:${d.top}px;left:${(d.w - d.wide) / 2 - d.edge}px;width:${d.wide + d.edge * 2}px;border:${d.edge}px solid #000;border-radius:${r + d.edge}px;background:#fff;overflow:hidden;box-shadow:0 ${d.w * .02}px ${d.w * .06}px rgba(0,0,0,.14)}
 .t{position:absolute;left:${(name === 'ipad' ? 20 : 50) * k}px;top:${T * (name === 'ipad' ? .28 : .4)}px;font:600 ${(name === 'ipad' ? 12 : 16) * k}px/1 "Pretendard Variable"}
-.t.dim{opacity:.35}img{display:block;width:100%}</style><h1>${title}</h1><p>${sub}</p><div class="f"><span class="t${key === 'story' ? ' dim' : ''}">9:41</span><img src="data:image/png;base64,${shots[key]}"></div></html>`);
+.t.dim{opacity:.35}img{display:block;width:100%}</style><h1>${title}</h1><p>${sub}</p><div class="f"><span class="t${key === 'story' ? ' dim' : ''}">12:00</span><img src="data:image/png;base64,${shots[key]}"></div></html>`);
     await p.evaluate(f => Promise.all([document.fonts.load('700 40px "Pretendard Variable"'), document.fonts.ready, ...[...document.images].map(i => i.decode())]), FONT[lang]);
     const bad = await p.evaluate(() => { const o = [...document.querySelectorAll('h1,p')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width > innerWidth * .92; }).map(e => e.textContent), h = document.querySelector('h1'), s = document.querySelector('p'); if (Math.round(h.offsetHeight / parseFloat(getComputedStyle(h).lineHeight)) !== 2) o.push('제목이 두 줄이 아님'); if (s.offsetHeight > parseFloat(getComputedStyle(s).lineHeight) * 1.5) o.push('설명이 두 줄'); return o; });
     if (bad.length) { console.log('설명이 넘침', lang, name, key, bad); process.exitCode = 1; }

@@ -89,6 +89,7 @@ final class CardsController: UIViewController {
 
     /// 다른 기기에서 샀거나, 보호자가 승인했거나, 환불된 것을 화면에 알린다.
     private func watchShop() {
+        if Shop.trial { return }
         Task { [weak self] in
             for await result in StoreKit.Transaction.updates {
                 if case .verified(let t) = result { await t.finish() }
@@ -164,7 +165,9 @@ extension CardsController: WKScriptMessageHandlerWithReply {
             reply(Self.asked ?? NSNull(), nil)
             Self.asked = nil
         case "save": export(m["name"] as? String ?? "cards.json", (m["data"] as? String).flatMap { Data(base64Encoded: $0) } ?? Data((m["text"] as? String ?? "").utf8), reply: reply)
-        case "shop": Task { reply(await Shop.owned(), nil) }
+        case "shop":
+            if Shop.trial { return reply(nil, "trial") }
+            Task { reply(await Shop.owned(), nil) }
         case "price": Task { reply(await Shop.prices(m["ids"] as? [String] ?? []), nil) }
         case "buy": Task { reply(await Shop.buy(m["id"] as? String ?? ""), nil) }
         case "restore": Task { reply(await Shop.restore(), nil) }
@@ -223,6 +226,9 @@ extension CardsController: WKNavigationDelegate, WKUIDelegate {
 enum Shop {
     private static let full = "com.leylos.mywords.full"
     private static let pack = "com.leylos.mywords.pack."
+
+    /// 무료 개발자 계정으로 내 아이폰에 깔아 보는 시험용(앱 번호가 .test로 끝남). 살 수 없으므로 잠그지 않는다.
+    static let trial = Bundle.main.bundleIdentifier?.hasSuffix(".test") == true
 
     static func product(_ name: String) -> String { name == "full" ? full : pack + name.replacingOccurrences(of: "-", with: "_") }
 

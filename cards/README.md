@@ -79,7 +79,7 @@ claude.ai 아티팩트로 열면 카드와 기록이 내 계정에 저장되고,
 
 ## 아이폰 앱
 
-맥에서 `ios/open.sh`를 실행하면 최신 코드를 받아 Xcode로 연다. Signing & Capabilities에서 MyCards와 MyCardsWidget의 Team을 고른 뒤 아이폰을 골라 실행한다(iOS 17.5 이상). 고른 팀과 앱 번호는 `ios/Local.xcconfig`에 옮겨 적어 다음에도 쓴다. 웹 파일은 복사본이 아니라 `cards/`의 것을 그대로 담으므로, 고친 뒤 다시 실행하면 앱에도 들어간다.
+맥에서 `ios/open.sh`를 실행하면 최신 코드를 받아 Xcode로 연다. Signing & Capabilities에서 MyCards와 MyCardsWidget의 Team을 고른 뒤 아이폰을 골라 실행한다(iOS 17.5 이상). 고른 팀과 앱 번호는 `ios/Local.xcconfig`에 옮겨 적어 다음에도 쓴다. 유료 계정 없이 내 아이폰에서 써 볼 때는 `open.sh com.leylos.mywords.test`로 받는다. 번호가 `.test`로 끝나면 이용권 없이 모두 열리고(`Shop.trial`), 스토어에 올릴 번호를 건드리지 않는다. 웹 파일은 복사본이 아니라 `cards/`의 것을 그대로 담으므로, 고친 뒤 다시 실행하면 앱에도 들어간다.
 
 - 카드와 기록은 앱의 파일로 저장한다(`App.swift`의 `CardStore`). 인터넷을 쓰지 않으며 글꼴과 수식도 `ios/offline/`에 담았다.
 - 발음은 아이폰 목소리로 읽는다. claude.ai에서만 되는 'Claude로 바로 만들기'는 나오지 않고, 요청문을 복사해 쓴다.
