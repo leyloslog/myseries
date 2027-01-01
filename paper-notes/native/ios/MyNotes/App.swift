@@ -88,7 +88,11 @@ final class NoteController: UIViewController {
         var id = UIBackgroundTaskIdentifier.invalid
         let end = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
         id = app.beginBackgroundTask { [cloud] in cloud.pause(); end() }
+        // 화면 쪽의 답이 늦거나 오지 않아도 이미 저장된 것은 백업한다
+        var heard = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [store, cloud] in if !heard { store.settle { cloud.save() } } }
         web.evaluateJavaScript("window.__leave && __leave(); true") { [store, cloud] _, _ in
+            heard = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { store.settle { cloud.save(end) } } // 마저 저장한 뒤에 iCloud로
         }
     }

@@ -16,7 +16,7 @@ final class NoteCloud: @unchecked Sendable {
     private let fm = FileManager.default
     private let kept = UserDefaults.standard
     private let lock = NSLock()
-    private var _busy = false, _stop = false, _why = ""
+    private var _busy = false, _stop = false, _again = false, _why = ""
     private var finder: NSMetadataQuery?
 
     private let vendor: String, model: String
@@ -158,12 +158,15 @@ final class NoteCloud: @unchecked Sendable {
     /// 바뀐 것이 있을 때만 한다. 도중에 멈추면 다음에 이어서 한다.
     func save(force: Bool = false, _ done: @escaping () -> Void = {}) {
         guard on || force else { return done() }
-        // 이미 하고 있으면 그것이 끝날 때까지 기다리기만 한다
-        guard locked({ let go = !_busy; if go { _busy = true; _stop = false }; return go }) else { return queue.async { DispatchQueue.main.async(execute: done) } }
+        // 이미 하고 있으면, 그사이 바뀐 것까지 이어서 하게 하고 끝날 때까지 기다린다
+        guard locked({ let go = !_busy; if go { _busy = true } else { _again = true }; _stop = false; return go }) else { return queue.async { DispatchQueue.main.async(execute: done) } }
         queue.async { [self] in
             var why = ""
-            do { try copy(force) } catch is Stopped {} catch { why = error.localizedDescription }
-            locked { _busy = false; _why = why }
+            var more = true
+            while more {
+                do { try copy(force) } catch is Stopped {} catch { why = error.localizedDescription }
+                locked { more = _again && !_stop && why.isEmpty; _again = false; if !more { _busy = false; _why = why } }
+            }
             DispatchQueue.main.async(execute: done)
         }
     }

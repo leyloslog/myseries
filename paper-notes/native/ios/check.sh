@@ -47,7 +47,7 @@ d = glob.glob(sys.argv[1] + '/*/info.json')[0][:-9]; z = json.loads(zlib.decompr
 if not any('백업 시험' in v for v in z['items'].values()): sys.exit(1)
 print('나갈 때 백업됨', json.load(open(d + 'info.json')), len(z['items']), len(z['ann']), len(glob.glob(d + 'files/*')))
 P
-[ "$i" = 30 ] && { echo "::error::앱을 나갈 때 백업되지 않음"; ls -lR "$home"; exit 1; }
+[ "$i" = 30 ] && { echo "::error::앱을 나갈 때 백업되지 않음"; xcrun simctl io "$dev" screenshot shots/92-left.png; why; ls -lR "$home"; exit 1; }
 run 93-restore "$ask"' await until(mine); await ask("on", { on: false }); await until(async () => !(await ask("state")).busy); const b = await mine(), i = Store.live().find(x => x.hasPdf), crc = async () => Zip.crc(new Uint8Array(await Store.getPDF(Store.items.get(i.id)))), was = await crc(), ann = (await Store.readAnn(i.id)).size; if (V.it) await V.close(); await Store.removeItem(i.id); await new Promise(r => setTimeout(r, 800)); const gone = !await Store.getPDF({ id: i.id }).catch(() => null); await Cloud.back(b); const back = await crc() === was && (await Store.readAnn(i.id)).size === ann && titleOf(Store.items.get(i.id)); await ask("drop", { id: b.id }); const left = (await ask("state")).list.length; Exp.backupDlg(() => {}, null); await new Promise(r => setTimeout(r, 1200)); const t = document.querySelector(".cloud").textContent; await ask("on", { on: true }); return "restore gone=" + gone + " ann=" + (ann > 0) + " back=" + back + " left=" + left + " " + t;' 'restore gone=true ann=true back=백업 시험 left=0 iCloud 자동 백업꺼져 있습니다'
 unset SIMCTL_CHILD_NOTES_CLOUD
 # 이름: 휴대폰 언어마다 홈 화면 이름과 앱 안의 제목이 같은지. 다섯 언어가 아니면 영어
