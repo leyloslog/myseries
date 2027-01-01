@@ -159,11 +159,11 @@ const Exp = (() => {
   // 읽기 화면의 내보내기: 어떤 페이지를, 어떤 형식으로. 글·원본·서지는 아래에 따로 둔다
   let fmt = 'pdf';
   function share() {
-    const it = V.it, D = Doc.on(it), box = h('div', { class: 'steps' }); let page = 'all', doc = D;
+    const it = V.it, D = Doc.on(it), box = h('div', { class: 'steps' }); let page = V.pages.length ? 'all' : '', doc = D;
     const chip = (n, sub, on, f) => h('button', { type: 'button', class: 'chip', 'aria-pressed': on, onclick: () => { f(); draw(); } }, n, sub && h('small', {}, ' ' + sub));
     const go = btn($t('내보내기'), () => { m.done(); out({ page, doc, fmt }); }, 'primary');
     const draw = () => {
-      go.disabled = !page && !doc; fill(box, h('h3', {}, $t('페이지')), h('div', { class: 'chips' }, V.cur && chip($t('현재 페이지'), V.name(V.cur), page === 'cur', () => { page = page === 'cur' ? '' : 'cur'; }), chip($t('전체 페이지'), $t('{0}쪽', V.pages.length), page === 'all', () => { page = page === 'all' ? '' : 'all'; }), D && chip($t('정리 페이지'), '', doc, () => { doc = !doc; })),
+      go.disabled = !page && !doc; fill(box, h('h3', {}, $t('페이지')), h('div', { class: 'chips' }, V.cur && chip($t('현재 페이지'), V.name(V.cur), page === 'cur', () => { page = page === 'cur' ? '' : 'cur'; }), V.pages.length > 0 && chip($t('전체 페이지'), $t('{0}쪽', V.pages.length), page === 'all', () => { page = page === 'all' ? '' : 'all'; }), D && chip($t('정리 페이지'), '', doc, () => { doc = !doc; })),
         h('h3', {}, $t('형식')), segs([['pdf', 'PDF'], ['jpg', 'JPG']], fmt, v => { fmt = v; draw(); }, $t('형식')), h('h3', {}, $t('다른 파일')), h('div', { class: 'opts' }, rest));
     };
     const rest = [[$t('정리 노트 저장 (글)'), $t('정리 칸, 옮길 문장, 단어, 메모를 글로 모읍니다'), notes], it.hasPdf && [$t('원본 PDF 저장'), $t('필기가 없는 처음 파일입니다'), original], TYPES[it.kind].cite && [$t('EndNote로 내보내기'), $t('서지와 정리 내용을 EndNote용 파일로 만듭니다'), () => library([it])]].filter(Boolean).map(([t, d, f]) => h('button', { type: 'button', class: 'orow', onclick: () => { m.done(); f(); } }, h('span', {}, h('b', {}, t), h('small', {}, d)), icon('chev')));
