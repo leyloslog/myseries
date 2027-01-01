@@ -128,6 +128,29 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(moved.exists, "끌어 놓으면 상태가 바뀌어야 한다")
     }
 
+    /// 정산을 비디오로 만들어 저장 창까지 띄운다. 아이폰의 웹 화면이 실제로 녹화할 수 있는지 본다.
+    func testReportVideo() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        let web = app.webViews.firstMatch
+        XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
+        sleep(2)
+        tap(any(web, "정산"))
+        tap(any(web, "한 해"))
+        tap(web.buttons["이미지로 저장"], until: web.buttons["비디오"])
+        tap(web.buttons["비디오"])
+        sleep(3)
+        shot("v-making")
+        XCTAssertTrue(web.staticTexts["비디오를 다 만들었습니다."].waitForExistence(timeout: 60), "비디오가 만들어져야 한다")
+        sleep(1)
+        shot("v-made")
+        tap(web.buttons["저장"])
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'ActivityListView'")).firstMatch.waitForExistence(timeout: 30), "저장할 곳을 고르는 창")
+        sleep(2)
+        shot("v-sheet")
+    }
+
     func testFirstLaunchAsksServer() {
         let app = XCUIApplication()
         app.launchArguments = ["-server", "", "-server-later", "NO", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
