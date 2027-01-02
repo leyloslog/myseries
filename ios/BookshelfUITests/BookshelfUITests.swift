@@ -160,6 +160,11 @@ final class BookshelfUITests: XCTestCase {
         tap(any(web, "직접 고르기"))
         sleep(1)
         shot("y-pick")
+        // 둘러보기처럼 표지를 차례로 펼치는 비디오도 정산에서 만들어지는지
+        tap(any(web, "차례로 펼치기"))
+        sleep(3)
+        shot("y-spread")
+        XCTAssertTrue(made(app, web), "차례로 펼치는 비디오가 만들어져야 한다")
     }
 
     /// 둘러보기를 비디오로 만들어 저장 창까지 띄운다
