@@ -129,6 +129,31 @@ final class BookshelfUITests: XCTestCase {
         XCTAssertTrue(moved.exists, "끌어 놓으면 상태가 바뀌어야 한다")
     }
 
+    /// 한 해 정산의 둘러보기 비디오: 별점 높은 책이 위로 올라온다
+    func testZReportLook() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
+        app.launch()
+        let web = app.webViews.firstMatch
+        if !web.staticTexts["나의 책장"].waitForExistence(timeout: 60) { tap(any(web, "책")) }
+        sleep(2)
+        tap(any(web, "정산"), until: any(web, "한 해"))
+        tap(any(web, "한 해"))
+        tap(web.buttons["이미지로 저장"], until: any(web, "둘러보기"))
+        tap(any(web, "둘러보기"), until: any(web, "직접 고르기"))
+        sleep(2)
+        shot("y-making")
+        XCTAssertTrue(web.staticTexts["비디오를 다 만들었습니다."].waitForExistence(timeout: 180), "정산 둘러보기 비디오가 만들어져야 한다")
+        tap(any(web, "직접 고르기"))
+        sleep(1)
+        shot("y-pick")
+        // 뒤 시험이 책장에서 시작하게 돌려 둔다
+        tap(web.buttons["닫기"])
+        sleep(1)
+        tap(any(web, "책"))
+        sleep(1)
+    }
+
     /// 둘러보기를 비디오로 만들어 저장 창까지 띄운다
     func testZLookVideo() {
         let app = XCUIApplication()
