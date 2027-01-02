@@ -147,11 +147,6 @@ final class BookshelfUITests: XCTestCase {
         tap(any(web, "직접 고르기"))
         sleep(1)
         shot("y-pick")
-        // 뒤 시험이 책장에서 시작하게 돌려 둔다
-        tap(web.buttons["닫기"])
-        sleep(1)
-        tap(any(web, "책"))
-        sleep(1)
     }
 
     /// 둘러보기를 비디오로 만들어 저장 창까지 띄운다
@@ -180,6 +175,7 @@ final class BookshelfUITests: XCTestCase {
         app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
         let web = app.webViews.firstMatch
+        if !web.staticTexts["나의 책장"].waitForExistence(timeout: 30) { tap(any(web, "책")) }
         XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
         sleep(2)
         tap(any(web, "정산"), until: any(web, "한 해"))
