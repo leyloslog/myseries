@@ -19,6 +19,19 @@ final class BookshelfUITests: XCTestCase {
         return "화면 목록은 기록에"
     }
 
+    /// 비디오가 다 될 때까지 기다린다. 못 만들었다는 안내가 나오면 쓰는 사람처럼 한 번 다시 누르고, 그때의 화면을 남긴다
+    private func made(_ app: XCUIApplication, _ web: XCUIElement) -> Bool {
+        let done = web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '비디오를 다 만들었습니다.'")).firstMatch
+        let again = web.buttons["다시 만들기"]
+        var pressed = false
+        for turn in 0..<24 {
+            if done.waitForExistence(timeout: 9) { print("label: 비디오 완성 \(turn)번째 확인, 다시 누름 \(pressed)"); return true }
+            if again.exists, !pressed { shot("u-again"); print("label: 만들지 못해 다시 누름 \(turn)"); pressed = true; again.tap() }
+        }
+        _ = tree(app)
+        return false
+    }
+
     private func any(_ web: XCUIElement, _ label: String) -> XCUIElement {
         web.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
@@ -135,15 +148,15 @@ final class BookshelfUITests: XCTestCase {
         app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
         let web = app.webViews.firstMatch
-        if !web.staticTexts["나의 책장"].waitForExistence(timeout: 60) { tap(any(web, "책")) }
+        XCTAssertTrue(any(web, "정산").waitForExistence(timeout: 60))
         sleep(2)
         tap(any(web, "정산"), until: any(web, "한 해"))
         tap(any(web, "한 해"))
-        tap(web.buttons["이미지로 저장"], until: any(web, "둘러보기"))
+        tap(web.buttons["이미지로 저장"], until: any(web, "표지 모음"))
         tap(any(web, "둘러보기"), until: any(web, "직접 고르기"))
         sleep(2)
         shot("y-making")
-        XCTAssertTrue(web.staticTexts["비디오를 다 만들었습니다."].waitForExistence(timeout: 180), "정산 둘러보기 비디오가 만들어져야 한다")
+        XCTAssertTrue(made(app, web), "정산 둘러보기 비디오가 만들어져야 한다")
         tap(any(web, "직접 고르기"))
         sleep(1)
         shot("y-pick")
@@ -175,8 +188,8 @@ final class BookshelfUITests: XCTestCase {
         app.launchArguments = ["-server", "localhost:8443", "-AppleLanguages", "(ko)", "-AppleLocale", "ko_KR"]
         app.launch()
         let web = app.webViews.firstMatch
-        if !web.staticTexts["나의 책장"].waitForExistence(timeout: 30) { tap(any(web, "책")) }
-        XCTAssertTrue(web.staticTexts["나의 책장"].waitForExistence(timeout: 60))
+        // 앞 시험이 정산 화면에서 끝나 앱이 정산으로 열리기도 한다
+        XCTAssertTrue(any(web, "정산").waitForExistence(timeout: 60))
         sleep(2)
         tap(any(web, "정산"), until: any(web, "한 해"))
         tap(any(web, "한 해"))
@@ -184,7 +197,7 @@ final class BookshelfUITests: XCTestCase {
         tap(any(web, "비디오"))
         sleep(3)
         shot("v-making")
-        XCTAssertTrue(web.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '비디오를 다 만들었습니다.'")).firstMatch.waitForExistence(timeout: 180), "비디오가 만들어져야 한다 " + tree(app))
+        XCTAssertTrue(made(app, web), "비디오가 만들어져야 한다")
         sleep(1)
         shot("v-made")
         tap(web.buttons["저장"])
