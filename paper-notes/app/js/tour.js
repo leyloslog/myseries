@@ -1,9 +1,9 @@
 'use strict';
 // 사용법: 글로 읽지 않고 연습 노트에서 하나씩 눌러 보며 익힌다. 누를 곳에 테두리를 두르고, 해내면 다음으로 넘어간다.
 // 묶음(카테고리)마다 짧은 수업이 여러 개 있다. 수업 { k, t 이름, make 연습 노트, steps, home 홈에서 시작, any 다른 노트로 옮겨 가도 됨, pro 유료 기능 }
-// 걸음 { t 할 말, at 누를 곳(없으면 종이), b 시작할 때 할 일과 그 값, ok 해냈는지, if 이 걸음이 필요한지 }. ok가 없으면 읽고 ‘다음’을 누른다. 마친 것은 설정의 tour에 남아 여러 기기에서 같다.
+// 걸음 { t 할 말, at 누를 곳(없으면 종이), b 시작할 때 할 일과 그 값, ok 해냈는지, if 이 걸음이 필요한지 }. ok가 없으면 읽고 ‘다음’을 누른다. 카테고리 하나의 수업은 차례로 이어진다. 마친 것은 설정의 tour에 남아 여러 기기에서 같다.
 const Tour = (() => {
-  let now = null, tab = '';
+  let now = null;
   const n = (...t) => V.all(...t).length, ink = k => V.all('s').filter(x => (x.o.k === 'h') === (k === 'h')).length, tool = t => `#tools [data-t=${t}]`, sgl = () => Song.list(V.it)[0], recs = () => Blocks.parse(V.it.f?.[flowOf(V.it.kind)[0]]).filter(b => b.v.trim()), pop = t => !$('#pop').hidden && $$('#pop .acts button').find(b => !t || b.textContent === t);
   const kid = f => [...now.own].map(k => Store.items.get(k)).find(i => i && !i.del && f(i)), top = () => $$('dialog[open]').at(-1), item = t => () => $$('.menu button').find(b => b.textContent.trim().startsWith(t)), press = t => () => $$('button', top()).find(b => b.textContent.trim() === t), first = (...f) => () => { for (const x of f) { const e = typeof x === 'string' ? $(x) : x(); if (e) return e; } return null; };
   const put = i => { i.sample = 2; Store.putItem(i); return i; }, blank = (o = {}) => ({ id: uid(), after: '', w: 595, h: 842, ...o }), sheet = (kind, o, title) => put(Object.assign(newItem(kind, { title }), { blanks: [blank()], ml: 0, mr: 0, doc: 0, ...o })), two = () => { const a = blank(); return [a, blank({ after: 'b' + a.id })]; };
@@ -139,16 +139,21 @@ const Tour = (() => {
   const kindOf = G => typeof G.on === 'string' ? shown().includes(G.on) && G.on : G.k === 'cat' ? 'all' : shown().find(G.on), name = G => G.name || (G.k === 'flow' ? shown().filter(flowOf).map(k => TYPES[k].name).join(' · ') : SPACES[kindOf(G)].name);
   const id = (G, T) => G.k + '.' + T.k, did = k => Store.settings().tour?.[k], done = k => { const s = Store.settings(); Store.putItem({ ...s, tour: { ...s.tour, [k]: today() } }); };
 
-  // ───────── 사용법 창: 카테고리를 고르면 그 안의 수업이 나온다. 마친 것은 체크하고 어둡게
-  function show(g) {
-    const Gs = LIST.filter(kindOf), here = Gs.find(G => V.it && kindOf(G) === spaceOf(V.it.kind)); if (g) tab = g; else if (here) tab = here.k; if (!Gs.some(G => G.k === tab)) tab = Gs[0].k; const box = h('div', { class: 'tours' });
-    const draw = () => { const G = Gs.find(G => G.k === tab); fill(box, h('div', { class: 'chips', role: 'group', 'aria-label': $t('카테고리') }, Gs.map(x => h('button', { type: 'button', class: 'chip', 'aria-pressed': x === G, onclick: () => { tab = x.k; draw(); } }, name(x)))),
-      G.l.map(T => { const d = did(id(G, T)); return h('button', { type: 'button', class: 'orow' + (d ? ' did' : ''), onclick: () => { m.done(); start(id(G, T)); } }, h('span', {}, h('b', {}, T.t), (d || T.pro) && h('small', {}, [T.pro && $t('유료 기능'), d && $t('완료')].filter(Boolean).join(' · '))), icon(d ? 'check2' : 'chev')); })); };
-    draw(); const m = modal($t('사용법'), [box, h('h3', { class: 'tipsh' }, $t('기능 찾기')), App.tips().map(([a, b]) => h('details', { class: 'tip1' }, h('summary', {}, a), h('p', {}, b)))]); m.classList.add('tall');
+  // ───────── 사용법 창: 카테고리 하나를 누르면 바로 따라 하기가 시작된다. 수업을 늘어놓지 않고, 안 해 본 것부터 차례로 이어진다. 바로 찾으려면 찾기에 적는다
+  function show() {
+    stop(); const Gs = LIST.filter(kindOf), out = h('div', { class: 'tfind' }), go = k => { m.done(); start(k); };
+    const q = h('input', { type: 'search', placeholder: $t('사용법 찾기 (예: 목차)'), 'aria-label': $t('사용법 찾기 (예: 목차)'), oninput: () => draw() });
+    const draw = () => {
+      const v = q.value.trim().toLowerCase(), hit = (...t) => t.join(' ').toLowerCase().includes(v);
+      if (!v) return fill(out, h('div', { class: 'tgrid' }, Gs.map(G => { const n = G.l.filter(T => did(id(G, T))).length, all = n === G.l.length; return h('button', { type: 'button', class: 'tgo' + (all ? ' did' : ''), onclick: () => go(id(G, G.l.find(T => !did(id(G, T))) || G.l[0])) }, icon(G.k === 'cat' ? G.ic : SPACES[kindOf(G)].ic), h('b', {}, name(G)), h('small', {}, all ? $t('완료') : n ? `${n}/${G.l.length}` : '')); })));
+      const A = Gs.flatMap(G => G.l.filter(T => hit(name(G), T.t, ...T.steps.map(s => s.t))).map(T => h('button', { type: 'button', class: 'orow', onclick: () => go(id(G, T)) }, h('span', {}, h('b', {}, T.t), h('small', {}, name(G))), icon('chev')))), B = App.tips().filter(t => hit(...t)).map(([a, b]) => h('details', { class: 'tip1' }, h('summary', {}, a), h('p', {}, b)));
+      fill(out, A, B, !A.length && !B.length && h('p', { class: 'dim' }, $t('맞는 사용법이 없습니다.')));
+    };
+    draw(); const m = modal($t('사용법'), h('div', { class: 'tours' }, q, out));
   }
 
-  async function start(key) {
-    stop(); const G = LIST.find(G => key.startsWith(G.k + '.')), T = G.l.find(T => id(G, T) === key), k = kindOf(G), me = { G, T, i: -1, own: new Set(), steps: T.steps.filter(s => !s.if || s.if()) }; Floats.closeAll(); closeMenu();
+  async function start(key, keep) {
+    stop(); const G = LIST.find(G => key.startsWith(G.k + '.')), T = G.l.find(T => id(G, T) === key), k = kindOf(G), me = { G, T, i: -1, own: new Set(keep), steps: T.steps.filter(s => !s.if || s.if()) }; Floats.closeAll(); closeMenu();
     if (T.home && V.it) { $('#bback').click(); for (let i = 0; V.it && i < 40; i++) await sleep(50); } now = me; const it = await T.make?.(k); if (now !== me) return;
     if (T.home) Lib.select(T.home === 'all' ? shown().length > 1 ? 'all' : shown()[0] : k); else { await App.open(it); if (now !== me || V.it !== it) return stop(); }
     me.it = it; if (!T.home) { if (T.text && V.pages[0]) V.add(V.pages[0], { t: 't', x: 60, y: 60, w: 380, h: 60, v: T.text, c: PENS[0], s: 16 }, false); if (V.tool !== 'hand') App.tool('hand'); if (V.pages[0] && !it.doc) V.goto({ p: V.pages[0].key, y: 0 }, false, true); V.undoS = []; V.redoS = []; }
@@ -156,7 +161,7 @@ const Tour = (() => {
   }
   function step() {
     const me = now, S = me.steps; if (++me.i >= S.length) return finish(); const s = S[me.i]; me.good = 0; try { me.b = s.b?.(); } catch (e) { console.warn(e); }
-    fill(me.card, me.T.pro && h('button', { type: 'button', class: 'tpro', onclick: () => Pro.open(me.T.pro) }, $t('유료 기능')), h('div', { class: 'tch' }, h('small', {}, `${me.i + 1}/${S.length}`), h('i', {}, h('i', { style: `width:${me.i / S.length * 100}%` })), ibtn($t('그만하기'), 'x', () => end($t('여기까지 할까요?')), 'tiny')), h('p', {}, s.t), s.ok ? h('button', { type: 'button', class: 'txt', onclick: step }, $t('건너뛰기')) : btn($t('다음'), step, 'primary small tnx')); beat();
+    fill(me.card, me.T.pro && h('button', { type: 'button', class: 'tpro', onclick: () => Pro.open(me.T.pro) }, $t('유료 기능')), h('div', { class: 'tch' }, me.G.l.length > 1 && h('button', { type: 'button', class: 'ib tiny tpv', 'aria-label': $t('이전 사용법'), disabled: !near(-1), onclick: () => turn(-1) }, icon('chev')), h('b', {}, me.T.t), me.G.l.length > 1 && h('button', { type: 'button', class: 'ib tiny', 'aria-label': $t('다음 사용법'), disabled: !near(1), onclick: () => turn(1) }, icon('chev')), ibtn($t('그만하기'), 'x', quit, 'tiny')), h('div', { class: 'tbar' }, h('small', {}, `${me.i + 1}/${S.length}`), h('i', {}, h('i', { style: `width:${me.i / S.length * 100}%` }))), h('p', {}, s.t), s.ok ? h('button', { type: 'button', class: 'txt', onclick: step }, $t('건너뛰기')) : btn($t('다음'), step, 'primary small tnx')); beat();
   }
   function beat() {
     const me = now; if (!me?.card) return; if (!me.T.any && (me.T.home ? !!V.it : V.it !== me.it)) return stop(); const host = top() || document.body; if (me.card.parentNode !== host) host.append(me.ring, me.card);
@@ -164,11 +169,16 @@ const Tour = (() => {
     const r = e?.getBoundingClientRect(); me.ring.hidden = !r || me.good; if (r) Object.assign(me.ring.style, { left: r.left - 5 + 'px', top: r.top - 5 + 'px', width: r.width + 10 + 'px', height: r.height + 10 + 'px' });
     me.card.classList.toggle('up', !!r && r.top + r.height / 2 > innerHeight * .55 && r.height < innerHeight * .5); if (ok && !me.good) { me.good = 1; me.card.classList.add('good'); setTimeout(() => { if (now === me) { me.card.classList.remove('good'); step(); } }, 650); }
   }
-  function finish() { const me = now; me.full = 1; done(id(me.G, me.T)); end($t('완료')); }
-  function end(t) { const me = now; me.i = me.steps.length; fill(me.card, h('p', {}, h('b', {}, t)), h('div', { class: 'link' }, me.own.size ? [btn($t('연습한 것 지우기'), () => leave(true)), btn($t('남겨 두기'), () => leave(), 'primary')] : btn($t('닫기'), () => leave(true), 'primary'))); }
+  const near = d => { const l = now.G.l; return l[l.indexOf(now.T) + d]; }, left = me => [...me.own].filter(k => Store.items.get(k) && !Store.items.get(k).del);
+  function finish() { const me = now, T = near(1); done(id(me.G, me.T)); if (!T) { me.full = 1; return end($t('완료')); } me.i = me.steps.length; fill(me.card, h('p', {}, h('b', {}, $t('완료'))), h('small', { class: 'tnext' }, $t('다음: {0}', T.t)), h('div', { class: 'link' }, btn($t('그만하기'), quit), btn($t('다음'), () => turn(1), 'primary'))); }
+  const quit = () => left(now).length ? end($t('여기까지 할까요?')) : stop();
+  function end(t) { const me = now; me.i = me.steps.length; fill(me.card, h('p', {}, h('b', {}, t)), h('div', { class: 'link' }, left(me).length ? [btn($t('연습한 것 지우기'), () => leave(true)), btn($t('남겨 두기'), () => leave(), 'primary')] : btn($t('닫기'), () => leave(true), 'primary'))); }
   const stop = () => { const me = now; now = null; if (me) { clearInterval(me.t); me.ring?.remove(); me.card?.remove(); } };
-  /** 연습하면서 새로 생긴 것(노트, 기록, 단어, 곡, 콘티)을 지운다. 끝까지 했으면 사용법 목록으로 돌아간다 */
-  async function leave(wipe) { const me = now; stop(); if (!wipe) return; closeMenu(); Floats.closeAll(); $$('dialog').reverse().forEach(d => d.done?.()); if (V.it) { $('#bback').click(); for (let i = 0; V.it && i < 40; i++) await sleep(50); } for (const k of me.own) if (Store.items.get(k) && !Store.items.get(k).del) await Store.removeItem(k); Lib.render(); if (me.full) show(me.G.k); }
+  const tidy = async l => { closeMenu(); Floats.closeAll(); $$('dialog').reverse().forEach(d => d.done?.()); if (V.it) { $('#bback').click(); for (let i = 0; V.it && i < 40; i++) await sleep(50); } for (const k of l) await Store.removeItem(k); Lib.render(); };
+  /** 앞뒤 수업으로 넘어간다. 앱이 만든 연습 노트는 치우고, 스스로 만든 것은 끝에서 지울지 묻는다 */
+  async function turn(d) { const me = now, T = near(d), l = left(me), mine = k => !Store.items.get(k).sample; stop(); const keep = l.filter(mine); await tidy(l.filter(k => !mine(k))); await start(id(me.G, T), keep); }
+  /** 연습하면서 새로 생긴 것(노트, 기록, 단어, 곡, 콘티)을 지운다. 끝까지 했으면 사용법 창으로 돌아간다 */
+  async function leave(wipe) { const me = now; stop(); if (!wipe) return; await tidy(left(me)); if (me.full) show(); }
   /** 연습하는 동안 처음 저장되는 것을 저장소가 알려 준다 */
   const own = it => { if (now && it.kind && it.kind !== 'settings' && !it.del) now.own.add(it.id); };
   return { open: () => show(), start, own, list: () => LIST.filter(kindOf).flatMap(G => G.l.map(T => id(G, T))), stop, get on() { return !!now; }, get step() { return now?.i ?? -1; } };

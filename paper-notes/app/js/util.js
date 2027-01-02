@@ -77,10 +77,10 @@ function modal(title, body, actions = [], onclose) {
   const d = h('dialog', { class: 'modal', 'aria-label': title });
   const close = () => { const t = $('#toast', d); if (t) { document.body.append(t); if (!t.hidden && t.showPopover) t.showPopover(); } if (d.open) d.close(); d.remove(); onclose?.(); };
   const shut = async () => { if (!d.guard || await d.guard()) close(); };
-  add(d, [h('header', {}, h('h2', {}, title), ibtn($t('닫기'), 'x', shut)), h('div', { class: 'mbody' }, body),
+  const head = h('h2', { tabindex: -1 }, title); add(d, [h('header', {}, head, ibtn($t('닫기'), 'x', shut)), h('div', { class: 'mbody' }, body),
     actions.length ? h('footer', {}, actions) : null]);
   d.addEventListener('cancel', e => { e.preventDefault(); shut(); });
-  document.body.append(d); d.showModal();
+  document.body.append(d); d.showModal(); head.focus(); // 열자마자 X에 테두리가 생기지 않게
   d.done = close;
   return d;
 }
